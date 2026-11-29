@@ -584,7 +584,7 @@ private fun MemberSignInContent(
                             cleaned.isNotBlank() -> cleaned.substringBefore("@").ifBlank { cleaned }
                             else -> "${provider.label} Member"
                         }
-                        val handle = cleaned.ifBlank { "${provider.label.lowercase()}@lgdigital.ca" }
+                        val handle = cleaned.ifBlank { "${provider.label.lowercase()}@lg-digital.ca" }
                         activeSocialDialog = null
                         socialHandleInput = ""
                         onSignedIn(

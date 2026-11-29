@@ -78,6 +78,7 @@ import com.example.ui.theme.TradingViewFontFamily
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
+import com.example.R
 
 /**
  * Shared deep oceanic-teal + bright glowing turquoise-lined circuit-board backdrop
@@ -1666,7 +1667,7 @@ enum class SocialPlatform(
     GOOGLE("Google", "https://accounts.google.com", Color.White, Color(0xFF4285F4)),
     INSTAGRAM("Instagram", "https://www.instagram.com/lgdigitalcrypto", Color(0xFFE1306C), Color.White),
     YOUTUBE("YouTube", "https://www.youtube.com/@lgdigitalcrypto", Color(0xFFFF0000), Color.White),
-    WEBSITE("Website", "https://lgdigital.ca", Color(0xFF0B323E), Color(0xFFFFD86B))
+    WEBSITE("Website", "https://lg-digital.ca", Color(0xFF0B323E), Color(0xFFFFD86B))
 }
 
 @Composable
@@ -1771,11 +1772,11 @@ fun SocialBrandBadge(
                 }
             }
             SocialPlatform.WEBSITE -> {
-                Text(
-                    text = "LG",
-                    fontFamily = TradingViewFontFamily,
-                    fontSize = (size.value * 0.38f).sp,
-                    color = LgColors.GoldBright
+                Image(
+                    painter = painterResource(id = R.drawable.img_user_lg_coin),
+                    contentDescription = "LG Digital website",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
                 )
             }
         }
