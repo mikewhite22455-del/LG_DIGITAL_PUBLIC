@@ -6,6 +6,12 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import com.example.ui.theme.RussoOneFontFamily
+import com.example.R
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -601,51 +607,67 @@ fun StrategiesHeroChartButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Row(
+    Box(
         modifier = modifier
             .fillMaxWidth()
+            .height(82.dp)
             .clip(RoundedCornerShape(14.dp))
-            .background(
-                Brush.horizontalGradient(
-                    listOf(
-                        LgColors.ElevatedSlate,
-                        LgColors.TealAmbient.copy(alpha = 0.85f)
-                    )
-                )
-            )
             .border(
-                width = if (isActiveTab) 1.6.dp else 1.dp,
-                color = if (isActiveTab) LgColors.GoldBright else LgColors.Turquoise.copy(alpha = 0.55f),
+                width = if (isActiveTab) 2.dp else 1.4.dp,
+                color = if (isActiveTab) LgColors.GoldBright else LgColors.Gold.copy(alpha = 0.72f),
                 shape = RoundedCornerShape(14.dp)
             )
             .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 12.dp)
-            .testTag("strategies_hero_chart_button"),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
+            .testTag("strategies_hero_chart_button")
     ) {
+        Image(
+            painter = painterResource(R.drawable.img_trading_banner),
+            contentDescription = "Strategies chart button",
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize()
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(
+                            LgColors.ObsidianBg.copy(alpha = 0.86f),
+                            LgColors.ObsidianBg.copy(alpha = 0.42f),
+                            LgColors.TealAmbient.copy(alpha = 0.3f)
+                        )
+                    )
+                )
+        )
         Row(
-            modifier = Modifier.weight(1f),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(Icons.Filled.Tune, contentDescription = null, tint = LgColors.GoldBright, modifier = Modifier.size(22.dp))
-            Column {
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(
-                    text = "ACTIVE QUANT STRATEGY ENGINE",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = LgColors.Turquoise
+                    text = "QUANT STRATEGIES",
+                    color = LgColors.GoldBright,
+                    fontSize = 15.sp,
+                    letterSpacing = 1.sp,
+                    fontFamily = RussoOneFontFamily
                 )
                 Text(
-                    text = activeStrategyTitle,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = LgColors.InkPrimary,
+                    text = "Active: $activeStrategyTitle",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = LgColors.Turquoise,
+                    fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
             }
+            StatusPill(
+                text = if (isActiveTab) "OPEN" else "TAP CHART",
+                color = if (isActiveTab) LgColors.Turquoise else LgColors.GoldBright
+            )
         }
-        StatusPill(text = if (isActiveTab) "VIEWING" else "11 MODELS", color = LgColors.GoldBright)
     }
 }
 
@@ -657,37 +679,183 @@ fun StrategyChartButtonCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    GlassPanelCard(
-        highlightBorder = if (selected) LgColors.GoldBright else LgColors.BorderHairline,
+    Box(
         modifier = modifier
             .fillMaxWidth()
+            .heightIn(min = 94.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .border(
+                width = if (selected) 2.dp else 1.2.dp,
+                color = if (selected) LgColors.GoldBright else LgColors.Turquoise.copy(alpha = 0.42f),
+                shape = RoundedCornerShape(14.dp)
+            )
             .clickable(onClick = onClick)
             .testTag("strategy_card_${strategy.id}")
     ) {
+        Image(
+            painter = painterResource(R.drawable.img_trading_banner),
+            contentDescription = "${strategy.title} strategy chart button",
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.matchParentSize()
+        )
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(
+                            LgColors.ObsidianBg.copy(alpha = 0.9f),
+                            LgColors.PanelSlate.copy(alpha = 0.72f),
+                            LgColors.ObsidianBg.copy(alpha = 0.45f)
+                        )
+                    )
+                )
+        )
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp),
+                .padding(horizontal = 14.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    text = strategy.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = if (selected) LgColors.GoldBright else LgColors.InkPrimary
-                )
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(end = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = strategy.title.uppercase(),
+                        fontFamily = RussoOneFontFamily,
+                        fontSize = 14.sp,
+                        letterSpacing = 0.6.sp,
+                        color = if (selected) LgColors.GoldBright else LgColors.InkPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                    if (selected) {
+                        StatusPill(text = "ACTIVE", color = LgColors.Turquoise)
+                    }
+                }
                 Text(
                     text = strategy.summary,
                     style = MaterialTheme.typography.bodySmall,
-                    color = LgColors.InkSecondary
+                    color = LgColors.InkSecondary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
+                if (liveAction != null) {
+                    Spacer(modifier = Modifier.height(2.dp))
+                    SignalBadge(action = liveAction)
+                }
             }
-            Spacer(modifier = Modifier.size(8.dp))
-            when {
-                liveAction != null -> SignalBadge(action = liveAction)
-                selected -> StatusPill(text = "ACTIVE", color = LgColors.Turquoise)
-                else -> StatusPill(text = "SELECT", color = LgColors.InkMuted)
+            Box(
+                modifier = Modifier
+                    .size(width = 84.dp, height = 56.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(LgColors.ObsidianBg.copy(alpha = 0.82f))
+                    .border(
+                        width = 1.2.dp,
+                        color = if (selected) LgColors.Gold else LgColors.Turquoise.copy(alpha = 0.55f),
+                        shape = RoundedCornerShape(10.dp)
+                    )
+                    .padding(6.dp)
+            ) {
+                StrategyPatternMiniChart(strategy = strategy, modifier = Modifier.fillMaxSize())
+            }
+        }
+    }
+}
+
+@Composable
+private fun StrategyPatternMiniChart(strategy: StrategyType, modifier: Modifier = Modifier) {
+    Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
+        val mid = h * 0.5f
+        drawLine(
+            color = LgColors.BorderHairline.copy(alpha = 0.35f),
+            start = Offset(0f, mid),
+            end = Offset(w, mid),
+            strokeWidth = 1f
+        )
+        when (strategy.ordinal % 4) {
+            0 -> {
+                val fast = Path().apply {
+                    moveTo(0f, 0.78f * h)
+                    cubicTo(w * 0.35f, h * 0.65f, 0.65f * w, h * 0.35f, w, h * 0.16f)
+                }
+                val slow = Path().apply {
+                    moveTo(0f, 0.62f * h)
+                    cubicTo(w * 0.4f, h * 0.6f, w * 0.6f, h * 0.48f, w, h * 0.3f)
+                }
+                drawPath(slow, LgColors.Gold, style = Stroke(width = 2.2f, cap = StrokeCap.Round))
+                drawPath(fast, LgColors.Turquoise, style = Stroke(width = 2.8f, cap = StrokeCap.Round))
+                drawCircle(LgColors.GoldBright, radius = 3.5f, center = Offset(w * 0.44f, h * 0.54f))
+            }
+            1 -> {
+                val upper = Path().apply {
+                    moveTo(0f, 0.25f * h)
+                    lineTo(w * 0.5f, 0.16f * h)
+                    lineTo(w, 0.22f * h)
+                }
+                val lower = Path().apply {
+                    moveTo(0f, 0.8f * h)
+                    lineTo(w * 0.5f, 0.86f * h)
+                    lineTo(w, h * 0.74f)
+                }
+                val price = Path().apply {
+                    moveTo(0f, 0.6f * h)
+                    cubicTo(w * 0.28f, h * 0.88f, w * 0.55f, h * 0.18f, w, h * 0.35f)
+                }
+                drawPath(upper, LgColors.Gold.copy(alpha = 0.75f), style = Stroke(width = 1.6f))
+                drawPath(lower, LgColors.Gold.copy(alpha = 0.75f), style = Stroke(width = 1.6f))
+                drawPath(price, LgColors.Turquoise, style = Stroke(width = 2.6f, cap = StrokeCap.Round))
+            }
+            2 -> {
+                val bars = listOf(-0.35f, -0.2f, 0.15f, 0.45f, 0.72f, 0.58f, 0.82f)
+                val step = w / bars.size
+                bars.forEachIndexed { i, v ->
+                    val cx = (i + 0.5f) * step
+                    val top = if (v >= 0f) (0.5f - v * 0.42f) * h else mid
+                    val barH = (kotlin.math.abs(v) * h * 0.42f).coerceAtLeast(2f)
+                    drawRect(
+                        color = if (v >= 0f) LgColors.Turquoise else LgColors.Crimson,
+                        topLeft = Offset(cx - step * 0.28f, top),
+                        size = Size(step * 0.56f, barH)
+                    )
+                }
+                val trend = Path().apply {
+                    moveTo(0f, 0.68f * h)
+                    lineTo(w * 0.5f, 0.42f * h)
+                    lineTo(w, 0.2f * h)
+                }
+                drawPath(trend, LgColors.GoldBright, style = Stroke(width = 2.2f, cap = StrokeCap.Round))
+            }
+            else -> {
+                listOf(0.24f, 0.48f, 0.74f).forEach { f ->
+                    val y = f * h
+                    drawLine(
+                        color = LgColors.Gold.copy(alpha = 0.45f),
+                        start = Offset(0f, y),
+                        end = Offset(w, y),
+                        strokeWidth = 1.3f
+                    )
+                }
+                val steps = Path().apply {
+                    moveTo(0f, h * 0.74f)
+                    lineTo(w * 0.28f, h * 0.56f)
+                    lineTo(w * 0.5f, 0.64f * h)
+                    lineTo(w * 0.74f, h * 0.3f)
+                    lineTo(w, h * 0.14f)
+                }
+                drawPath(steps, LgColors.Turquoise, style = Stroke(width = 2.8f, cap = StrokeCap.Round))
+                drawCircle(LgColors.GoldBright, radius = 3.6f, center = Offset(w, h * 0.14f))
             }
         }
     }

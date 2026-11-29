@@ -445,21 +445,19 @@ fun TradeScreen(
                                     text = if (isLive) {
                                         "Live Budget: ${Formatters.formatFiat(activeCashUsd, fiat, fx)}"
                                     } else {
-                                        "Paper Cash: ${Formatters.formatFiat(activeCashUsd, fiat, fx)}"
+                                        "Available Cash: ${Formatters.formatUsd(activeCashUsd)}"
                                     },
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = if (isLive) LgColors.Turquoise else LgColors.InkSecondary,
                                     fontWeight = FontWeight.SemiBold
                                 )
-                                Text(
-                                    text = if (isLive) {
-                                        "Live Equity ${Formatters.formatFiat(state.liveEquityUsd, fiat, fx)} · Cap ${Formatters.formatFiat(selectedRisk.maxOrderUsd, fiat, fx)}/order"
-                                    } else {
-                                        "Paper Equity ${Formatters.formatFiat(vaultState.totalPortfolioEquityUsd, fiat, fx)}"
-                                    },
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = LgColors.InkMuted
-                                )
+                                if (isLive) {
+                                    Text(
+                                        text = "Live Equity ${Formatters.formatFiat(state.liveEquityUsd, fiat, fx)} · Cap ${Formatters.formatFiat(selectedRisk.maxOrderUsd, fiat, fx)}/order",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = LgColors.InkMuted
+                                    )
+                                }
                             }
                             if (isLive && liveHolding != null) {
                                 StatusPill(
