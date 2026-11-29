@@ -1829,7 +1829,7 @@ fun SocialMediaLinksBar(
             ) {
                 SocialBrandBadge(platform = platform, size = if (compact) 24.dp else 28.dp)
                 Text(
-                    text = platform.label,
+                    text = if (platform == SocialPlatform.WEBSITE) "lg-digital.ca" else platform.label,
                     style = MaterialTheme.typography.labelSmall,
                     color = LgColors.InkPrimary,
                     maxLines = 1,
