@@ -70,132 +70,13 @@ import com.example.viewmodel.ArbitrageUiState
 import com.example.viewmodel.ConfiguredExchangePriceRow
 
 @Composable
-fun LiveAutoFeedBadge(
-    label: String = "LIVE FEED",
-    modifier: Modifier = Modifier
-) {
-    val pulseTransition = rememberInfiniteTransition(label = "live_feed_pulse")
-    val pulseAlpha by pulseTransition.animateFloat(
-        initialValue = 0.35f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(900), RepeatMode.Reverse),
-        label = "pulse_alpha"
-    )
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        modifier = modifier
-            .clip(RoundedCornerShape(999.dp))
-            .background(LgColors.Turquoise.copy(alpha = 0.14f))
-            .border(1.dp, LgColors.Turquoise.copy(alpha = 0.55f), RoundedCornerShape(999.dp))
-            .padding(horizontal = 10.dp, vertical = 4.dp)
-    ) {
-        Box(
-            modifier = Modifier
-                .size(7.dp)
-                .clip(CircleShape)
-                .background(LgColors.Turquoise.copy(alpha = pulseAlpha))
-        )
-        Text(text = label, style = TabLabelTextStyle, color = LgColors.Turquoise)
-    }
-}
-
-@Composable
 fun FearGreedGaugeWidget(
     fearGreedState: UiState<FearGreedIndexData>,
     isRefreshing: Boolean,
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    CyberFrameCard(title = "CRYPTO FEAR & GREED INDEX", modifier = modifier) {
-        when (fearGreedState) {
-            is UiState.Loading -> {
-                Box(modifier = Modifier.fillMaxWidth().padding(20.dp), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = LgColors.Turquoise, modifier = Modifier.size(28.dp))
-                }
-            }
-            is UiState.Error -> {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(fearGreedState.message, color = LgColors.Crimson, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
-                    IconButton(onClick = onRefresh) {
-                        Icon(Icons.Filled.Refresh, contentDescription = "Retry Fear and Greed", tint = LgColors.Turquoise)
-                    }
-                }
-            }
-            is UiState.Success -> {
-                val fg = fearGreedState.data
-                val gaugeColor = when {
-                    fg.liveValue >= 65 -> LgColors.Turquoise
-                    fg.liveValue >= 45 -> LgColors.GoldBright
-                    else -> LgColors.Crimson
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(14.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        modifier = Modifier.size(92.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Canvas(modifier = Modifier.fillMaxSize()) {
-                            val stroke = 10.dp.toPx()
-                            val arcSize = Size(size.width - stroke, size.height - stroke)
-                            val topLeft = Offset(stroke / 2f, stroke / 2f)
-                            drawArc(
-                                color = LgColors.ElevatedSlate,
-                                startAngle = 150f,
-                                sweepAngle = 240f,
-                                useCenter = false,
-                                topLeft = topLeft,
-                                size = arcSize,
-                                style = Stroke(width = stroke, cap = StrokeCap.Round)
-                            )
-                            drawArc(
-                                color = gaugeColor,
-                                startAngle = 150f,
-                                sweepAngle = (fg.liveValue.coerceIn(0, 100) / 100f) * 240f,
-                                useCenter = false,
-                                topLeft = topLeft,
-                                size = arcSize,
-                                style = Stroke(width = stroke, cap = StrokeCap.Round)
-                            )
-                        }
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("${fg.liveValue}", style = MaterialTheme.typography.headlineSmall, color = gaugeColor, fontWeight = FontWeight.Bold)
-                            Text("/ 100", style = MaterialTheme.typography.labelSmall, color = LgColors.InkMuted)
-                        }
-                    }
-
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(fg.liveClassification.uppercase(), style = MaterialTheme.typography.titleMedium, color = gaugeColor)
-                            IconButton(onClick = onRefresh, enabled = !isRefreshing, modifier = Modifier.size(32.dp)) {
-                                Icon(Icons.Filled.Refresh, contentDescription = "Refresh sentiment", tint = LgColors.Turquoise)
-                            }
-                        }
-                        Text(
-                            text = "API Index ${fg.apiValue} (${fg.apiClassification}) · Live Pulse ${if (fg.liveMomentumAdjustment >= 0) "+" else ""}${fg.liveMomentumAdjustment}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = LgColors.InkSecondary
-                        )
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            fg.yesterdayValue?.let { StatusPill("1D: $it", LgColors.CyanGlow) }
-                            fg.lastWeekValue?.let { StatusPill("7D: $it", LgColors.Gold) }
-                        }
-                    }
-                }
-            }
-        }
-    }
+    FearGreedGaugeWidget223(fearGreedState, isRefreshing, onRefresh, modifier)
 }
 
 @Composable
@@ -208,66 +89,15 @@ fun LiveTelemetryCommandCard(
     onSelectSymbol: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    CyberFrameCard(title = "LIVE TELEMETRY & RADAR COMMAND", modifier = modifier) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            LiveAutoFeedBadge(label = "15S AUTO STREAM")
-            StatusPill(
-                text = "ARB VENUES: ${arbitrageState.activeVenuesCount}",
-                color = LgColors.GoldBright
-            )
-        }
-        if (breadth != null) {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                MetricTile("Advancing", "${breadth.advancing}/${breadth.totalAssets}", LgColors.Turquoise, Modifier.weight(1f))
-                MetricTile("Avg 24h", Formatters.formatPct(breadth.avgChangePct), if (breadth.avgChangePct >= 0) LgColors.Turquoise else LgColors.Crimson, Modifier.weight(1f))
-                MetricTile("24h Vol", Formatters.formatCompactUsd(breadth.totalVolume24hUsd), LgColors.GoldBright, Modifier.weight(1f))
-            }
-        }
-        if (tickers.isNotEmpty()) {
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(tickers.take(8), key = { it.symbol }) { t ->
-                    val selected = t.symbol.equals(selectedSymbol, ignoreCase = true)
-                    Column(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(if (selected) LgColors.TealAmbient else LgColors.ElevatedSlate.copy(alpha = 0.7f))
-                            .border(1.dp, if (selected) LgColors.GoldBright else LgColors.BorderHairline, RoundedCornerShape(10.dp))
-                            .clickable {
-                                onSelectSymbol(t.symbol)
-                                onSelectTicker(t)
-                            }
-                            .padding(horizontal = 10.dp, vertical = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
-                    ) {
-                        Text(t.symbol, style = MaterialTheme.typography.labelLarge, color = LgColors.GoldBright)
-                        Text(Formatters.formatUsd(t.priceUsd), style = MaterialTheme.typography.labelMedium, color = LgColors.InkPrimary)
-                        val isUp = t.change24hPct >= 0.0
-                        val trendColor = if (isUp) LgColors.Turquoise else LgColors.Crimson
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(2.dp)
-                        ) {
-                            Icon(
-                                imageVector = if (isUp) Icons.Filled.ArrowUpward else Icons.Filled.ArrowDownward,
-                                contentDescription = if (isUp) "Price up in 24h" else "Price down in 24h",
-                                tint = trendColor,
-                                modifier = Modifier.size(11.dp)
-                            )
-                            Text(
-                                Formatters.formatPct(t.change24hPct),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = trendColor
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
+    LiveTelemetryCommandCard223(
+        selectedSymbol = selectedSymbol,
+        breadth = breadth,
+        tickers = tickers,
+        arbitrageState = arbitrageState,
+        onSelectTicker = onSelectTicker,
+        onSelectSymbol = onSelectSymbol,
+        modifier = modifier
+    )
 }
 
 @Composable
