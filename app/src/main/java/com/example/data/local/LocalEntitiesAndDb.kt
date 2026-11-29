@@ -129,9 +129,9 @@ data class PriceTriggerEntity(
 data class PayoutRuleEntity(
     @PrimaryKey val id: Int = 1,
     val pushAlertsEnabled: Boolean = true,
-    val emailAlertsEnabled: Boolean = false,
+    val emailAlertsEnabled: Boolean = true,
     val webhookEnabled: Boolean = false,
-    val autoSweepUsd: Double = 500.0,
+    val autoSweepUsd: Double = 300.0,
     val minPayoutThresholdUsd: Double = 100.0,
     val targetCoin: String = "BTC",
     val apiKeyRotationReminder: Boolean = true,
@@ -218,6 +218,9 @@ interface AppDao {
     @Query("SELECT * FROM price_triggers ORDER BY symbol ASC")
     fun observePriceTriggers(): Flow<List<PriceTriggerEntity>>
 
+    @Query("SELECT * FROM price_triggers")
+    suspend fun getPriceTriggersOnce(): List<PriceTriggerEntity>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertPriceTrigger(trigger: PriceTriggerEntity)
 
@@ -296,9 +299,11 @@ class TradingRepository(private val dao: AppDao) {
         if (dao.getArbitrageInventoryItem("Kraken_USD") == null) {
             seedArbitrageInventory()
         }
-        dao.upsertPriceTrigger(PriceTriggerEntity("BTC", 95_000.0, true))
-        dao.upsertPriceTrigger(PriceTriggerEntity("ETH", 3_600.0, true))
-        dao.upsertPriceTrigger(PriceTriggerEntity("SOL", 220.0, true))
+        if (dao.getPriceTriggersOnce().isEmpty()) {
+            dao.upsertPriceTrigger(PriceTriggerEntity("BTC", 92_000.0, true))
+            dao.upsertPriceTrigger(PriceTriggerEntity("ETH", 3_400.0, true))
+            dao.upsertPriceTrigger(PriceTriggerEntity("SOL", 220.0, true))
+        }
     }
 
     private suspend fun seedArbitrageInventory() {

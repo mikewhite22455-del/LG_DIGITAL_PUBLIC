@@ -23,6 +23,8 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -252,6 +254,65 @@ object MembershipBillingPrefs {
 
 @Composable
 fun MembershipBillingScreen(
+    currentProfile: MembershipBillingProfile,
+    usdToCadRate: Double = 1.38,
+    onProfileSaved: (MembershipBillingProfile) -> Unit,
+    onClose: () -> Unit
+) {
+    if (currentProfile.isEnrolled) {
+        MembershipEnrollmentScreen(
+            currentProfile = currentProfile,
+            usdToCadRate = usdToCadRate,
+            onProfileSaved = onProfileSaved,
+            onClose = onClose
+        )
+    } else {
+        MembershipStatusScreen(onClose = onClose)
+    }
+}
+
+@Composable
+fun MembershipStatusScreen(onClose: () -> Unit) {
+    BackHandler { onClose() }
+    LgCircuitBackground(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            CyberFrameCard(title = "MEMBERSHIP & BILLING") {
+                Text(
+                    text = "Membership status is not yet verified in this app.",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = LgColors.GoldBright
+                )
+                Text(
+                    text = "Signing in or paying on the website does not currently activate app features. No subscription is created by this screen.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = LgColors.InkSecondary
+                )
+                Text(
+                    text = "Purchases and membership verification are not available in this build.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = LgColors.InkSecondary
+                )
+                GoldMetallicButton(
+                    text = "BACK TO COMMAND SUITE",
+                    onClick = onClose,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("membership_back_button")
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun MembershipEnrollmentScreen(
     currentProfile: MembershipBillingProfile,
     usdToCadRate: Double = 1.38,
     onProfileSaved: (MembershipBillingProfile) -> Unit,

@@ -11,7 +11,8 @@ enum class QrExchangeTarget(val id: String, val displayName: String) {
     KRAKEN("kraken", "Kraken Pro"),
     COINBASE("coinbase", "Coinbase"),
     KUCOIN("kucoin", "KuCoin"),
-    BITSTAMP("bitstamp", "Bitstamp");
+    BITSTAMP("bitstamp", "Bitstamp"),
+    LG_SERVER("lg_server", "LG Token");
 
     companion object {
         fun fromId(id: String?): QrExchangeTarget = when (id?.trim()?.lowercase()) {
@@ -19,6 +20,7 @@ enum class QrExchangeTarget(val id: String, val displayName: String) {
             "coinbase", "cb", "coinbasepro", "coinbase_advanced" -> COINBASE
             "kucoin", "kucoin_spot" -> KUCOIN
             "bitstamp" -> BITSTAMP
+            "lg_server", "lg", "lgserver" -> LG_SERVER
             else -> AUTO
         }
     }
@@ -30,16 +32,29 @@ data class ParsedExchangeQrCredentials(
     val apiKey: String = "",
     val apiSecret: String = "",
     val passphrase: String = "",
-    val formatLabel: String = ""
+    val formatLabel: String = "",
+    val lgServerToken: String = ""
 ) {
     val isCompleteForExchange: Boolean
         get() = when (exchangeId) {
+            "lg_server" -> lgServerToken.isNotBlank()
             "kucoin" -> apiKey.isNotBlank() && apiSecret.isNotBlank() && passphrase.isNotBlank()
             else -> apiKey.isNotBlank() && apiSecret.isNotBlank()
         }
 
     fun reassignedTo(target: QrExchangeTarget): ParsedExchangeQrCredentials {
         if (target == QrExchangeTarget.AUTO) return this
+        if (target == QrExchangeTarget.LG_SERVER) {
+            val token = lgServerToken.ifBlank { apiKey.ifBlank { apiSecret } }
+            return copy(
+                exchangeId = target.id,
+                exchangeDisplayName = target.displayName,
+                apiKey = "",
+                apiSecret = "",
+                passphrase = "",
+                lgServerToken = token
+            )
+        }
         return copy(
             exchangeId = target.id,
             exchangeDisplayName = target.displayName
@@ -99,6 +114,22 @@ object ExchangeQrCredentialParser {
 
         // 4. Multi-line or delimited payloads (KEY\nSECRET[\nPASSPHRASE] or key:secret[:passphrase])
         parseDelimited(trimmed, preferredTarget)?.let { return it }
+
+        if (preferredTarget == QrExchangeTarget.LG_SERVER &&
+            !trimmed.startsWith("http://", ignoreCase = true) &&
+            !trimmed.startsWith("https://", ignoreCase = true) &&
+            trimmed.length >= 8 &&
+            trimmed.none { it.isWhitespace() }
+        ) {
+            return QrCredentialParseResult.Success(
+                ParsedExchangeQrCredentials(
+                    exchangeId = QrExchangeTarget.LG_SERVER.id,
+                    exchangeDisplayName = QrExchangeTarget.LG_SERVER.displayName,
+                    formatLabel = "Bearer Token QR",
+                    lgServerToken = trimmed
+                )
+            )
+        }
 
         return QrCredentialParseResult.Invalid(
             "Unrecognized QR format. Scan an API key QR code from Kraken Pro, Coinbase Advanced, KuCoin, or Bitstamp."

@@ -320,6 +320,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun saveLgServerToken(token: String) {
+        viewModelScope.launch {
+            credentialStore.saveLgServerToken(token)
+            repository.logMemory("VAULT_API_SAVED", "LG_SERVER", "LG Render server bearer token encrypted (AES-256-GCM) in local DataStore.")
+            _exchangeConfigState.update {
+                it.copy(statusMessage = if (token.isBlank()) "LG Render server token cleared." else "LG Render server token encrypted and saved.")
+            }
+        }
+    }
+
     fun setAutoVerifyExchanges(enabled: Boolean) {
         _exchangeConfigState.update { it.copy(autoVerifyEnabled = enabled) }
     }
@@ -433,6 +443,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             val id = exchangeId.lowercase()
             credentialStore.clearExchange(id)
+            if (id == "lg_server") return@launch
             _exchangeConfigState.update { st ->
                 st.copy(
                     connectionTestResults = st.connectionTestResults - id,
@@ -555,7 +566,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private fun isRealSecretValue(vararg values: String): Boolean =
         values.all { v ->
             val t = v.trim()
-            t.isNotBlank() && !t.endsWith("_DEFAULT_VALUE")
+            t.isNotBlank() && !t.endsWith("_DEFAULT_VALUE") && !t.endsWith("_PLACEHOLDER")
         }
 
     fun refreshFxRate() {

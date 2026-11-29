@@ -354,6 +354,7 @@ fun LgDigitalAppShell(
             onSaveCoinbase = viewModel::saveCoinbaseCredentials,
             onSaveKuCoin = viewModel::saveKuCoinCredentials,
             onSaveBitstamp = viewModel::saveBitstampCredentials,
+            onSaveLgServerToken = viewModel::saveLgServerToken,
             onTestConnection = viewModel::testExchangeConnection,
             onPingKrakenAndCoinbase = viewModel::pingKrakenAndCoinbase,
             onVerifyAllConnections = viewModel::verifyAllExchangeConnections,

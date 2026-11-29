@@ -262,7 +262,8 @@ fun VaultScreen(
                     symbols = listOf("BTC", "ETH", "SOL", "USDC", "USDT", "XRP", "LTC"),
                     onSelectSymbol = { targetCoin = it },
                     label = "Target Settlement Coin",
-                    testTag = "vault_settlement_coin_dropdown"
+                    testTag = "vault_settlement_coin_dropdown",
+                    showCatalogScope = false
                 )
 
                 GoldMetallicButton(
@@ -587,7 +588,8 @@ fun VaultScreen(
                             else -> sym
                         }
                     },
-                    testTag = "vault_wallet_network_dropdown"
+                    testTag = "vault_wallet_network_dropdown",
+                    showCatalogScope = false
                 )
                 OutlinedTextField(
                     value = walletAddress,
@@ -687,20 +689,19 @@ fun VaultScreen(
                             text = if (membershipProfile.isEnrolled) {
                                 "Plan: ${membershipProfile.tier.title} (${membershipProfile.billingCycle.label}) · ID ${membershipProfile.memberId}"
                             } else {
-                                memberSession?.handleOrEmail?.ifBlank { "Sign up for Pro or Elite membership" }
-                                    ?: "Sign in with Google, Facebook, or Telegram"
+                                "Membership status is not yet verified in this app."
                             },
                             style = MaterialTheme.typography.labelSmall,
                             color = LgColors.InkSecondary
                         )
                     }
                     StatusPill(
-                        text = membershipProfile.tier.title.uppercase(),
-                        color = if (membershipProfile.tier == MembershipTier.STARTER) LgColors.Turquoise else LgColors.GoldBright
+                        text = if (membershipProfile.isEnrolled) membershipProfile.tier.title.uppercase() else "NOT VERIFIED",
+                        color = if (!membershipProfile.isEnrolled || membershipProfile.tier == MembershipTier.STARTER) LgColors.Turquoise else LgColors.GoldBright
                     )
                 }
                 GoldMetallicButton(
-                    text = if (membershipProfile.isEnrolled) "MANAGE MEMBERSHIP & BILLING" else "MEMBERSHIP SIGN-UP & BILLING",
+                    text = if (membershipProfile.isEnrolled) "MANAGE MEMBERSHIP & BILLING" else "MEMBERSHIP & BILLING",
                     onClick = onOpenMembershipBilling,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -799,11 +800,15 @@ fun HelpWalkthroughContent(
     modifier: Modifier = Modifier
 ) {
     var walkthroughStep by remember { mutableStateOf(0) }
+    val uriHandler = LocalUriHandler.current
     val steps = remember {
         listOf(
-            "1. Home & Live Market Overview" to "Inspect the Live Crypto Fear & Greed Index, TradingView feeds, 24h range, and scan cross-exchange arbitrage spreads.",
-            "2. Adaptive USD/CAD Trader" to "Select USD or CAD funding and your connected exchange (Kraken, KuCoin, Coinbase, Bitstamp). Adaptive Trader scans the entire exchange to optimize profit.",
-            "3. AI Advisor & Universal Quant Labs" to "Use Quant Labs for Official Sports Leagues Edge, Multi-Coin Staking & Earn yields, Universal ASIC/GPU Miner telemetry for any coin, and AI Copilot."
+            "1. Get started" to "Sign in, choose Paper or Live, and start on Home.",
+            "2. Find a coin" to "Search by name or symbol and save the coins you want to follow.",
+            "3. Build a strategy" to "Set the rules on Trade, then review saved Autopilot strategies in Trading Advisor.",
+            "4. LG Adaptive Trader" to "Autopilot follows your strategy. Adaptive Trader chooses and adapts its own mix.",
+            "5. Track activity" to "Home shows the overview. Account shows positions, activity, and receipts.",
+            "6. Your account" to "Membership, connections, and Help & Contact stay together on Account."
         )
     }
 
@@ -813,7 +818,6 @@ fun HelpWalkthroughContent(
             .padding(horizontal = 20.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // Card 1: CONTACT
         CyberFrameCard(title = "CONTACT") {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -834,7 +838,6 @@ fun HelpWalkthroughContent(
             SocialMediaLinksBar(compact = true)
         }
 
-        // Card 2: DIGITAL WALKTHROUGH (with robot portrait + website walkthrough link)
         CyberFrameCard(title = "DIGITAL WALKTHROUGH") {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -855,34 +858,43 @@ fun HelpWalkthroughContent(
                     Text(steps[walkthroughStep].second, style = MaterialTheme.typography.bodyMedium, color = LgColors.InkSecondary)
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                steps.indices.forEach { idx ->
-                    FilterChip(
-                        selected = walkthroughStep == idx,
-                        onClick = { walkthroughStep = idx },
-                        label = { Text("Step ${idx + 1}") },
-                        modifier = Modifier.weight(1f)
-                    )
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                steps.indices.chunked(3).forEach { rowIdx ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        rowIdx.forEach { idx ->
+                            FilterChip(
+                                selected = walkthroughStep == idx,
+                                onClick = { walkthroughStep = idx },
+                                label = { Text((idx + 1).toString()) },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
                 }
             }
             OutlinedButton(
-                onClick = onOpenFullWalkthrough,
+                onClick = { runCatching { uriHandler.openUri("https://lg-digital.ca/how-it-works.html") } },
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 48.dp)
-                    .testTag("walkthrough_launch_full_native_button")
+                    .testTag("walkthrough_open_website_link")
             ) {
                 Icon(
-                    imageVector = Icons.Filled.PlayArrow,
+                    imageVector = Icons.AutoMirrored.Filled.OpenInNew,
                     contentDescription = null,
                     tint = LgColors.GoldBright,
-                    modifier = Modifier.size(20.dp).padding(end = 6.dp)
+                    modifier = Modifier.padding(end = 6.dp).size(18.dp)
                 )
-                Text("Launch Full Digital Walkthrough (7 Steps)", color = LgColors.GoldBright, fontWeight = FontWeight.Bold)
+                Text("Open lg-digital.ca walkthrough", color = LgColors.GoldBright)
             }
         }
 
-        // Card 3: SUPPORT (matches Image 2 right with gold GET HELP CTA)
         CyberFrameCard(title = "SUPPORT") {
             Row(
                 modifier = Modifier.fillMaxWidth(),

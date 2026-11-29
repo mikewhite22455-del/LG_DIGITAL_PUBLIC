@@ -1,13 +1,18 @@
 package com.example.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -15,13 +20,20 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Fingerprint
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.VerifiedUser
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,15 +49,17 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.R
 import com.example.core.BiometricAuthManager
 import com.example.core.BiometricCapability
 import com.example.ui.components.CyberFrameCard
 import com.example.ui.components.GoldMetallicButton
 import com.example.ui.components.LgCircuitBackground
-import com.example.ui.theme.LgBrandFontFamily
+import com.example.ui.components.StatusPill
 import com.example.ui.theme.LgColors
 
 @Composable
@@ -55,42 +69,74 @@ fun BiometricLockScreen(
     onPromptActiveChange: (Boolean) -> Unit
 ) {
     val context = LocalContext.current
-    val capability = remember { BiometricAuthManager.checkCapability(context) }
-    var statusMessage by remember { mutableStateOf(capability.detailMessage) }
-    var isError by remember { mutableStateOf(false) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var capability by remember { mutableStateOf(BiometricAuthManager.checkCapability(context)) }
+    var strongEnrolled by remember { mutableStateOf(BiometricAuthManager.hasStrongBiometricsEnrolled(context)) }
+    var feedbackMessage by remember { mutableStateOf<String?>(null) }
+    var feedbackIsError by remember { mutableStateOf(false) }
+    var autoPromptTriggered by remember { mutableStateOf(false) }
 
-    fun triggerPrompt() {
-        if (activity != null && capability == BiometricCapability.READY) {
-            onPromptActiveChange(true)
-            BiometricAuthManager.authenticate(
-                activity = activity,
-                title = "Unlock LG Digital",
-                subtitle = "Verify identity with Fingerprint, Face Unlock, or Device Lock",
-                onSuccess = {
-                    onPromptActiveChange(false)
-                    onUnlocked(false)
-                },
-                onError = { code, msg ->
-                    onPromptActiveChange(false)
-                    val (hard, formatted) = BiometricAuthManager.formatPromptError(code, msg)
-                    isError = hard
-                    statusMessage = formatted
-                },
-                onFailed = {
-                    isError = true
-                    statusMessage = "Biometric not recognized. Please try again."
-                }
-            )
-        } else {
-            onUnlocked(true)
+    fun launchPrompt() {
+        if (activity == null) {
+            feedbackIsError = true
+            feedbackMessage = "Unable to access FragmentActivity host for biometric prompt."
+            return
         }
+        val current = BiometricAuthManager.checkCapability(activity)
+        capability = current
+        strongEnrolled = BiometricAuthManager.hasStrongBiometricsEnrolled(activity)
+        if (current != BiometricCapability.READY) {
+            feedbackIsError = true
+            feedbackMessage = current.detailMessage
+            return
+        }
+        feedbackMessage = null
+        onPromptActiveChange(true)
+        BiometricAuthManager.authenticate(
+            activity = activity,
+            title = "Unlock Trading Dashboard",
+            subtitle = "Use Fingerprint, Face Unlock, or Device Lock to enter LG Digital",
+            onSuccess = {
+                onPromptActiveChange(false)
+                onUnlocked(false)
+            },
+            onError = { code, msg ->
+                onPromptActiveChange(false)
+                feedbackIsError = code != 10 && code != 13
+                feedbackMessage = when (code) {
+                    7 -> "Too many attempts. Wait 30 seconds and try again."
+                    13, 10 -> "Verification canceled. Tap below when ready to unlock."
+                    9 -> "Biometrics locked by system. Use device PIN/Pattern to unlock."
+                    else -> msg.ifBlank { "Biometric verification interrupted." }
+                }
+            },
+            onFailed = {
+                feedbackIsError = true
+                feedbackMessage = "Biometric not recognized. Please try again."
+            }
+        )
+    }
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                capability = BiometricAuthManager.checkCapability(context)
+                strongEnrolled = BiometricAuthManager.hasStrongBiometricsEnrolled(context)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
     LaunchedEffect(Unit) {
-        if (capability == BiometricCapability.READY && activity != null) {
-            triggerPrompt()
+        if (!autoPromptTriggered && capability == BiometricCapability.READY && activity != null) {
+            autoPromptTriggered = true
+            launchPrompt()
         }
     }
+
+    val ready = capability == BiometricCapability.READY
+    val accent = if (ready) LgColors.Turquoise else LgColors.Gold
 
     LgCircuitBackground(modifier = Modifier.fillMaxSize()) {
         Box(
@@ -102,80 +148,145 @@ fun BiometricLockScreen(
             contentAlignment = Alignment.Center
         ) {
             CyberFrameCard(
-                title = "LG DIGITAL SECURITY LOCK",
-                modifier = Modifier.widthIn(max = 420.dp)
+                title = "LG DIGITAL VAULT",
+                modifier = Modifier.fillMaxWidth().widthIn(max = 460.dp)
             ) {
                 Column(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 10.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    Image(
-                        painter = painterResource(id = R.drawable.lg_digital_emblem),
-                        contentDescription = "LG Digital emblem",
-                        contentScale = ContentScale.Crop,
+                    StatusPill(
+                        text = if (strongEnrolled) "BIOMETRIC GUARD ACTIVE" else "DEVICE SECURITY GATE",
+                        color = accent
+                    )
+                    Box(
                         modifier = Modifier
-                            .size(72.dp)
+                            .size(92.dp)
                             .clip(CircleShape)
-                            .border(2.dp, LgColors.GoldBright, CircleShape)
-                    )
-                    Text(
-                        text = "LG DIGITAL",
-                        fontFamily = LgBrandFontFamily,
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = 20.sp,
-                        letterSpacing = 2.sp,
-                        color = LgColors.GoldBright
-                    )
-                    Icon(
-                        imageVector = Icons.Filled.Fingerprint,
-                        contentDescription = null,
-                        tint = LgColors.Turquoise,
-                        modifier = Modifier.size(44.dp)
-                    )
-                    Text(
-                        text = statusMessage,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = if (isError) LgColors.Crimson else LgColors.InkSecondary,
-                        textAlign = TextAlign.Center
-                    )
-
-                    if (capability == BiometricCapability.READY && activity != null) {
-                        GoldMetallicButton(
-                            text = "UNLOCK WITH BIOMETRICS",
-                            onClick = { triggerPrompt() },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("biometric_unlock_button")
+                            .background(LgColors.Turquoise.copy(alpha = 0.12f))
+                            .border(2.dp, LgColors.Gold.copy(alpha = 0.7f), CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Image(
+                            painter = painterResource(id = R.drawable.img_user_lg_coin),
+                            contentDescription = "LG Digital secure vault emblem",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.size(74.dp).clip(CircleShape)
                         )
-                        if (isError) {
-                            OutlinedButton(
-                                onClick = { onUnlocked(true) },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .heightIn(min = 48.dp)
-                                    .testTag("biometric_error_continue_button")
-                            ) {
-                                Text("Continue Without Biometrics", color = LgColors.Turquoise)
+                    }
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = "LG Digital Vault Locked",
+                            color = MaterialTheme.colorScheme.onSurface,
+                            fontWeight = FontWeight.Bold,
+                            textAlign = TextAlign.Center,
+                            style = MaterialTheme.typography.headlineSmall
+                        )
+                        Text(
+                            text = "Authenticate with Fingerprint, Face Unlock, or Device PIN to access your trading dashboard, strategies, and vault.",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                        color = LgColors.ElevatedSlate.copy(alpha = 0.65f),
+                        border = BorderStroke(1.dp, accent.copy(alpha = 0.4f))
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Icon(
+                                imageVector = if (ready) Icons.Filled.Fingerprint else Icons.Filled.Lock,
+                                contentDescription = null,
+                                tint = accent,
+                                modifier = Modifier.size(26.dp)
+                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = capability.statusLabel,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    style = MaterialTheme.typography.labelLarge
+                                )
+                                Text(
+                                    text = capability.detailMessage,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    style = MaterialTheme.typography.bodySmall
+                                )
                             }
                         }
-                    } else {
-                        GoldMetallicButton(
-                            text = "CONTINUE TO DASHBOARD",
-                            onClick = { onUnlocked(true) },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("biometric_fallback_continue_button")
-                        )
-                        OutlinedButton(
+                    }
+                    feedbackMessage?.let { message ->
+                        val tone = if (feedbackIsError) LgColors.Crimson else LgColors.Gold
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(10.dp),
+                            color = tone.copy(alpha = 0.14f),
+                            border = BorderStroke(1.dp, tone.copy(alpha = 0.45f))
+                        ) {
+                            Text(
+                                text = message,
+                                modifier = Modifier.padding(10.dp),
+                                color = tone,
+                                textAlign = TextAlign.Center,
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                    }
+                    GoldMetallicButton(
+                        text = if (ready) "Unlock with Biometrics" else "Retry Biometric Check",
+                        onClick = { launchPrompt() },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 52.dp)
+                            .testTag("biometric_unlock_button")
+                    )
+                    if (capability == BiometricCapability.NOT_ENROLLED) {
+                        FilledTonalButton(
                             onClick = { BiometricAuthManager.openBiometricEnrollment(context) },
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .heightIn(min = 48.dp)
+                                .testTag("biometric_enroll_button")
                         ) {
-                            Text("Enroll Device Lock in Settings", color = LgColors.Turquoise)
+                            Icon(
+                                imageVector = Icons.Filled.Settings,
+                                contentDescription = null,
+                                modifier = Modifier.padding(end = 8.dp).size(18.dp)
+                            )
+                            Text("Set Up Fingerprint / Face Unlock")
                         }
                     }
+                    if (capability == BiometricCapability.NOT_ENROLLED || capability == BiometricCapability.NO_HARDWARE) {
+                        OutlinedButton(
+                            onClick = { onUnlocked(true) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .testTag("biometric_bypass_no_lock_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.VerifiedUser,
+                                contentDescription = null,
+                                modifier = Modifier.padding(end = 8.dp).size(18.dp)
+                            )
+                            Text("Continue (No Device Lock Configured)")
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = "Protected by AndroidX BiometricPrompt",
+                        color = LgColors.InkMuted,
+                        style = MaterialTheme.typography.labelSmall
+                    )
                 }
             }
         }
