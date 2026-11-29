@@ -757,15 +757,6 @@ fun LgDigitalAppShell(
                                 }
 
                                 TabDropdownItem(
-                                    label = "SECURITY & SETTINGS",
-                                    icon = Icons.Filled.Settings,
-                                    selected = false,
-                                    tag = "dropdown_tab_secure_settings"
-                                ) {
-                                    showSecureSettings = true
-                                }
-
-                                TabDropdownItem(
                                     label = "EXCHANGE CONFIGURATION",
                                     icon = Icons.Filled.Key,
                                     selected = false,
@@ -890,14 +881,7 @@ fun LgDigitalAppShell(
                                 HorizontalDivider(color = LgColors.Gold.copy(alpha = 0.35f))
 
                                 TabDropdownItem(
-                                    label = "ALL PAGES PREVIEW",
-                                    icon = Icons.Filled.GridView,
-                                    selected = false,
-                                    tag = "dropdown_tab_preview_all"
-                                ) { showAllPagesPreview = true }
-
-                                TabDropdownItem(
-                                    label = "MEMBER PROFILE",
+                                    label = "MEMBERSHIP & BILLING",
                                     icon = Icons.Filled.WorkspacePremium,
                                     selected = false,
                                     tag = "dropdown_tab_membership_billing"
@@ -914,13 +898,6 @@ fun LgDigitalAppShell(
                                     welcomeStartOnSignIn = false
                                     showWelcomeFlow = true
                                 }
-
-                                TabDropdownItem(
-                                    label = "DIGITAL WALKTHROUGH",
-                                    icon = Icons.Filled.MenuBook,
-                                    selected = false,
-                                    tag = "dropdown_tab_digital_walkthrough"
-                                ) { showDigitalWalkthrough = true }
 
                                 TabDropdownItem(
                                     label = "SUPPORT & HELP",

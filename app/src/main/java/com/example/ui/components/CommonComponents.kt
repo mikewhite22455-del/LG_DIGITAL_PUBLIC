@@ -833,7 +833,7 @@ fun CoinDropdownSelector(
         if (entry != null) "${entry.symbol} · ${entry.name}" else sym
     },
     testTag: String = "coin_dropdown_selector",
-    showCatalogScope: Boolean = true
+    showCatalogScope: Boolean = false
 ) {
     var expanded by remember { mutableStateOf(false) }
     val catalog = com.example.core.ExchangeCoinCatalogStore.snapshot
@@ -906,12 +906,16 @@ fun CoinDropdownSelector(
         }
 
         if (expanded) {
-            ExchangeCoinPickerDialog(
+            TradeCoinPickerDialog(
+                title = label,
                 selectedSymbol = selectedSymbol,
                 extraSymbols = symbols,
-                title = label,
-                displayLabelFor = displayLabelFor,
-                onSelectSymbol = onSelectSymbol,
+                labelFor = displayLabelFor,
+                testTag = testTag,
+                onSelectSymbol = {
+                    onSelectSymbol(it)
+                    expanded = false
+                },
                 onDismiss = { expanded = false }
             )
         }

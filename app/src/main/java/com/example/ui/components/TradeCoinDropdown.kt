@@ -143,7 +143,7 @@ fun TradeCoinDropdownSelector(
 }
 
 @Composable
-private fun TradeCoinPickerDialog(
+internal fun TradeCoinPickerDialog(
     title: String,
     selectedSymbol: String,
     extraSymbols: List<String>,
