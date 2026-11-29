@@ -476,7 +476,7 @@ fun DashboardScreen(
                             if (marketsState.lastUpdatedMs > 0L) {
                                 SuggestionChip(
                                     onClick = onRefreshAll,
-                                    label = { Text(Formatters.formatTimeShort(marketsState.lastUpdatedMs)) },
+                                    label = { Text(formatFeedStamp(marketsState.lastUpdatedMs)) },
                                     colors = SuggestionChipDefaults.suggestionChipColors(
                                         containerColor = MaterialTheme.colorScheme.surfaceVariant,
                                         labelColor = MaterialTheme.colorScheme.tertiary
@@ -759,6 +759,9 @@ fun DashboardScreen(
         }
     }
 }
+
+private fun formatFeedStamp(epochMs: Long): String =
+    java.text.SimpleDateFormat("MMM d, HH:mm", java.util.Locale.getDefault()).format(java.util.Date(epochMs))
 
 @Composable
 private fun PortfolioHeroM3Card(

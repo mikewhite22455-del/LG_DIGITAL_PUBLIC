@@ -168,7 +168,8 @@ fun AssetHistoricalChartCard(
                     symbols = dropdownSymbols,
                     onSelectSymbol = onSelectSymbol,
                     label = "Chart Coin",
-                    testTag = "history_asset_dropdown"
+                    testTag = "history_asset_dropdown",
+                    showCatalogScope = false
                 )
             }
 
