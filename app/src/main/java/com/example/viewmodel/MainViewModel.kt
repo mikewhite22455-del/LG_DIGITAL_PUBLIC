@@ -1426,12 +1426,25 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
 
                 val profile = RiskProfile.entries.firstOrNull { it.label == acct.riskProfile } ?: RiskProfile.MEDIUM
-                if (acct.dailyNotionalUsedUsd >= profile.maxDailyNotionalUsd) {
+                val isLive = tradeSnap.executionMode == ExecutionMode.LIVE
+                val liveSnap = tradeSnap.liveAccountSnapshot?.takeIf { it.isSynced }
+                if (isLive && liveSnap == null) {
                     _tradeState.update {
-                        it.copy(statusBanner = "Daily cap reached (${Formatters.formatFiat(profile.maxDailyNotionalUsd, fiat, fx)}).")
+                        it.copy(statusBanner = "Autopilot waiting for a synced live ${tradeSnap.liveExecutionRoute.shortBadge} balance before trading.")
                     }
                     return@launch
                 }
+                val dailyUsed = repository.dailyNotionalUsedToday()
+                val dailyCapHit = dailyUsed >= profile.maxDailyNotionalUsd
+
+                val heldQtyBySymbol: Map<String, Double> = if (isLive && liveSnap != null) {
+                    liveSnap.holdings.filter { it.quantity > 0.0 }.associate { it.symbol.uppercase() to it.quantity }
+                } else {
+                    _vaultState.value.holdings.filter { it.quantity > 0.0 }.associate { it.symbol.uppercase() to it.quantity }
+                }
+                val heldSymbols: Set<String> = heldQtyBySymbol
+                    .filter { (sym, qty) -> qty * (currentPriceFor(sym) ?: Double.MAX_VALUE) >= 10.0 }
+                    .keys
 
                 // 1. Scan entire connected exchange if cache is empty or stale (> 90s)
                 var opps = _tradeState.value.adaptiveOpportunities
@@ -1441,7 +1454,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     }
                     val res = apiClient.scanEntireExchangeMarket(tradeSnap.connectedExchange, fx).getOrNull()
                     if (res != null && res.candidates.isNotEmpty()) {
-                        val evaluated = res.candidates.take(12).map { ticker ->
+                        val evaluated = (res.candidates.take(12) + res.candidates.drop(12).filter { it.symbol.uppercase() in heldSymbols }).map { ticker ->
                             async {
                                 val c = apiClient.fetchCandles(ticker.symbol, tradeSnap.timeframe).getOrNull()?.takeIf { it.size >= 35 }
                                     ?: return@async null
@@ -1498,13 +1511,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
 
                 // 2. Hold up to five different coins. Exit holdings on SELL, then fill open slots with the best BUYs.
-                val isLive = tradeSnap.executionMode == ExecutionMode.LIVE
-                val liveSnap = tradeSnap.liveAccountSnapshot?.takeIf { it.isSynced }
-                val heldSymbols = if (isLive && liveSnap != null) {
-                    liveSnap.holdings.filter { it.quantity > 0.0 }.map { it.symbol.uppercase() }.toSet()
-                } else {
-                    _vaultState.value.holdings.filter { it.quantity > 0.0 }.map { it.symbol.uppercase() }.toSet()
-                }
 
                 val sellCandidates = opps
                     .filter { it.symbol.uppercase() in heldSymbols && it.signalAction == SignalAction.SELL }
@@ -1531,11 +1537,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
 
                 var cashRemaining = if (isLive) {
-                    liveSnap?.availableCashUsd ?: Double.POSITIVE_INFINITY
+                    liveSnap?.availableCashUsd ?: 0.0
                 } else {
                     acct.usdBalance
                 }
-                var dailyRemaining = (profile.maxDailyNotionalUsd - acct.dailyNotionalUsedUsd).coerceAtLeast(0.0)
+                var dailyRemaining = if (dailyCapHit) 0.0 else (profile.maxDailyNotionalUsd - dailyUsed).coerceAtLeast(0.0)
                 val notes = mutableListOf<String>()
 
                 for (opp in confirmedSells) {
@@ -1544,11 +1550,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         val heldQty = liveSnap?.holdings
                             ?.firstOrNull { it.symbol.equals(opp.symbol, ignoreCase = true) }
                             ?.quantity ?: 0.0
-                        if (heldQty > 0.0) heldQty * price else profile.maxOrderUsd
+                        if (heldQty > 0.0) heldQty * price else continue
                     } else {
                         val holding = _vaultState.value.holdings.firstOrNull { it.symbol.equals(opp.symbol, ignoreCase = true) }
                             ?: continue
-                        minOf(profile.maxOrderUsd, holding.quantity * price)
+                        holding.quantity * price
                     }
                     if (orderUsd < 10.0) {
                         notes += "Autopilot HOLD: ${opp.symbol} position is below the $10 minimum."
@@ -1563,7 +1569,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
                 if (confirmedBuys.isNotEmpty() && minOf(cashRemaining, dailyRemaining) < 10.0) {
                     val purse = if (isLive) "live ${tradeSnap.liveExecutionRoute.shortBadge}" else fiat.code
-                    notes += "Autopilot HOLD: Insufficient $purse buying power for another coin."
+                    notes += if (dailyCapHit) {
+                        "Autopilot HOLD: daily notional cap reached, new buys resume tomorrow."
+                    } else {
+                        "Autopilot HOLD: Insufficient $purse buying power for another coin."
+                    }
                 }
                 for (opp in confirmedBuys) {
                     val budget = minOf(profile.maxOrderUsd, cashRemaining, dailyRemaining)
@@ -1648,6 +1658,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     val side = if (isBuy) "BUY" else "SELL"
                     val txt = "LIVE Adaptive $side [${receipt.route.shortBadge}]: ${Formatters.formatFiat(orderUsd, fiat, fx)} ${opp.symbol} · ID ${receipt.exchangeOrderId}"
                     repository.logMemory(if (isBuy) "LIVE_AUTOPILOT_BUY" else "LIVE_AUTOPILOT_SELL", opp.symbol, txt)
+                    repository.recordAutopilotNotional(orderUsd)
                     _tradeState.update { st -> st.copy(recentLiveReceipts = (listOf(receipt) + st.recentLiveReceipts).take(12)) }
                     txt
                 },

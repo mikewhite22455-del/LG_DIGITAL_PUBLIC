@@ -24,6 +24,7 @@ import java.util.UUID
 import java.util.concurrent.TimeUnit
 import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
+import com.example.core.CoinAssets
 
 /**
  * Direct signed spot trading API client for Android Command:
@@ -742,6 +743,11 @@ class LiveTradingClient {
         }
     }
 
+    private fun baseVolume(notionalUsd: Double, priceUsd: Double, scale: Int): String =
+        java.math.BigDecimal(notionalUsd / priceUsd)
+            .setScale(scale, java.math.RoundingMode.DOWN)
+            .toPlainString()
+
     private fun placeKrakenSpotOrder(
         symbol: String,
         isBuy: Boolean,
@@ -756,13 +762,9 @@ class LiveTradingClient {
         }
 
         val path = "/0/private/AddOrder"
-        val pair = when (symbol) {
-            "BTC" -> "XBTUSD"
-            "DOGE" -> "XDGUSD"
-            else -> "${symbol}USD"
-        }
+        val pair = CoinAssets.find(symbol)?.krakenPair ?: "${symbol}USD"
         val side = if (isBuy) "buy" else "sell"
-        val volume = String.format(Locale.US, "%.8f", notionalUsd / priceUsd)
+        val volume = baseVolume(notionalUsd, priceUsd, scale = 8)
         val nonce = System.currentTimeMillis().toString()
         val postData = "nonce=$nonce&ordertype=market&type=$side&volume=${urlEnc(volume)}&pair=${urlEnc(pair)}"
         val signature = signKrakenRequest(path, nonce, postData, apiSecret)
@@ -819,7 +821,7 @@ class LiveTradingClient {
             if (isBuy) {
                 put("quote_size", String.format(Locale.US, "%.2f", notionalUsd))
             } else {
-                put("base_size", String.format(Locale.US, "%.8f", notionalUsd / priceUsd))
+                put("base_size", baseVolume(notionalUsd, priceUsd, scale = 8))
             }
         }
         val bodyJson = JSONObject().apply {
@@ -893,7 +895,7 @@ class LiveTradingClient {
             if (isBuy) {
                 put("funds", String.format(Locale.US, "%.2f", notionalUsd))
             } else {
-                put("size", String.format(Locale.US, "%.6f", notionalUsd / priceUsd))
+                put("size", baseVolume(notionalUsd, priceUsd, scale = 6))
             }
         }.toString()
 
@@ -949,7 +951,7 @@ class LiveTradingClient {
         val amount = if (isBuy) {
             String.format(Locale.US, "%.2f", notionalUsd)
         } else {
-            String.format(Locale.US, "%.8f", notionalUsd / priceUsd)
+            baseVolume(notionalUsd, priceUsd, scale = 8)
         }
         val bodyStr = "amount=${urlEnc(amount)}"
         val contentType = "application/x-www-form-urlencoded"
