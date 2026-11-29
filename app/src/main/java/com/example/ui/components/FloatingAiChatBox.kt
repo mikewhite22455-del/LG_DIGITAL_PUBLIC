@@ -71,6 +71,7 @@ import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.core.Formatters
 import com.example.domain.models.UiState
+import com.example.ui.screens.advisorDisplayText
 import com.example.ui.theme.LgColors
 import com.example.ui.theme.TradingViewFontFamily
 import com.example.viewmodel.AdvisorUiState
@@ -87,7 +88,7 @@ import java.util.Locale
 fun FloatingAiChatFab(
     isGenerating: Boolean,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier.padding(bottom = 72.dp)
 ) {
     Box(
         modifier = modifier
@@ -152,8 +153,7 @@ fun FloatingAiChatFab(
 }
 
 /**
- * Pop-up Floating AI Chat Box Sheet accessible from any page via the bottom-right FAB,
- * grounded live in the current market tickers, Fear & Greed index, signal, and portfolio state.
+ * Pop-up Floating AI Chat Box Sheet accessible from any page via the bottom-right FAB.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -170,26 +170,14 @@ fun FloatingAiChatBoxSheet(
     onDismiss: () -> Unit
 ) {
     var inputText by remember { mutableStateOf("") }
-    var showLiveContext by remember { mutableStateOf(false) }
     val chatListState = rememberLazyListState()
-    val visibleMessages = remember(advisorState.messages) { advisorState.messages.takeLast(14) }
-
-    val tickers = (marketsState?.tickersState as? UiState.Success)?.data.orEmpty()
-    val activeTicker = remember(tickers, activeSymbol) {
-        tickers.firstOrNull { it.symbol.equals(activeSymbol, ignoreCase = true) }
-    }
-    val fearGreed = (marketsState?.fearGreedState as? UiState.Success)?.data
-    val updatedLabel = remember(advisorState.contextUpdatedAtMs) {
-        if (advisorState.contextUpdatedAtMs <= 0L) "Live"
-        else SimpleDateFormat("HH:mm:ss", Locale.US).format(Date(advisorState.contextUpdatedAtMs))
-    }
-
-    val quickPrompts = remember(activeSymbol, activeTicker?.priceUsd, fearGreed?.liveValue) {
+    val visibleMessages = remember(advisorState.messages) { advisorState.messages.takeLast(8) }
+    val quickPrompts = remember(activeSymbol) {
         listOf(
-            "Quick $activeSymbol${activeTicker?.let { " (${Formatters.formatUsd(it.priceUsd)})" }.orEmpty()} outlook",
+            "Quick $activeSymbol outlook",
             "Best strategy right now?",
             "Check my risk & drawdown",
-            if (fearGreed != null) "Fear & Greed (${fearGreed.liveValue}) read" else "Top market movers today"
+            "Explain Fear & Greed signal"
         )
     }
 
@@ -210,9 +198,8 @@ fun FloatingAiChatBoxSheet(
                 .fillMaxWidth()
                 .widthIn(max = 620.dp)
                 .padding(horizontal = 16.dp, vertical = 6.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // Header
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -220,8 +207,7 @@ fun FloatingAiChatBoxSheet(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier.weight(1f)
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Image(
                         painter = painterResource(id = R.drawable.img_advisor_robot),
@@ -234,45 +220,33 @@ fun FloatingAiChatBoxSheet(
                     )
                     Column {
                         Text(
-                            text = "LG AI ADVISOR · GEMINI",
+                            text = "LG AI CHAT",
                             fontFamily = TradingViewFontFamily,
-                            fontSize = 14.sp,
+                            fontSize = 15.sp,
                             color = LgColors.GoldBright
                         )
                         Text(
-                            text = buildString {
-                                append(activeSymbol)
-                                activeTicker?.let {
-                                    append(" · ${Formatters.formatUsd(it.priceUsd)} (${Formatters.formatPct(it.change24hPct)})")
-                                }
-                                append(" · $updatedLabel")
-                            },
+                            text = "Live Quant Copilot · $activeSymbol",
                             style = MaterialTheme.typography.labelSmall,
                             color = LgColors.Turquoise
                         )
                     }
                 }
-                IconButton(
-                    onClick = onRefreshContext,
-                    enabled = !advisorState.isRefreshingContext,
-                    modifier = Modifier.testTag("floating_ai_refresh_context")
+                OutlinedButton(
+                    onClick = {
+                        onDismiss()
+                        onOpenFullAdvisor()
+                    },
+                    border = BorderStroke(1.dp, LgColors.Turquoise.copy(alpha = 0.7f)),
+                    modifier = Modifier.heightIn(min = 40.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Filled.Sync,
-                        contentDescription = "Sync live market data",
-                        tint = LgColors.Turquoise
+                        imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+                        contentDescription = null,
+                        tint = LgColors.Turquoise,
+                        modifier = Modifier.size(15.dp).padding(end = 4.dp)
                     )
-                }
-                IconButton(
-                    onClick = onClearChat,
-                    enabled = !advisorState.isGenerating,
-                    modifier = Modifier.testTag("floating_ai_clear_chat")
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.DeleteSweep,
-                        contentDescription = "Clear AI chat",
-                        tint = LgColors.Gold
-                    )
+                    Text("Full Desk", color = LgColors.Turquoise, fontSize = 11.sp)
                 }
                 IconButton(onClick = onDismiss) {
                     Icon(
@@ -283,88 +257,11 @@ fun FloatingAiChatBoxSheet(
                 }
             }
 
-            // Compact Live Market Context Status Strip (auto-updates from live market telemetry)
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(LgColors.ObsidianBg.copy(alpha = 0.72f))
-                    .border(1.dp, LgColors.Turquoise.copy(alpha = 0.4f), RoundedCornerShape(10.dp))
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { showLiveContext = !showLiveContext }
-                        .padding(horizontal = 10.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        StatusPill(
-                            text = if (tradeState?.isLiveMode == true) "LIVE" else "PAPER",
-                            color = if (tradeState?.isLiveMode == true) LgColors.Turquoise else LgColors.Gold
-                        )
-                        tradeState?.liveSignal?.let { sig ->
-                            StatusPill(
-                                text = "${sig.action.name} ${(sig.confidence * 100).toInt()}%",
-                                color = LgColors.CyanGlow
-                            )
-                        }
-                        fearGreed?.let { fg ->
-                            StatusPill(
-                                text = "F&G ${fg.liveValue}",
-                                color = if (fg.liveValue >= 50) LgColors.Turquoise else LgColors.AmberWarn
-                            )
-                        }
-                        OutlinedButton(
-                            onClick = {
-                                onDismiss()
-                                onOpenFullAdvisor()
-                            },
-                            border = BorderStroke(1.dp, LgColors.Turquoise.copy(alpha = 0.6f)),
-                            modifier = Modifier.heightIn(min = 32.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.OpenInNew,
-                                contentDescription = null,
-                                tint = LgColors.Turquoise,
-                                modifier = Modifier.size(13.dp).padding(end = 3.dp)
-                            )
-                            Text("Desk", color = LgColors.Turquoise, fontSize = 11.sp)
-                        }
-                    }
-                    Icon(
-                        imageVector = if (showLiveContext) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
-                        contentDescription = "Toggle live market context",
-                        tint = LgColors.Turquoise,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-
-                AnimatedVisibility(visible = showLiveContext) {
-                    Text(
-                        text = advisorState.liveContextPreview.ifBlank { "Syncing live market context..." },
-                        fontFamily = TradingViewFontFamily,
-                        fontSize = 10.sp,
-                        lineHeight = 14.sp,
-                        color = LgColors.InkSecondary,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(start = 10.dp, end = 10.dp, bottom = 8.dp)
-                    )
-                }
-            }
-
-            // Recent Messages
             LazyColumn(
                 state = chatListState,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 160.dp, max = 270.dp)
+                    .heightIn(min = 160.dp, max = 280.dp)
                     .clip(RoundedCornerShape(12.dp))
                     .circuitTextFieldBackdrop(cornerRadius = 12.dp)
                     .padding(10.dp),
@@ -373,7 +270,7 @@ fun FloatingAiChatBoxSheet(
                 if (visibleMessages.isEmpty() && !advisorState.isGenerating) {
                     item {
                         Text(
-                            text = "Ask Gemini about $activeSymbol, live strategies, arbitrage spreads, or portfolio risk.",
+                            text = "Ask me anything about $activeSymbol, live strategies, arbitrage spreads, sports odds, or mining yields.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = LgColors.InkSecondary
                         )
@@ -400,13 +297,13 @@ fun FloatingAiChatBoxSheet(
                         verticalArrangement = Arrangement.spacedBy(3.dp)
                     ) {
                         Text(
-                            text = if (msg.isUser) "YOU" else if (msg.isError) "SYSTEM" else "GEMINI ADVISOR",
+                            text = if (msg.isUser) "YOU" else if (msg.isError) "SYSTEM" else "AI ADVISOR",
                             style = MaterialTheme.typography.labelSmall,
                             color = if (msg.isUser) LgColors.GoldBright else if (msg.isError) LgColors.Crimson else LgColors.Turquoise,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = msg.text,
+                            text = advisorDisplayText(msg.id, msg.text),
                             style = MaterialTheme.typography.bodySmall,
                             color = LgColors.InkPrimary
                         )
@@ -447,7 +344,7 @@ fun FloatingAiChatBoxSheet(
                                     color = LgColors.Turquoise
                                 )
                                 Text(
-                                    text = "Analyzing live $activeSymbol market data...",
+                                    text = "Thinking...",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = LgColors.Turquoise
                                 )
@@ -464,7 +361,6 @@ fun FloatingAiChatBoxSheet(
                 }
             }
 
-            // Quick prompts
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(quickPrompts) { prompt ->
                     FilterChip(
@@ -476,7 +372,6 @@ fun FloatingAiChatBoxSheet(
                 }
             }
 
-            // Message input bar
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -485,7 +380,7 @@ fun FloatingAiChatBoxSheet(
                 OutlinedTextField(
                     value = inputText,
                     onValueChange = { inputText = it },
-                    placeholder = { Text("Ask Gemini AI Advisor...") },
+                    placeholder = { Text("Ask LG AI Advisor...") },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                     keyboardActions = KeyboardActions(
