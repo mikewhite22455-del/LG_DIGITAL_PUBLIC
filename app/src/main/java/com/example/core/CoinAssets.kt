@@ -1,6 +1,7 @@
 package com.example.core
 
 import androidx.annotation.DrawableRes
+import com.example.R
 
 data class CoinAssetMeta(
     val symbol: String,
@@ -15,17 +16,17 @@ data class CoinAssetMeta(
 object CoinAssets {
 
     val catalog: List<CoinAssetMeta> = listOf(
-        CoinAssetMeta("BTC", "Bitcoin", "bitcoin", "XBTUSD"),
-        CoinAssetMeta("ETH", "Ethereum", "ethereum", "ETHUSD"),
-        CoinAssetMeta("SOL", "Solana", "solana", "SOLUSD"),
-        CoinAssetMeta("XRP", "XRP", "ripple", "XRPUSD"),
-        CoinAssetMeta("ADA", "Cardano", "cardano", "ADAUSD"),
-        CoinAssetMeta("DOGE", "Dogecoin", "dogecoin", "XDGUSD"),
-        CoinAssetMeta("AVAX", "Avalanche", "avalanche-2", "AVAXUSD"),
-        CoinAssetMeta("LINK", "Chainlink", "chainlink", "LINKUSD"),
-        CoinAssetMeta("DOT", "Polkadot", "polkadot", "DOTUSD"),
-        CoinAssetMeta("LTC", "Litecoin", "litecoin", "LTCUSD"),
-        CoinAssetMeta("BCH", "Bitcoin Cash", "bitcoin-cash", "BCHUSD"),
+        CoinAssetMeta("BTC", "Bitcoin", "bitcoin", "XBTUSD", R.drawable.coin_btc),
+        CoinAssetMeta("ETH", "Ethereum", "ethereum", "ETHUSD", R.drawable.coin_eth),
+        CoinAssetMeta("SOL", "Solana", "solana", "SOLUSD", R.drawable.coin_sol),
+        CoinAssetMeta("XRP", "XRP", "ripple", "XRPUSD", R.drawable.coin_xrp),
+        CoinAssetMeta("ADA", "Cardano", "cardano", "ADAUSD", R.drawable.coin_ada),
+        CoinAssetMeta("DOGE", "Dogecoin", "dogecoin", "XDGUSD", R.drawable.coin_doge),
+        CoinAssetMeta("AVAX", "Avalanche", "avalanche-2", "AVAXUSD", R.drawable.coin_avax),
+        CoinAssetMeta("LINK", "Chainlink", "chainlink", "LINKUSD", R.drawable.coin_link),
+        CoinAssetMeta("DOT", "Polkadot", "polkadot", "DOTUSD", R.drawable.coin_dot),
+        CoinAssetMeta("LTC", "Litecoin", "litecoin", "LTCUSD", R.drawable.coin_ltc),
+        CoinAssetMeta("BCH", "Bitcoin Cash", "bitcoin-cash", "BCHUSD", R.drawable.coin_bch),
         CoinAssetMeta("UNI", "Uniswap", "uniswap", "UNIUSD"),
         CoinAssetMeta("ATOM", "Cosmos", "cosmos", "ATOMUSD"),
         CoinAssetMeta("NEAR", "NEAR Protocol", "near", "NEARUSD"),
@@ -39,7 +40,7 @@ object CoinAssets {
         CoinAssetMeta("FIL", "Filecoin", "filecoin", "FILUSD"),
         CoinAssetMeta("INJ", "Injective", "injective-protocol", "INJUSD"),
         CoinAssetMeta("SHIB", "Shiba Inu", "shiba-inu", "SHIBUSD"),
-        CoinAssetMeta("PEPE", "Pepe", "pepe", "PEPEUSD"),
+        CoinAssetMeta("PEPE", "Pepe", "pepe", "PEPEUSD", R.drawable.coin_pepe),
         CoinAssetMeta("MATIC", "Polygon", "matic-network", "POLUSD"),
         CoinAssetMeta("POL", "Polygon", "polygon-ecosystem-token", "POLUSD"),
         CoinAssetMeta("USDC", "USD Coin", "usd-coin", "USDCUSD"),
