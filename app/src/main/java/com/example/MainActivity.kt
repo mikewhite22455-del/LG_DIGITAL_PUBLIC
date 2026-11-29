@@ -242,7 +242,7 @@ fun LgDigitalAppShell(
 
     var memberSession by remember { mutableStateOf(MemberSessionPrefs.load(context)) }
     var membershipProfile by remember { mutableStateOf(MembershipBillingPrefs.load(context)) }
-    var showWelcomeFlow by remember { mutableStateOf(true) }
+    var showWelcomeFlow by remember { mutableStateOf(false) }
     var welcomeStartOnSignIn by remember { mutableStateOf(false) }
     var showMembershipScreen by remember { mutableStateOf(false) }
     var showPriceSummaryDashboard by remember { mutableStateOf(false) }
@@ -628,8 +628,8 @@ fun LgDigitalAppShell(
                             val topEquityLabel = when {
                                 topIsLive && tradeState.isSyncingLiveBalance -> "Live Equity · Syncing..."
                                 topIsLive && tradeState.liveAccountSnapshot?.isConfigured == false -> "Live · Connect Keys"
-                                topIsLive -> "Live ${Formatters.formatUsd(tradeState.liveEquityUsd)}"
-                                else -> "Paper ${Formatters.formatUsd(vaultState.totalPortfolioEquityUsd)}"
+                                topIsLive -> "Kraken equity ${Formatters.formatUsd(tradeState.liveEquityUsd)}"
+                                else -> "Paper equity ${Formatters.formatUsd(vaultState.totalPortfolioEquityUsd)}"
                             }
                             Text(
                                 text = topEquityLabel,
@@ -647,7 +647,7 @@ fun LgDigitalAppShell(
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         StatusPill(
-                            text = if (membershipProfile.tier == MembershipTier.STARTER) "MEMBER" else membershipProfile.tier.title.substringBefore(" ").uppercase(),
+                            text = "MEMBERSHIP",
                             color = LgColors.GoldBright,
                             modifier = Modifier
                                 .clickable { showMembershipScreen = true }
@@ -668,18 +668,7 @@ fun LgDigitalAppShell(
                                 }
                                 .testTag("top_execution_mode_pill")
                         )
-                        IconButton(
-                            onClick = { showSecureSettings = true },
-                            modifier = Modifier.testTag("top_secure_settings_button")
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.Settings,
-                                contentDescription = stringResource(R.string.settings_open_content_desc),
-                                tint = LgColors.GoldBright
-                            )
-                        }
-
-                        if (biometricLockEnabled) {
+                        if (isDashboardUnlocked) {
                             IconButton(
                                 onClick = { isDashboardUnlocked = false },
                                 modifier = Modifier.testTag("top_lock_dashboard_button")

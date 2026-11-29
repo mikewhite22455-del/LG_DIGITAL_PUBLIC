@@ -40,7 +40,7 @@ object BiometricAuthManager {
 
     fun isBiometricLockEnabled(context: Context): Boolean {
         return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .getBoolean(KEY_BIOMETRIC_LOCK_ENABLED, false)
+            .getBoolean(KEY_BIOMETRIC_LOCK_ENABLED, true)
     }
 
     fun setBiometricLockEnabled(context: Context, enabled: Boolean) {
@@ -50,7 +50,7 @@ object BiometricAuthManager {
 
     fun isAutoLockOnBackgroundEnabled(context: Context): Boolean {
         return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .getBoolean(KEY_AUTO_LOCK_BACKGROUND, false)
+            .getBoolean(KEY_AUTO_LOCK_BACKGROUND, true)
     }
 
     fun setAutoLockOnBackgroundEnabled(context: Context, enabled: Boolean) {
