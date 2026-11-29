@@ -97,7 +97,7 @@ fun PortfolioSummaryWidget(
         title = if (isLiveMode) {
             "LIVE PORTFOLIO · ${tradeState?.liveExecutionRoute?.shortBadge ?: "EXCHANGE"}"
         } else {
-            "PORTFOLIO SUMMARY · PAPER"
+            "PAPER PORTFOLIO · SIMULATED"
         },
         modifier = modifier
             .fillMaxWidth()
@@ -143,7 +143,7 @@ fun PortfolioSummaryWidget(
                             isLiveMode ->
                                 "Live synced · ${tradeState?.liveExecutionRoute?.shortBadge}"
                             else ->
-                                "Paper portfolio valuation & 24h performance"
+                                "Paper holdings · market-price estimates"
                         },
                         style = MaterialTheme.typography.labelSmall,
                         color = if (isLiveMode) LgColors.Turquoise else LgColors.InkSecondary,
@@ -179,7 +179,7 @@ fun PortfolioSummaryWidget(
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
-                        text = if (isLiveMode) "LIVE EXCHANGE EQUITY" else "PAPER PORTFOLIO VALUE",
+                        text = if (isLiveMode) "LIVE EXCHANGE EQUITY" else "TOTAL PORTFOLIO VALUE",
                         style = MaterialTheme.typography.labelSmall,
                         color = if (isLiveMode) LgColors.Turquoise else MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -301,7 +301,7 @@ fun PortfolioSummaryWidget(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = "Spot Assets $investedPctInt% (${Formatters.formatUsd(activeHoldingsValueUsd)})",
+                        text = "${if (isLiveMode) "Spot Assets" else "Invested"} $investedPctInt% (${Formatters.formatUsd(activeHoldingsValueUsd)})",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.primary
                     )
