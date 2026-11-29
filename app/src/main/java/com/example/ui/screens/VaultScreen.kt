@@ -721,7 +721,7 @@ fun VaultScreen(
                         Text("Welcome Screen", maxLines = 1)
                     }
                     OutlinedButton(
-                        onClick = { onOpenWelcomeSignIn(true) },
+                        onClick = { onOpenWelcomeSignIn(false) },
                         modifier = Modifier
                             .weight(1f)
                             .heightIn(min = 48.dp)
