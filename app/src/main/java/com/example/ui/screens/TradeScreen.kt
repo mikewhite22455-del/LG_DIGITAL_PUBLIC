@@ -85,6 +85,7 @@ import com.example.ui.components.SectionHeader
 import com.example.ui.components.SignalBadge
 import com.example.ui.components.StatusPill
 import com.example.ui.components.StrategiesHeroChartButton
+import com.example.ui.components.TradeCoinDropdownSelector
 import com.example.ui.components.StrategyChartButtonCard
 import com.example.ui.components.TradingViewFullChartDialog
 import com.example.ui.components.TradingViewLiveChartWebView
@@ -260,7 +261,7 @@ fun TradeScreen(
                     state.liveSignal?.let { SignalBadge(it.action) }
                 }
 
-                CoinDropdownSelector(
+                TradeCoinDropdownSelector(
                     selectedSymbol = state.symbol,
                     symbols = CoinAssets.catalog.map { it.symbol },
                     onSelectSymbol = onSelectSymbol,
