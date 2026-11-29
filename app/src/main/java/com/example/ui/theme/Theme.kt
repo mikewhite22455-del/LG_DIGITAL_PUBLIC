@@ -16,13 +16,224 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.example.R
 
-enum class LgThemePreset(val id: String, val label: String) {
-    TURQUOISE_GOLD("turquoise_gold", "Turquoise & Gold"),
-    OBSIDIAN_CYAN("obsidian_cyan", "Obsidian Cyan")
+data class LgPalette(
+    val obsidianBg: Color,
+    val tealAmbient: Color,
+    val panelSlate: Color,
+    val elevatedSlate: Color,
+    val borderHairline: Color,
+    val turquoise: Color,
+    val turquoiseDeep: Color,
+    val cyanGlow: Color,
+    val gold: Color,
+    val goldBright: Color,
+    val goldDark: Color,
+    val crimson: Color,
+    val amberWarn: Color,
+    val inkPrimary: Color,
+    val inkSecondary: Color,
+    val inkMuted: Color,
+    val primaryContainer: Color,
+    val secondaryContainer: Color
+)
+
+enum class LgThemePreset(val id: String, val label: String, val palette: LgPalette) {
+    COBALT_AMBER(
+        id = "cobalt_amber",
+        label = "Midnight Cobalt & Gold",
+        palette = LgPalette(
+            obsidianBg = Color(0xFF050C1DL),
+            tealAmbient = Color(0xFF0E2148L),
+            panelSlate = Color(0xFF091630L),
+            elevatedSlate = Color(0xFF10254DL),
+            borderHairline = Color(0xFF234B8EL),
+            turquoise = Color(0xFF38B6FFL),
+            turquoiseDeep = Color(0xFF10427AL),
+            cyanGlow = Color(0xFF66D1FFL),
+            gold = Color(0xFFFFBC42L),
+            goldBright = Color(0xFFFFDF8EL),
+            goldDark = Color(0xFFB87914L),
+            crimson = Color(0xFFFF5C7AL),
+            amberWarn = Color(0xFFFFA93AL),
+            inkPrimary = Color(0xFFF3F8FFL),
+            inkSecondary = Color(0xFFA9C3E8L),
+            inkMuted = Color(0xFF6E8DB8L),
+            primaryContainer = Color(0xFF103266L),
+            secondaryContainer = Color(0xFF3F2B0DL)
+        )
+    ),
+    ROYAL_VIOLET(
+        id = "royal_violet",
+        label = "Royal Amethyst & Gold",
+        palette = LgPalette(
+            obsidianBg = Color(0xFF0B0618L),
+            tealAmbient = Color(0xFF231147L),
+            panelSlate = Color(0xFF130B29L),
+            elevatedSlate = Color(0xFF1E1340L),
+            borderHairline = Color(0xFF493085L),
+            turquoise = Color(0xFFC07BFFL),
+            turquoiseDeep = Color(0xFF4D2287L),
+            cyanGlow = Color(0xFFD9A7FFL),
+            gold = Color(0xFFF5CE6EL),
+            goldBright = Color(0xFFFFE8A6L),
+            goldDark = Color(0xFFA87B22L),
+            crimson = Color(0xFFFF5E8AL),
+            amberWarn = Color(0xFFF7B24FL),
+            inkPrimary = Color(0xFFF8F4FFL),
+            inkSecondary = Color(0xFFC5B5E3L),
+            inkMuted = Color(0xFF8B79B0L),
+            primaryContainer = Color(0xFF32175EL),
+            secondaryContainer = Color(0xFF3B2C12L)
+        )
+    ),
+    EMERALD_MATRIX(
+        id = "emerald_matrix",
+        label = "Emerald Quant & Platinum",
+        palette = LgPalette(
+            obsidianBg = Color(0xFF04120CL),
+            tealAmbient = Color(0xFF0D3322L),
+            panelSlate = Color(0xFF081F15L),
+            elevatedSlate = Color(0xFF103021L),
+            borderHairline = Color(0xFF1E6343L),
+            turquoise = Color(0xFF14F195L),
+            turquoiseDeep = Color(0xFF0C5939L),
+            cyanGlow = Color(0xFF5CFFB8L),
+            gold = Color(0xFFD8E6DFL),
+            goldBright = Color(0xFFF4FBF7L),
+            goldDark = Color(0xFF829E91L),
+            crimson = Color(0xFFFF637BL),
+            amberWarn = Color(0xFFF5B841L),
+            inkPrimary = Color(0xFFF2FBF6L),
+            inkSecondary = Color(0xFFA4CCB8L),
+            inkMuted = Color(0xFF69967FL),
+            primaryContainer = Color(0xFF0C402AL),
+            secondaryContainer = Color(0xFF243830L)
+        )
+    ),
+    CRIMSON_CARBON(
+        id = "crimson_carbon",
+        label = "Crimson Carbon & Champagne",
+        palette = LgPalette(
+            obsidianBg = Color(0xFF12060AL),
+            tealAmbient = Color(0xFF36101BL),
+            panelSlate = Color(0xFF1C0A10L),
+            elevatedSlate = Color(0xFF2B1119L),
+            borderHairline = Color(0xFF6E253AL),
+            turquoise = Color(0xFFFF5277L),
+            turquoiseDeep = Color(0xFF7A1731L),
+            cyanGlow = Color(0xFFFF85A1L),
+            gold = Color(0xFFFFCE73L),
+            goldBright = Color(0xFFFFE6B0L),
+            goldDark = Color(0xFFB37D24L),
+            crimson = Color(0xFFFF3B5CL),
+            amberWarn = Color(0xFFFFAC4BL),
+            inkPrimary = Color(0xFFFFF5F7L),
+            inkSecondary = Color(0xFFDDB2BEL),
+            inkMuted = Color(0xFFA37280L),
+            primaryContainer = Color(0xFF4F1324L),
+            secondaryContainer = Color(0xFF402C12L)
+        )
+    ),
+    SOLAR_COPPER(
+        id = "solar_copper",
+        label = "Solar Copper & Bronze Noir",
+        palette = LgPalette(
+            obsidianBg = Color(0xFF130C06L),
+            tealAmbient = Color(0xFF38200DL),
+            panelSlate = Color(0xFF1E130AL),
+            elevatedSlate = Color(0xFF2E1E10L),
+            borderHairline = Color(0xFF704620L),
+            turquoise = Color(0xFFFF9233L),
+            turquoiseDeep = Color(0xFF7D3D0AL),
+            cyanGlow = Color(0xFFFFB56BL),
+            gold = Color(0xFFFFD56BL),
+            goldBright = Color(0xFFFFEBA8L),
+            goldDark = Color(0xFFB5801CL),
+            crimson = Color(0xFFFF5E6CL),
+            amberWarn = Color(0xFFFFB74DL),
+            inkPrimary = Color(0xFFFFF8F0L),
+            inkSecondary = Color(0xFFDCC0A6L),
+            inkMuted = Color(0xFFA38267L),
+            primaryContainer = Color(0xFF4D290DL),
+            secondaryContainer = Color(0xFF423010L)
+        )
+    ),
+    ARCTIC_FROST(
+        id = "arctic_frost",
+        label = "Arctic Slate & Ice Cyan",
+        palette = LgPalette(
+            obsidianBg = Color(0xFF0A1017L),
+            tealAmbient = Color(0xFF18293AL),
+            panelSlate = Color(0xFF101A26L),
+            elevatedSlate = Color(0xFF192838L),
+            borderHairline = Color(0xFF335270L),
+            turquoise = Color(0xFF5CE1FFL),
+            turquoiseDeep = Color(0xFF195870L),
+            cyanGlow = Color(0xFF9AF0FFL),
+            gold = Color(0xFFDCEBFFL),
+            goldBright = Color(0xFFF5FAFFL),
+            goldDark = Color(0xFF8AA4C2L),
+            crimson = Color(0xFFFF6B81L),
+            amberWarn = Color(0xFFFFC15EL),
+            inkPrimary = Color(0xFFF5FAFFL),
+            inkSecondary = Color(0xFFB4C9DFL),
+            inkMuted = Color(0xFF7A94B0L),
+            primaryContainer = Color(0xFF163C52L),
+            secondaryContainer = Color(0xFF25354AL)
+        )
+    ),
+    CYBER_MAGENTA(
+        id = "cyber_magenta",
+        label = "Cyber Magenta & Neon Cyan",
+        palette = LgPalette(
+            obsidianBg = Color(0xFF0E0517L),
+            tealAmbient = Color(0xFF2E0D42L),
+            panelSlate = Color(0xFF170924L),
+            elevatedSlate = Color(0xFF26103BL),
+            borderHairline = Color(0xFF6E258AL),
+            turquoise = Color(0xFF2CF6FFL),
+            turquoiseDeep = Color(0xFF105D70L),
+            cyanGlow = Color(0xFF8CF9FFL),
+            gold = Color(0xFFFF52D9L),
+            goldBright = Color(0xFFFF9CEBL),
+            goldDark = Color(0xFFA61D8AL),
+            crimson = Color(0xFFFF4D6DL),
+            amberWarn = Color(0xFFFFBA42L),
+            inkPrimary = Color(0xFFFDF5FFL),
+            inkSecondary = Color(0xFFD6B5E8L),
+            inkMuted = Color(0xFF9B75B3L),
+            primaryContainer = Color(0xFF113F52L),
+            secondaryContainer = Color(0xFF4D1347L)
+        )
+    ),
+    OCEANIC_GOLD(
+        id = "oceanic_gold",
+        label = "Bright Turquoise & Gold",
+        palette = LgPalette(
+            obsidianBg = Color(0xFF03141BL),
+            tealAmbient = Color(0xFF0C3B48L),
+            panelSlate = Color(0xFF07232EL),
+            elevatedSlate = Color(0xFF0E3442L),
+            borderHairline = Color(0xFF1E8499L),
+            turquoise = Color(0xFF00FFF0L),
+            turquoiseDeep = Color(0xFF0E6E78L),
+            cyanGlow = Color(0xFF52FFFFL),
+            gold = Color(0xFFFFD447L),
+            goldBright = Color(0xFFFFEE88L),
+            goldDark = Color(0xFFC98F1EL),
+            crimson = Color(0xFFFF6B81L),
+            amberWarn = Color(0xFFFFC154L),
+            inkPrimary = Color(0xFFF6FCFFL),
+            inkSecondary = Color(0xFFB5DCE8L),
+            inkMuted = Color(0xFF78AAB8L),
+            primaryContainer = Color(0xFF0C4C52L),
+            secondaryContainer = Color(0xFF423210L)
+        )
+    )
 }
 
 object LgThemeState {
-    var activeTheme by mutableStateOf(LgThemePreset.TURQUOISE_GOLD)
+    var activeTheme by mutableStateOf(LgThemePreset.OCEANIC_GOLD)
 }
 
 object AppThemePrefs {
@@ -31,8 +242,8 @@ object AppThemePrefs {
 
     fun load(context: Context): LgThemePreset {
         val id = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .getString(KEY_PRESET, LgThemePreset.TURQUOISE_GOLD.id)
-        return LgThemePreset.entries.firstOrNull { it.id == id } ?: LgThemePreset.TURQUOISE_GOLD
+            .getString(KEY_PRESET, LgThemePreset.OCEANIC_GOLD.id)
+        return LgThemePreset.entries.firstOrNull { it.id == id } ?: LgThemePreset.OCEANIC_GOLD
     }
 
     fun save(context: Context, preset: LgThemePreset) {
@@ -44,21 +255,39 @@ object AppThemePrefs {
 }
 
 object LgColors {
-    val ObsidianBg = Color(0xFF040F14)
-    val PanelSlate = Color(0xFF091B24)
-    val ElevatedSlate = Color(0xFF102835)
-    val TealAmbient = Color(0xFF0A3846)
-    val Turquoise = Color(0xFF1CE8D0)
-    val CyanGlow = Color(0xFF42F5F5)
-    val Gold = Color(0xFFE5B84B)
-    val GoldBright = Color(0xFFFFD86B)
-    val GoldDark = Color(0xFF9C721D)
-    val Crimson = Color(0xFFFF5A6E)
-    val AmberWarn = Color(0xFFFFB74D)
-    val InkPrimary = Color(0xFFF2FAFC)
-    val InkSecondary = Color(0xFFB3D2DC)
-    val InkMuted = Color(0xFF6E93A1)
-    val BorderHairline = Color(0xFF1D4454)
+    private val palette: LgPalette
+        get() = LgThemeState.activeTheme.palette
+
+    val ObsidianBg: Color
+        get() = palette.obsidianBg
+    val PanelSlate: Color
+        get() = palette.panelSlate
+    val ElevatedSlate: Color
+        get() = palette.elevatedSlate
+    val TealAmbient: Color
+        get() = palette.tealAmbient
+    val Turquoise: Color
+        get() = palette.turquoise
+    val CyanGlow: Color
+        get() = palette.cyanGlow
+    val Gold: Color
+        get() = palette.gold
+    val GoldBright: Color
+        get() = palette.goldBright
+    val GoldDark: Color
+        get() = palette.goldDark
+    val Crimson: Color
+        get() = palette.crimson
+    val AmberWarn: Color
+        get() = palette.amberWarn
+    val InkPrimary: Color
+        get() = palette.inkPrimary
+    val InkSecondary: Color
+        get() = palette.inkSecondary
+    val InkMuted: Color
+        get() = palette.inkMuted
+    val BorderHairline: Color
+        get() = palette.borderHairline
 }
 
 val LgBrandFontFamily = FontFamily(
@@ -175,26 +404,26 @@ private val LgTypography = Typography(
     )
 )
 
-private val LgDarkColorScheme = darkColorScheme(
-    primary = LgColors.Turquoise,
-    onPrimary = LgColors.ObsidianBg,
-    primaryContainer = LgColors.TealAmbient,
-    onPrimaryContainer = LgColors.CyanGlow,
-    secondary = LgColors.Gold,
-    onSecondary = LgColors.ObsidianBg,
-    secondaryContainer = LgColors.GoldDark,
-    onSecondaryContainer = LgColors.GoldBright,
-    tertiary = LgColors.CyanGlow,
-    onTertiary = LgColors.ObsidianBg,
-    background = LgColors.ObsidianBg,
-    onBackground = LgColors.InkPrimary,
-    surface = LgColors.PanelSlate,
-    onSurface = LgColors.InkPrimary,
-    surfaceVariant = LgColors.ElevatedSlate,
-    onSurfaceVariant = LgColors.InkSecondary,
-    outline = LgColors.BorderHairline,
-    error = LgColors.Crimson,
-    onError = LgColors.ObsidianBg
+private fun lgDarkColorScheme(p: LgPalette) = darkColorScheme(
+    primary = p.turquoise,
+    onPrimary = p.obsidianBg,
+    primaryContainer = p.primaryContainer,
+    onPrimaryContainer = p.cyanGlow,
+    secondary = p.gold,
+    onSecondary = p.obsidianBg,
+    secondaryContainer = p.secondaryContainer,
+    onSecondaryContainer = p.goldBright,
+    tertiary = p.cyanGlow,
+    onTertiary = p.obsidianBg,
+    background = p.obsidianBg,
+    onBackground = p.inkPrimary,
+    surface = p.panelSlate,
+    onSurface = p.inkPrimary,
+    surfaceVariant = p.elevatedSlate,
+    onSurfaceVariant = p.inkSecondary,
+    outline = p.borderHairline,
+    error = p.crimson,
+    onError = p.obsidianBg
 )
 
 @Composable
@@ -203,7 +432,7 @@ fun LgDigitalTheme(
     content: @Composable () -> Unit
 ) {
     MaterialTheme(
-        colorScheme = LgDarkColorScheme,
+        colorScheme = lgDarkColorScheme(theme.palette),
         typography = LgTypography,
         content = content
     )
