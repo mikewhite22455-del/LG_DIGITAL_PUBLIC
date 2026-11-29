@@ -13,7 +13,23 @@ import androidx.room.RoomDatabase
 import com.example.domain.models.ArbitrageOpportunity
 import com.example.domain.models.RiskProfile
 import kotlinx.coroutines.flow.Flow
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import kotlin.math.max
+
+private fun todayKey(): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+
+private fun PaperAccountEntity.rolledToToday(): PaperAccountEntity {
+    val today = todayKey()
+    return if (dailyNotionalDay == today) this else copy(dailyNotionalUsedUsd = 0.0, dailyNotionalDay = today)
+}
+
+private val MIGRATION_1_2 = object : androidx.room.migration.Migration(1, 2) {
+    override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE paper_account ADD COLUMN dailyNotionalDay TEXT NOT NULL DEFAULT ''")
+    }
+}
 
 @Entity(tableName = "paper_account")
 data class PaperAccountEntity(
@@ -27,7 +43,8 @@ data class PaperAccountEntity(
     val maxDrawdownPct: Double = 8.0,
     val htfConfirmation: Boolean = true,
     val selectedSymbol: String = "BTC",
-    val selectedStrategyId: String = "trend_cross"
+    val selectedStrategyId: String = "trend_cross",
+    val dailyNotionalDay: String = ""
 )
 
 @Entity(tableName = "paper_holdings")
@@ -230,7 +247,7 @@ interface AppDao {
         PriceTriggerEntity::class,
         PayoutRuleEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -247,6 +264,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "lg_digital_desk.db"
                 )
+                    .addMigrations(MIGRATION_1_2)
                     .fallbackToDestructiveMigration(dropAllTables = true)
                     .build()
                     .also { INSTANCE = it }
@@ -316,6 +334,17 @@ class TradingRepository(private val dao: AppDao) {
         )
     }
 
+    suspend fun dailyNotionalUsedToday(): Double {
+        val acct = (dao.getAccount() ?: PaperAccountEntity()).rolledToToday()
+        dao.upsertAccount(acct)
+        return acct.dailyNotionalUsedUsd
+    }
+
+    suspend fun recordAutopilotNotional(notionalUsd: Double) {
+        val acct = (dao.getAccount() ?: PaperAccountEntity()).rolledToToday()
+        dao.upsertAccount(acct.copy(dailyNotionalUsedUsd = acct.dailyNotionalUsedUsd + notionalUsd))
+    }
+
     suspend fun executePaperBuy(
         symbol: String,
         notionalUsd: Double,
@@ -326,7 +355,7 @@ class TradingRepository(private val dao: AppDao) {
         require(notionalUsd >= 10.0) { "Minimum paper order is $10.00." }
         require(priceUsd > 0.0) { "Live price unavailable for $symbol." }
 
-        val acct = dao.getAccount() ?: PaperAccountEntity()
+        val acct = (dao.getAccount() ?: PaperAccountEntity()).rolledToToday()
         if (acct.usdBalance < notionalUsd) {
             throw IllegalStateException("Insufficient paper USD balance (${"%.2f".format(acct.usdBalance)}).")
         }
@@ -394,7 +423,7 @@ class TradingRepository(private val dao: AppDao) {
             dao.upsertHolding(holding.copy(quantity = remQty, updatedAtMs = System.currentTimeMillis()))
         }
 
-        val acct = dao.getAccount() ?: PaperAccountEntity()
+        val acct = (dao.getAccount() ?: PaperAccountEntity()).rolledToToday()
         val newCash = acct.usdBalance + proceedsUsd
         dao.upsertAccount(
             acct.copy(
