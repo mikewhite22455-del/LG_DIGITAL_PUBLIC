@@ -849,7 +849,7 @@ private fun AdaptiveTraderCard(
                 modifier = Modifier.testTag("adaptive_trading_budget_value")
             )
             Text(
-                text = "Max Order ${Formatters.formatFiat(activeMaxOrderUsd, fiat, fx)} · ${if (isLiveMode) "Live Equity" else "Paper Equity"} ${Formatters.formatFiat(activeEquityUsd, fiat, fx)}",
+                text = "v${com.example.BuildConfig.VERSION_NAME} · Max Order ${Formatters.formatFiat(activeMaxOrderUsd, fiat, fx)} · Up to 5 coins · ${if (isLiveMode) "Live Equity" else "Paper Equity"} ${Formatters.formatFiat(activeEquityUsd, fiat, fx)}",
                 style = MaterialTheme.typography.labelMedium,
                 color = LgColors.InkMuted
             )
@@ -915,7 +915,7 @@ private fun AdaptiveTraderCard(
                     color = LgColors.InkSecondary
                 )
             } else {
-                tradeState.adaptiveOpportunities.take(4).forEachIndexed { idx, opp ->
+                tradeState.adaptiveOpportunities.take(5).forEachIndexed { idx, opp ->
                     val isCurrent = opp.symbol == tradeState.symbol && opp.recommendedStrategy == tradeState.strategy
                     Row(
                         modifier = Modifier

@@ -52,6 +52,11 @@ import kotlin.math.max
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
 
+    companion object {
+        /** Adaptive Autopilot may hold this many different coins at the same time. */
+        const val MAX_AUTOPILOT_COINS = 5
+    }
+
     private val db = AppDatabase.getInstance(application)
     private val repository = TradingRepository(db.appDao())
     private val credentialStore = EncryptedExchangeCredentialStore(application)
@@ -600,7 +605,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
             scanResult.onSuccess { res ->
                 // Evaluate top 8 discovered coins across the entire connected exchange concurrently
-                val topCandidates = res.candidates.take(8)
+                val topCandidates = res.candidates.take(12)
                 val evaluated = topCandidates.map { ticker ->
                     async {
                         val candles = apiClient.fetchCandles(ticker.symbol, currentTrade.timeframe)
@@ -1427,7 +1432,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
                 val res = apiClient.scanEntireExchangeMarket(tradeSnap.connectedExchange, fx).getOrNull()
                 if (res != null && res.candidates.isNotEmpty()) {
-                    val evaluated = res.candidates.take(6).map { ticker ->
+                    val evaluated = res.candidates.take(12).map { ticker ->
                         async {
                             val c = apiClient.fetchCandles(ticker.symbol, tradeSnap.timeframe).getOrNull()?.takeIf { it.size >= 35 }
                                 ?: return@async null
@@ -1483,130 +1488,171 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
             }
 
-            // 2. Prioritize exiting open holdings on SELL, otherwise take the highest-profit BUY across the whole exchange
-            val heldSymbols = _vaultState.value.holdings.map { it.symbol }.toSet()
-            val sellHoldingOpp = opps.firstOrNull { it.symbol in heldSymbols && it.signalAction == SignalAction.SELL }
-            val bestBuyOpp = opps.firstOrNull { it.signalAction == SignalAction.BUY }
-            val chosenOpp = sellHoldingOpp ?: bestBuyOpp ?: opps.firstOrNull()
-
-            val targetSymbol = chosenOpp?.symbol ?: tradeSnap.symbol
-            val targetStrategy = chosenOpp?.recommendedStrategy ?: tradeSnap.strategy
-            val targetExchange = chosenOpp?.exchangeName ?: tradeSnap.connectedExchange.shortLabel
-            val fallbackSignal = TechnicalEngine.evaluateStrategy(cachedCandles, targetStrategy)
-            val targetAction = chosenOpp?.signalAction ?: fallbackSignal.action
-            val targetPrice = chosenOpp?.priceUsd ?: currentPriceFor(targetSymbol) ?: fallbackSignal.entryPrice
-            val targetReason = chosenOpp?.let {
-                "[${it.exchangeName} · ${fiat.code}] ${it.recommendedStrategy.title} (Score ${it.profitScore.toInt()}): ${it.reason}"
-            } ?: fallbackSignal.reason
-
-            if (chosenOpp != null && (targetSymbol != tradeSnap.symbol || targetStrategy != tradeSnap.strategy)) {
-                loadTradeContext(targetSymbol, tradeSnap.timeframe, targetStrategy)
+            // 2. Hold up to five different coins. Exit holdings on SELL, then fill open slots with the best BUYs.
+            val isLive = tradeSnap.executionMode == ExecutionMode.LIVE
+            val liveSnap = tradeSnap.liveAccountSnapshot?.takeIf { it.isSynced }
+            val heldSymbols = if (isLive && liveSnap != null) {
+                liveSnap.holdings.filter { it.quantity > 0.0 }.map { it.symbol.uppercase() }.toSet()
+            } else {
+                _vaultState.value.holdings.filter { it.quantity > 0.0 }.map { it.symbol.uppercase() }.toSet()
             }
 
-            if (acct.htfConfirmation && targetAction != SignalAction.HOLD) {
-                val h4 = apiClient.fetchCandles(targetSymbol, ChartTimeframe.H4).getOrNull()
-                if (h4 != null && h4.size >= 30) {
-                    val htfSig = TechnicalEngine.evaluateStrategy(h4, StrategyType.TREND_CROSS)
-                    if (htfSig.action != SignalAction.HOLD && htfSig.action != targetAction) {
-                        repository.logMemory("HTF_FILTER", targetSymbol, "Skipped $targetAction on $targetExchange against 4h trend (${htfSig.action}).")
-                        _tradeState.update {
-                            it.copy(statusBanner = "Skipped $targetAction on $targetSymbol ($targetExchange): 4h trend filter disagrees (${htfSig.action}).")
-                        }
-                        return@launch
-                    }
+            val sellCandidates = opps
+                .filter { it.symbol.uppercase() in heldSymbols && it.signalAction == SignalAction.SELL }
+                .distinctBy { it.symbol.uppercase() }
+            val confirmedSells = mutableListOf<AdaptiveOpportunity>()
+            for (opp in sellCandidates) {
+                if (passesAutopilotHtf(acct.htfConfirmation, opp)) confirmedSells += opp
+            }
+
+            val stillHeld = heldSymbols - confirmedSells.map { it.symbol.uppercase() }.toSet()
+            val buySlots = (MAX_AUTOPILOT_COINS - stillHeld.size).coerceAtLeast(0)
+            val buyCandidates = opps
+                .filter { it.signalAction == SignalAction.BUY && it.symbol.uppercase() !in heldSymbols }
+                .distinctBy { it.symbol.uppercase() }
+            val confirmedBuys = mutableListOf<AdaptiveOpportunity>()
+            for (opp in buyCandidates) {
+                if (confirmedBuys.size >= buySlots) break
+                if (passesAutopilotHtf(acct.htfConfirmation, opp)) confirmedBuys += opp
+            }
+
+            val leader = confirmedSells.firstOrNull() ?: confirmedBuys.firstOrNull() ?: opps.firstOrNull()
+            if (leader != null && (leader.symbol != tradeSnap.symbol || leader.recommendedStrategy != tradeSnap.strategy)) {
+                loadTradeContext(leader.symbol, tradeSnap.timeframe, leader.recommendedStrategy)
+            }
+
+            var cashRemaining = if (isLive) {
+                liveSnap?.availableCashUsd ?: Double.POSITIVE_INFINITY
+            } else {
+                acct.usdBalance
+            }
+            var dailyRemaining = (profile.maxDailyNotionalUsd - acct.dailyNotionalUsedUsd).coerceAtLeast(0.0)
+            val notes = mutableListOf<String>()
+
+            for (opp in confirmedSells) {
+                val price = opp.priceUsd.takeIf { it > 0.0 } ?: currentPriceFor(opp.symbol) ?: continue
+                val orderUsd = if (isLive) {
+                    profile.maxOrderUsd
+                } else {
+                    val holding = _vaultState.value.holdings.firstOrNull { it.symbol.equals(opp.symbol, ignoreCase = true) }
+                        ?: continue
+                    minOf(profile.maxOrderUsd, holding.quantity * price)
+                }
+                if (orderUsd < 10.0) {
+                    notes += "Autopilot HOLD: ${opp.symbol} position is below the $10 minimum."
+                    continue
+                }
+                val result = placeAutopilotOrder(opp, isBuy = false, orderUsd = orderUsd, tradeSnap = tradeSnap, fiat = fiat, fx = fx, priceUsd = price)
+                notes += result
+                if (!isLive && result.startsWith("Adaptive SELL")) {
+                    cashRemaining += orderUsd * 0.999
                 }
             }
 
-            val msg = when (targetAction) {
-                SignalAction.BUY -> {
-                    val orderUsd = if (tradeSnap.executionMode == ExecutionMode.LIVE) {
-                        val liveCash = tradeSnap.liveAccountSnapshot?.takeIf { it.isSynced }?.availableCashUsd
-                        if (liveCash != null) minOf(profile.maxOrderUsd, liveCash) else profile.maxOrderUsd
-                    } else {
-                        minOf(profile.maxOrderUsd, acct.usdBalance)
-                    }
-                    if (orderUsd < 10.0) {
-                        "Autopilot HOLD: Insufficient ${if (tradeSnap.executionMode == ExecutionMode.LIVE) "live ${tradeSnap.liveExecutionRoute.shortBadge}" else fiat.code} buying power."
-                    } else if (tradeSnap.executionMode == ExecutionMode.LIVE) {
-                        val creds = credentialStore.getCredentials()
-                        liveTradingClient.executeLiveOrder(
-                            route = tradeSnap.liveExecutionRoute,
-                            connectedExchange = tradeSnap.connectedExchange,
-                            symbol = targetSymbol,
-                            isBuy = true,
-                            notionalUsd = orderUsd,
-                            priceUsd = targetPrice,
-                            strategyId = "adaptive_${targetStrategy.id}",
-                            stored = creds
-                        ).fold(
-                            onSuccess = { receipt ->
-                                val txt = "LIVE Adaptive BUY [${receipt.route.shortBadge}]: ${Formatters.formatFiat(orderUsd, fiat, fx)} $targetSymbol · ID ${receipt.exchangeOrderId}"
-                                repository.logMemory("LIVE_AUTOPILOT_BUY", targetSymbol, txt)
-                                _tradeState.update { st -> st.copy(recentLiveReceipts = (listOf(receipt) + st.recentLiveReceipts).take(12)) }
-                                refreshLiveAccountBalance(silent = true)
-                                txt
-                            },
-                            onFailure = { err ->
-                                val errTxt = "LIVE Autopilot BUY note: ${err.message ?: "Rejected"}"
-                                repository.logMemory("LIVE_AUTOPILOT_ERR", targetSymbol, errTxt)
-                                errTxt
-                            }
-                        )
-                    } else {
-                        repository.executePaperBuy(targetSymbol, orderUsd, targetPrice, "adaptive_${targetStrategy.id}", targetReason)
-                            .fold(
-                                { "Adaptive BUY [$targetExchange · ${fiat.code}]: ${Formatters.formatFiat(orderUsd, fiat, fx)} $targetSymbol via ${targetStrategy.title}" },
-                                { it.message ?: "Buy blocked" }
-                            )
-                    }
+            if (confirmedBuys.isNotEmpty() && minOf(cashRemaining, dailyRemaining) < 10.0) {
+                val purse = if (isLive) "live ${tradeSnap.liveExecutionRoute.shortBadge}" else fiat.code
+                notes += "Autopilot HOLD: Insufficient $purse buying power for another coin."
+            }
+            for (opp in confirmedBuys) {
+                val budget = minOf(profile.maxOrderUsd, cashRemaining, dailyRemaining)
+                if (budget < 10.0) break
+                val price = opp.priceUsd.takeIf { it > 0.0 } ?: currentPriceFor(opp.symbol) ?: continue
+                val result = placeAutopilotOrder(opp, isBuy = true, orderUsd = budget, tradeSnap = tradeSnap, fiat = fiat, fx = fx, priceUsd = price)
+                notes += result
+                val filled = result.startsWith("LIVE Adaptive BUY") || result.startsWith("Adaptive BUY")
+                if (filled) {
+                    cashRemaining = (cashRemaining - budget).coerceAtLeast(0.0)
+                    dailyRemaining = (dailyRemaining - budget).coerceAtLeast(0.0)
                 }
-                SignalAction.SELL -> {
-                    if (tradeSnap.executionMode == ExecutionMode.LIVE) {
-                        val orderUsd = profile.maxOrderUsd
-                        val creds = credentialStore.getCredentials()
-                        liveTradingClient.executeLiveOrder(
-                            route = tradeSnap.liveExecutionRoute,
-                            connectedExchange = tradeSnap.connectedExchange,
-                            symbol = targetSymbol,
-                            isBuy = false,
-                            notionalUsd = orderUsd,
-                            priceUsd = targetPrice,
-                            strategyId = "adaptive_${targetStrategy.id}",
-                            stored = creds
-                        ).fold(
-                            onSuccess = { receipt ->
-                                val txt = "LIVE Adaptive SELL [${receipt.route.shortBadge}]: ${Formatters.formatFiat(orderUsd, fiat, fx)} $targetSymbol · ID ${receipt.exchangeOrderId}"
-                                repository.logMemory("LIVE_AUTOPILOT_SELL", targetSymbol, txt)
-                                _tradeState.update { st -> st.copy(recentLiveReceipts = (listOf(receipt) + st.recentLiveReceipts).take(12)) }
-                                txt
-                            },
-                            onFailure = { err ->
-                                val errTxt = "LIVE Autopilot SELL note: ${err.message ?: "Rejected"}"
-                                repository.logMemory("LIVE_AUTOPILOT_ERR", targetSymbol, errTxt)
-                                errTxt
-                            }
-                        )
-                    } else {
-                        val holding = _vaultState.value.holdings.firstOrNull { it.symbol == targetSymbol }
-                        if (holding == null) {
-                            "Autopilot HOLD: SELL signal on $targetSymbol ($targetExchange), no open holding."
-                        } else {
-                            val orderUsd = minOf(profile.maxOrderUsd, holding.quantity * targetPrice)
-                            repository.executePaperSell(targetSymbol, orderUsd, targetPrice, "adaptive_${targetStrategy.id}", targetReason)
-                                .fold(
-                                    { "Adaptive SELL [$targetExchange · ${fiat.code}]: ${Formatters.formatFiat(orderUsd, fiat, fx)} $targetSymbol via ${targetStrategy.title}" },
-                                    { it.message ?: "Sell blocked" }
-                                )
-                        }
-                    }
+            }
+
+            val msg = if (notes.isNotEmpty()) {
+                val acted = notes.count {
+                    it.startsWith("LIVE Adaptive") || it.startsWith("Adaptive BUY") || it.startsWith("Adaptive SELL")
                 }
-                SignalAction.HOLD -> {
-                    val summary = "Scanned ${_tradeState.value.totalExchangeMarketsScanned} markets ($targetExchange) · Top coin $targetSymbol (${targetStrategy.title}) is HOLD."
-                    repository.logMemory("AUTOPILOT_HOLD", targetSymbol, summary)
-                    summary
+                val openTarget = (stillHeld.size + notes.count { it.startsWith("LIVE Adaptive BUY") || it.startsWith("Adaptive BUY") })
+                    .coerceAtMost(MAX_AUTOPILOT_COINS)
+                "Autopilot filled $acted order(s) across up to $MAX_AUTOPILOT_COINS coins ($openTarget open). " + notes.joinToString(" | ")
+            } else {
+                val top = leader
+                val summary = if (top != null) {
+                    "Scanned ${_tradeState.value.totalExchangeMarketsScanned} markets · Holding ${heldSymbols.size}/$MAX_AUTOPILOT_COINS · Top coin ${top.symbol} (${top.recommendedStrategy.title}) is ${top.signalAction}."
+                } else {
+                    "Scanned ${_tradeState.value.totalExchangeMarketsScanned} markets · Holding ${heldSymbols.size}/$MAX_AUTOPILOT_COINS · No tradable coin this tick."
                 }
+                repository.logMemory("AUTOPILOT_HOLD", top?.symbol ?: tradeSnap.symbol, summary)
+                summary
+            }
+            if (isLive && notes.any { it.startsWith("LIVE Adaptive") }) {
+                refreshLiveAccountBalance(silent = true)
             }
             _tradeState.update { it.copy(statusBanner = msg) }
+        }
+    }
+
+    private suspend fun passesAutopilotHtf(enabled: Boolean, opp: AdaptiveOpportunity): Boolean {
+        if (!enabled || opp.signalAction == SignalAction.HOLD) return true
+        val h4 = apiClient.fetchCandles(opp.symbol, ChartTimeframe.H4).getOrNull() ?: return true
+        if (h4.size < 30) return true
+        val htfSig = TechnicalEngine.evaluateStrategy(h4, StrategyType.TREND_CROSS)
+        if (htfSig.action != SignalAction.HOLD && htfSig.action != opp.signalAction) {
+            repository.logMemory(
+                "HTF_FILTER",
+                opp.symbol,
+                "Skipped ${opp.signalAction} on ${opp.exchangeName} against 4h trend (${htfSig.action})."
+            )
+            return false
+        }
+        return true
+    }
+
+    private suspend fun placeAutopilotOrder(
+        opp: AdaptiveOpportunity,
+        isBuy: Boolean,
+        orderUsd: Double,
+        tradeSnap: TradeUiState,
+        fiat: BaseFiatCurrency,
+        fx: Double,
+        priceUsd: Double
+    ): String {
+        val strategyId = "adaptive_${opp.recommendedStrategy.id}"
+        val reason = "[${opp.exchangeName} · ${fiat.code}] ${opp.recommendedStrategy.title} (Score ${opp.profitScore.toInt()}): ${opp.reason}"
+        if (tradeSnap.executionMode == ExecutionMode.LIVE) {
+            val creds = credentialStore.getCredentials()
+            return liveTradingClient.executeLiveOrder(
+                route = tradeSnap.liveExecutionRoute,
+                connectedExchange = tradeSnap.connectedExchange,
+                symbol = opp.symbol,
+                isBuy = isBuy,
+                notionalUsd = orderUsd,
+                priceUsd = priceUsd,
+                strategyId = strategyId,
+                stored = creds
+            ).fold(
+                onSuccess = { receipt ->
+                    val side = if (isBuy) "BUY" else "SELL"
+                    val txt = "LIVE Adaptive $side [${receipt.route.shortBadge}]: ${Formatters.formatFiat(orderUsd, fiat, fx)} ${opp.symbol} · ID ${receipt.exchangeOrderId}"
+                    repository.logMemory(if (isBuy) "LIVE_AUTOPILOT_BUY" else "LIVE_AUTOPILOT_SELL", opp.symbol, txt)
+                    _tradeState.update { st -> st.copy(recentLiveReceipts = (listOf(receipt) + st.recentLiveReceipts).take(12)) }
+                    txt
+                },
+                onFailure = { err ->
+                    val errTxt = "LIVE Autopilot ${if (isBuy) "BUY" else "SELL"} note: ${err.message ?: "Rejected"}"
+                    repository.logMemory("LIVE_AUTOPILOT_ERR", opp.symbol, errTxt)
+                    errTxt
+                }
+            )
+        }
+        return if (isBuy) {
+            repository.executePaperBuy(opp.symbol, orderUsd, priceUsd, strategyId, reason).fold(
+                { "Adaptive BUY [${opp.exchangeName} · ${fiat.code}]: ${Formatters.formatFiat(orderUsd, fiat, fx)} ${opp.symbol} via ${opp.recommendedStrategy.title}" },
+                { it.message ?: "Buy blocked" }
+            )
+        } else {
+            repository.executePaperSell(opp.symbol, orderUsd, priceUsd, strategyId, reason).fold(
+                { "Adaptive SELL [${opp.exchangeName} · ${fiat.code}]: ${Formatters.formatFiat(orderUsd, fiat, fx)} ${opp.symbol} via ${opp.recommendedStrategy.title}" },
+                { it.message ?: "Sell blocked" }
+            )
         }
     }
 
