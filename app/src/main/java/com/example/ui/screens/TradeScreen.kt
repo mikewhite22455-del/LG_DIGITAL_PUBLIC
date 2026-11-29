@@ -85,6 +85,7 @@ import com.example.ui.components.SectionHeader
 import com.example.ui.components.SignalBadge
 import com.example.ui.components.StatusPill
 import com.example.ui.components.StrategiesHeroChartButton
+import com.example.ui.components.TradeCoinDropdownSelector
 import com.example.ui.components.StrategyChartButtonCard
 import com.example.ui.components.TradingViewFullChartDialog
 import com.example.ui.components.TradingViewLiveChartWebView
@@ -260,7 +261,7 @@ fun TradeScreen(
                     state.liveSignal?.let { SignalBadge(it.action) }
                 }
 
-                CoinDropdownSelector(
+                TradeCoinDropdownSelector(
                     selectedSymbol = state.symbol,
                     symbols = CoinAssets.catalog.map { it.symbol },
                     onSelectSymbol = onSelectSymbol,
@@ -445,21 +446,19 @@ fun TradeScreen(
                                     text = if (isLive) {
                                         "Live Budget: ${Formatters.formatFiat(activeCashUsd, fiat, fx)}"
                                     } else {
-                                        "Paper Cash: ${Formatters.formatFiat(activeCashUsd, fiat, fx)}"
+                                        "Available Cash: ${Formatters.formatUsd(activeCashUsd)}"
                                     },
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = if (isLive) LgColors.Turquoise else LgColors.InkSecondary,
                                     fontWeight = FontWeight.SemiBold
                                 )
-                                Text(
-                                    text = if (isLive) {
-                                        "Live Equity ${Formatters.formatFiat(state.liveEquityUsd, fiat, fx)} · Cap ${Formatters.formatFiat(selectedRisk.maxOrderUsd, fiat, fx)}/order"
-                                    } else {
-                                        "Paper Equity ${Formatters.formatFiat(vaultState.totalPortfolioEquityUsd, fiat, fx)}"
-                                    },
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = LgColors.InkMuted
-                                )
+                                if (isLive) {
+                                    Text(
+                                        text = "Live Equity ${Formatters.formatFiat(state.liveEquityUsd, fiat, fx)} · Cap ${Formatters.formatFiat(selectedRisk.maxOrderUsd, fiat, fx)}/order",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = LgColors.InkMuted
+                                    )
+                                }
                             }
                             if (isLive && liveHolding != null) {
                                 StatusPill(
@@ -822,15 +821,15 @@ private fun AdaptiveTraderCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Icon(Icons.Filled.Bolt, contentDescription = null, tint = if (isLiveMode) LgColors.Turquoise else LgColors.Gold)
+                Icon(Icons.Filled.Bolt, contentDescription = null, tint = LgColors.Gold)
                 Text(
                     text = if (isLiveMode) {
-                        "Live ${fiat.code} Trading Budget (${tradeState.liveExecutionRoute.shortBadge})"
+                        "Live ${fiat.code} Budget (${tradeState.liveExecutionRoute.shortBadge})"
                     } else {
-                        "Paper ${fiat.code} Trading Budget"
+                        "Live ${fiat.code} Budget"
                     },
                     style = MaterialTheme.typography.bodyMedium,
-                    color = if (isLiveMode) LgColors.Turquoise else LgColors.InkSecondary
+                    color = LgColors.InkSecondary
                 )
                 StatusPill(
                     text = if (running) "ARMED" else "PAUSED",
@@ -840,12 +839,12 @@ private fun AdaptiveTraderCard(
             Text(
                 text = Formatters.formatFiat(activeTradingBudgetUsd, fiat, fx),
                 style = MaterialTheme.typography.displaySmall,
-                color = if (isLiveMode) LgColors.Turquoise else LgColors.CyanGlow,
+                color = LgColors.CyanGlow,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.testTag("adaptive_trading_budget_value")
             )
             Text(
-                text = "v${com.example.BuildConfig.VERSION_NAME} · Max Order ${Formatters.formatFiat(activeMaxOrderUsd, fiat, fx)} · Up to 5 coins · ${if (isLiveMode) "Live Equity" else "Paper Equity"} ${Formatters.formatFiat(activeEquityUsd, fiat, fx)}",
+                text = "Max Order ${Formatters.formatFiat(activeMaxOrderUsd, fiat, fx)} · ${if (isLiveMode) "Live equity" else "Paper equity"} ${Formatters.formatFiat(activeEquityUsd, fiat, fx)}",
                 style = MaterialTheme.typography.labelMedium,
                 color = LgColors.InkMuted
             )
@@ -911,7 +910,7 @@ private fun AdaptiveTraderCard(
                     color = LgColors.InkSecondary
                 )
             } else {
-                tradeState.adaptiveOpportunities.take(5).forEachIndexed { idx, opp ->
+                tradeState.adaptiveOpportunities.take(4).forEachIndexed { idx, opp ->
                     val isCurrent = opp.symbol == tradeState.symbol && opp.recommendedStrategy == tradeState.strategy
                     Row(
                         modifier = Modifier
@@ -1102,6 +1101,15 @@ private fun AdaptiveTraderCard(
                 .fillMaxWidth()
                 .testTag("autopilot_switch")
         )
+        Text(
+            text = if (running) {
+                "Scanning every strategy. Buys and sells happen on their own."
+            } else {
+                "Start Autopilot and it keeps scanning up to 5 coins. No manual tick."
+            },
+            style = MaterialTheme.typography.bodySmall,
+            color = LgColors.InkSecondary
+        )
 
         OutlinedButton(
             onClick = onSaveGuard,
@@ -1125,7 +1133,7 @@ private fun AdaptiveTraderCard(
                 modifier = Modifier.weight(1f)
             )
             MetricTile(
-                label = if (isLiveMode) "Live Equity" else "Daily Used",
+                label = if (isLiveMode) "Live Equity" else "Paper Daily Used",
                 value = Formatters.formatFiat(
                     if (isLiveMode) activeEquityUsd else vaultState.account.dailyNotionalUsedUsd,
                     fiat,
@@ -1135,7 +1143,7 @@ private fun AdaptiveTraderCard(
                 modifier = Modifier.weight(1f)
             )
             MetricTile(
-                label = if (isLiveMode) "Daily Cap" else "Drawdown",
+                label = if (isLiveMode) "Daily Cap" else "Paper Drawdown",
                 value = if (isLiveMode) {
                     Formatters.formatFiat(selectedRisk.maxDailyNotionalUsd, fiat, fx)
                 } else {

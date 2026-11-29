@@ -61,7 +61,7 @@ fun LiveServerAndExecutionCard(
     val fx = state.usdToCadRate
 
     CyberFrameCard(
-        title = if (isLive) "ANDROID COMMAND · LIVE ARMED" else "ANDROID COMMAND · EXECUTION MODE",
+        title = if (isLive) "LIVE EXECUTION ENGINE · ARMED" else "LIVE EXECUTION ROUTE",
         modifier = modifier
     ) {
         // 1. PAPER vs LIVE mode switch
@@ -201,7 +201,7 @@ fun LiveServerAndExecutionCard(
 
         // 2. Native Android Direct Exchange Execution Routes
         Text(
-            text = "DIRECT EXCHANGE ROUTE (CAP $${selectedRisk.maxOrderUsd.toInt()}/ORDER)",
+            text = "LIVE EXCHANGE · ${state.liveExecutionRoute.shortBadge} (CAP $${selectedRisk.maxOrderUsd.toInt()}/ORDER)",
             style = MaterialTheme.typography.labelSmall,
             color = LgColors.Gold
         )
@@ -235,7 +235,7 @@ fun LiveServerAndExecutionCard(
                         color = if (selected) LgColors.GoldBright else LgColors.InkPrimary
                     )
                     StatusPill(
-                        text = if (ready) "READY" else "KEYS",
+                        text = if (ready) "READY" else "ADD KEYS",
                         color = if (ready) LgColors.Turquoise else LgColors.Gold
                     )
                 }
@@ -244,8 +244,10 @@ fun LiveServerAndExecutionCard(
 
         val activeStatus = state.liveConnectors.firstOrNull { it.route == state.liveExecutionRoute }
         if (activeStatus != null) {
+            val routeName = state.liveExecutionRoute.shortBadge.lowercase()
+                .split(" ").joinToString(" ") { w -> w.replaceFirstChar { it.uppercase() } }
             Text(
-                text = activeStatus.detail,
+                text = if (activeStatus.isConfigured) activeStatus.detail else "Configure $routeName keys in Exchange Configuration",
                 style = MaterialTheme.typography.bodySmall,
                 color = if (activeStatus.isConfigured) LgColors.Turquoise else LgColors.InkSecondary
             )

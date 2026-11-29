@@ -167,7 +167,7 @@ enum class ConfluenceRule(val label: String) {
 data class IndicatorBacktestConfig(
     val selectedIndicators: Set<TechnicalIndicatorType> = setOf(
         TechnicalIndicatorType.RSI,
-        TechnicalIndicatorType.SMA_CROSS
+        TechnicalIndicatorType.MACD
     ),
     val confluenceRule: ConfluenceRule = ConfluenceRule.ANY,
     val initialCapitalUsd: Double = 10000.0,

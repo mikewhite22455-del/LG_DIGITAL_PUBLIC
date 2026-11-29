@@ -56,6 +56,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -74,8 +75,8 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 
 private enum class BacktestChartTab(val label: String) {
-    SIGNALS("Signals & Price"),
-    EQUITY("Equity vs Hold")
+    EQUITY("Equity vs Hold"),
+    SIGNALS("Price & Signals")
 }
 
 private data class StrategyBacktestPreset(
@@ -169,8 +170,8 @@ fun IndicatorBacktesterView(
     onPullHistoricalData: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
-    var showParameters by remember { mutableStateOf(true) }
-    var activeChartTab by remember { mutableStateOf(BacktestChartTab.SIGNALS) }
+    var showParameters by remember { mutableStateOf(false) }
+    var activeChartTab by remember { mutableStateOf(BacktestChartTab.EQUITY) }
     var inspectedIdx by remember(result) { mutableStateOf<Int?>(null) }
 
     Column(
@@ -180,7 +181,7 @@ fun IndicatorBacktesterView(
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         // 1. Strategy Builder & Technical Indicator Inputs
-        CyberFrameCard(title = "STRATEGY BACKTEST STUDIO") {
+        CyberFrameCard(title = "INDICATOR BACKTEST STUDIO") {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -188,18 +189,14 @@ fun IndicatorBacktesterView(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Configure Indicators & Pull History",
+                        text = "Select Technical Indicators",
                         style = MaterialTheme.typography.titleMedium,
                         color = LgColors.InkPrimary
                     )
                     Text(
-                        text = if (result != null && result.equityPoints.isNotEmpty()) {
-                            "$symbol/USD · ${timeframe.label} · ${result.equityPoints.size} historical bars loaded"
-                        } else {
-                            "$symbol/USD · ${timeframe.label} live OHLC historical candles"
-                        },
+                        text = "$symbol/USD · ${timeframe.label} historical candles",
                         style = MaterialTheme.typography.bodySmall,
-                        color = LgColors.Turquoise
+                        color = LgColors.InkSecondary
                     )
                 }
                 TextButton(
@@ -215,15 +212,23 @@ fun IndicatorBacktesterView(
                 }
             }
 
-            // Asset Dropdown + Pull Historical Data Button
-            if (onSelectSymbol != null) {
-                CoinDropdownSelector(
-                    selectedSymbol = symbol,
-                    symbols = CoinAssets.catalog.map { it.symbol },
-                    onSelectSymbol = onSelectSymbol,
-                    label = "Historical Asset",
-                    testTag = "backtest_coin_dropdown"
-                )
+            val coreIndicators = listOf(
+                TechnicalIndicatorType.RSI,
+                TechnicalIndicatorType.MACD,
+                TechnicalIndicatorType.BOLLINGER
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                coreIndicators.forEach { indicator ->
+                    BacktestIndicatorChip(
+                        indicator = indicator,
+                        config = config,
+                        onUpdateConfig = onUpdateConfig,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
             }
 
             // Timeframe selector + Refresh Historical Candles button
@@ -245,31 +250,6 @@ fun IndicatorBacktesterView(
                             .weight(1f)
                             .testTag("backtest_tf_${tf.label}")
                     )
-                }
-                if (onPullHistoricalData != null) {
-                    OutlinedButton(
-                        onClick = onPullHistoricalData,
-                        enabled = !isLoadingCandles,
-                        border = BorderStroke(1.dp, LgColors.Gold.copy(alpha = 0.7f)),
-                        modifier = Modifier
-                            .heightIn(min = 48.dp)
-                            .testTag("backtest_pull_history_button")
-                    ) {
-                        if (isLoadingCandles) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(16.dp),
-                                strokeWidth = 2.dp,
-                                color = LgColors.GoldBright
-                            )
-                        } else {
-                            Icon(
-                                imageVector = Icons.Filled.CloudDownload,
-                                contentDescription = "Pull historical candles",
-                                tint = LgColors.GoldBright,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                    }
                 }
             }
 
@@ -301,86 +281,6 @@ fun IndicatorBacktesterView(
                 }
             }
 
-            // One-Tap Strategy Presets
-            Text(
-                text = "QUICK STRATEGY TEMPLATES",
-                style = MaterialTheme.typography.labelSmall,
-                color = LgColors.Gold
-            )
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(BacktestPresets, key = { it.id }) { preset ->
-                    val isMatching = config.selectedIndicators == preset.config.selectedIndicators
-                    FilterChip(
-                        selected = isMatching,
-                        onClick = {
-                            inspectedIdx = null
-                            onUpdateConfig(
-                                preset.config.copy(
-                                    initialCapitalUsd = config.initialCapitalUsd,
-                                    feeBps = config.feeBps,
-                                    slippageBps = config.slippageBps,
-                                    stopLossPct = config.stopLossPct,
-                                    takeProfitPct = config.takeProfitPct
-                                )
-                            )
-                        },
-                        label = { Text(preset.label, maxLines = 1) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = LgColors.Gold.copy(alpha = 0.22f),
-                            selectedLabelColor = LgColors.GoldBright
-                        ),
-                        modifier = Modifier.testTag("backtest_preset_${preset.id}")
-                    )
-                }
-            }
-
-            // Multi-Select Technical Indicators: RSI, SMA Cross, EMA Cross, MACD, Bollinger
-            Text(
-                text = "TECHNICAL INDICATORS (MULTI-SELECT)",
-                style = MaterialTheme.typography.labelSmall,
-                color = LgColors.Gold
-            )
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                TechnicalIndicatorType.entries.forEach { indicator ->
-                    val selected = indicator in config.selectedIndicators
-                    FilterChip(
-                        selected = selected,
-                        onClick = {
-                            val next = if (selected) {
-                                if (config.selectedIndicators.size > 1) {
-                                    config.selectedIndicators - indicator
-                                } else {
-                                    config.selectedIndicators
-                                }
-                            } else {
-                                config.selectedIndicators + indicator
-                            }
-                            onUpdateConfig(config.copy(selectedIndicators = next))
-                        },
-                        leadingIcon = if (selected) {
-                            {
-                                Icon(
-                                    imageVector = Icons.Filled.Check,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            }
-                        } else null,
-                        label = { Text(indicator.label, maxLines = 1) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = LgColors.Turquoise.copy(alpha = 0.22f),
-                            selectedLabelColor = LgColors.Turquoise,
-                            selectedLeadingIconColor = LgColors.Turquoise
-                        ),
-                        modifier = Modifier.testTag("backtest_indicator_${indicator.id}")
-                    )
-                }
-            }
-
             // Confluence rule when 2+ indicators are active
             if (config.selectedIndicators.size > 1) {
                 SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
@@ -408,6 +308,31 @@ fun IndicatorBacktesterView(
                 }
             }
 
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(listOf(1000.0, 5000.0, 10000.0, 25000.0)) { cap ->
+                    FilterChip(
+                        selected = config.initialCapitalUsd == cap,
+                        onClick = { onUpdateConfig(config.copy(initialCapitalUsd = cap)) },
+                        label = { Text("Cap ${Formatters.formatCompactUsd(cap)}") },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = LgColors.Gold.copy(alpha = 0.18f),
+                            selectedLabelColor = LgColors.Gold
+                        )
+                    )
+                }
+                items(listOf(0.0 to 0.0, 10.0 to 5.0, 20.0 to 10.0)) { (fee, slip) ->
+                    FilterChip(
+                        selected = config.feeBps == fee && config.slippageBps == slip,
+                        onClick = { onUpdateConfig(config.copy(feeBps = fee, slippageBps = slip)) },
+                        label = { Text("${(fee + slip).toInt()} bps cost") },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = LgColors.CyanGlow.copy(alpha = 0.18f),
+                            selectedLabelColor = LgColors.CyanGlow
+                        )
+                    )
+                }
+            }
+
             // Expandable Indicator Parameter Inputs (Direct Numeric Fields + Sliders)
             Row(
                 modifier = Modifier
@@ -426,7 +351,7 @@ fun IndicatorBacktesterView(
                 ) {
                     Icon(Icons.Filled.Tune, contentDescription = null, tint = LgColors.Gold, modifier = Modifier.size(18.dp))
                     Text(
-                        text = "Indicator Inputs & Risk Controls",
+                        text = "Tune Indicator Parameters",
                         style = MaterialTheme.typography.labelLarge,
                         color = LgColors.InkPrimary
                     )
@@ -448,6 +373,88 @@ fun IndicatorBacktesterView(
                         .padding(12.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
+                if (onSelectSymbol != null) {
+                    CoinDropdownSelector(
+                        selectedSymbol = symbol,
+                        symbols = CoinAssets.catalog.map { it.symbol },
+                        onSelectSymbol = onSelectSymbol,
+                        label = "Historical Asset",
+                        testTag = "backtest_coin_dropdown"
+                    )
+                }
+
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    if (onPullHistoricalData != null) {
+                        OutlinedButton(
+                            onClick = onPullHistoricalData,
+                            enabled = !isLoadingCandles,
+                            border = BorderStroke(1.dp, LgColors.Gold.copy(alpha = 0.7f)),
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .testTag("backtest_pull_history_button")
+                        ) {
+                            if (isLoadingCandles) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(16.dp),
+                                    strokeWidth = 2.dp,
+                                    color = LgColors.GoldBright
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Filled.CloudDownload,
+                                    contentDescription = "Pull historical candles",
+                                    tint = LgColors.GoldBright,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+                // One-Tap Strategy Presets
+                Text(
+                    text = "QUICK STRATEGY TEMPLATES",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = LgColors.Gold
+                )
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(BacktestPresets, key = { it.id }) { preset ->
+                        val isMatching = config.selectedIndicators == preset.config.selectedIndicators
+                        FilterChip(
+                            selected = isMatching,
+                            onClick = {
+                                inspectedIdx = null
+                                onUpdateConfig(
+                                    preset.config.copy(
+                                        initialCapitalUsd = config.initialCapitalUsd,
+                                        feeBps = config.feeBps,
+                                        slippageBps = config.slippageBps,
+                                        stopLossPct = config.stopLossPct,
+                                        takeProfitPct = config.takeProfitPct
+                                    )
+                                )
+                            },
+                            label = { Text(preset.label, maxLines = 1) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = LgColors.Gold.copy(alpha = 0.22f),
+                                selectedLabelColor = LgColors.GoldBright
+                            ),
+                            modifier = Modifier.testTag("backtest_preset_${preset.id}")
+                        )
+                    }
+                }
+
+                    Text("MORE INDICATORS", style = MaterialTheme.typography.labelSmall, color = LgColors.Gold)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(TechnicalIndicatorType.SMA_CROSS, TechnicalIndicatorType.EMA_CROSS).forEach { indicator ->
+                            BacktestIndicatorChip(
+                                indicator = indicator,
+                                config = config,
+                                onUpdateConfig = onUpdateConfig,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+                    HorizontalDivider(color = LgColors.BorderHairline.copy(alpha = 0.5f))
                     if (TechnicalIndicatorType.RSI in config.selectedIndicators) {
                         Text("RSI OSCILLATOR", style = MaterialTheme.typography.labelSmall, color = LgColors.Turquoise)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -635,20 +642,6 @@ fun IndicatorBacktesterView(
                         )
                     }
 
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(listOf(0.0 to 0.0, 10.0 to 5.0, 20.0 to 10.0)) { (fee, slip) ->
-                            val active = config.feeBps == fee && config.slippageBps == slip
-                            FilterChip(
-                                selected = active,
-                                onClick = { onUpdateConfig(config.copy(feeBps = fee, slippageBps = slip)) },
-                                label = { Text("${(fee + slip).toInt()} bps fee+slip") },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = LgColors.CyanGlow.copy(alpha = 0.18f),
-                                    selectedLabelColor = LgColors.CyanGlow
-                                )
-                            )
-                        }
-                    }
                 }
             }
 
@@ -656,7 +649,7 @@ fun IndicatorBacktesterView(
                 text = if (isLoadingCandles) {
                     "PULLING $symbol HISTORICAL DATA..."
                 } else {
-                    "RUN BACKTEST · ${config.selectedIndicators.joinToString(" + ") { it.label }}"
+                    "Simulate ${config.selectedIndicators.joinToString(" + ") { it.label }}"
                 },
                 onClick = {
                     inspectedIdx = null
@@ -721,7 +714,7 @@ fun IndicatorBacktesterView(
             val alphaUp = result.alphaPct >= 0.0
 
             CyberFrameCard(
-                title = "BACKTEST PERFORMANCE · $symbol ${timeframe.label}",
+                title = "BACKTEST PERFORMANCE",
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
@@ -749,7 +742,7 @@ fun IndicatorBacktesterView(
                                 modifier = Modifier.testTag("backtest_final_equity")
                             )
                             Text(
-                                text = "Initial ${Formatters.formatUsd(result.initialCapitalUsd)} · ${result.equityPoints.size} bars · ${result.totalTrades} trades",
+                                text = "Initial ${Formatters.formatUsd(result.initialCapitalUsd)} · ${result.equityPoints.size} bars",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = LgColors.InkMuted
                             )
@@ -781,10 +774,10 @@ fun IndicatorBacktesterView(
                                     count = BacktestChartTab.entries.size
                                 ),
                                 colors = SegmentedButtonDefaults.colors(
-                                    activeContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                                    activeContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    inactiveContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                                    inactiveContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                                    activeContainerColor = LgColors.Turquoise.copy(alpha = 0.22f),
+                                    activeContentColor = LgColors.Turquoise,
+                                    inactiveContainerColor = LgColors.ElevatedSlate,
+                                    inactiveContentColor = LgColors.InkSecondary
                                 ),
                                 modifier = Modifier
                                     .heightIn(min = 48.dp)
@@ -913,12 +906,12 @@ fun IndicatorBacktesterView(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(16.dp)
                         ) {
-                            LegendDot("Strategy Equity", stratColor)
+                            LegendDot("Strategy Curve", stratColor)
                             LegendDot("Buy & Hold Benchmark", LgColors.Gold)
                         }
                     }
 
-                    // 9-Metric Institutional Performance Grid (3x3)
+                    // Performance Grid (2x3)
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -966,33 +959,9 @@ fun IndicatorBacktesterView(
                                 modifier = Modifier.weight(1f)
                             )
                         }
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            MetricTile(
-                                label = "Avg Trade",
-                                value = Formatters.formatPct(result.avgTradeReturnPct),
-                                valueColor = if (result.avgTradeReturnPct >= 0.0) LgColors.Turquoise else LgColors.Crimson,
-                                modifier = Modifier.weight(1f)
-                            )
-                            MetricTile(
-                                label = "Sharpe Est.",
-                                value = "%.2f".format(result.sharpeEstimate),
-                                valueColor = if (result.sharpeEstimate >= 1.0) LgColors.Turquoise else LgColors.Gold,
-                                modifier = Modifier.weight(1f)
-                            )
-                            MetricTile(
-                                label = "Exec Cost",
-                                value = "${(result.config.feeBps + result.config.slippageBps).toInt()} bps",
-                                valueColor = LgColors.InkSecondary,
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
                     }
 
                     // Simulated Historical Trade Ledger (tap any row to jump crosshair on chart)
-                    HorizontalDivider(color = LgColors.BorderHairline.copy(alpha = 0.5f))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -1004,13 +973,14 @@ fun IndicatorBacktesterView(
                         ) {
                             Icon(Icons.Filled.Analytics, contentDescription = null, tint = LgColors.Gold, modifier = Modifier.size(18.dp))
                             Text(
-                                text = "Simulated Signals & Trades (${result.closedTrades.size})",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = LgColors.Gold
+                                text = "Simulated Executions (${result.closedTrades.size})",
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = LgColors.Gold,
+                                fontWeight = FontWeight.Bold
                             )
                         }
                         Text(
-                            text = "Tap to inspect",
+                            text = "${result.config.feeBps.toInt()}+${result.config.slippageBps.toInt()} bps/side",
                             style = MaterialTheme.typography.labelSmall,
                             color = LgColors.InkMuted
                         )
@@ -1044,11 +1014,11 @@ fun IndicatorBacktesterView(
                                         .clip(RoundedCornerShape(10.dp))
                                         .background(
                                             if (isFocused) c.copy(alpha = 0.16f)
-                                            else LgColors.ElevatedSlate.copy(alpha = 0.5f)
+                                            else c.copy(alpha = 0.07f).compositeOver(LgColors.ObsidianBg.copy(alpha = 0.8f))
                                         )
                                         .border(
                                             width = if (isFocused) 1.5.dp else 1.dp,
-                                            color = if (isFocused) c else c.copy(alpha = 0.35f),
+                                            color = if (isFocused) c else c.copy(alpha = 0.5f),
                                             shape = RoundedCornerShape(10.dp)
                                         )
                                         .clickable {
@@ -1098,6 +1068,43 @@ fun IndicatorBacktesterView(
             }
         }
     }
+}
+
+@Composable
+private fun BacktestIndicatorChip(
+    indicator: TechnicalIndicatorType,
+    config: IndicatorBacktestConfig,
+    onUpdateConfig: (IndicatorBacktestConfig) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val selected = indicator in config.selectedIndicators
+    FilterChip(
+        selected = selected,
+        onClick = {
+            val next = if (selected) {
+                if (config.selectedIndicators.size > 1) config.selectedIndicators - indicator else config.selectedIndicators
+            } else {
+                config.selectedIndicators + indicator
+            }
+            onUpdateConfig(config.copy(selectedIndicators = next))
+        },
+        leadingIcon = if (selected) {
+            {
+                Icon(
+                    imageVector = Icons.Filled.Check,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
+        } else null,
+        label = { Text(indicator.label, maxLines = 1) },
+        colors = FilterChipDefaults.filterChipColors(
+            selectedContainerColor = LgColors.Turquoise.copy(alpha = 0.22f),
+            selectedLabelColor = LgColors.Turquoise,
+            selectedLeadingIconColor = LgColors.Turquoise
+        ),
+        modifier = modifier.testTag("backtest_indicator_${indicator.id}")
+    )
 }
 
 @Composable

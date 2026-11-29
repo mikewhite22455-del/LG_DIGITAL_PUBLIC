@@ -39,7 +39,7 @@ data class PaperAccountEntity(
     val dailyNotionalUsedUsd: Double = 0.0,
     val autopilotRunning: Boolean = false,
     val riskProfile: String = "MEDIUM",
-    val stopSchedule: String = "",
+    val stopSchedule: String = "22:00-06:00",
     val maxDrawdownPct: Double = 8.0,
     val htfConfirmation: Boolean = true,
     val selectedSymbol: String = "BTC",
