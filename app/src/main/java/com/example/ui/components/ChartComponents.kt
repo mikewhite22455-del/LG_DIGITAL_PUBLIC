@@ -8,6 +8,12 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -75,106 +81,142 @@ fun CandlestickChart(
     overlay: ChartOverlay,
     modifier: Modifier = Modifier
 ) {
-    if (candles.isEmpty()) {
+    val visible = remember(candles) { candles.takeLast(80) }
+    var inspectedIndex by remember(visible) { mutableStateOf<Int?>(null) }
+
+    if (visible.isEmpty()) {
         Box(
             modifier = modifier
                 .fillMaxWidth()
                 .height(220.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(LgColors.ObsidianBg.copy(alpha = 0.7f)),
+                .clip(RoundedCornerShape(14.dp))
+                .background(LgColors.ObsidianBg),
             contentAlignment = Alignment.Center
         ) {
-            Text("No OHLC candles loaded yet.", color = LgColors.InkMuted, style = MaterialTheme.typography.bodyMedium)
+            Text("No OHLC candles loaded", color = LgColors.InkMuted, style = MaterialTheme.typography.bodyMedium)
         }
         return
     }
 
-    val visible = remember(candles) { candles.takeLast(64) }
     val closes = remember(visible) { visible.map { it.close } }
-    val sma9 = remember(closes) { TechnicalEngine.smaSeries(closes, 9) }
-    val sma21 = remember(closes) { TechnicalEngine.smaSeries(closes, 21) }
-    val ema12 = remember(closes) { TechnicalEngine.emaSeries(closes, 12) }
-    val ema26 = remember(closes) { TechnicalEngine.emaSeries(closes, 26) }
-    val bb = remember(closes) { TechnicalEngine.bollingerSeries(closes, 20, 2.0) }
+    val sma9 = remember(closes, overlay) { if (overlay == ChartOverlay.SMA_CROSS) TechnicalEngine.smaSeries(closes, 9) else emptyList() }
+    val sma21 = remember(closes, overlay) { if (overlay == ChartOverlay.SMA_CROSS) TechnicalEngine.smaSeries(closes, 21) else emptyList() }
+    val ema12 = remember(closes, overlay) { if (overlay == ChartOverlay.EMA_CROSS) TechnicalEngine.emaSeries(closes, 12) else emptyList() }
+    val ema26 = remember(closes, overlay) { if (overlay == ChartOverlay.EMA_CROSS) TechnicalEngine.emaSeries(closes, 26) else emptyList() }
+    val bb = remember(closes, overlay) { if (overlay == ChartOverlay.BOLLINGER) TechnicalEngine.bollingerSeries(closes, 20, 2.0) else emptyList() }
+    val st = remember(visible, overlay) { if (overlay == ChartOverlay.SUPERTREND) TechnicalEngine.supertrendSeries(visible, 10, 3.0) else emptyList() }
 
-    val minLow = remember(visible) { visible.minOf { it.low } }
-    val maxHigh = remember(visible) { visible.maxOf { it.high } }
-    val range = (maxHigh - minLow).coerceAtLeast(1e-6)
+    val inspected = inspectedIndex?.coerceIn(0, visible.lastIndex)?.let { visible[it] } ?: visible.last()
 
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(LgColors.ObsidianBg.copy(alpha = 0.85f))
-            .border(1.dp, LgColors.BorderHairline, RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(14.dp))
+            .background(LgColors.ObsidianBg.copy(alpha = 0.92f))
+            .border(1.2.dp, LgColors.Gold.copy(alpha = 0.42f), RoundedCornerShape(14.dp))
             .padding(10.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("High ${Formatters.formatUsd(maxHigh)}", style = MaterialTheme.typography.labelSmall, color = LgColors.Turquoise)
-            Text("Last ${Formatters.formatUsd(visible.last().close)}", style = MaterialTheme.typography.labelSmall, color = LgColors.GoldBright)
-            Text("Low ${Formatters.formatUsd(minLow)}", style = MaterialTheme.typography.labelSmall, color = LgColors.Crimson)
+            Text(
+                text = "O ${Formatters.formatUsd(inspected.open)}  H ${Formatters.formatUsd(inspected.high)}  L ${Formatters.formatUsd(inspected.low)}  C ${Formatters.formatUsd(inspected.close)}",
+                style = MaterialTheme.typography.labelSmall,
+                color = if (inspected.close >= inspected.open) LgColors.Turquoise else LgColors.Crimson
+            )
+            Text(
+                text = Formatters.formatTimeShort(inspected.timestampSec * 1000L),
+                style = MaterialTheme.typography.labelSmall,
+                color = LgColors.InkMuted
+            )
         }
-
         Canvas(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(210.dp)
+                .pointerInput(visible) {
+                    detectTapGestures { offset ->
+                        val step = size.width / visible.size.coerceAtLeast(1).toFloat()
+                        inspectedIndex = (offset.x / step).toInt().coerceIn(0, visible.lastIndex)
+                    }
+                }
+                .pointerInput(visible) {
+                    detectHorizontalDragGestures(
+                        onDragStart = { inspectedIndex = null },
+                        onDragEnd = { inspectedIndex = null },
+                        onDragCancel = { inspectedIndex = null }
+                    ) { change, _ ->
+                        val step = size.width / visible.size.coerceAtLeast(1).toFloat()
+                        inspectedIndex = (change.position.x / step).toInt().coerceIn(0, visible.lastIndex)
+                    }
+                }
                 .testTag("ohlc_candlestick_canvas")
         ) {
             val w = size.width
             val h = size.height
-            val padY = 8f
-            val chartH = (h - padY * 2f).coerceAtLeast(1f)
-            val stepX = w / visible.size.coerceAtLeast(1)
-            val bodyW = (stepX * 0.62f).coerceIn(2f, 14f)
-
-            fun yFor(price: Double): Float {
-                val frac = ((price - minLow) / range).toFloat().coerceIn(0f, 1f)
-                return h - padY - frac * chartH
+            val priceH = h * 0.8f
+            val volTop = h * 0.84f
+            val volH = h * 0.16f
+            var minLow = visible.minOf { it.low }
+            var maxHigh = visible.maxOf { it.high }
+            if (overlay == ChartOverlay.BOLLINGER) {
+                bb.forEach { band ->
+                    band.upper?.let { maxHigh = maxOf(maxHigh, it) }
+                    band.lower?.let { minLow = minOf(minLow, it) }
+                }
             }
+            val pad = (maxHigh - minLow).coerceAtLeast(0.004 * maxHigh) * 0.08
+            minLow -= pad
+            val span = ((maxHigh + pad) - minLow).coerceAtLeast(1e-9)
+            val maxVol = visible.maxOf { it.volume }.coerceAtLeast(1e-9)
 
-            // Grid lines
-            for (g in 1..3) {
-                val gy = padY + (chartH / 4f) * g
+            fun yFor(price: Double): Float = (priceH - ((price - minLow) / span) * priceH).toFloat()
+
+            for (i in 0 until 4) {
+                val gy = (i / 3f) * priceH
                 drawLine(
-                    color = LgColors.BorderHairline.copy(alpha = 0.45f),
+                    color = LgColors.BorderHairline.copy(alpha = 0.35f),
                     start = Offset(0f, gy),
                     end = Offset(w, gy),
                     strokeWidth = 1f
                 )
             }
 
-            // Candles
+            val step = w / visible.size
+            val bodyW = maxOf(0.62f * step, 2f)
             visible.forEachIndexed { idx, c ->
-                val cx = idx * stepX + stepX / 2f
-                val bull = c.close >= c.open
-                val color = if (bull) LgColors.Turquoise else LgColors.Crimson
+                val cx = (idx + 0.5f) * step
+                val color = if (c.close >= c.open) LgColors.Turquoise else LgColors.Crimson
                 drawLine(
-                    color = color,
+                    color = color.copy(alpha = 0.85f),
                     start = Offset(cx, yFor(c.high)),
                     end = Offset(cx, yFor(c.low)),
-                    strokeWidth = 1.6f
+                    strokeWidth = maxOf(1.2f, bodyW * 0.16f)
                 )
-                val top = yFor(maxOf(c.open, c.close))
-                val bottom = yFor(minOf(c.open, c.close))
-                val bodyH = (bottom - top).coerceAtLeast(2f)
+                val yo = yFor(c.open)
+                val yc = yFor(c.close)
                 drawRect(
                     color = color,
-                    topLeft = Offset(cx - bodyW / 2f, top),
-                    size = Size(bodyW, bodyH)
+                    topLeft = Offset(cx - bodyW / 2f, minOf(yo, yc)),
+                    size = Size(bodyW, maxOf(kotlin.math.abs(yc - yo), 2f))
+                )
+                val vh = ((c.volume / maxVol) * volH).toFloat().coerceAtLeast(1.5f)
+                drawRect(
+                    color = color.copy(alpha = 0.28f),
+                    topLeft = Offset(cx - bodyW / 2f, volTop + (volH - vh)),
+                    size = Size(bodyW, vh)
                 )
             }
 
-            fun drawLineSeries(series: List<Double?>, color: Color, strokeWidth: Float = 2f) {
+            fun drawOverlayLine(series: List<Double?>, color: Color, strokeWidth: Float = 2.4f) {
                 val path = Path()
                 var started = false
                 series.forEachIndexed { idx, value ->
-                    if (value != null && value.isFinite()) {
-                        val x = idx * stepX + stepX / 2f
+                    if (value != null) {
+                        val x = (idx + 0.5f) * step
                         val y = yFor(value)
                         if (!started) {
                             path.moveTo(x, y)
@@ -190,24 +232,46 @@ fun CandlestickChart(
             }
 
             when (overlay) {
+                ChartOverlay.NONE -> Unit
                 ChartOverlay.SMA_CROSS -> {
-                    drawLineSeries(sma9, LgColors.GoldBright, 2.2f)
-                    drawLineSeries(sma21, LgColors.CyanGlow, 2.0f)
+                    drawOverlayLine(sma9, LgColors.CyanGlow)
+                    drawOverlayLine(sma21, LgColors.Gold)
                 }
                 ChartOverlay.EMA_CROSS -> {
-                    drawLineSeries(ema12, LgColors.GoldBright, 2.2f)
-                    drawLineSeries(ema26, LgColors.AmberWarn, 2.0f)
+                    drawOverlayLine(ema12, LgColors.Turquoise)
+                    drawOverlayLine(ema26, LgColors.AmberWarn)
                 }
                 ChartOverlay.BOLLINGER -> {
-                    drawLineSeries(bb.map { it.upper }, LgColors.CyanGlow.copy(alpha = 0.85f), 1.6f)
-                    drawLineSeries(bb.map { it.mid }, LgColors.GoldBright, 1.8f)
-                    drawLineSeries(bb.map { it.lower }, LgColors.CyanGlow.copy(alpha = 0.85f), 1.6f)
+                    drawOverlayLine(bb.map { it.upper }, LgColors.CyanGlow.copy(alpha = 0.8f), 1.8f)
+                    drawOverlayLine(bb.map { it.mid }, LgColors.Gold.copy(alpha = 0.85f), 2.0f)
+                    drawOverlayLine(bb.map { it.lower }, LgColors.CyanGlow.copy(alpha = 0.8f), 1.8f)
                 }
                 ChartOverlay.SUPERTREND -> {
-                    drawLineSeries(ema12, LgColors.Turquoise, 2.2f)
-                    drawLineSeries(sma21, LgColors.Gold, 1.8f)
+                    for (i in 1 until st.size) {
+                        val prev = st[i - 1]
+                        val cur = st[i]
+                        val pv = prev.value
+                        val cv = cur.value
+                        if (pv != null && cv != null) {
+                            drawLine(
+                                color = if (cur.bullish) LgColors.Turquoise else LgColors.Crimson,
+                                start = Offset((i - 0.5f) * step, yFor(pv)),
+                                end = Offset((i + 0.5f) * step, yFor(cv)),
+                                strokeWidth = 2.8f
+                            )
+                        }
+                    }
                 }
-                ChartOverlay.NONE -> Unit
+            }
+
+            inspectedIndex?.let { raw ->
+                val x = (raw.coerceIn(0, visible.lastIndex) + 0.5f) * step
+                drawLine(
+                    color = LgColors.Gold.copy(alpha = 0.65f),
+                    start = Offset(x, 0f),
+                    end = Offset(x, h),
+                    strokeWidth = 1.5f
+                )
             }
         }
     }
