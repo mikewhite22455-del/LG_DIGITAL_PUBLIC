@@ -262,7 +262,8 @@ fun VaultScreen(
                     symbols = listOf("BTC", "ETH", "SOL", "USDC", "USDT", "XRP", "LTC"),
                     onSelectSymbol = { targetCoin = it },
                     label = "Target Settlement Coin",
-                    testTag = "vault_settlement_coin_dropdown"
+                    testTag = "vault_settlement_coin_dropdown",
+                    showCatalogScope = false
                 )
 
                 GoldMetallicButton(
@@ -587,7 +588,8 @@ fun VaultScreen(
                             else -> sym
                         }
                     },
-                    testTag = "vault_wallet_network_dropdown"
+                    testTag = "vault_wallet_network_dropdown",
+                    showCatalogScope = false
                 )
                 OutlinedTextField(
                     value = walletAddress,
