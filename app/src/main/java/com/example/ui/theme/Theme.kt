@@ -2,8 +2,10 @@ package com.example.ui.theme
 
 import android.content.Context
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -13,6 +15,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
 
@@ -290,118 +293,127 @@ object LgColors {
         get() = palette.borderHairline
 }
 
-val LgBrandFontFamily = FontFamily(
+val OrbitronFontFamily = FontFamily(
     Font(R.font.orbitron, FontWeight.Normal),
+    Font(R.font.orbitron, FontWeight.Medium),
+    Font(R.font.orbitron, FontWeight.SemiBold),
     Font(R.font.orbitron, FontWeight.Bold),
-    Font(R.font.orbitron, FontWeight.ExtraBold)
+    Font(R.font.orbitron, FontWeight.ExtraBold),
+    Font(R.font.orbitron, FontWeight.Black)
+)
+
+val LgBrandFontFamily = OrbitronFontFamily
+
+val TradingViewFontFamily = FontFamily(
+    Font(R.font.archivo_black, FontWeight.Normal),
+    Font(R.font.archivo_black, FontWeight.SemiBold),
+    Font(R.font.archivo_black, FontWeight.Bold),
+    Font(R.font.archivo_black, FontWeight.ExtraBold)
 )
 
 val RussoOneFontFamily = FontFamily(
     Font(R.font.russo_one, FontWeight.Normal),
-    Font(R.font.russo_one, FontWeight.Bold)
+    Font(R.font.russo_one, FontWeight.Medium),
+    Font(R.font.russo_one, FontWeight.SemiBold),
+    Font(R.font.russo_one, FontWeight.Bold),
+    Font(R.font.russo_one, FontWeight.ExtraBold)
 )
 
-val TradingViewFontFamily = FontFamily(
-    Font(R.font.dm_mono, FontWeight.Normal),
-    Font(R.font.dm_mono, FontWeight.SemiBold),
-    Font(R.font.dm_mono, FontWeight.Bold)
+val ChakraPetchFontFamily = FontFamily(
+    Font(R.font.chakra_petch, FontWeight.Normal),
+    Font(R.font.chakra_petch, FontWeight.SemiBold),
+    Font(R.font.chakra_petch, FontWeight.Bold),
+    Font(R.font.chakra_petch, FontWeight.ExtraBold)
 )
 
-private val BodyFontFamily = FontFamily(
+val DmSansFontFamily = FontFamily(
     Font(R.font.dm_sans, FontWeight.Normal),
     Font(R.font.dm_sans, FontWeight.Medium),
-    Font(R.font.dm_sans, FontWeight.SemiBold),
-    Font(R.font.dm_sans, FontWeight.Bold)
+    Font(R.font.dm_sans, FontWeight.SemiBold)
 )
 
-private val DisplayFontFamily = FontFamily(
-    Font(R.font.chakra_petch, FontWeight.SemiBold),
-    Font(R.font.chakra_petch, FontWeight.Bold)
+val DmMonoFontFamily = FontFamily(
+    Font(R.font.dm_mono, FontWeight.Normal),
+    Font(R.font.dm_mono, FontWeight.Medium)
 )
 
 val TabLabelTextStyle = TextStyle(
-    fontFamily = RussoOneFontFamily,
-    fontWeight = FontWeight.Bold,
-    fontSize = 10.sp,
-    letterSpacing = 0.8.sp
+    fontFamily = TradingViewFontFamily,
+    fontWeight = FontWeight.Normal,
+    fontSize = 10.5.sp,
+    letterSpacing = 0.25.sp,
+    lineHeight = 14.sp
 )
 
 val DropdownTabTextStyle = TextStyle(
-    fontFamily = RussoOneFontFamily,
-    fontWeight = FontWeight.Bold,
-    fontSize = 13.sp,
-    letterSpacing = 0.9.sp
+    fontFamily = TradingViewFontFamily,
+    fontWeight = FontWeight.Normal,
+    fontSize = 13.5.sp,
+    letterSpacing = 0.2.sp,
+    lineHeight = 18.sp
+)
+
+private fun lgDisplayStyle(size: Double, spacing: Double, lineHeight: Int) = TextStyle(
+    fontFamily = TradingViewFontFamily,
+    fontWeight = FontWeight.Normal,
+    fontSize = size.sp,
+    letterSpacing = spacing.sp,
+    lineHeight = lineHeight.sp
 )
 
 private val LgTypography = Typography(
-    displaySmall = TextStyle(
-        fontFamily = DisplayFontFamily,
-        fontWeight = FontWeight.Bold,
-        fontSize = 32.sp,
-        lineHeight = 38.sp
-    ),
-    headlineSmall = TextStyle(
-        fontFamily = DisplayFontFamily,
-        fontWeight = FontWeight.Bold,
-        fontSize = 22.sp,
-        lineHeight = 28.sp
-    ),
-    titleLarge = TextStyle(
-        fontFamily = DisplayFontFamily,
-        fontWeight = FontWeight.Bold,
-        fontSize = 19.sp,
-        lineHeight = 24.sp
-    ),
-    titleMedium = TextStyle(
-        fontFamily = BodyFontFamily,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 15.sp,
-        lineHeight = 20.sp
-    ),
-    titleSmall = TextStyle(
-        fontFamily = BodyFontFamily,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 13.sp,
-        lineHeight = 18.sp
-    ),
+    displayLarge = lgDisplayStyle(35.0, -0.5, 41),
+    displayMedium = lgDisplayStyle(29.0, -0.4, 35),
+    displaySmall = lgDisplayStyle(24.0, -0.3, 30),
+    headlineLarge = lgDisplayStyle(27.0, -0.3, 33),
+    headlineMedium = lgDisplayStyle(22.0, -0.25, 28),
+    headlineSmall = lgDisplayStyle(18.0, -0.2, 24),
+    titleLarge = lgDisplayStyle(16.5, -0.15, 22),
+    titleMedium = lgDisplayStyle(14.5, -0.1, 20),
+    titleSmall = lgDisplayStyle(12.5, 0.0, 17),
     bodyLarge = TextStyle(
-        fontFamily = BodyFontFamily,
-        fontWeight = FontWeight.Normal,
+        fontFamily = ChakraPetchFontFamily,
+        fontWeight = FontWeight.SemiBold,
         fontSize = 15.sp,
-        lineHeight = 21.sp
+        lineHeight = 22.sp
     ),
     bodyMedium = TextStyle(
-        fontFamily = BodyFontFamily,
+        fontFamily = ChakraPetchFontFamily,
         fontWeight = FontWeight.Normal,
         fontSize = 13.sp,
-        lineHeight = 18.sp
+        lineHeight = 19.sp
     ),
     bodySmall = TextStyle(
-        fontFamily = BodyFontFamily,
+        fontFamily = ChakraPetchFontFamily,
         fontWeight = FontWeight.Normal,
-        fontSize = 11.sp,
-        lineHeight = 16.sp
+        fontSize = 12.sp,
+        lineHeight = 17.sp
     ),
     labelLarge = TextStyle(
         fontFamily = TradingViewFontFamily,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 13.sp,
-        lineHeight = 18.sp
+        fontWeight = FontWeight.Normal,
+        fontSize = 12.sp,
+        letterSpacing = 0.15.sp,
+        lineHeight = 16.sp
     ),
     labelMedium = TextStyle(
-        fontFamily = BodyFontFamily,
-        fontWeight = FontWeight.SemiBold,
+        fontFamily = DmMonoFontFamily,
+        fontWeight = FontWeight.Medium,
         fontSize = 11.sp,
-        lineHeight = 15.sp,
-        letterSpacing = 0.5.sp
+        lineHeight = 15.sp
     ),
     labelSmall = TextStyle(
-        fontFamily = BodyFontFamily,
-        fontWeight = FontWeight.Medium,
+        fontFamily = DmMonoFontFamily,
+        fontWeight = FontWeight.Normal,
         fontSize = 10.sp,
-        lineHeight = 14.sp,
-        letterSpacing = 0.4.sp
+        lineHeight = 14.sp
     )
+)
+
+private val LgShapes = Shapes(
+    small = RoundedCornerShape(10.dp),
+    medium = RoundedCornerShape(14.dp),
+    large = RoundedCornerShape(18.dp)
 )
 
 private fun lgDarkColorScheme(p: LgPalette) = darkColorScheme(
@@ -434,6 +446,7 @@ fun LgDigitalTheme(
     MaterialTheme(
         colorScheme = lgDarkColorScheme(theme.palette),
         typography = LgTypography,
+        shapes = LgShapes,
         content = content
     )
 }
