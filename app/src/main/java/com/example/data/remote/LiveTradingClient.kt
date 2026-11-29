@@ -51,7 +51,7 @@ class LiveTradingClient {
 
     private fun isRealSecret(value: String): Boolean {
         val trimmed = value.trim()
-        return trimmed.isNotBlank() && !trimmed.endsWith("_DEFAULT_VALUE")
+        return trimmed.isNotBlank() && !trimmed.endsWith("_DEFAULT_VALUE") && !trimmed.endsWith("_PLACEHOLDER")
     }
 
     private fun resolveSecret(stored: String, fallback: String): String {
