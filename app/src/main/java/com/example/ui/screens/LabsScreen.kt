@@ -356,7 +356,8 @@ fun LabsScreen(
                                     symbols = CoinAssets.catalog.map { it.symbol },
                                     onSelectSymbol = onAnalyzeResearch,
                                     label = "24h Quant Research Coin",
-                                    testTag = "research_coin_dropdown"
+                                    testTag = "research_coin_dropdown",
+                                    showCatalogScope = false
                                 )
                             }
                             when (val rs = state.researchProjection) {
@@ -415,18 +416,6 @@ fun LabsScreen(
                                 }
                             }
                         } else {
-                            item {
-                                CoinDropdownSelector(
-                                    selectedSymbol = dexQueryInput.trim().uppercase().ifBlank { "SOL" },
-                                    symbols = CoinAssets.catalog.map { it.symbol },
-                                    onSelectSymbol = { chosen ->
-                                        dexQueryInput = chosen
-                                        onSearchDex(chosen)
-                                    },
-                                    label = "DEX Coin Dropdown",
-                                    testTag = "dex_all_coins_dropdown"
-                                )
-                            }
                             item {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
