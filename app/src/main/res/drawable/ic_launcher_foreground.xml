@@ -2,7 +2,7 @@
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item
         android:gravity="center"
-        android:height="66dp"
-        android:width="66dp"
+        android:height="80dp"
+        android:width="80dp"
         android:drawable="@drawable/img_user_lg_coin"/>
 </layer-list>
