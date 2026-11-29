@@ -339,7 +339,8 @@ fun EarnAndRiskCalculatorsSection() {
                 },
                 label = "Select Any Staking Coin",
                 displayLabelFor = { sym -> sym + " Pool · " + (stakingReferenceAprs[sym] ?: "6.0") + "% APR" },
-                testTag = "staking_coin_dropdown"
+                testTag = "staking_coin_dropdown",
+                showCatalogScope = false
             )
             Text(
                 text = "APR is an estimate, not a quoted or guaranteed yield.",

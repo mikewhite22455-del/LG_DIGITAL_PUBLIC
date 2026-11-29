@@ -203,7 +203,8 @@ fun ArbitrageScreen(
                     symbols = ArbitrageQuickCoins,
                     onSelectSymbol = { sym -> onUpdateParams(sym, null, null, null, null) },
                     label = "Arbitrage Coin",
-                    testTag = "arb_coin_dropdown"
+                    testTag = "arb_coin_dropdown",
+                    showCatalogScope = false
                 )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
