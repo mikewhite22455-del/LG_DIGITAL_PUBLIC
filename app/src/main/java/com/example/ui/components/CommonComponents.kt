@@ -832,7 +832,8 @@ fun CoinDropdownSelector(
         val entry = CoinAssets.find(sym)
         if (entry != null) "${entry.symbol} · ${entry.name}" else sym
     },
-    testTag: String = "coin_dropdown_selector"
+    testTag: String = "coin_dropdown_selector",
+    showCatalogScope: Boolean = true
 ) {
     var expanded by remember { mutableStateOf(false) }
     val catalog = com.example.core.ExchangeCoinCatalogStore.snapshot
@@ -874,7 +875,11 @@ fun CoinDropdownSelector(
                 Column(modifier = Modifier.weight(1f)) {
                     if (label.isNotBlank()) {
                         Text(
-                            text = "${label.uppercase()} · ${catalog.activeScopeLabel.uppercase()} ($totalCount)",
+                            text = if (showCatalogScope) {
+                                "${label.uppercase()} · ${catalog.activeScopeLabel.uppercase()} ($totalCount)"
+                            } else {
+                                label.uppercase()
+                            },
                             style = MaterialTheme.typography.labelSmall,
                             color = LgColors.Turquoise,
                             maxLines = 1,

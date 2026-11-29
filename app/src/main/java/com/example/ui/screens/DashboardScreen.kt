@@ -98,14 +98,13 @@ import com.example.R
 import com.example.core.Formatters
 import com.example.domain.models.ArbitrageMode
 import com.example.domain.models.ArbitrageOpportunity
+import com.example.domain.models.ExecutionMode
 import com.example.domain.models.HistoryWindow
 import com.example.domain.models.MarketBreadth
 import com.example.domain.models.MarketTicker
 import com.example.domain.models.UiState
-import com.example.ui.components.AssetHistoricalView
 import com.example.ui.components.CoinAvatar
 import com.example.ui.components.CyberFrameCard
-import com.example.ui.components.DashboardCoinSearchAutocomplete
 import com.example.ui.components.ExchangeLogo
 import com.example.ui.components.FearGreedGaugeWidget
 import com.example.ui.components.GoldMetallicButton
@@ -113,7 +112,8 @@ import com.example.ui.components.HourlyTrendSparkline
 import com.example.ui.components.LiveTelemetryCommandCard
 import com.example.ui.components.MetricTile
 import com.example.ui.components.PortfolioSummaryWidget
-import com.example.ui.components.PriceSummaryDashboardCard
+import com.example.ui.components.LivePortfolioCard
+import com.example.ui.components.AssetHistoricalChartCard
 import com.example.ui.components.SocialMediaLinksBar
 import com.example.ui.components.StatusPill
 import com.example.ui.components.TrendChangeBadge
@@ -220,7 +220,7 @@ fun DashboardScreen(
                     MetricTile("24h Vol", Formatters.formatCompactUsd(coin.volume24hUsd), modifier = Modifier.weight(1f))
                 }
 
-                AssetHistoricalView(
+                AssetHistoricalChartCard(
                     symbol = coin.symbol,
                     ticker = coin,
                     selectedWindow = marketsState.historyWindow,
@@ -292,66 +292,34 @@ fun DashboardScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // 00. Global Coin Search with Auto-Complete Dropdown (Kraken · Coinbase · KuCoin)
+            // 1. Top portfolio card: LIVE exchange equity in live mode, else the simulated paper portfolio
             item {
                 val loadedTickers = (marketsState.tickersState as? UiState.Success)?.data.orEmpty()
-                DashboardCoinSearchAutocomplete(
-                    query = marketsState.searchQuery,
-                    onQueryChange = onSearchChange,
-                    liveTickers = loadedTickers,
-                    onSelectCoin = { coin ->
-                        onSearchChange(coin.symbol)
-                        onSelectHistoryAsset(coin.symbol)
-                        onSelectCoinForTrade(coin.symbol)
-                        loadedTickers.firstOrNull {
-                            it.symbol.equals(coin.symbol, ignoreCase = true)
-                        }?.let { matchedTicker ->
-                            selectedCoinSheet = matchedTicker
+                if (tradeState != null && tradeState.executionMode == ExecutionMode.LIVE) {
+                    LivePortfolioCard(
+                        tradeState = tradeState,
+                        onRefresh = {
+                            onRefreshAll()
                         }
-                    },
-                    onOpenInTrade = { sym ->
-                        onSelectHistoryAsset(sym)
-                        onSelectCoinForTrade(sym)
-                        onNavigateToTrade()
-                    }
-                )
-            }
-
-            // 0. Top Summary Widget: Total Portfolio Value & Daily P&L
-            item {
-                val loadedTickers = (marketsState.tickersState as? UiState.Success)?.data.orEmpty()
-                PortfolioSummaryWidget(
-                    vaultState = vaultState,
-                    tickers = loadedTickers,
-                    isRefreshing = marketsState.isRefreshing,
-                    isWide = isWide,
-                    onRefresh = onRefreshAll,
-                    onOpenTrade = onNavigateToTrade,
-                    onSelectHolding = { sym ->
-                        onSelectHistoryAsset(sym)
-                        loadedTickers.firstOrNull { it.symbol == sym }?.let { ticker ->
-                            selectedCoinSheet = ticker
-                        } ?: onSelectCoinForTrade(sym)
-                    },
-                    tradeState = tradeState,
-                    onOpenExchangeConfig = onOpenExchangeConfig
-                )
-            }
-
-            // 0. Real-Time Primary Pairs Price Summary List (from Configured Exchanges)
-            item {
-                PriceSummaryDashboardCard(
-                    rows = marketsState.priceSummaryRows,
-                    configuredExchangeIds = marketsState.configuredSummaryExchanges,
-                    selectedExchangeFilter = marketsState.priceSummaryExchangeFilter,
-                    isRefreshing = marketsState.isRefreshingPriceSummary,
-                    lastUpdatedMs = marketsState.priceSummaryUpdatedMs,
-                    errorMessage = marketsState.priceSummaryError,
-                    onSelectExchangeFilter = onSelectPriceSummaryFilter,
-                    onRefresh = onRefreshPriceSummary,
-                    onOpenExchangeConfig = onOpenExchangeConfig,
-                    onSelectPair = { sym -> onSelectCoinForTrade(sym) }
-                )
+                    )
+                } else {
+                    PortfolioSummaryWidget(
+                        vaultState = vaultState,
+                        tickers = loadedTickers,
+                        isRefreshing = marketsState.isRefreshing,
+                        isWide = isWide,
+                        onRefresh = onRefreshAll,
+                        onOpenTrade = onNavigateToTrade,
+                        onSelectHolding = { sym ->
+                            onSelectHistoryAsset(sym)
+                            loadedTickers.firstOrNull { it.symbol == sym }?.let { ticker ->
+                                selectedCoinSheet = ticker
+                            } ?: onSelectCoinForTrade(sym)
+                        },
+                        tradeState = null,
+                        onOpenExchangeConfig = onOpenExchangeConfig
+                    )
+                }
             }
 
             // 0a. Live-Updating Crypto Fear & Greed Index Gauge (External API + Live Pulse)
@@ -448,7 +416,7 @@ fun DashboardScreen(
                     val fromFeed = loadedTickers.take(10).map { it.symbol }
                     (fromFeed + listOf("BTC", "ETH", "SOL", "XRP", "LINK", "AVAX", "ADA")).distinct().take(10)
                 }
-                AssetHistoricalView(
+                AssetHistoricalChartCard(
                     symbol = marketsState.selectedHistorySymbol,
                     ticker = activeTicker,
                     selectedWindow = marketsState.historyWindow,
@@ -457,7 +425,7 @@ fun DashboardScreen(
                     onSelectSymbol = onSelectHistoryAsset,
                     onSelectWindow = onSelectHistoryWindow,
                     onRetry = onRefreshHistory,
-                    onOpenInTrade = onSelectCoinForTrade
+                    onOpenInTrade = onOpenBacktest
                 )
             }
 
@@ -508,7 +476,7 @@ fun DashboardScreen(
                             if (marketsState.lastUpdatedMs > 0L) {
                                 SuggestionChip(
                                     onClick = onRefreshAll,
-                                    label = { Text(Formatters.formatTimeShort(marketsState.lastUpdatedMs)) },
+                                    label = { Text(formatFeedStamp(marketsState.lastUpdatedMs)) },
                                     colors = SuggestionChipDefaults.suggestionChipColors(
                                         containerColor = MaterialTheme.colorScheme.surfaceVariant,
                                         labelColor = MaterialTheme.colorScheme.tertiary
@@ -545,22 +513,10 @@ fun DashboardScreen(
                         }
 
                         if (streamMode == DashboardStreamMode.PRICES) {
-                            com.example.ui.components.CoinDropdownSelector(
-                                selectedSymbol = marketsState.searchQuery.trim().uppercase().ifBlank { marketsState.selectedHistorySymbol },
-                                symbols = com.example.core.CoinAssets.catalog.map { it.symbol },
-                                onSelectSymbol = { chosen ->
-                                    onSearchChange(chosen)
-                                    onSelectHistoryAsset(chosen)
-                                    onSelectCoinForTrade(chosen)
-                                },
-                                label = "All Coins Dropdown",
-                                testTag = "dashboard_all_coins_dropdown"
-                            )
-
                             OutlinedTextField(
                                 value = marketsState.searchQuery,
                                 onValueChange = onSearchChange,
-                                placeholder = { Text("Quick filter feed (BTC, ETH, SOL, KAS...)") },
+                                placeholder = { Text("Filter BTC, ETH, SOL, LINK...") },
                                 leadingIcon = { Icon(Icons.Filled.Search, contentDescription = "Search crypto price feeds", tint = LgColors.Turquoise) },
                                 singleLine = true,
                                 shape = MaterialTheme.shapes.medium,
@@ -804,6 +760,9 @@ fun DashboardScreen(
     }
 }
 
+private fun formatFeedStamp(epochMs: Long): String =
+    java.text.SimpleDateFormat("MMM d, HH:mm", java.util.Locale.getDefault()).format(java.util.Date(epochMs))
+
 @Composable
 private fun PortfolioHeroM3Card(
     marketsState: MarketsUiState,
@@ -829,7 +788,7 @@ private fun PortfolioHeroM3Card(
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Image(
-                            painter = painterResource(id = R.drawable.lg_digital_emblem),
+                            painter = painterResource(id = R.drawable.img_user_lg_coin),
                             contentDescription = "LG Digital token crest",
                             contentScale = ContentScale.Crop,
                             modifier = Modifier
@@ -908,7 +867,7 @@ private fun PortfolioHeroM3Card(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     MetricTile("Risk Profile", vaultState.account.riskProfile, MaterialTheme.colorScheme.secondary, Modifier.weight(1f))
-                    MetricTile("Drawdown", "-${"%.2f".format(vaultState.currentDrawdownPct)}%", MaterialTheme.colorScheme.error, Modifier.weight(1f))
+                    MetricTile("Paper Drawdown", "-${"%.2f".format(vaultState.currentDrawdownPct)}%", MaterialTheme.colorScheme.error, Modifier.weight(1f))
                     MetricTile("Strategy", vaultState.account.selectedStrategyId.replace('_', ' ').uppercase(), MaterialTheme.colorScheme.primary, Modifier.weight(1f))
                 }
 
@@ -951,16 +910,18 @@ private fun PortfolioHeroM3Card(
                         )
                     }
                     FilledTonalIconButton(
-                        onClick = onOpenWalkthrough,
+                        onClick = {
+                            runCatching { uriHandler.openUri("https://lg-digital.ca/how-it-works.html") }
+                        },
                         colors = IconButtonDefaults.filledTonalIconButtonColors(
                             containerColor = LgColors.Turquoise.copy(alpha = 0.2f),
                             contentColor = LgColors.GoldBright
                         ),
-                        modifier = Modifier.testTag("command_center_walkthrough_launch_button")
+                        modifier = Modifier.testTag("command_center_walkthrough_web_link")
                     ) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                            contentDescription = "Launch Interactive Digital Walkthrough"
+                            imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+                            contentDescription = "Open website Digital Walkthrough"
                         )
                     }
                 }
