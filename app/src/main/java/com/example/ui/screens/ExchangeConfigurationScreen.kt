@@ -116,6 +116,7 @@ fun ExchangeConfigurationScreen(
     onSaveCoinbase: (apiKey: String, apiSecret: String) -> Unit,
     onSaveKuCoin: (apiKey: String, apiSecret: String, passphrase: String) -> Unit,
     onSaveBitstamp: (apiKey: String, apiSecret: String) -> Unit,
+    onSaveLgServerToken: (token: String) -> Unit = {},
     onTestConnection: (exchangeId: String) -> Unit,
     onPingKrakenAndCoinbase: () -> Unit,
     onVerifyAllConnections: () -> Unit,
@@ -157,6 +158,8 @@ fun ExchangeConfigurationScreen(
 
     var bitstampKey by remember(credentials.bitstampApiKey) { mutableStateOf(credentials.bitstampApiKey) }
     var bitstampSecret by remember(credentials.bitstampApiSecret) { mutableStateOf(credentials.bitstampApiSecret) }
+
+    var lgServerToken by remember(credentials.lgServerToken) { mutableStateOf(credentials.lgServerToken) }
 
     var showClearAllDialog by remember { mutableStateOf(false) }
     var activeQrScannerTarget by remember { mutableStateOf<QrExchangeTarget?>(null) }
@@ -209,6 +212,12 @@ fun ExchangeConfigurationScreen(
                     )
                 }
             }
+            "lg_server" -> {
+                if (parsed.lgServerToken.isNotBlank()) lgServerToken = parsed.lgServerToken
+                if (saveImmediately) {
+                    onSaveLgServerToken(parsed.lgServerToken.ifBlank { lgServerToken })
+                }
+            }
         }
         localQrImportNotice = if (saveImmediately) {
             "QR imported (${parsed.formatLabel}) — encrypted & verifying ${parsed.exchangeDisplayName}..."
@@ -226,7 +235,7 @@ fun ExchangeConfigurationScreen(
             title = { Text("Wipe All Encrypted API Keys?", fontWeight = FontWeight.Bold) },
             text = {
                 Text(
-                    "This removes all saved Kraken, Coinbase, KuCoin, and Bitstamp credentials from your local AES-256-GCM encrypted DataStore.",
+                    "This removes all saved Kraken, Coinbase, KuCoin, Bitstamp, and LG Server credentials from your local AES-256-GCM encrypted DataStore.",
                     style = MaterialTheme.typography.bodyMedium
                 )
             },
@@ -812,6 +821,72 @@ fun ExchangeConfigurationScreen(
                                 label = "Bitstamp API Secret",
                                 testTag = "bitstamp_api_secret_input"
                             )
+                        }
+                    }
+
+                    item {
+                        CyberFrameCard(title = "LG RENDER SERVER TOKEN (OPTIONAL)") {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "Bearer token for lg-digital-private API relay",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = LgColors.InkSecondary,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                StatusPill(
+                                    text = if (credentials.hasLgServerToken) "ENCRYPTED" else "OPTIONAL",
+                                    color = if (credentials.hasLgServerToken) LgColors.Turquoise else LgColors.Gold
+                                )
+                            }
+                            SecretCredentialField(
+                                value = lgServerToken,
+                                onValueChange = { lgServerToken = it },
+                                label = "LG Render Bearer Token (optional)",
+                                testTag = "lg_server_token_input"
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.Top
+                            ) {
+                                GoldMetallicButton(
+                                    text = "SAVE TOKEN",
+                                    onClick = { onSaveLgServerToken(lgServerToken) },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .testTag("save_lg_server_token_button")
+                                )
+                                OutlinedButton(
+                                    onClick = { activeQrScannerTarget = QrExchangeTarget.LG_SERVER },
+                                    contentPadding = PaddingValues(horizontal = 10.dp),
+                                    modifier = Modifier
+                                        .heightIn(min = 48.dp)
+                                        .testTag("scan_lg_server_token_qr_button")
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.QrCodeScanner,
+                                        contentDescription = "Scan LG Render server token QR",
+                                        tint = LgColors.Turquoise,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                                OutlinedButton(
+                                    onClick = {
+                                        lgServerToken = ""
+                                        onClearExchange("lg_server")
+                                    },
+                                    contentPadding = PaddingValues(horizontal = 10.dp),
+                                    modifier = Modifier
+                                        .heightIn(min = 48.dp)
+                                        .testTag("clear_lg_server_token_button")
+                                ) {
+                                    Text("Clear", color = LgColors.Gold)
+                                }
+                            }
                         }
                     }
 

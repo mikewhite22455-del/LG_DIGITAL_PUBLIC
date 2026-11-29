@@ -36,12 +36,14 @@ data class EncryptedExchangeCredentials(
     val kucoinApiSecret: String = "",
     val kucoinPassphrase: String = "",
     val bitstampApiKey: String = "",
-    val bitstampApiSecret: String = ""
+    val bitstampApiSecret: String = "",
+    val lgServerToken: String = ""
 ) {
     val hasKraken: Boolean get() = krakenApiKey.isNotBlank() && krakenApiSecret.isNotBlank()
     val hasCoinbase: Boolean get() = coinbaseApiKey.isNotBlank() && coinbaseApiSecret.isNotBlank()
     val hasKuCoin: Boolean get() = kucoinApiKey.isNotBlank() && kucoinApiSecret.isNotBlank() && kucoinPassphrase.isNotBlank()
     val hasBitstamp: Boolean get() = bitstampApiKey.isNotBlank() && bitstampApiSecret.isNotBlank()
+    val hasLgServerToken: Boolean get() = lgServerToken.isNotBlank()
 }
 
 /**
@@ -63,6 +65,7 @@ class EncryptedExchangeCredentialStore(private val context: Context) {
         val KUCOIN_PASSPHRASE = stringPreferencesKey("enc_kucoin_passphrase")
         val BITSTAMP_KEY = stringPreferencesKey("enc_bitstamp_key")
         val BITSTAMP_SECRET = stringPreferencesKey("enc_bitstamp_secret")
+        val LG_SERVER_TOKEN = stringPreferencesKey("enc_lg_server_token")
     }
 
     val credentialsFlow: Flow<EncryptedExchangeCredentials> = context.exchangeVaultDataStore.data
@@ -79,7 +82,8 @@ class EncryptedExchangeCredentialStore(private val context: Context) {
                 kucoinApiSecret = decryptOrEmpty(prefs[Keys.KUCOIN_SECRET]),
                 kucoinPassphrase = decryptOrEmpty(prefs[Keys.KUCOIN_PASSPHRASE]),
                 bitstampApiKey = decryptOrEmpty(prefs[Keys.BITSTAMP_KEY]),
-                bitstampApiSecret = decryptOrEmpty(prefs[Keys.BITSTAMP_SECRET])
+                bitstampApiSecret = decryptOrEmpty(prefs[Keys.BITSTAMP_SECRET]),
+                lgServerToken = decryptOrEmpty(prefs[Keys.LG_SERVER_TOKEN])
             )
         }
 
@@ -116,6 +120,12 @@ class EncryptedExchangeCredentialStore(private val context: Context) {
         }
     }
 
+    suspend fun saveLgServerToken(token: String) = withContext(Dispatchers.IO) {
+        context.exchangeVaultDataStore.edit { prefs ->
+            putOrRemoveEncrypted(prefs, Keys.LG_SERVER_TOKEN, token.trim())
+        }
+    }
+
     suspend fun clearExchange(exchangeId: String) = withContext(Dispatchers.IO) {
         context.exchangeVaultDataStore.edit { prefs ->
             when (exchangeId.lowercase()) {
@@ -136,6 +146,7 @@ class EncryptedExchangeCredentialStore(private val context: Context) {
                     prefs.remove(Keys.BITSTAMP_KEY)
                     prefs.remove(Keys.BITSTAMP_SECRET)
                 }
+                "lg_server" -> prefs.remove(Keys.LG_SERVER_TOKEN)
             }
         }
     }
