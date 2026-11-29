@@ -115,7 +115,6 @@ fun TradeScreen(
     onSubmitPaperOrder: (Boolean, Double) -> Unit,
     onToggleAutopilot: (Boolean) -> Unit,
     onUpdateRiskConfig: (RiskProfile, String, Double, Boolean) -> Unit,
-    onRunAutopilotTick: () -> Unit,
     onUpdateIndicatorBacktestConfig: (IndicatorBacktestConfig) -> Unit = {},
     onPullHistoricalData: () -> Unit = {},
     onSelectBaseCurrency: (BaseFiatCurrency) -> Unit = {},
@@ -301,7 +300,6 @@ fun TradeScreen(
                             )
                         },
                         onToggleAutopilot = onToggleAutopilot,
-                        onRunTick = onRunAutopilotTick,
                         onSelectBaseCurrency = onSelectBaseCurrency,
                         onSelectConnectedExchange = onSelectConnectedExchange,
                         onScanExchangeMarket = onScanExchangeMarket,
@@ -339,7 +337,6 @@ fun TradeScreen(
                             )
                         },
                         onToggleAutopilot = onToggleAutopilot,
-                        onRunTick = onRunAutopilotTick,
                         onSelectBaseCurrency = onSelectBaseCurrency,
                         onSelectConnectedExchange = onSelectConnectedExchange,
                         onScanExchangeMarket = onScanExchangeMarket,
@@ -708,7 +705,6 @@ private fun AdaptiveTraderCard(
     onToggleHtf: (Boolean) -> Unit,
     onSaveGuard: () -> Unit,
     onToggleAutopilot: (Boolean) -> Unit,
-    onRunTick: () -> Unit,
     onSelectBaseCurrency: (BaseFiatCurrency) -> Unit,
     onSelectConnectedExchange: (ConnectedExchange) -> Unit,
     onScanExchangeMarket: () -> Unit,
@@ -1098,7 +1094,7 @@ private fun AdaptiveTraderCard(
             Switch(checked = htfConfirm, onCheckedChange = onToggleHtf)
         }
 
-        // Primary Gold START / PAUSE CTA + Run Tick + Save Guard
+        // Primary Gold START / PAUSE CTA + Save Guard
         GoldMetallicButton(
             text = if (running) "PAUSE AUTOPILOT" else "START AUTOPILOT",
             onClick = { onToggleAutopilot(!running) },
@@ -1107,30 +1103,14 @@ private fun AdaptiveTraderCard(
                 .testTag("autopilot_switch")
         )
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        OutlinedButton(
+            onClick = onSaveGuard,
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
         ) {
-            OutlinedButton(
-                onClick = onSaveGuard,
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = 48.dp)
-            ) {
-                Icon(Icons.Filled.Shield, contentDescription = null, modifier = Modifier.padding(end = 6.dp))
-                Text("Save Guard")
-            }
-            Button(
-                onClick = onRunTick,
-                colors = ButtonDefaults.buttonColors(containerColor = LgColors.CyanGlow, contentColor = LgColors.ObsidianBg),
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = 48.dp)
-                    .testTag("run_autopilot_tick_button")
-            ) {
-                Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.padding(end = 4.dp))
-                Text("Run Tick", fontWeight = FontWeight.Bold)
-            }
+            Icon(Icons.Filled.Shield, contentDescription = null, modifier = Modifier.padding(end = 6.dp))
+            Text("Save Guard")
         }
 
         // 3 Mini Bottom Stat Tiles in active USD or CAD funding currency (mode-aware)

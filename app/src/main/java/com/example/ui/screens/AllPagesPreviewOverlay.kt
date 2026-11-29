@@ -104,7 +104,6 @@ fun AllPagesPreviewOverlay(
     onSubmitPaperOrder: (Boolean, Double) -> Unit,
     onToggleAutopilot: (Boolean) -> Unit,
     onUpdateRiskConfig: (RiskProfile, String, Double, Boolean) -> Unit,
-    onRunAutopilotTick: () -> Unit,
     onSendAdvisorPrompt: (String) -> Unit,
     onUpdateArbParams: (String?, ArbitrageMode?, Double?, Double?, Boolean?) -> Unit,
     onScanArbitrage: () -> Unit,
