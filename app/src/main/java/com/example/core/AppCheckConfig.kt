@@ -18,14 +18,15 @@ private const val DEBUG_SECRET_KEY = "com.google.firebase.appcheck.debug.DEBUG_S
 /**
  * Configures Firebase App Check before Compose UI, ViewModels, or Firebase AI calls execute.
  * Uses synchronous SharedPreferences.commit() in debug builds so the injected debug token is
- * guaranteed to be persisted before DebugAppCheckProviderFactory reads it.
+ * persisted before DebugAppCheckProviderFactory reads it, and PlayIntegrityAppCheckProviderFactory
+ * in release builds.
  */
 fun configureAppCheck(context: Context, intent: Intent?) {
     try {
         if (FirebaseApp.getApps(context).isEmpty()) {
             val initialized = FirebaseApp.initializeApp(context)
             if (initialized == null) {
-                Log.w(TAG, "FirebaseApp not initialized (google-services.json pending).")
+                Log.w(TAG, "FirebaseApp not initialized (google-services.json missing).")
                 return
             }
         }
@@ -38,6 +39,8 @@ fun configureAppCheck(context: Context, intent: Intent?) {
                     "$DEBUG_STORE_PREFIX$persistenceKey",
                     Context.MODE_PRIVATE
                 )
+                // CRITICAL: MUST use commit() instead of apply() so the secret is written
+                // synchronously before DebugAppCheckProviderFactory reads it.
                 prefs.edit()
                     .putString(DEBUG_SECRET_KEY, debugToken)
                     .commit()

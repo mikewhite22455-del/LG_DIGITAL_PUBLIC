@@ -322,6 +322,13 @@ fun PortfolioSummaryWidget(
                 )
             }
 
+            if (!isLiveMode) {
+                PortfolioValueLineChart(
+                    vaultState = vaultState,
+                    tickers = tickers
+                )
+            }
+
             // 4-Metric Breakdown
             val unrealizedStr = (if (vaultState.unrealizedPnlUsd > 0) "+" else "") + Formatters.formatUsd(vaultState.unrealizedPnlUsd)
             val realizedStr = (if (vaultState.realizedTodayPnlUsd > 0) "+" else "") + Formatters.formatUsd(vaultState.realizedTodayPnlUsd)

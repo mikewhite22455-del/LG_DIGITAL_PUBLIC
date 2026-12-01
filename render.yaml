@@ -1,9 +1,9 @@
 services:
-  - type: pserv
-    name: lg-digital-owner-desk
+  - type: web
+    name: lg-digital-ca
     runtime: node
     rootDir: web
-    buildCommand: npm install
+    buildCommand: npm install && npm run build
     startCommand: npm start
     envVars:
       - key: NODE_VERSION

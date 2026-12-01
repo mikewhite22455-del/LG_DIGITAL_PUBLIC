@@ -19,3 +19,4 @@ app/build/
 .env
 app/google-services.json
 *-debug.log
+node_modules/

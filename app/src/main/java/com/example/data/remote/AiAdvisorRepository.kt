@@ -49,7 +49,7 @@ class AiAdvisorRepository {
         // Gemini startChat requires history to begin with a "user" turn, strictly alternate
         // "user" -> "model", and end on a "model" turn before sending the next user message.
         val filtered = history.filter {
-            it.id != "welcome" && !it.isError && it.text.isNotBlank()
+            !it.id.startsWith("welcome") && !it.isError && it.text.isNotBlank()
         }
         val alternatingTurns = mutableListOf<AdvisorMessage>()
         var expectUser = true
