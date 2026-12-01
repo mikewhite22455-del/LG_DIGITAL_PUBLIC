@@ -35,9 +35,11 @@ import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.CandlestickChart
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Memory
+import androidx.compose.material.icons.filled.QueryStats
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material3.AlertDialog
@@ -78,6 +80,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.BuildConfig
 import com.example.R
 import com.example.ui.components.CyberFrameCard
 import com.example.ui.components.GoldMetallicButton
@@ -103,6 +106,18 @@ object MemberSessionPrefs {
     private const val KEY_NAME = "display_name"
     private const val KEY_PROVIDER = "provider"
     private const val KEY_HANDLE = "handle"
+    private const val KEY_SEEN_WELCOME_VERSION = "seen_welcome_version"
+
+    fun hasSeenWelcomeVersion(context: Context, versionName: String): Boolean {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        return prefs.getString(KEY_SEEN_WELCOME_VERSION, null) == versionName
+    }
+
+    fun markWelcomeVersionSeen(context: Context, versionName: String) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
+            .putString(KEY_SEEN_WELCOME_VERSION, versionName)
+            .apply()
+    }
 
     fun load(context: Context): MemberSession? {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -124,7 +139,12 @@ object MemberSessionPrefs {
     }
 
     fun clear(context: Context) {
-        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().clear().apply()
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
+            .remove(KEY_SIGNED_IN)
+            .remove(KEY_NAME)
+            .remove(KEY_PROVIDER)
+            .remove(KEY_HANDLE)
+            .apply()
     }
 }
 
@@ -284,7 +304,7 @@ private fun ClassicWelcomeContent(
         Spacer(modifier = Modifier.height(6.dp))
 
         StatusPill(
-            text = "LIVE QUANT TERMINAL · TRADINGVIEW FEEDS",
+            text = "LG DIGITAL v${BuildConfig.VERSION_NAME} · LIVE QUANT TERMINAL",
             color = LgColors.Turquoise
         )
 
@@ -321,7 +341,7 @@ private fun ClassicWelcomeContent(
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Text(
-                text = "WELCOME TO",
+                text = "WELCOME TO · VERSION ${BuildConfig.VERSION_NAME}",
                 style = TabLabelTextStyle,
                 color = LgColors.Turquoise,
                 letterSpacing = 2.4.sp
@@ -336,7 +356,7 @@ private fun ClassicWelcomeContent(
                 textAlign = TextAlign.Center
             )
             Text(
-                text = "Adaptive USD/CAD Exchange Scanner, Live TradingView Feeds, Arbitrage, AI Copilot & Universal Miner Suite",
+                text = "Bollinger & SMA/EMA Overlays, Drawdown & Sharpe Ratios, Correlation Matrix, Cloud Sync, DCA Simulator, AI Copilot & Universal Miner Suite",
                 style = MaterialTheme.typography.bodyMedium,
                 color = LgColors.InkSecondary,
                 textAlign = TextAlign.Center,
@@ -344,9 +364,9 @@ private fun ClassicWelcomeContent(
             )
         }
 
-        // Classic 4-Feature Matrix Card
+        // Updated v2.4.0 Feature Matrix Card
         CyberFrameCard(
-            title = "COMMAND SUITE OVERVIEW",
+            title = "COMMAND SUITE · v${BuildConfig.VERSION_NAME}",
             modifier = Modifier.fillMaxWidth()
         ) {
             Row(
@@ -355,16 +375,35 @@ private fun ClassicWelcomeContent(
             ) {
                 WelcomeFeaturePill(
                     icon = Icons.Filled.CandlestickChart,
-                    title = "Live Feeds",
-                    subtitle = "TradingView & Spot",
+                    title = "Charts & BB",
+                    subtitle = "RSI, SMA / EMA",
                     accent = LgColors.Turquoise,
                     modifier = Modifier.weight(1f)
                 )
                 WelcomeFeaturePill(
-                    icon = Icons.Filled.Bolt,
-                    title = "Adaptive Bot",
-                    subtitle = "USD / CAD Scanner",
+                    icon = Icons.Filled.QueryStats,
+                    title = "Risk & Matrix",
+                    subtitle = "Drawdown · Sharpe",
                     accent = LgColors.GoldBright,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                WelcomeFeaturePill(
+                    icon = Icons.Filled.CloudDone,
+                    title = "Cloud Sync",
+                    subtitle = "App & Web Sync",
+                    accent = LgColors.CyanGlow,
+                    modifier = Modifier.weight(1f)
+                )
+                WelcomeFeaturePill(
+                    icon = Icons.Filled.Bolt,
+                    title = "DCA & Export",
+                    subtitle = "Trailing Stop · CSV",
+                    accent = LgColors.Gold,
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -376,14 +415,14 @@ private fun ClassicWelcomeContent(
                     icon = Icons.Filled.AutoAwesome,
                     title = "AI Advisor",
                     subtitle = "Quant Copilot",
-                    accent = LgColors.CyanGlow,
+                    accent = LgColors.Turquoise,
                     modifier = Modifier.weight(1f)
                 )
                 WelcomeFeaturePill(
                     icon = Icons.Filled.Memory,
                     title = "Universal Miner",
                     subtitle = "Any Rig / Any Coin",
-                    accent = LgColors.Gold,
+                    accent = LgColors.GoldBright,
                     modifier = Modifier.weight(1f)
                 )
             }

@@ -270,7 +270,9 @@ fun LgDigitalAppShell(
     }
 
     var membershipProfile by remember { mutableStateOf(MembershipBillingPrefs.load(context)) }
-    var showWelcomeFlow by remember { mutableStateOf(false) }
+    var showWelcomeFlow by remember {
+        mutableStateOf(!MemberSessionPrefs.hasSeenWelcomeVersion(context, com.example.BuildConfig.VERSION_NAME))
+    }
     var welcomeStartOnSignIn by remember { mutableStateOf(false) }
     var showMembershipScreen by remember { mutableStateOf(false) }
     var showPriceSummaryDashboard by remember { mutableStateOf(false) }
@@ -1247,6 +1249,7 @@ fun LgDigitalAppShell(
             onCompleted = { session ->
                 memberSession = session
                 MemberSessionPrefs.save(context, session)
+                MemberSessionPrefs.markWelcomeVersionSeen(context, com.example.BuildConfig.VERSION_NAME)
                 showWelcomeFlow = false
                 welcomeStartOnSignIn = false
             }
