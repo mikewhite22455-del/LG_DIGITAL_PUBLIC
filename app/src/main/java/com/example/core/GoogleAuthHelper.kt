@@ -101,14 +101,18 @@ suspend fun signInWithGoogleInteractive(
     onError: (String) -> Unit
 ) {
     onLoadingChange(true)
-    val credentialManager = CredentialManager.create(context)
-    val webClientId = context.webClientId()
-    val signInOption = GetSignInWithGoogleOption.Builder(webClientId).build()
-    val request = GetCredentialRequest.Builder()
-        .addCredentialOption(signInOption)
-        .build()
-
     try {
+        val webClientId = context.webClientId()
+        if (webClientId.isBlank()) {
+            onError("Google sign-in is unavailable: missing web client ID.")
+            return
+        }
+        val credentialManager = CredentialManager.create(context)
+        val signInOption = GetSignInWithGoogleOption.Builder(webClientId).build()
+        val request = GetCredentialRequest.Builder()
+            .addCredentialOption(signInOption)
+            .build()
+
         val result = credentialManager.getCredential(context = context, request = request)
         val credential = result.credential
         if (credential is CustomCredential &&
