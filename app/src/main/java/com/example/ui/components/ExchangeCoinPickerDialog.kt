@@ -77,12 +77,18 @@ fun ExchangeCoinPickerDialog(
     val catalog = ExchangeCoinCatalogStore.snapshot
     var searchQuery by remember { mutableStateOf("") }
 
-    // Merge the full live exchange catalog with any caller-provided symbols
-    val allCoins by remember(catalog.coins, extraSymbols, selectedSymbol) {
+    // Merge the full live exchange catalog (including all Kraken coins) with any caller-provided symbols
+    val allCoins by remember(catalog.coins, catalog.triExchangeCoins, extraSymbols, selectedSymbol) {
         derivedStateOf {
             val bySymbol = LinkedHashMap<String, ExchangeListedCoin>()
             catalog.coins.forEach { coin ->
                 bySymbol[coin.symbol.uppercase()] = coin
+            }
+            catalog.triExchangeCoins.forEach { coin ->
+                val sym = coin.symbol.uppercase()
+                if (!bySymbol.containsKey(sym)) {
+                    bySymbol[sym] = coin
+                }
             }
             (extraSymbols + selectedSymbol).forEach { raw ->
                 val sym = raw.trim().uppercase()

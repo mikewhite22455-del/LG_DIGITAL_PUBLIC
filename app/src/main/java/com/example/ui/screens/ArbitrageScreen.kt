@@ -200,11 +200,11 @@ fun ArbitrageScreen(
                 }
                 CoinDropdownSelector(
                     selectedSymbol = state.symbol,
-                    symbols = ArbitrageQuickCoins,
+                    symbols = (ArbitrageQuickCoins + com.example.core.ExchangeCoinCatalogStore.snapshot.allKrakenEnabledSymbols()).distinct(),
                     onSelectSymbol = { sym -> onUpdateParams(sym, null, null, null, null) },
                     label = "Arbitrage Coin",
                     testTag = "arb_coin_dropdown",
-                    showCatalogScope = false
+                    showCatalogScope = true
                 )
                 Row(
                     modifier = Modifier.fillMaxWidth(),

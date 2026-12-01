@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBalanceWallet
+import androidx.compose.material.icons.filled.Analytics
 import androidx.compose.material.icons.filled.CandlestickChart
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.TrendingDown
@@ -67,6 +68,7 @@ fun PortfolioSummaryWidget(
     onSelectHolding: (String) -> Unit,
     tradeState: TradeUiState? = null,
     onOpenExchangeConfig: () -> Unit = {},
+    onOpenResearchHub: () -> Unit = {},
     firebaseUser: com.google.firebase.auth.FirebaseUser? = null,
     onSignedInUser: (com.google.firebase.auth.FirebaseUser) -> Unit = {},
     onSignedOut: () -> Unit = {},
@@ -327,17 +329,63 @@ fun PortfolioSummaryWidget(
             }
 
             if (!isLiveMode) {
-                CloudSyncPanel(
-                    currentUser = firebaseUser,
-                    vaultState = vaultState,
-                    onSignedInUser = onSignedInUser,
-                    onSignedOut = onSignedOut
-                )
                 PortfolioValueLineChart(
                     vaultState = vaultState,
                     tickers = tickers,
+                    showExtendedAnalytics = false,
                     onSaveCloudStrategy = onSaveCloudStrategy
                 )
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = LgColors.ElevatedSlate.copy(alpha = 0.72f),
+                    border = BorderStroke(1.dp, LgColors.Turquoise.copy(alpha = 0.55f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(onClick = onOpenResearchHub)
+                        .testTag("home_open_research_hub_button")
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Analytics,
+                                contentDescription = "Open Research Hub",
+                                tint = LgColors.Turquoise,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Column {
+                                Text(
+                                    text = "RESEARCH HUB · ANALYSIS & DCA",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = LgColors.GoldBright,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = "Drawdown, Sharpe, Correlation, DCA Sim, Cloud Sync & CSV",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = LgColors.InkSecondary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                        Text(
+                            text = "OPEN →",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = LgColors.Turquoise,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
             }
 
             // 4-Metric Breakdown

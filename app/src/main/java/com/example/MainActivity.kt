@@ -29,6 +29,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.CompareArrows
 import androidx.compose.material.icons.automirrored.filled.Login
+import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.Analytics
@@ -119,6 +120,7 @@ import com.google.firebase.auth.auth
 import kotlinx.coroutines.launch
 import com.example.domain.models.ExecutionMode
 import com.example.domain.models.IndicatorBacktestConfig
+import com.example.domain.models.UiState
 import com.example.ui.components.FloatingAiChatBoxSheet
 import com.example.ui.components.FloatingAiChatFab
 import com.example.ui.components.LgCircuitBackground
@@ -431,7 +433,7 @@ fun LgDigitalAppShell(
     val vaultState by viewModel.vaultState.collectAsStateWithLifecycle()
     val advisorState by viewModel.advisorState.collectAsStateWithLifecycle()
 
-    var selectedLabsTool by remember { mutableStateOf(LabsTool.ARBITRAGE) }
+    var selectedLabsTool by remember { mutableStateOf(LabsTool.ANALYSIS) }
     var selectedTradeWorkspace by remember { mutableStateOf(TradeSubWorkspace.ORDER) }
     var showHelpSheet by remember { mutableStateOf(false) }
     var showDigitalWalkthrough by remember { mutableStateOf(false) }
@@ -443,7 +445,7 @@ fun LgDigitalAppShell(
         TopNavItem(MarketsRoute, "HOME", Icons.Filled.Home, Icons.Outlined.Home, "nav_markets"),
         TopNavItem(TradeRoute, "TRADE", Icons.Filled.CandlestickChart, Icons.Outlined.CandlestickChart, "nav_trade"),
         TopNavItem(AdvisorRoute, "ADVISOR", Icons.Filled.AutoAwesome, Icons.Outlined.AutoAwesome, "nav_advisor"),
-        TopNavItem(LabsRoute, "LABS", Icons.Filled.Analytics, Icons.Outlined.Analytics, "nav_labs"),
+        TopNavItem(LabsRoute, "RESEARCH", Icons.Filled.Analytics, Icons.Outlined.Analytics, "nav_labs"),
         TopNavItem(VaultRoute, "VAULT", Icons.Filled.AccountBalanceWallet, Icons.Outlined.AccountBalanceWallet, "nav_vault")
     )
 
@@ -842,6 +844,26 @@ fun LgDigitalAppShell(
                                 ) { navigateToTab(AdvisorRoute) }
 
                                 TabDropdownItem(
+                                    label = "RESEARCH · ANALYSIS",
+                                    icon = Icons.Filled.Analytics,
+                                    selected = currentDest?.hasRoute(LabsRoute::class) == true && selectedLabsTool == LabsTool.ANALYSIS,
+                                    tag = "dropdown_tab_research_analysis"
+                                ) {
+                                    selectedLabsTool = LabsTool.ANALYSIS
+                                    navigateToTab(LabsRoute)
+                                }
+
+                                TabDropdownItem(
+                                    label = "RESEARCH · DCA SIM",
+                                    icon = Icons.AutoMirrored.Filled.TrendingUp,
+                                    selected = currentDest?.hasRoute(LabsRoute::class) == true && selectedLabsTool == LabsTool.DCA_SIM,
+                                    tag = "dropdown_tab_research_dca"
+                                ) {
+                                    selectedLabsTool = LabsTool.DCA_SIM
+                                    navigateToTab(LabsRoute)
+                                }
+
+                                TabDropdownItem(
                                     label = "ARBITRAGE",
                                     icon = Icons.AutoMirrored.Filled.CompareArrows,
                                     selected = currentDest?.hasRoute(LabsRoute::class) == true && selectedLabsTool == LabsTool.ARBITRAGE,
@@ -1104,6 +1126,10 @@ fun LgDigitalAppShell(
                             onRefreshPriceSummary = { viewModel.refreshPriceSummaryDashboard(silent = false) },
                             onSelectPriceSummaryFilter = viewModel::selectPriceSummaryExchangeFilter,
                             onOpenExchangeConfig = { showExchangeConfig = true },
+                            onOpenResearchHub = {
+                                selectedLabsTool = LabsTool.ANALYSIS
+                                navigateToTab(LabsRoute)
+                            },
                             firebaseUser = firebaseUser,
                             onSignedInUser = { user ->
                                 val synced = MemberSession(
@@ -1182,6 +1208,7 @@ fun LgDigitalAppShell(
                         )
                     }
                     composable<LabsRoute> {
+                        val loadedTickers = (marketsState.tickersState as? UiState.Success)?.data.orEmpty()
                         LabsScreen(
                             activeTool = selectedLabsTool,
                             onSelectTool = { selectedLabsTool = it },
@@ -1200,6 +1227,42 @@ fun LgDigitalAppShell(
                             onOpenCoinInTrade = { sym ->
                                 viewModel.selectTradeSymbol(sym)
                                 navigateToTab(TradeRoute)
+                            },
+                            tickers = loadedTickers,
+                            onSelectDcaSymbol = viewModel::selectDcaSymbol,
+                            firebaseUser = firebaseUser,
+                            onSignedInUser = { user ->
+                                val synced = MemberSession(
+                                    displayName = user.displayName?.takeIf { it.isNotBlank() } ?: "LG Trader",
+                                    provider = "Google Cloud Sync",
+                                    handleOrEmail = user.email ?: user.uid
+                                )
+                                memberSession = synced
+                                MemberSessionPrefs.save(context, synced)
+                            },
+                            onSignedOut = {
+                                memberSession = null
+                                MemberSessionPrefs.clear(context)
+                            },
+                            onSaveCloudStrategy = firebaseUser?.let { activeUser ->
+                                { symbol, dcaUsd, cadenceDays, trailPct, tpPct ->
+                                    appScope.launch {
+                                        val ruleId = "${symbol.uppercase()}_${cadenceDays}d_${trailPct.toInt()}ts"
+                                        cloudSyncRepo.saveStrategyRule(
+                                            userId = activeUser.uid,
+                                            ruleId = ruleId,
+                                            rule = CloudStrategyRule(
+                                                userId = activeUser.uid,
+                                                symbol = symbol.uppercase(),
+                                                dcaAmountUsd = dcaUsd,
+                                                cadenceDays = cadenceDays.toLong(),
+                                                trailingStopPct = trailPct,
+                                                takeProfitPct = tpPct,
+                                                active = true
+                                            )
+                                        )
+                                    }
+                                }
                             }
                         )
                     }

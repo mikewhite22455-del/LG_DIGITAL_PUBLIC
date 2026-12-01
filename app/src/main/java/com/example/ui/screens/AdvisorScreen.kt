@@ -157,11 +157,11 @@ fun AdvisorScreen(
                     }
                     CoinDropdownSelector(
                         selectedSymbol = tradeState.symbol,
-                        symbols = CoinAssets.catalog.map { it.symbol },
+                        symbols = com.example.core.ExchangeCoinCatalogStore.snapshot.allKrakenEnabledSymbols(),
                         onSelectSymbol = onSelectCoin,
                         label = "Active Advisor Coin",
                         testTag = "advisor_coin_dropdown",
-                        showCatalogScope = false
+                        showCatalogScope = true
                     )
                 }
 

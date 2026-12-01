@@ -376,10 +376,11 @@ fun IndicatorBacktesterView(
                 if (onSelectSymbol != null) {
                     CoinDropdownSelector(
                         selectedSymbol = symbol,
-                        symbols = CoinAssets.catalog.map { it.symbol },
+                        symbols = com.example.core.ExchangeCoinCatalogStore.snapshot.allKrakenEnabledSymbols(),
                         onSelectSymbol = onSelectSymbol,
                         label = "Historical Asset",
-                        testTag = "backtest_coin_dropdown"
+                        testTag = "backtest_coin_dropdown",
+                        showCatalogScope = true
                     )
                 }
 

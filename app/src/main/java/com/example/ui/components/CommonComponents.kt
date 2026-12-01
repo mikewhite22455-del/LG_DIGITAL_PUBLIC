@@ -610,8 +610,11 @@ fun CoinAvatar(
                 .border(1.2.dp, LgColors.Gold.copy(alpha = 0.65f), CircleShape)
         )
     } else {
-        val resolvedUrl = logoUrl?.takeIf { it.isNotBlank() }
-            ?: com.example.core.CoinLogoCache.urlFor(cleanSym)
+        val candidateUrls = remember(cleanSym, logoUrl) {
+            com.example.core.CoinLogoCache.fallbackUrlsFor(cleanSym, logoUrl)
+        }
+        var urlIndex by remember(cleanSym, logoUrl) { mutableStateOf(0) }
+        val activeUrl = candidateUrls.getOrNull(urlIndex)
         val context = LocalContext.current
         Box(
             contentAlignment = Alignment.Center,
@@ -621,30 +624,44 @@ fun CoinAvatar(
                 .background(LgColors.PanelSlate)
                 .border(1.2.dp, LgColors.Gold.copy(alpha = 0.62f), CircleShape)
         ) {
-            SubcomposeAsyncImage(
-                model = ImageRequest.Builder(context)
-                    .data(resolvedUrl)
-                    .crossfade(true)
-                    .build(),
-                contentDescription = "$cleanSym coin logo",
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(1.5.dp)
-                    .clip(CircleShape),
-                loading = {
-                    CustomCoinLogoBadge(
-                        symbol = cleanSym,
-                        size = size
-                    )
-                },
-                error = {
-                    CustomCoinLogoBadge(
-                        symbol = cleanSym,
-                        size = size
-                    )
-                }
-            )
+            if (activeUrl != null) {
+                SubcomposeAsyncImage(
+                    model = ImageRequest.Builder(context)
+                        .data(activeUrl)
+                        .crossfade(true)
+                        .build(),
+                    contentDescription = "$cleanSym coin logo",
+                    contentScale = ContentScale.Crop,
+                    onError = {
+                        if (urlIndex < candidateUrls.lastIndex) {
+                            urlIndex += 1
+                        } else {
+                            urlIndex = candidateUrls.size
+                        }
+                    },
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(1.5.dp)
+                        .clip(CircleShape),
+                    loading = {
+                        CustomCoinLogoBadge(
+                            symbol = cleanSym,
+                            size = size
+                        )
+                    },
+                    error = {
+                        CustomCoinLogoBadge(
+                            symbol = cleanSym,
+                            size = size
+                        )
+                    }
+                )
+            } else {
+                CustomCoinLogoBadge(
+                    symbol = cleanSym,
+                    size = size
+                )
+            }
         }
     }
 }

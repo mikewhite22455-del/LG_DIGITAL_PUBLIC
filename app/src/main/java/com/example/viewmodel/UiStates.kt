@@ -136,7 +136,10 @@ data class LabsUiState(
     val dexResults: UiState<List<DexPairInfo>> = UiState.Loading,
     val researchSymbol: String = "BTC",
     val researchProjection: UiState<ResearchProjection> = UiState.Loading,
-    val miningQuotes: UiState<List<MiningQuote>> = UiState.Loading
+    val miningQuotes: UiState<List<MiningQuote>> = UiState.Loading,
+    val dcaSymbol: String = "BTC",
+    val dcaLiveTicker: MarketTicker? = null,
+    val dcaLoading: Boolean = false
 )
 
 data class VaultUiState(

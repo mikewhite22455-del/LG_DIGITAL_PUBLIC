@@ -263,7 +263,7 @@ fun TradeScreen(
 
                 TradeCoinDropdownSelector(
                     selectedSymbol = state.symbol,
-                    symbols = CoinAssets.catalog.map { it.symbol },
+                    symbols = com.example.core.ExchangeCoinCatalogStore.snapshot.allKrakenEnabledSymbols(),
                     onSelectSymbol = onSelectSymbol,
                     label = "Active Trading Coin",
                     testTag = "trade_coin_dropdown"

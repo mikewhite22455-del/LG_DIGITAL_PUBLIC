@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.GridOn
 import androidx.compose.material.icons.filled.ShowChart
 import androidx.compose.material.icons.filled.TrendingDown
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -285,40 +286,53 @@ fun AssetCorrelationHeatmapCard(
             )
         }
 
-        // Header Row
+        // Header Row with Coin Logos
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(3.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Spacer(modifier = Modifier.weight(1f))
+            Spacer(modifier = Modifier.weight(1.25f))
             result.symbols.forEach { sym ->
-                Text(
-                    text = sym.take(4),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = LgColors.InkSecondary,
-                    fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.weight(1f)
-                )
+                Column(
+                    modifier = Modifier.weight(1f),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    CoinAvatar(symbol = sym, size = 16.dp)
+                    Text(
+                        text = sym.take(4),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = LgColors.InkSecondary,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1
+                    )
+                }
             }
         }
 
-        // Matrix Rows
+        // Matrix Rows with Coin Logos
         result.symbols.forEachIndexed { rIdx, rowSym ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(3.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = rowSym.take(4),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = LgColors.InkSecondary,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    modifier = Modifier.weight(1f)
-                )
+                Row(
+                    modifier = Modifier.weight(1.25f),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    CoinAvatar(symbol = rowSym, size = 16.dp)
+                    Text(
+                        text = rowSym.take(4),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = LgColors.InkSecondary,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1
+                    )
+                }
                 result.symbols.forEachIndexed { cIdx, colSym ->
                     val corr = result.matrix[rIdx][cIdx]
                     val isDiag = rIdx == cIdx
@@ -365,14 +379,22 @@ fun AssetCorrelationHeatmapCard(
                 r >= 0.0 -> "Low correlation — good diversification pair."
                 else -> "Inverse movement — strong hedge pair."
             }
-            Text(
-                text = "$a / $b: ${"%.2f".format(Locale.US, r)} · $riskNote",
-                style = MaterialTheme.typography.labelSmall,
-                color = if (r >= 0.75) LgColors.AmberWarn else LgColors.Turquoise,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
                 modifier = Modifier.testTag("corr_selected_pair_note")
-            )
+            ) {
+                CoinAvatar(symbol = a, size = 18.dp)
+                CoinAvatar(symbol = b, size = 18.dp)
+                Text(
+                    text = "$a / $b: ${"%.2f".format(Locale.US, r)} · $riskNote",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (r >= 0.75) LgColors.AmberWarn else LgColors.Turquoise,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+            }
         }
     }
 }
@@ -380,28 +402,44 @@ fun AssetCorrelationHeatmapCard(
 @Composable
 fun DcaTrailingStopSimulatorCard(
     tickers: List<MarketTicker>,
+    initialSymbol: String = "BTC",
+    overrideTicker: MarketTicker? = null,
+    isLoadingCoinHistory: Boolean = false,
+    onSelectDcaSymbol: ((String) -> Unit)? = null,
     onSaveCloudStrategy: ((symbol: String, dcaUsd: Double, cadenceDays: Int, trailPct: Double, tpPct: Double) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
-    val availableCoins = remember(tickers) {
+    val catalog = com.example.core.ExchangeCoinCatalogStore.snapshot
+    val allKrakenSymbols = remember(catalog.triExchangeCoins, catalog.coins, tickers) {
+        val merged = LinkedHashSet<String>()
+        tickers.filter { it.priceUsd > 0.0 }.forEach { merged.add(it.symbol.uppercase()) }
+        catalog.allKrakenEnabledSymbols().forEach { merged.add(it) }
+        merged.toList()
+    }
+    val quickCoins = remember(tickers) {
         tickers.filter { it.priceUsd > 0.0 }.take(8)
     }
-    var selectedSymbol by remember { mutableStateOf("BTC") }
+    var selectedSymbol by remember(initialSymbol) { mutableStateOf(initialSymbol.uppercase()) }
     var dcaAmountUsd by remember { mutableDoubleStateOf(250.0) }
     var cadenceDays by remember { mutableIntStateOf(7) }
     var trailingStopPct by remember { mutableDoubleStateOf(8.0) }
     var takeProfitPct by remember { mutableDoubleStateOf(25.0) }
 
-    val selectedTicker = remember(availableCoins, selectedSymbol) {
-        availableCoins.firstOrNull { it.symbol.equals(selectedSymbol, ignoreCase = true) }
-            ?: availableCoins.firstOrNull()
+    val selectedTicker = remember(tickers, overrideTicker, selectedSymbol) {
+        when {
+            overrideTicker != null && overrideTicker.symbol.equals(selectedSymbol, ignoreCase = true) && overrideTicker.priceUsd > 0.0 ->
+                overrideTicker
+            else -> tickers.firstOrNull { it.symbol.equals(selectedSymbol, ignoreCase = true) && it.priceUsd > 0.0 }
+                ?: overrideTicker?.takeIf { it.priceUsd > 0.0 }
+                ?: tickers.firstOrNull { it.priceUsd > 0.0 }
+        }
     }
 
-    val simResult = remember(selectedTicker, dcaAmountUsd, cadenceDays, trailingStopPct, takeProfitPct) {
+    val simResult = remember(selectedTicker, selectedSymbol, dcaAmountUsd, cadenceDays, trailingStopPct, takeProfitPct) {
         PortfolioAnalyticsEngine.simulateDcaAndTrailingStop(
             ticker = selectedTicker,
             config = DcaTrailingStopConfig(
-                symbol = selectedTicker?.symbol ?: selectedSymbol,
+                symbol = selectedSymbol,
                 dcaAmountUsd = dcaAmountUsd,
                 cadenceDays = cadenceDays,
                 trailingStopPct = trailingStopPct,
@@ -412,6 +450,15 @@ fun DcaTrailingStopSimulatorCard(
     }
 
     val beatsBenchmark = simResult.strategyRoiPct >= simResult.buyAndHoldRoiPct
+    val annualContribution = (365.0 / cadenceDays.coerceAtLeast(1)) * dcaAmountUsd
+    val projectedAnnualRate = (simResult.strategyRoiPct / 100.0).coerceIn(-0.45, 0.85)
+    fun projectYears(years: Int): Double {
+        var bal = 0.0
+        repeat(years) {
+            bal = (bal + annualContribution) * (1.0 + projectedAnnualRate * 0.5)
+        }
+        return bal.coerceAtLeast(0.0)
+    }
 
     Column(
         modifier = modifier
@@ -421,7 +468,7 @@ fun DcaTrailingStopSimulatorCard(
             .border(1.dp, LgColors.Turquoise.copy(alpha = 0.4f), RoundedCornerShape(10.dp))
             .padding(horizontal = 10.dp, vertical = 10.dp)
             .testTag("dca_trailing_stop_simulator_card"),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -430,47 +477,117 @@ fun DcaTrailingStopSimulatorCard(
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.weight(1f)
             ) {
-                Icon(
-                    imageVector = Icons.Filled.ShowChart,
-                    contentDescription = "DCA and trailing stop simulator",
-                    tint = LgColors.Turquoise,
-                    modifier = Modifier.size(16.dp)
+                CoinAvatar(symbol = selectedSymbol, size = 26.dp)
+                Column {
+                    Text(
+                        text = "DCA & TRAILING STOP SIMULATOR (60D)",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = LgColors.GoldBright,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = if (selectedTicker != null && selectedTicker.symbol.equals(selectedSymbol, ignoreCase = true)) {
+                            "$selectedSymbol Spot ${Formatters.formatUsd(selectedTicker.priceUsd)} · Kraken Live"
+                        } else {
+                            "$selectedSymbol · All ${allKrakenSymbols.size} Kraken Coins Enabled"
+                        },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = LgColors.InkMuted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+            if (isLoadingCoinHistory) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(18.dp),
+                    strokeWidth = 2.dp,
+                    color = LgColors.Turquoise
                 )
-                Text(
-                    text = "DCA & TRAILING STOP SIMULATOR (60D)",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = LgColors.GoldBright,
-                    fontWeight = FontWeight.Bold
+            } else {
+                StatusPill(
+                    text = if (beatsBenchmark) "OUTPERFORMS" else "PROTECTIVE",
+                    color = if (beatsBenchmark) LgColors.Turquoise else LgColors.GoldBright
                 )
             }
-            StatusPill(
-                text = if (beatsBenchmark) "OUTPERFORMS" else "PROTECTIVE",
-                color = if (beatsBenchmark) LgColors.Turquoise else LgColors.GoldBright
-            )
         }
 
-        if (availableCoins.isNotEmpty()) {
+        // Full-Kraken searchable coin dropdown selector
+        CoinDropdownSelector(
+            selectedSymbol = selectedSymbol,
+            symbols = allKrakenSymbols,
+            onSelectSymbol = { sym ->
+                val clean = sym.uppercase()
+                selectedSymbol = clean
+                onSelectDcaSymbol?.invoke(clean)
+            },
+            label = "DCA Kraken Asset (${allKrakenSymbols.size} Coins)",
+            testTag = "dca_kraken_coin_dropdown",
+            showCatalogScope = true
+        )
+
+        // Quick-pick chips with coin logos
+        if (quickCoins.isNotEmpty()) {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                items(availableCoins, key = { it.symbol }) { coin ->
-                    val active = coin.symbol.equals(selectedTicker?.symbol, ignoreCase = true)
+                items(quickCoins, key = { it.symbol }) { coin ->
+                    val active = coin.symbol.equals(selectedSymbol, ignoreCase = true)
                     Surface(
                         shape = RoundedCornerShape(8.dp),
                         color = if (active) LgColors.Turquoise.copy(alpha = 0.22f) else LgColors.ObsidianBg.copy(alpha = 0.7f),
                         border = BorderStroke(1.dp, if (active) LgColors.Turquoise else LgColors.BorderHairline),
                         modifier = Modifier
-                            .clickable { selectedSymbol = coin.symbol }
+                            .clickable {
+                                selectedSymbol = coin.symbol.uppercase()
+                                onSelectDcaSymbol?.invoke(coin.symbol.uppercase())
+                            }
                             .testTag("dca_coin_${coin.symbol}")
                     ) {
-                        Text(
-                            text = coin.symbol,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = if (active) LgColors.Turquoise else LgColors.InkSecondary,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                        )
+                        Row(
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            CoinAvatar(symbol = coin.symbol, size = 16.dp)
+                            Text(
+                                text = coin.symbol,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (active) LgColors.Turquoise else LgColors.InkSecondary,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
                     }
+                }
+            }
+        }
+
+        // Recurring Cadence selector chips
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            listOf(1 to "Daily", 7 to "Weekly", 14 to "Bi-Weekly", 30 to "Monthly").forEach { (days, lbl) ->
+                val active = cadenceDays == days
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = if (active) LgColors.GoldBright.copy(alpha = 0.18f) else LgColors.ObsidianBg.copy(alpha = 0.7f),
+                    border = BorderStroke(1.dp, if (active) LgColors.GoldBright else LgColors.BorderHairline),
+                    modifier = Modifier
+                        .weight(1f)
+                        .clickable { cadenceDays = days }
+                        .testTag("dca_cadence_${days}d")
+                ) {
+                    Text(
+                        text = lbl,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (active) LgColors.GoldBright else LgColors.InkSecondary,
+                        fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        modifier = Modifier.padding(vertical = 6.dp)
+                    )
                 }
             }
         }
@@ -481,7 +598,7 @@ fun DcaTrailingStopSimulatorCard(
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             ParamStepperChip(
-                label = "DCA",
+                label = "DCA BUY",
                 value = "$${dcaAmountUsd.toInt()}/${cadenceDays}d",
                 onMinus = { dcaAmountUsd = (dcaAmountUsd - 50.0).coerceAtLeast(50.0) },
                 onPlus = { dcaAmountUsd = (dcaAmountUsd + 50.0).coerceAtMost(2000.0) },
@@ -534,8 +651,33 @@ fun DcaTrailingStopSimulatorCard(
             )
         }
 
+        // Multi-Year DCA Projection Strip (1Y / 3Y / 5Y)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            RatioMiniTile(
+                label = "1Y PROJ",
+                value = Formatters.formatCompactUsd(projectYears(1)),
+                accent = LgColors.Turquoise,
+                modifier = Modifier.weight(1f)
+            )
+            RatioMiniTile(
+                label = "3Y PROJ",
+                value = Formatters.formatCompactUsd(projectYears(3)),
+                accent = LgColors.GoldBright,
+                modifier = Modifier.weight(1f)
+            )
+            RatioMiniTile(
+                label = "5Y PROJ",
+                value = Formatters.formatCompactUsd(projectYears(5)),
+                accent = LgColors.CyanGlow,
+                modifier = Modifier.weight(1f)
+            )
+        }
+
         Text(
-            text = "Invested ${Formatters.formatUsd(simResult.totalInvestedUsd)} (${simResult.dcaBuysExecuted} buys) → Strategy ${Formatters.formatUsd(simResult.strategyFinalUsd)} vs Plain DCA ${Formatters.formatUsd(simResult.buyAndHoldFinalUsd)}",
+            text = "60D Backtest: Invested ${Formatters.formatUsd(simResult.totalInvestedUsd)} (${simResult.dcaBuysExecuted} buys) → Strategy ${Formatters.formatUsd(simResult.strategyFinalUsd)} vs Plain DCA ${Formatters.formatUsd(simResult.buyAndHoldFinalUsd)}",
             style = MaterialTheme.typography.labelSmall,
             color = LgColors.InkSecondary
         )
@@ -544,7 +686,7 @@ fun DcaTrailingStopSimulatorCard(
             OutlinedButton(
                 onClick = {
                     onSaveCloudStrategy(
-                        selectedTicker?.symbol ?: selectedSymbol,
+                        selectedSymbol,
                         dcaAmountUsd,
                         cadenceDays,
                         trailingStopPct,
@@ -563,7 +705,7 @@ fun DcaTrailingStopSimulatorCard(
                     tint = LgColors.GoldBright,
                     modifier = Modifier.size(16.dp).padding(end = 6.dp)
                 )
-                Text("Save ${selectedTicker?.symbol ?: selectedSymbol} Strategy Rule to Cloud", color = LgColors.GoldBright)
+                Text("Save $selectedSymbol DCA Plan to Cloud", color = LgColors.GoldBright)
             }
         }
     }

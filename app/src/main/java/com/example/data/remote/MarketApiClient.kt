@@ -153,7 +153,7 @@ class MarketApiClient {
     }
 
     private fun fetchKrakenCandles(symbol: String, timeframe: ChartTimeframe): List<Candle> {
-        val pair = CoinAssets.find(symbol)?.krakenPair ?: "${symbol.uppercase()}USD"
+        val pair = com.example.core.KrakenPairRegistry.resolvePair(symbol)
         val url = "https://api.kraken.com/0/public/OHLC?pair=$pair&interval=${timeframe.krakenInterval}"
         val root = JSONObject(fetchString(url))
         val errs = root.optJSONArray("error")
@@ -227,7 +227,7 @@ class MarketApiClient {
     }
 
     private fun fetchKrakenCandlesInterval(symbol: String, interval: Int, maxBars: Int): List<Candle> {
-        val pair = CoinAssets.find(symbol)?.krakenPair ?: "${symbol.uppercase()}USD"
+        val pair = com.example.core.KrakenPairRegistry.resolvePair(symbol)
         val url = "https://api.kraken.com/0/public/OHLC?pair=$pair&interval=$interval"
         val root = JSONObject(fetchString(url))
         val errs = root.optJSONArray("error")
@@ -298,7 +298,7 @@ class MarketApiClient {
 
     suspend fun fetchPublicOrderBooks(symbol: String): List<OrderBookSnapshot> = coroutineScope {
         val entry = CoinAssets.find(symbol)
-        val krakenPair = entry?.krakenPair ?: "${symbol.uppercase()}USD"
+        val krakenPair = com.example.core.KrakenPairRegistry.resolvePair(symbol)
         val baseSymbol = entry?.symbol ?: symbol.uppercase()
         val cbProduct = "$baseSymbol-USD"
         val bsPair = "${baseSymbol.lowercase()}usd"
@@ -1223,6 +1223,8 @@ class MarketApiClient {
             val quote = normalizeKrakenBase(rawQuote).removePrefix("Z").trim().ifBlank { "USD" }
 
             if (base.isBlank() || base in fiatBases || base.contains(".")) return@forEach
+            val apiPairKey = obj.optString("altname").ifBlank { key }
+            com.example.core.KrakenPairRegistry.register(base, apiPairKey, quote)
             val pairLabel = "$base/$quote"
             val existing = pairByCoin[base]
             if (existing == null ||
@@ -1233,6 +1235,55 @@ class MarketApiClient {
             }
         }
         return pairByCoin.map { (sym, pair) -> Triple(sym, pair, "Kraken") }
+    }
+
+    /**
+     * Fetches a live Kraken Ticker + 1D OHLC sparkline for ANY active Kraken coin so
+     * Research, DCA Simulator, Trade, and Watchlist work seamlessly for 100% of Kraken coins.
+     */
+    suspend fun fetchKrakenLiveTicker(symbol: String): Result<MarketTicker> = withContext(Dispatchers.IO) {
+        runCatching {
+            val cleanSym = symbol.trim().uppercase()
+            if (!com.example.core.KrakenPairRegistry.hasRegistered(cleanSym)) {
+                runCatching { fetchKrakenAllListedCoins() }
+            }
+            val pair = com.example.core.KrakenPairRegistry.resolvePair(cleanSym)
+            val root = JSONObject(fetchString("https://api.kraken.com/0/public/Ticker?pair=$pair"))
+            val errs = root.optJSONArray("error")
+            if (errs != null && errs.length() > 0) {
+                throw IllegalStateException("Kraken Ticker: ${errs.getString(0)}")
+            }
+            val resultObj = root.getJSONObject("result")
+            val dataKey = resultObj.keys().asSequence().firstOrNull()
+                ?: throw IllegalStateException("Missing Kraken ticker key for $cleanSym")
+            val t = resultObj.getJSONObject(dataKey)
+            val last = t.getJSONArray("c").getString(0).toDoubleOrNull() ?: 0.0
+            val open = t.optString("o").toDoubleOrNull() ?: last
+            val high24h = t.getJSONArray("h").getString(1).toDoubleOrNull() ?: last
+            val low24h = t.getJSONArray("l").getString(1).toDoubleOrNull() ?: last
+            val volUnits = t.getJSONArray("v").getString(1).toDoubleOrNull() ?: 0.0
+            val change24hPct = if (open > 0.0) ((last - open) / open) * 100.0 else 0.0
+            val sparkline = runCatching {
+                fetchKrakenCandlesInterval(cleanSym, interval = 1440, maxBars = 60).map { it.close }
+            }.getOrDefault(emptyList())
+            val meta = CoinAssets.find(cleanSym)
+            val displayName = meta?.name
+                ?: com.example.core.ExchangeCoinCatalogStore.snapshot.triExchangeCoins
+                    .firstOrNull { it.symbol.equals(cleanSym, ignoreCase = true) }?.name
+                ?: cleanSym
+            MarketTicker(
+                symbol = cleanSym,
+                name = displayName,
+                priceUsd = last,
+                change24hPct = change24hPct,
+                high24h = high24h,
+                low24h = low24h,
+                volume24hUsd = volUnits * last,
+                marketCapUsd = 0.0,
+                hourlyPrices = sparkline.ifEmpty { listOf(open, last) },
+                source = "Kraken"
+            )
+        }
     }
 
     private fun fetchCoinbaseAllListedCoins(): List<Triple<String, String, String>> {

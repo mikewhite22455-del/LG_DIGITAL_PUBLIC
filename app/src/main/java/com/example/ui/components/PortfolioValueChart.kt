@@ -444,6 +444,7 @@ fun buildPortfolioValueSeries(
 fun PortfolioValueLineChart(
     vaultState: VaultUiState,
     tickers: List<MarketTicker>,
+    showExtendedAnalytics: Boolean = false,
     onSaveCloudStrategy: ((symbol: String, dcaUsd: Double, cadenceDays: Int, trailPct: Double, tpPct: Double) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
@@ -1031,54 +1032,56 @@ fun PortfolioValueLineChart(
             )
         }
 
-        // 30-Day Daily Standard Deviation Volatility Heatmap
-        VolatilityHeatmapCard(
-            summary = volatilityHeatmap
-        )
+        if (showExtendedAnalytics) {
+            // 30-Day Daily Standard Deviation Volatility Heatmap
+            VolatilityHeatmapCard(
+                summary = volatilityHeatmap
+            )
 
-        // Max Drawdown & Risk Ratios (Sharpe / Sortino)
-        DrawdownAndRatiosCard(
-            summary = drawdownSummary
-        )
+            // Max Drawdown & Risk Ratios (Sharpe / Sortino)
+            DrawdownAndRatiosCard(
+                summary = drawdownSummary
+            )
 
-        // Asset Correlation Heatmap (Concentration & Diversification Check)
-        AssetCorrelationHeatmapCard(
-            result = correlationMatrix
-        )
+            // Asset Correlation Heatmap (Concentration & Diversification Check)
+            AssetCorrelationHeatmapCard(
+                result = correlationMatrix
+            )
 
-        // DCA & Trailing Stop-Loss / Take-Profit Strategy Simulator
-        DcaTrailingStopSimulatorCard(
-            tickers = tickers,
-            onSaveCloudStrategy = onSaveCloudStrategy
-        )
+            // DCA & Trailing Stop-Loss / Take-Profit Strategy Simulator
+            DcaTrailingStopSimulatorCard(
+                tickers = tickers,
+                onSaveCloudStrategy = onSaveCloudStrategy
+            )
 
-        // Volume by Asset Stacked Bar Chart (Buys vs Sells over selected window)
-        VolumeByAssetBarChart(
-            items = assetVolume,
-            windowDays = selectedRange
-        )
+            // Volume by Asset Stacked Bar Chart (Buys vs Sells over selected window)
+            VolumeByAssetBarChart(
+                items = assetVolume,
+                windowDays = selectedRange
+            )
 
-        // One-Tap CSV Ledger & Executive P&L Risk Report Export
-        PortfolioExportActionBar(
-            onExportCsv = {
-                val csv = PortfolioAnalyticsEngine.buildTradeLedgerCsv(vaultState, volatility, drawdownSummary)
-                PortfolioAnalyticsEngine.launchShareText(
-                    context = context,
-                    subject = "LG Digital Trade Ledger (CSV)",
-                    mimeType = "text/csv",
-                    body = csv
-                )
-            },
-            onExportReport = {
-                val report = PortfolioAnalyticsEngine.buildPerformanceReportText(vaultState, volatility, drawdownSummary)
-                PortfolioAnalyticsEngine.launchShareText(
-                    context = context,
-                    subject = "LG Digital Portfolio Performance & Risk Report",
-                    mimeType = "text/plain",
-                    body = report
-                )
-            }
-        )
+            // One-Tap CSV Ledger & Executive P&L Risk Report Export
+            PortfolioExportActionBar(
+                onExportCsv = {
+                    val csv = PortfolioAnalyticsEngine.buildTradeLedgerCsv(vaultState, volatility, drawdownSummary)
+                    PortfolioAnalyticsEngine.launchShareText(
+                        context = context,
+                        subject = "LG Digital Trade Ledger (CSV)",
+                        mimeType = "text/csv",
+                        body = csv
+                    )
+                },
+                onExportReport = {
+                    val report = PortfolioAnalyticsEngine.buildPerformanceReportText(vaultState, volatility, drawdownSummary)
+                    PortfolioAnalyticsEngine.launchShareText(
+                        context = context,
+                        subject = "LG Digital Portfolio Performance & Risk Report",
+                        mimeType = "text/plain",
+                        body = report
+                    )
+                }
+            )
+        }
     }
 }
 
@@ -1570,7 +1573,7 @@ private fun PortfolioVolatilityCard(
 }
 
 @Composable
-private fun VolumeByAssetBarChart(
+fun VolumeByAssetBarChart(
     items: List<AssetVolumePoint>,
     windowDays: Int
 ) {
@@ -1662,18 +1665,25 @@ private fun VolumeByAssetBarChart(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column {
-                        Text(
-                            text = "${selectedItem.symbol} · ${Formatters.formatCompactUsd(selectedItem.totalVolumeUsd)} (${"%.0f".format(share)}%)",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = LgColors.GoldBright,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = "Buy ${Formatters.formatCompactUsd(selectedItem.buyVolumeUsd)} (${selectedItem.buyCount}) · Sell ${Formatters.formatCompactUsd(selectedItem.sellVolumeUsd)} (${selectedItem.sellCount})",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = LgColors.InkSecondary
-                        )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        CoinAvatar(symbol = selectedItem.symbol, size = 22.dp)
+                        Column {
+                            Text(
+                                text = "${selectedItem.symbol} · ${Formatters.formatCompactUsd(selectedItem.totalVolumeUsd)} (${"%.0f".format(share)}%)",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = LgColors.GoldBright,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = "Buy ${Formatters.formatCompactUsd(selectedItem.buyVolumeUsd)} (${selectedItem.buyCount}) · Sell ${Formatters.formatCompactUsd(selectedItem.sellVolumeUsd)} (${selectedItem.sellCount})",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = LgColors.InkSecondary
+                            )
+                        }
                     }
                     Icon(
                         imageVector = Icons.Filled.Close,
@@ -1754,6 +1764,7 @@ private fun VolumeByAssetBarChart(
                         }
                     }
                     Spacer(modifier = Modifier.height(3.dp))
+                    CoinAvatar(symbol = item.symbol, size = 18.dp)
                     Text(
                         text = item.symbol,
                         style = MaterialTheme.typography.labelSmall,

@@ -259,11 +259,11 @@ fun VaultScreen(
 
                 CoinDropdownSelector(
                     selectedSymbol = targetCoin,
-                    symbols = listOf("BTC", "ETH", "SOL", "USDC", "USDT", "XRP", "LTC"),
+                    symbols = (listOf("BTC", "ETH", "SOL", "USDC", "USDT", "XRP", "LTC") + com.example.core.ExchangeCoinCatalogStore.snapshot.allKrakenEnabledSymbols()).distinct(),
                     onSelectSymbol = { targetCoin = it },
                     label = "Target Settlement Coin",
                     testTag = "vault_settlement_coin_dropdown",
-                    showCatalogScope = false
+                    showCatalogScope = true
                 )
 
                 GoldMetallicButton(

@@ -70,12 +70,14 @@ import com.example.viewmodel.LabsUiState
 import com.example.viewmodel.VaultUiState
 
 enum class LabsTool(val label: String) {
+    ANALYSIS("Analysis"),
+    DCA_SIM("DCA Sim"),
     ARBITRAGE("Arbitrage"),
-    SPORTS("Sports"),
-    EARN_RISK("Earn & Risk"),
-    MINING("Miner"),
     BREAKOUT("Breakouts"),
-    DEX_RESEARCH("DEX & Res")
+    DEX_RESEARCH("DEX & Coin"),
+    MINING("Miner"),
+    EARN_RISK("Earn & Risk"),
+    SPORTS("Sports")
 }
 
 @Composable
@@ -94,7 +96,13 @@ fun LabsScreen(
     onAnalyzeResearch: (String) -> Unit,
     onSaveWatchlist: (String, Double, String, String) -> Unit,
     onRefreshMining: () -> Unit,
-    onOpenCoinInTrade: (String) -> Unit
+    onOpenCoinInTrade: (String) -> Unit,
+    tickers: List<com.example.domain.models.MarketTicker> = emptyList(),
+    onSelectDcaSymbol: (String) -> Unit = {},
+    firebaseUser: com.google.firebase.auth.FirebaseUser? = null,
+    onSignedInUser: (com.google.firebase.auth.FirebaseUser) -> Unit = {},
+    onSignedOut: () -> Unit = {},
+    onSaveCloudStrategy: ((symbol: String, dcaUsd: Double, cadenceDays: Int, trailPct: Double, tpPct: Double) -> Unit)? = null
 ) {
     var dexQueryInput by remember(state.dexQuery) { mutableStateOf(state.dexQuery) }
     var showDexSub by remember { mutableStateOf(false) }
@@ -105,14 +113,14 @@ fun LabsScreen(
             .fillMaxSize()
             .background(Color.Transparent)
     ) {
-        // 3x2 Quant Labs Selector Header with bold stylish font
+        // 4x2 Research Hub Selector Header
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            val rows = LabsTool.entries.chunked(3)
+            val rows = LabsTool.entries.chunked(4)
             rows.forEach { rowTools ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -168,6 +176,34 @@ fun LabsScreen(
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 when (activeTool) {
+                    LabsTool.ANALYSIS -> {
+                        item {
+                            com.example.ui.components.ResearchAnalysisHubContent(
+                                labsState = state,
+                                vaultState = vaultState,
+                                tickers = tickers,
+                                firebaseUser = firebaseUser,
+                                onSignedInUser = onSignedInUser,
+                                onSignedOut = onSignedOut,
+                                onAnalyzeResearch = onAnalyzeResearch,
+                                onSaveWatchlist = onSaveWatchlist,
+                                onOpenCoinInTrade = onOpenCoinInTrade
+                            )
+                        }
+                    }
+
+                    LabsTool.DCA_SIM -> {
+                        item {
+                            com.example.ui.components.ResearchDcaHubContent(
+                                labsState = state,
+                                tickers = tickers,
+                                onSelectDcaSymbol = onSelectDcaSymbol,
+                                onSaveCloudStrategy = onSaveCloudStrategy,
+                                onOpenCoinInTrade = onOpenCoinInTrade
+                            )
+                        }
+                    }
+
                     LabsTool.SPORTS -> {
                         item { SportsCalculatorsSection() }
                     }
@@ -351,13 +387,14 @@ fun LabsScreen(
 
                         if (!showDexSub) {
                             item {
+                                val allKrakenSymbols = com.example.core.ExchangeCoinCatalogStore.snapshot.allKrakenEnabledSymbols()
                                 CoinDropdownSelector(
                                     selectedSymbol = state.researchSymbol,
-                                    symbols = CoinAssets.catalog.map { it.symbol },
+                                    symbols = allKrakenSymbols,
                                     onSelectSymbol = onAnalyzeResearch,
-                                    label = "24h Quant Research Coin",
+                                    label = "24h Quant Research Coin (${allKrakenSymbols.size} Kraken)",
                                     testTag = "research_coin_dropdown",
-                                    showCatalogScope = false
+                                    showCatalogScope = true
                                 )
                             }
                             when (val rs = state.researchProjection) {

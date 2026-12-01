@@ -1048,9 +1048,25 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun selectTradeSymbol(symbol: String) {
+        val clean = symbol.trim().uppercase()
         val current = _tradeState.value
-        loadTradeContext(symbol, current.timeframe, current.strategy)
-        viewModelScope.launch { repository.updateAccountConfig(selectedSymbol = symbol) }
+        loadTradeContext(clean, current.timeframe, current.strategy)
+        viewModelScope.launch {
+            repository.updateAccountConfig(selectedSymbol = clean)
+            val existing = (_marketsState.value.tickersState as? UiState.Success)?.data.orEmpty()
+            if (existing.none { it.symbol.equals(clean, ignoreCase = true) }) {
+                apiClient.fetchKrakenLiveTicker(clean).onSuccess { liveTicker ->
+                    if (liveTicker.priceUsd > 0.0) {
+                        _marketsState.update { st ->
+                            val cur = (st.tickersState as? UiState.Success)?.data.orEmpty()
+                            if (cur.none { it.symbol.equals(clean, ignoreCase = true) }) {
+                                st.copy(tickersState = UiState.Success(cur + liveTicker))
+                            } else st
+                        }
+                    }
+                }
+            }
+        }
     }
 
     fun selectTimeframe(tf: ChartTimeframe) {
@@ -1825,16 +1841,47 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun analyzeResearchCoin(symbol: String) {
+        val clean = symbol.trim().uppercase()
         viewModelScope.launch {
-            _labsState.update { it.copy(researchSymbol = symbol, researchProjection = UiState.Loading) }
-            apiClient.fetchCandles(symbol, ChartTimeframe.H1)
+            _labsState.update { it.copy(researchSymbol = clean, researchProjection = UiState.Loading) }
+            apiClient.fetchCandles(clean, ChartTimeframe.H1)
                 .onSuccess { candles ->
-                    val proj = TechnicalEngine.project24h(symbol, candles)
+                    val proj = TechnicalEngine.project24h(clean, candles)
                     _labsState.update { it.copy(researchProjection = UiState.Success(proj)) }
                 }
                 .onFailure { err ->
                     _labsState.update {
-                        it.copy(researchProjection = UiState.Error(err.localizedMessage ?: "Could not project $symbol"))
+                        it.copy(researchProjection = UiState.Error(err.localizedMessage ?: "Could not project $clean"))
+                    }
+                }
+        }
+    }
+
+    fun selectDcaSymbol(symbol: String) {
+        val clean = symbol.trim().uppercase()
+        viewModelScope.launch {
+            val existing = (_marketsState.value.tickersState as? UiState.Success)?.data
+                ?.firstOrNull { it.symbol.equals(clean, ignoreCase = true) && it.priceUsd > 0.0 }
+            _labsState.update {
+                it.copy(
+                    dcaSymbol = clean,
+                    dcaLiveTicker = existing ?: it.dcaLiveTicker?.takeIf { t -> t.symbol.equals(clean, ignoreCase = true) },
+                    dcaLoading = true
+                )
+            }
+            apiClient.fetchKrakenLiveTicker(clean)
+                .onSuccess { liveTicker ->
+                    _labsState.update {
+                        if (it.dcaSymbol.equals(clean, ignoreCase = true)) {
+                            it.copy(dcaLiveTicker = liveTicker, dcaLoading = false)
+                        } else it
+                    }
+                }
+                .onFailure {
+                    _labsState.update {
+                        if (it.dcaSymbol.equals(clean, ignoreCase = true)) {
+                            it.copy(dcaLoading = false)
+                        } else it
                     }
                 }
         }

@@ -155,10 +155,16 @@ internal fun TradeCoinPickerDialog(
     val catalog = ExchangeCoinCatalogStore.snapshot
     var query by remember { mutableStateOf("") }
 
-    val allCoins by remember(catalog.coins, extraSymbols, selectedSymbol) {
+    val allCoins by remember(catalog.coins, catalog.triExchangeCoins, extraSymbols, selectedSymbol) {
         derivedStateOf {
             val bySymbol = LinkedHashMap<String, ExchangeListedCoin>()
             catalog.coins.forEach { bySymbol[it.symbol.uppercase()] = it }
+            catalog.triExchangeCoins.forEach { coin ->
+                val sym = coin.symbol.uppercase()
+                if (!bySymbol.containsKey(sym)) {
+                    bySymbol[sym] = coin
+                }
+            }
             (extraSymbols + selectedSymbol).forEach { raw ->
                 val sym = raw.trim().uppercase()
                 if (sym.isNotBlank() && !bySymbol.containsKey(sym)) {
