@@ -90,57 +90,46 @@ jobs:
         env:
           GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
         run: |
+          set -euo pipefail
           if [ ! -f app/google-services.json ]; then
             if [ -n "${GOOGLE_SERVICES_JSON_BASE64:-}" ]; then
               printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | tr -d '\n\r ' | base64 --decode > app/google-services.json
               echo "CI_CREATED_GOOGLE_SERVICES=1" >> "$GITHUB_ENV"
               echo "Restored app/google-services.json from GitHub Secret."
             else
-              cat <<'EOF' > app/google-services.json
-          {
-            "project_info": {
-              "project_number": "000000000000",
-              "project_id": "lg-digital-ci-placeholder",
-              "storage_bucket": "lg-digital-ci-placeholder.firebasestorage.app"
-            },
-            "client": [
-              {
-                "client_info": {
-                  "mobilesdk_app_id": "1:000000000000:android:0000000000000000000000",
-                  "android_client_info": {
-                    "package_name": "com.aistudio.lgdigital.kxrmqp"
-                  }
-                },
-                "oauth_client": [
-                  {
-                    "client_id": "000000000000-placeholder.apps.googleusercontent.com",
-                    "client_type": 3
-                  }
-                ],
-                "api_key": [
-                  {
-                    "current_key": "AIzaSyPlaceholderKeyForCiCompileOnly0000"
-                  }
-                ],
-                "services": {
-                  "appinvite_service": {
-                    "other_platform_oauth_client": [
-                      {
-                        "client_id": "000000000000-placeholder.apps.googleusercontent.com",
-                        "client_type": 3
-                      }
-                    ]
-                  }
-                }
-              }
-            ],
-            "configuration_version": "1"
-          }
-          EOF
-              echo "CI_CREATED_GOOGLE_SERVICES=1" >> "$GITHUB_ENV"
-              echo "GOOGLE_SERVICES_JSON_BASE64 secret not set; generated compile-safe CI placeholder."
+              echo "::error::GOOGLE_SERVICES_JSON_BASE64 is required for a main-branch release build. Add the real Firebase config as a GitHub Actions secret."
+              exit 1
             fi
           fi
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          config = json.loads(Path("app/google-services.json").read_text(encoding="utf-8"))
+          project_id = str(config.get("project_info", {}).get("project_id", ""))
+          expected_package = "com.aistudio.lgdigital.kxrmqp"
+          if not project_id or "placeholder" in project_id.lower():
+              raise SystemExit("::error::Firebase project_id is missing or is a placeholder.")
+
+          matching_clients = [
+              client for client in config.get("client", [])
+              if client.get("client_info", {}).get("android_client_info", {}).get("package_name") == expected_package
+          ]
+          if not matching_clients:
+              raise SystemExit(f"::error::Firebase config has no Android client for {expected_package}.")
+
+          has_web_oauth_client = any(
+              oauth.get("client_type") == 3
+              and str(oauth.get("client_id", "")).endswith(".apps.googleusercontent.com")
+              and "placeholder" not in str(oauth.get("client_id", "")).lower()
+              for client in matching_clients
+              for oauth in client.get("oauth_client", [])
+          )
+          if not has_web_oauth_client:
+              raise SystemExit("::error::Firebase config must include a real type-3 web OAuth client for Google sign-in.")
+
+          print("Firebase config matches the Android package and includes a web OAuth client.")
+          PY
 
       - name: Assemble Release APK and AAB
         shell: bash
@@ -158,6 +147,13 @@ jobs:
           set -euo pipefail
           mkdir -p dist-release
 
+          for secret_name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            if [ -z "${!secret_name:-}" ]; then
+              echo "::error::Missing required production signing secret: $secret_name. Refusing to publish an APK/AAB signed with the project/debug key."
+              exit 1
+            fi
+          done
+
           RAW_APK="$(find app/build/outputs/apk/release -maxdepth 1 -name '*.apk' | head -n 1)"
           RAW_AAB="$(find app/build/outputs/bundle/release -maxdepth 1 -name '*.aab' | head -n 1)"
 
@@ -166,51 +162,45 @@ jobs:
             exit 1
           fi
 
-          if [ -n "${ANDROID_KEYSTORE_BASE64:-}" ] && \
-             [ -n "${ANDROID_KEYSTORE_PASSWORD:-}" ] && \
-             [ -n "${ANDROID_KEY_ALIAS:-}" ] && \
-             [ -n "${ANDROID_KEY_PASSWORD:-}" ]; then
-            echo "Signing release artifacts using GitHub Actions production keystore credentials..."
-            KEYSTORE_FILE="$RUNNER_TEMP/release-upload.keystore"
-            printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '\n\r ' | base64 --decode > "$KEYSTORE_FILE"
-
-            BUILD_TOOLS_DIR="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)"
-            ZIPALIGN="$BUILD_TOOLS_DIR/zipalign"
-            APKSIGNER="$BUILD_TOOLS_DIR/apksigner"
-
-            # Re-align and sign APK with v2/v3 APK Signature Scheme
-            cp "$RAW_APK" "$RUNNER_TEMP/unsigned.apk"
-            zip -qd "$RUNNER_TEMP/unsigned.apk" "META-INF/*" || true
-            "$ZIPALIGN" -f -p 4 "$RUNNER_TEMP/unsigned.apk" "$RUNNER_TEMP/aligned.apk"
-            "$APKSIGNER" sign \
-              --ks "$KEYSTORE_FILE" \
-              --ks-key-alias "$ANDROID_KEY_ALIAS" \
-              --ks-pass env:ANDROID_KEYSTORE_PASSWORD \
-              --key-pass env:ANDROID_KEY_PASSWORD \
-              --out dist-release/LG-Digital-release.apk \
-              "$RUNNER_TEMP/aligned.apk"
-            "$APKSIGNER" verify --verbose dist-release/LG-Digital-release.apk > /dev/null
-
-            # Strip previous signature block and sign AAB with production upload key
-            cp "$RAW_AAB" dist-release/LG-Digital-release.aab
-            zip -qd dist-release/LG-Digital-release.aab "META-INF/*.SF" "META-INF/*.DSA" "META-INF/*.RSA" "META-INF/*.EC" || true
-            jarsigner \
-              -keystore "$KEYSTORE_FILE" \
-              -storepass:env ANDROID_KEYSTORE_PASSWORD \
-              -keypass:env ANDROID_KEY_PASSWORD \
-              -sigalg SHA256withRSA \
-              -digestalg SHA-256 \
-              dist-release/LG-Digital-release.aab \
-              "$ANDROID_KEY_ALIAS"
-            jarsigner -verify dist-release/LG-Digital-release.aab > /dev/null
-
-            echo "signing_mode=Custom Keystore (GitHub Secrets)" >> "$GITHUB_OUTPUT"
-          else
-            echo "Custom production keystore secrets not set; using bundled project keystore signing."
-            cp "$RAW_APK" dist-release/LG-Digital-release.apk
-            cp "$RAW_AAB" dist-release/LG-Digital-release.aab
-            echo "signing_mode=Project Keystore (debug.keystore.base64)" >> "$GITHUB_OUTPUT"
+          echo "Signing release artifacts using GitHub Actions production keystore credentials..."
+          KEYSTORE_FILE="$RUNNER_TEMP/release-upload.keystore"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '\n\r ' | base64 --decode > "$KEYSTORE_FILE"
+          if [ ! -s "$KEYSTORE_FILE" ]; then
+            echo "::error::Decoded production keystore is empty."
+            exit 1
           fi
+
+          BUILD_TOOLS_DIR="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)"
+          ZIPALIGN="$BUILD_TOOLS_DIR/zipalign"
+          APKSIGNER="$BUILD_TOOLS_DIR/apksigner"
+
+          # Re-align and sign APK with v2/v3 APK Signature Scheme
+          cp "$RAW_APK" "$RUNNER_TEMP/unsigned.apk"
+          zip -qd "$RUNNER_TEMP/unsigned.apk" "META-INF/*" || true
+          "$ZIPALIGN" -f -p 4 "$RUNNER_TEMP/unsigned.apk" "$RUNNER_TEMP/aligned.apk"
+          "$APKSIGNER" sign \
+            --ks "$KEYSTORE_FILE" \
+            --ks-key-alias "$ANDROID_KEY_ALIAS" \
+            --ks-pass env:ANDROID_KEYSTORE_PASSWORD \
+            --key-pass env:ANDROID_KEY_PASSWORD \
+            --out dist-release/LG-Digital-release.apk \
+            "$RUNNER_TEMP/aligned.apk"
+          "$APKSIGNER" verify --verbose dist-release/LG-Digital-release.apk > /dev/null
+
+          # Strip previous signature block and sign AAB with production upload key
+          cp "$RAW_AAB" dist-release/LG-Digital-release.aab
+          zip -qd dist-release/LG-Digital-release.aab "META-INF/*.SF" "META-INF/*.DSA" "META-INF/*.RSA" "META-INF/*.EC" || true
+          jarsigner \
+            -keystore "$KEYSTORE_FILE" \
+            -storepass:env ANDROID_KEYSTORE_PASSWORD \
+            -keypass:env ANDROID_KEY_PASSWORD \
+            -sigalg SHA256withRSA \
+            -digestalg SHA-256 \
+            dist-release/LG-Digital-release.aab \
+            "$ANDROID_KEY_ALIAS"
+          jarsigner -verify dist-release/LG-Digital-release.aab > /dev/null
+
+          echo "signing_mode=Custom Keystore (GitHub Secrets)" >> "$GITHUB_OUTPUT"
 
       - name: Clean up temporary keystore files
         if: always()
