@@ -46,8 +46,13 @@ suspend fun attemptAutoSignIn(
         Firebase.auth.currentUser?.let(onSignedIn)
         return
     }
-    val credentialManager = CredentialManager.create(context)
     val webClientId = context.webClientId()
+    if (webClientId.isBlank()) {
+        Log.w(AUTH_TAG, "Silent Google auto sign-in skipped: missing web client ID.")
+        onNoSavedAccount()
+        return
+    }
+    val credentialManager = CredentialManager.create(context)
     val googleIdOption = GetGoogleIdOption.Builder()
         .setFilterByAuthorizedAccounts(true)
         .setServerClientId(webClientId)
