@@ -1453,4 +1453,539 @@ export function computeProfitLoss(account, coins = [], { startDate = "", endDate
   };
 }
 
+/**
+ * Attaches SMA(10), EMA(12), and Bollinger Bands (20, 2σ) overlay series
+ * onto a portfolio equity progression array for interactive charting.
+ */
+export function computeOverlayIndicators(
+  series = [],
+  { smaPeriod = 10, emaPeriod = 12, bbPeriod = 20, bbStd = 2 } = {}
+) {
+  const pts = Array.isArray(series) ? series : [];
+  if (!pts.length) return [];
+
+  const smaWin = Math.max(2, Math.min(60, Math.round(Number(smaPeriod) || 10)));
+  const emaWin = Math.max(2, Math.min(60, Math.round(Number(emaPeriod) || 12)));
+  const bbWin = Math.max(2, Math.min(60, Math.round(Number(bbPeriod) || 20)));
+  const mult = Number.isFinite(Number(bbStd)) && Number(bbStd) > 0 ? Number(bbStd) : 2;
+  const k = 2 / (emaWin + 1);
+
+  const values = pts.map(pt => (Number.isFinite(pt?.value) ? pt.value : INITIAL_CASH));
+  let emaPrev = values[0];
+
+  return pts.map((pt, idx) => {
+    const val = values[idx];
+    const smaSlice = values.slice(Math.max(0, idx - smaWin + 1), idx + 1);
+    const sma = smaSlice.reduce((s, v) => s + v, 0) / smaSlice.length;
+
+    emaPrev = idx === 0 ? val : val * k + emaPrev * (1 - k);
+
+    const bbSlice = values.slice(Math.max(0, idx - bbWin + 1), idx + 1);
+    const bbMid = bbSlice.reduce((s, v) => s + v, 0) / bbSlice.length;
+    const variance = bbSlice.length >= 2
+      ? bbSlice.reduce((s, v) => s + (v - bbMid) * (v - bbMid), 0) / bbSlice.length
+      : 0;
+    const sd = Math.sqrt(variance);
+    const bbUpper = bbMid + mult * sd;
+    const bbLower = Math.max(0, bbMid - mult * sd);
+
+    return {
+      ...pt,
+      sma10: Math.round(sma * 100) / 100,
+      ema12: Math.round(emaPrev * 100) / 100,
+      bbMid: Math.round(bbMid * 100) / 100,
+      bbUpper: Math.round(bbUpper * 100) / 100,
+      bbLower: Math.round(bbLower * 100) / 100,
+    };
+  });
+}
+
+/**
+ * Computes historical equity drawdown curve (<= 0%), Maximum Drawdown,
+ * Current Drawdown, annualized Sharpe Ratio, Sortino Ratio, and Calmar Ratio.
+ */
+export function computeDrawdownAndRatios(series = [], riskFreeAnnualPct = 4) {
+  const pts = Array.isArray(series) ? series : [];
+  if (!pts.length) {
+    return {
+      points: [],
+      maxDrawdownPct: 0,
+      currentDrawdownPct: 0,
+      peakEquityUsd: INITIAL_CASH,
+      peakDate: "",
+      troughDate: "",
+      sharpeRatio: 0,
+      sortinoRatio: 0,
+      calmarRatio: 0,
+      riskGrade: "Neutral",
+    };
+  }
+
+  let runningPeak = 0;
+  let maxDd = 0;
+  let peakDate = pts[0]?.date || "";
+  let currentPeakDate = pts[0]?.date || "";
+  let troughDate = pts[0]?.date || "";
+  const dailyReturns = [];
+
+  const points = pts.map((pt, idx) => {
+    const val = Number.isFinite(pt?.value) && pt.value > 0 ? pt.value : INITIAL_CASH;
+    if (idx === 0 || val >= runningPeak) {
+      runningPeak = val;
+      currentPeakDate = pt?.date || "";
+    }
+    const ddPct = runningPeak > 0 ? ((val - runningPeak) / runningPeak) * 100 : 0;
+    const roundedDd = Math.round(ddPct * 100) / 100;
+    if (ddPct < maxDd) {
+      maxDd = ddPct;
+      peakDate = currentPeakDate;
+      troughDate = pt?.date || "";
+    }
+
+    let prevVal = Number.isFinite(pt?.previousValue) && pt.previousValue > 0 ? pt.previousValue : null;
+    if (prevVal === null && idx > 0 && Number.isFinite(pts[idx - 1]?.value) && pts[idx - 1].value > 0) {
+      prevVal = pts[idx - 1].value;
+    }
+    if (prevVal !== null && prevVal > 0) {
+      dailyReturns.push((val - prevVal) / prevVal);
+    }
+
+    return {
+      date: pt?.date || "",
+      label: pt?.label || pt?.date || "",
+      fullDate: pt?.fullDate || pt?.date || "",
+      value: Math.round(val * 100) / 100,
+      peakValue: Math.round(runningPeak * 100) / 100,
+      drawdownPct: roundedDd,
+    };
+  });
+
+  const rfDaily = (Number(riskFreeAnnualPct) || 0) / 100 / 365;
+  const n = dailyReturns.length;
+  let sharpeRatio = 0;
+  let sortinoRatio = 0;
+
+  if (n >= 2) {
+    const mean = dailyReturns.reduce((s, r) => s + r, 0) / n;
+    const variance = dailyReturns.reduce((s, r) => s + (r - mean) * (r - mean), 0) / (n - 1);
+    const stdDev = Math.sqrt(variance);
+    if (stdDev > 1e-9) {
+      sharpeRatio = Math.round((((mean - rfDaily) / stdDev) * Math.sqrt(365)) * 100) / 100;
+    }
+
+    const downsideSq = dailyReturns.reduce((s, r) => {
+      const diff = Math.min(0, r - rfDaily);
+      return s + diff * diff;
+    }, 0);
+    const downsideDev = Math.sqrt(downsideSq / n);
+    if (downsideDev > 1e-9) {
+      sortinoRatio = Math.round((((mean - rfDaily) / downsideDev) * Math.sqrt(365)) * 100) / 100;
+    } else if (mean > rfDaily) {
+      sortinoRatio = Math.min(9.99, Math.max(0, sharpeRatio));
+    }
+  }
+
+  const firstVal = points[0].value;
+  const lastVal = points[points.length - 1].value;
+  const periodRet = firstVal > 0 ? (lastVal - firstVal) / firstVal : 0;
+  const annRetPct = pts.length >= 2 ? (periodRet * (365 / pts.length)) * 100 : 0;
+  const maxDdAbs = Math.abs(maxDd);
+  const calmarRatio = maxDdAbs > 0.05 ? Math.round((annRetPct / maxDdAbs) * 100) / 100 : 0;
+
+  let riskGrade = "Neutral";
+  if (sharpeRatio >= 1.5 && maxDdAbs <= 10) riskGrade = "Elite";
+  else if (sharpeRatio >= 0.75 && maxDdAbs <= 20) riskGrade = "Strong";
+  else if (sharpeRatio >= 0 && maxDdAbs <= 30) riskGrade = "Moderate";
+  else if (sharpeRatio < 0 || maxDdAbs > 30) riskGrade = "Defensive";
+
+  return {
+    points,
+    maxDrawdownPct: Math.round(maxDd * 100) / 100,
+    currentDrawdownPct: points[points.length - 1].drawdownPct,
+    peakEquityUsd: Math.round(runningPeak * 100) / 100,
+    peakDate,
+    troughDate,
+    sharpeRatio,
+    sortinoRatio,
+    calmarRatio,
+    riskGrade,
+  };
+}
+
+function buildCoinReturnVector(coin, targetLen = 20) {
+  const raw = Array.isArray(coin?.sparkline)
+    ? coin.sparkline.filter(v => Number.isFinite(v) && v > 0)
+    : [];
+  let prices = raw;
+  if (prices.length < 4) {
+    const p = Number.isFinite(coin?.price) && coin.price > 0 ? coin.price : 100;
+    const chg = Number.isFinite(coin?.change) ? coin.change / 100 : 0;
+    const start = p / (1 + Math.max(-0.85, Math.min(4, chg)));
+    const seed = String(coin?.symbol || "BTC")
+      .split("")
+      .reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+    prices = Array.from({ length: targetLen + 1 }, (_, i) => {
+      const t = i / targetLen;
+      const base = start + (p - start) * t;
+      const wave = Math.sin(t * Math.PI * 3 + (seed % 7)) * 0.008 * p;
+      return Math.max(0.000001, base + wave);
+    });
+  }
+  const sliced = prices.slice(-(targetLen + 1));
+  const returns = [];
+  for (let i = 1; i < sliced.length; i++) {
+    returns.push((sliced[i] - sliced[i - 1]) / sliced[i - 1]);
+  }
+  return returns;
+}
+
+function pearsonCorrelation(xs, ys) {
+  const n = Math.min(xs.length, ys.length);
+  if (n < 2) return 0;
+  const a = xs.slice(-n);
+  const b = ys.slice(-n);
+  const meanA = a.reduce((s, v) => s + v, 0) / n;
+  const meanB = b.reduce((s, v) => s + v, 0) / n;
+  let num = 0;
+  let denA = 0;
+  let denB = 0;
+  for (let i = 0; i < n; i++) {
+    const da = a[i] - meanA;
+    const db = b[i] - meanB;
+    num += da * db;
+    denA += da * da;
+    denB += db * db;
+  }
+  const denom = Math.sqrt(denA * denB);
+  if (denom <= 1e-12) return 0;
+  return Math.max(-1, Math.min(1, Math.round((num / denom) * 100) / 100));
+}
+
+/**
+ * Computes an N×N Pearson correlation matrix across active coins plus a
+ * portfolio diversification score (0-100) and strongest/weakest pairs.
+ */
+export function computeCorrelationMatrix(coins = []) {
+  const valid = (Array.isArray(coins) ? coins : [])
+    .filter(c => c && typeof c.symbol === "string" && Number.isFinite(c.price) && c.price > 0)
+    .slice(0, 8);
+  if (valid.length < 2) {
+    return {
+      symbols: valid.map(c => c.symbol.toUpperCase()),
+      matrix: valid.length === 1 ? [[1]] : [],
+      avgPairwiseCorrelation: 0,
+      diversificationScore: valid.length === 1 ? 0 : 100,
+      highestPair: null,
+      lowestPair: null,
+    };
+  }
+
+  const symbols = valid.map(c => c.symbol.toUpperCase());
+  const vectors = valid.map(c => buildCoinReturnVector(c, 20));
+  const n = symbols.length;
+  const matrix = Array.from({ length: n }, () => Array(n).fill(0));
+
+  let pairSum = 0;
+  let pairCount = 0;
+  let highestPair = null;
+  let lowestPair = null;
+
+  for (let i = 0; i < n; i++) {
+    matrix[i][i] = 1;
+    for (let j = i + 1; j < n; j++) {
+      const r = pearsonCorrelation(vectors[i], vectors[j]);
+      matrix[i][j] = r;
+      matrix[j][i] = r;
+      pairSum += r;
+      pairCount++;
+      const pairObj = { a: symbols[i], b: symbols[j], r };
+      if (!highestPair || r > highestPair.r) highestPair = pairObj;
+      if (!lowestPair || r < lowestPair.r) lowestPair = pairObj;
+    }
+  }
+
+  const avg = pairCount > 0 ? Math.round((pairSum / pairCount) * 100) / 100 : 0;
+  const diversificationScore = Math.max(0, Math.min(100, Math.round((1 - Math.max(0, avg)) * 100)));
+
+  return {
+    symbols,
+    matrix,
+    avgPairwiseCorrelation: avg,
+    diversificationScore,
+    highestPair,
+    lowestPair,
+  };
+}
+
+/**
+ * Simulates a recurring Dollar-Cost Averaging (DCA) + Trailing Stop-Loss /
+ * Take-Profit strategy vs. plain DCA on an asset's price path.
+ */
+export function simulateDcaAndTrailingStop(
+  coinOrPrices,
+  {
+    symbol = "BTC",
+    dcaAmountUsd = 250,
+    cadenceDays = 7,
+    trailingStopPct = 8,
+    takeProfitPct = 25,
+    horizonDays = 60,
+  } = {}
+) {
+  const dca = Math.max(10, Math.min(100_000, Number(dcaAmountUsd) || 250));
+  const cadence = Math.max(1, Math.min(30, Math.round(Number(cadenceDays) || 7)));
+  const trailPct = Math.max(0.5, Math.min(80, Number(trailingStopPct) || 8));
+  const tpPct = Math.max(1, Math.min(500, Number(takeProfitPct) || 25));
+
+  let resolvedSymbol = String(symbol || "BTC").toUpperCase();
+  let prices = [];
+  if (Array.isArray(coinOrPrices)) {
+    prices = coinOrPrices.filter(v => Number.isFinite(v) && v > 0);
+  } else if (coinOrPrices && typeof coinOrPrices === "object") {
+    resolvedSymbol = String(coinOrPrices.symbol || resolvedSymbol).toUpperCase();
+    const spark = Array.isArray(coinOrPrices.sparkline)
+      ? coinOrPrices.sparkline.filter(v => Number.isFinite(v) && v > 0)
+      : [];
+    if (spark.length >= 6) {
+      prices = spark;
+    } else if (Number.isFinite(coinOrPrices.price) && coinOrPrices.price > 0) {
+      const spot = coinOrPrices.price;
+      const chg = Number.isFinite(coinOrPrices.change) ? coinOrPrices.change / 100 : 0.02;
+      const len = Math.max(24, Math.min(90, Math.round(Number(horizonDays) || 60)));
+      const start = spot / (1 + Math.max(-0.7, Math.min(3, chg * 2)));
+      prices = Array.from({ length: len }, (_, i) => {
+        const t = i / (len - 1);
+        const trend = start + (spot - start) * t;
+        const cycle = Math.sin(t * Math.PI * 5) * 0.065 * trend + Math.cos(t * Math.PI * 11) * 0.025 * trend;
+        return Math.max(0.000001, trend + cycle);
+      });
+    }
+  }
+
+  if (prices.length < 2) {
+    return {
+      symbol: resolvedSymbol,
+      totalInvestedUsd: 0,
+      strategyFinalUsd: 0,
+      strategyRoiPct: 0,
+      buyAndHoldFinalUsd: 0,
+      buyAndHoldRoiPct: 0,
+      alphaPct: 0,
+      dcaBuysExecuted: 0,
+      trailingStopTriggers: 0,
+      takeProfitTriggers: 0,
+      maxDrawdownPct: 0,
+      strategyEquityCurve: [],
+      benchmarkEquityCurve: [],
+    };
+  }
+
+  let totalInvested = 0;
+  let stratCash = 0;
+  let stratQty = 0;
+  let stratCostBasis = 0;
+  let peakPriceSinceEntry = 0;
+  let cooldownSteps = 0;
+
+  let benchQty = 0;
+  let dcaBuysExecuted = 0;
+  let trailingStopTriggers = 0;
+  let takeProfitTriggers = 0;
+
+  let peakEquity = 0;
+  let maxDrawdownPct = 0;
+  const strategyEquityCurve = [];
+  const benchmarkEquityCurve = [];
+
+  for (let i = 0; i < prices.length; i++) {
+    const price = prices[i];
+
+    // Recurring DCA contribution
+    if (i % cadence === 0) {
+      totalInvested += dca;
+      benchQty += dca / price;
+      dcaBuysExecuted++;
+
+      if (cooldownSteps === 0) {
+        const deploy = dca + stratCash;
+        stratCash = 0;
+        stratQty += deploy / price;
+        stratCostBasis += deploy;
+        peakPriceSinceEntry = Math.max(peakPriceSinceEntry, price);
+      } else {
+        stratCash += dca;
+      }
+    }
+
+    if (cooldownSteps > 0) cooldownSteps--;
+
+    if (stratQty > 0) {
+      if (price > peakPriceSinceEntry) peakPriceSinceEntry = price;
+      const drawdownFromPeakPct = peakPriceSinceEntry > 0
+        ? ((peakPriceSinceEntry - price) / peakPriceSinceEntry) * 100
+        : 0;
+      const avgEntry = stratCostBasis / stratQty;
+      const gainPct = avgEntry > 0 ? ((price - avgEntry) / avgEntry) * 100 : 0;
+
+      if (gainPct >= tpPct) {
+        stratCash += stratQty * price;
+        stratQty = 0;
+        stratCostBasis = 0;
+        peakPriceSinceEntry = 0;
+        takeProfitTriggers++;
+        cooldownSteps = Math.max(1, Math.min(2, cadence));
+      } else if (drawdownFromPeakPct >= trailPct) {
+        stratCash += stratQty * price;
+        stratQty = 0;
+        stratCostBasis = 0;
+        peakPriceSinceEntry = 0;
+        trailingStopTriggers++;
+        cooldownSteps = Math.max(1, Math.min(3, cadence));
+      }
+    }
+
+    const stratEquity = stratCash + stratQty * price;
+    const benchEquity = benchQty * price;
+    if (stratEquity > peakEquity) peakEquity = stratEquity;
+    if (peakEquity > 0) {
+      const dd = ((stratEquity - peakEquity) / peakEquity) * 100;
+      if (dd < maxDrawdownPct) maxDrawdownPct = dd;
+    }
+
+    strategyEquityCurve.push(Math.round(stratEquity * 100) / 100);
+    benchmarkEquityCurve.push(Math.round(benchEquity * 100) / 100);
+  }
+
+  const strategyFinalUsd = strategyEquityCurve[strategyEquityCurve.length - 1] || 0;
+  const buyAndHoldFinalUsd = benchmarkEquityCurve[benchmarkEquityCurve.length - 1] || 0;
+  const strategyRoiPct = totalInvested > 0
+    ? Math.round(((strategyFinalUsd - totalInvested) / totalInvested) * 10_000) / 100
+    : 0;
+  const buyAndHoldRoiPct = totalInvested > 0
+    ? Math.round(((buyAndHoldFinalUsd - totalInvested) / totalInvested) * 10_000) / 100
+    : 0;
+
+  return {
+    symbol: resolvedSymbol,
+    totalInvestedUsd: Math.round(totalInvested * 100) / 100,
+    strategyFinalUsd,
+    strategyRoiPct,
+    buyAndHoldFinalUsd,
+    buyAndHoldRoiPct,
+    alphaPct: Math.round((strategyRoiPct - buyAndHoldRoiPct) * 100) / 100,
+    dcaBuysExecuted,
+    trailingStopTriggers,
+    takeProfitTriggers,
+    maxDrawdownPct: Math.round(maxDrawdownPct * 100) / 100,
+    strategyEquityCurve,
+    benchmarkEquityCurve,
+  };
+}
+
+function escapeCsvCell(val) {
+  const str = String(val ?? "");
+  if (/[",\r\n]/.test(str)) {
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+  return str;
+}
+
+/**
+ * Generates an RFC-4180 CSV ledger of all paper/replay trades plus risk KPIs.
+ */
+export function buildTradeLedgerCsv(account, pnl = null, volatility = null, drawdown = null) {
+  const lines = [
+    ["TimestampUTC", "Symbol", "Side", "AmountUSD", "FillPriceUSD", "EstQuantity", "ExecutionRSI14", "Source"].join(","),
+  ];
+  const orders = Array.isArray(account?.orders) ? account.orders : [];
+  for (const ord of orders) {
+    const qty = Number.isFinite(ord.price) && ord.price > 0
+      ? (ord.amount / ord.price).toFixed(8)
+      : "0";
+    lines.push([
+      escapeCsvCell(ord.time || ""),
+      escapeCsvCell(ord.symbol || ""),
+      escapeCsvCell(ord.side || ""),
+      escapeCsvCell(Number(ord.amount || 0).toFixed(2)),
+      escapeCsvCell(Number(ord.price || 0).toFixed(6)),
+      escapeCsvCell(qty),
+      escapeCsvCell(Number.isFinite(ord.market?.rsi) ? ord.market.rsi.toFixed(1) : ""),
+      escapeCsvCell(ord.market?.source || "LG Digital Desk"),
+    ].join(","));
+  }
+  lines.push("");
+  lines.push("SummaryMetric,Value");
+  lines.push(`CashUSD,${escapeCsvCell(Number(account?.cash ?? INITIAL_CASH).toFixed(2))}`);
+  if (pnl) {
+    lines.push(`NetPnlUSD,${escapeCsvCell(Number(pnl.totalPnlUsd || 0).toFixed(2))}`);
+    lines.push(`RealizedPnlUSD,${escapeCsvCell(Number(pnl.realizedUsd || 0).toFixed(2))}`);
+    lines.push(`UnrealizedPnlUSD,${escapeCsvCell(Number(pnl.unrealizedUsd || 0).toFixed(2))}`);
+    lines.push(`WinRatePct,${escapeCsvCell(pnl.winRatePct === null ? "N/A" : pnl.winRatePct.toFixed(2))}`);
+  }
+  if (volatility) {
+    lines.push(`VolatilityScore,${escapeCsvCell(volatility.score)}`);
+    lines.push(`DailyStdDevPct,${escapeCsvCell(volatility.dailyStdDevPct)}`);
+  }
+  if (drawdown) {
+    lines.push(`MaxDrawdownPct,${escapeCsvCell(drawdown.maxDrawdownPct)}`);
+    lines.push(`CurrentDrawdownPct,${escapeCsvCell(drawdown.currentDrawdownPct)}`);
+    lines.push(`SharpeRatio,${escapeCsvCell(drawdown.sharpeRatio)}`);
+    lines.push(`SortinoRatio,${escapeCsvCell(drawdown.sortinoRatio)}`);
+  }
+  return lines.join("\n");
+}
+
+/**
+ * Generates an executive text performance & risk report ready for download,
+ * printing, or sharing.
+ */
+export function buildPerformanceReportText(
+  account,
+  pnl = null,
+  volatility = null,
+  drawdown = null,
+  { modeLabel = "Live Paper", generatedAt = new Date().toISOString() } = {}
+) {
+  const orders = Array.isArray(account?.orders) ? account.orders : [];
+  const lines = [
+    "================================================================",
+    "  LG DIGITAL — PORTFOLIO PERFORMANCE & RISK ANALYTICS REPORT",
+    "================================================================",
+    `Generated UTC : ${generatedAt}`,
+    `Execution Mode: ${modeLabel}`,
+    `Available Cash: $${Number(account?.cash ?? INITIAL_CASH).toFixed(2)}`,
+    `Total Orders  : ${orders.length}`,
+    "",
+    "--- PROFIT & LOSS SUMMARY ---",
+    `Net P&L       : $${Number(pnl?.totalPnlUsd || 0).toFixed(2)} (${Number(pnl?.totalReturnPct || 0).toFixed(2)}%)`,
+    `Realized P&L  : $${Number(pnl?.realizedUsd || 0).toFixed(2)} (${pnl?.closedSellsInRange || 0} closed sells)`,
+    `Unrealized P&L: $${Number(pnl?.unrealizedUsd || 0).toFixed(2)} (Basis: $${Number(pnl?.totalCostBasisUsd || 0).toFixed(2)})`,
+    `Win Rate      : ${pnl?.winRatePct === null || pnl?.winRatePct === undefined ? "N/A" : `${pnl.winRatePct.toFixed(1)}%`}`,
+    "",
+    "--- RISK & DRAWDOWN TELEMETRY ---",
+    `Volatility    : ${volatility?.score ?? 0}/100 (${volatility?.label || "Flat"}) · σ ${Number(volatility?.dailyStdDevPct || 0).toFixed(2)}%/day`,
+    `Max Drawdown  : ${Number(drawdown?.maxDrawdownPct || 0).toFixed(2)}% (Peak ${drawdown?.peakDate || "—"} -> Trough ${drawdown?.troughDate || "—"})`,
+    `Current DD    : ${Number(drawdown?.currentDrawdownPct || 0).toFixed(2)}%`,
+    `Sharpe Ratio  : ${Number(drawdown?.sharpeRatio || 0).toFixed(2)}`,
+    `Sortino Ratio : ${Number(drawdown?.sortinoRatio || 0).toFixed(2)}`,
+    `Calmar Ratio  : ${Number(drawdown?.calmarRatio || 0).toFixed(2)} · Risk Grade: ${drawdown?.riskGrade || "Neutral"}`,
+    "",
+    "--- RECENT TRADES (UP TO 20) ---",
+  ];
+
+  if (!orders.length) {
+    lines.push("No executed orders recorded yet.");
+  } else {
+    for (const ord of orders.slice(0, 20)) {
+      const rsiText = Number.isFinite(ord.market?.rsi) ? ` | RSI ${ord.market.rsi.toFixed(1)}` : "";
+      lines.push(
+        `${ord.time} | ${ord.side.padEnd(4)} ${String(ord.symbol).padEnd(5)} | $${Number(ord.amount).toFixed(2)} @ $${Number(ord.price).toFixed(4)}${rsiText}`
+      );
+    }
+  }
+  lines.push("================================================================");
+  return lines.join("\n");
+}
+
+
 

@@ -240,7 +240,7 @@ export function createApp({
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader(
       "Content-Security-Policy",
-      "default-src 'self'; connect-src 'self' https://api.coingecko.com https://api.kucoin.com https://api.exchange.coinbase.com https://api.coinbase.com; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'"
+      "default-src 'self'; connect-src 'self' https://api.coingecko.com https://api.kucoin.com https://api.exchange.coinbase.com https://api.coinbase.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'"
     );
     if (req.method !== "GET" && req.method !== "POST") {
       res.writeHead(405, { Allow: "GET, POST" }).end();

@@ -4,13 +4,18 @@ import {
   DEFAULT_VOLATILITY_ALERT_CONFIG,
   HISTORY_DAYS,
   INITIAL_CASH,
+  buildPerformanceReportText,
   buildPortfolioHistory,
   buildPortfolioHistory30d,
+  buildTradeLedgerCsv,
   buildVolatilityHeatmap,
   buildVolumeByAsset,
   classifyRsi,
   clearTriggeredAlerts,
   computeAdjustedReturn,
+  computeCorrelationMatrix,
+  computeDrawdownAndRatios,
+  computeOverlayIndicators,
   computeProfitLoss,
   computeRebalancePlan,
   computeRsi,
@@ -24,6 +29,7 @@ import {
   rearmPriceAlert,
   recordPortfolioSnapshot,
   removePriceAlert,
+  simulateDcaAndTrailingStop,
   summarizeRsiSeries,
   trade,
   updateVolatilityAlertConfig,
@@ -619,5 +625,92 @@ test("buildVolatilityHeatmap color-codes the last 30 days by rolling daily stand
   assert.equal(swingMap.days[0].tone, "flat");
   assert.equal(swingMap.days[20].tradesCount, 2);
 });
+
+test("computeOverlayIndicators attaches SMA(10), EMA(12), and Bollinger Bands (20, 2σ)", () => {
+  const input = Array.from({ length: 25 }, (_, i) => ({
+    date: `2026-11-${String(i + 1).padStart(2, "0")}`,
+    value: 100_000 + i * 400 + (i % 2 === 0 ? 600 : -600),
+  }));
+  const out = computeOverlayIndicators(input);
+  assert.equal(out.length, 25);
+  const last = out[out.length - 1];
+  assert.ok(Number.isFinite(last.sma10) && last.sma10 > 100_000);
+  assert.ok(Number.isFinite(last.ema12) && last.ema12 > 100_000);
+  assert.ok(last.bbUpper > last.bbMid && last.bbMid > last.bbLower);
+});
+
+test("computeDrawdownAndRatios computes peak-to-trough max drawdown, Sharpe, and Sortino ratios", () => {
+  const values = [100_000, 105_000, 110_000, 104_500, 99_000, 102_000, 108_000];
+  const series = values.map((v, i) => ({
+    date: `2026-11-0${i + 1}`,
+    value: v,
+    previousValue: i === 0 ? 100_000 : values[i - 1],
+  }));
+  const dd = computeDrawdownAndRatios(series, 4);
+  assert.equal(dd.points.length, values.length);
+  // Peak 110,000 -> Trough 99,000 = -10.00%
+  assert.equal(dd.maxDrawdownPct, -10);
+  assert.equal(dd.peakDate, "2026-11-03");
+  assert.equal(dd.troughDate, "2026-11-05");
+  assert.ok(dd.currentDrawdownPct < 0 && dd.currentDrawdownPct > -2);
+  assert.ok(Number.isFinite(dd.sharpeRatio));
+  assert.ok(Number.isFinite(dd.sortinoRatio));
+});
+
+test("computeCorrelationMatrix distinguishes positively vs negatively correlated assets", () => {
+  const up = [100, 102, 101, 104, 103, 106, 108, 107, 111, 113];
+  const mirror = [100, 98, 99, 96, 97, 94, 92, 93, 89, 87];
+  const coins = [
+    { id: "bitcoin", symbol: "BTC", price: 113, sparkline: up },
+    { id: "ethereum", symbol: "ETH", price: 226, sparkline: up.map(v => v * 2) },
+    { id: "hedge", symbol: "HDG", price: 87, sparkline: mirror },
+  ];
+  const corr = computeCorrelationMatrix(coins);
+  assert.deepEqual(corr.symbols, ["BTC", "ETH", "HDG"]);
+  assert.equal(corr.matrix[0][1], 1);
+  assert.ok(corr.matrix[0][2] < -0.9);
+  assert.equal(corr.highestPair.a, "BTC");
+  assert.equal(corr.highestPair.b, "ETH");
+  assert.ok(corr.diversificationScore >= 50);
+});
+
+test("simulateDcaAndTrailingStop protects gains during sharp drawdowns compared to plain DCA", () => {
+  // Rally then sharp -35% crash: trailing stop (8%) exits near peak and outperforms plain DCA
+  const crashPrices = [
+    100, 105, 112, 120, 130, 140, 148, 155, 160, 142,
+    130, 118, 110, 104, 98, 95, 92, 90,
+  ];
+  const sim = simulateDcaAndTrailingStop(crashPrices, {
+    symbol: "BTC",
+    dcaAmountUsd: 500,
+    cadenceDays: 3,
+    trailingStopPct: 8,
+    takeProfitPct: 90,
+  });
+  assert.equal(sim.symbol, "BTC");
+  assert.equal(sim.dcaBuysExecuted, 6);
+  assert.equal(sim.totalInvestedUsd, 3_000);
+  assert.ok(sim.trailingStopTriggers >= 1);
+  assert.ok(sim.strategyFinalUsd > sim.buyAndHoldFinalUsd);
+  assert.ok(sim.alphaPct > 0);
+});
+
+test("buildTradeLedgerCsv and buildPerformanceReportText format trade and risk summaries cleanly", () => {
+  const account = trade(initialAccount(), { id: "bitcoin", symbol: "BTC", price: 80_000, change: 2.5 }, "BUY", "1000.00");
+  const pnl = { totalPnlUsd: 420, realizedUsd: 120, unrealizedUsd: 300, totalCostBasisUsd: 1000, totalReturnPct: 0.42, closedSellsInRange: 1, winRatePct: 100 };
+  const vol = { score: 28, label: "Moderate", dailyStdDevPct: 1.4 };
+  const dd = { maxDrawdownPct: -4.2, currentDrawdownPct: -1.1, peakDate: "2026-11-10", troughDate: "2026-11-14", sharpeRatio: 1.35, sortinoRatio: 1.82, calmarRatio: 2.1, riskGrade: "Strong" };
+
+  const csv = buildTradeLedgerCsv(account, pnl, vol, dd);
+  assert.match(csv, /TimestampUTC,Symbol,Side,AmountUSD/);
+  assert.match(csv, /BTC,BUY,1000\.00/);
+  assert.match(csv, /SharpeRatio,1\.35/);
+
+  const report = buildPerformanceReportText(account, pnl, vol, dd, { modeLabel: "Live Paper" });
+  assert.match(report, /LG DIGITAL — PORTFOLIO PERFORMANCE/);
+  assert.match(report, /Max Drawdown\s+: -4\.20%/);
+  assert.match(report, /Sortino Ratio : 1\.82/);
+});
+
 
 

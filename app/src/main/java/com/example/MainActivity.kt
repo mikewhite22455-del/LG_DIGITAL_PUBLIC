@@ -75,10 +75,12 @@ import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -107,7 +109,14 @@ import androidx.navigation.compose.rememberNavController
 import com.example.core.BiometricAuthManager
 import com.example.core.BiometricCapability
 import com.example.core.Formatters
+import com.example.core.attemptAutoSignIn
+import com.example.core.authStateFlow
 import com.example.core.configureAppCheck
+import com.example.data.remote.CloudStrategyRule
+import com.example.data.remote.CloudSyncRepository
+import com.google.firebase.Firebase
+import com.google.firebase.auth.auth
+import kotlinx.coroutines.launch
 import com.example.domain.models.ExecutionMode
 import com.example.domain.models.IndicatorBacktestConfig
 import com.example.ui.components.FloatingAiChatBoxSheet
@@ -241,6 +250,25 @@ fun LgDigitalAppShell(
     }
 
     var memberSession by remember { mutableStateOf(MemberSessionPrefs.load(context)) }
+    val firebaseUser by Firebase.auth.authStateFlow().collectAsStateWithLifecycle(initialValue = Firebase.auth.currentUser)
+    val cloudSyncRepo = remember(context) { CloudSyncRepository(context) }
+    val appScope = rememberCoroutineScope()
+
+    LaunchedEffect(Unit) {
+        attemptAutoSignIn(
+            context = context,
+            onSignedIn = { user ->
+                val synced = MemberSession(
+                    displayName = user.displayName?.takeIf { it.isNotBlank() } ?: "LG Trader",
+                    provider = "Google Cloud Sync",
+                    handleOrEmail = user.email ?: user.uid
+                )
+                memberSession = synced
+                MemberSessionPrefs.save(context, synced)
+            }
+        )
+    }
+
     var membershipProfile by remember { mutableStateOf(MembershipBillingPrefs.load(context)) }
     var showWelcomeFlow by remember { mutableStateOf(false) }
     var welcomeStartOnSignIn by remember { mutableStateOf(false) }
@@ -1073,7 +1101,41 @@ fun LgDigitalAppShell(
                             },
                             onRefreshPriceSummary = { viewModel.refreshPriceSummaryDashboard(silent = false) },
                             onSelectPriceSummaryFilter = viewModel::selectPriceSummaryExchangeFilter,
-                            onOpenExchangeConfig = { showExchangeConfig = true }
+                            onOpenExchangeConfig = { showExchangeConfig = true },
+                            firebaseUser = firebaseUser,
+                            onSignedInUser = { user ->
+                                val synced = MemberSession(
+                                    displayName = user.displayName?.takeIf { it.isNotBlank() } ?: "LG Trader",
+                                    provider = "Google Cloud Sync",
+                                    handleOrEmail = user.email ?: user.uid
+                                )
+                                memberSession = synced
+                                MemberSessionPrefs.save(context, synced)
+                            },
+                            onSignedOut = {
+                                memberSession = null
+                                MemberSessionPrefs.clear(context)
+                            },
+                            onSaveCloudStrategy = firebaseUser?.let { activeUser ->
+                                { symbol, dcaUsd, cadenceDays, trailPct, tpPct ->
+                                    appScope.launch {
+                                        val ruleId = "${symbol.uppercase()}_${cadenceDays}d_${trailPct.toInt()}ts"
+                                        cloudSyncRepo.saveStrategyRule(
+                                            userId = activeUser.uid,
+                                            ruleId = ruleId,
+                                            rule = CloudStrategyRule(
+                                                userId = activeUser.uid,
+                                                symbol = symbol.uppercase(),
+                                                dcaAmountUsd = dcaUsd,
+                                                cadenceDays = cadenceDays.toLong(),
+                                                trailingStopPct = trailPct,
+                                                takeProfitPct = tpPct,
+                                                active = true
+                                            )
+                                        )
+                                    }
+                                }
+                            }
                         )
                     }
                     composable<TradeRoute> {

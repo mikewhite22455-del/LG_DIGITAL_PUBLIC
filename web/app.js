@@ -1,11 +1,15 @@
 import {
   DEFAULT_VOLATILITY_ALERT_CONFIG,
+  buildPerformanceReportText,
   buildPortfolioHistory,
+  buildTradeLedgerCsv,
   buildVolatilityHeatmap,
   buildVolumeByAsset,
   classifyRsi,
   clearTriggeredAlerts,
   computeAdjustedReturn,
+  computeCorrelationMatrix,
+  computeDrawdownAndRatios,
   computeProfitLoss,
   computeRebalancePlan,
   computeRsi,
@@ -18,6 +22,7 @@ import {
   rearmPriceAlert,
   recordPortfolioSnapshot,
   removePriceAlert,
+  simulateDcaAndTrailingStop,
   toUtcDateKey,
   trade,
   updateVolatilityAlertConfig,
@@ -56,7 +61,10 @@ const PAPER_STORAGE_KEY = "lg-digital-paper-account-v1";
 const HISTORY_STORAGE_KEY = "lg-digital-paper-history-v1";
 const ALERTS_STORAGE_KEY = "lg-digital-paper-alerts-v1";
 const VOLATILITY_ALERT_STORAGE_KEY = "lg-digital-volatility-alert-v1";
+const STRATEGY_RULES_STORAGE_KEY = "lg-digital-strategy-rules-v1";
 const CART_STORAGE_KEY = "lg-digital-store-cart-v1";
+const FIREBASE_PROJECT_ID = "gen-lang-client-0651956804";
+const FIREBASE_DB_ID = "ai-studio-android-lg-094ea793-65d7-4a4f-b1f4-62d68fe697df";
 const PUBLIC_COINGECKO_URL = "https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=bitcoin,ethereum,solana,kaspa,litecoin,dogecoin,cardano,xrp&order=market_cap_desc&per_page=8&page=1&sparkline=true";
 const PUBLIC_KUCOIN_URL = "https://api.kucoin.com/api/v1/market/allTickers";
 const PUBLIC_COINBASE_STATS = pair => `https://api.exchange.coinbase.com/products/${pair}/stats`;
@@ -108,6 +116,14 @@ const state = {
     snapshots: {},
   },
   alerts: [],
+  strategyRules: [],
+  dcaSim: {
+    coinId: "bitcoin",
+    amountUsd: 250,
+    cadenceDays: 7,
+    trailingStopPct: 8,
+    takeProfitPct: 25,
+  },
   cart: [],
   account: null,
   snapshots: {},
@@ -1906,6 +1922,9 @@ function renderPaperDesk() {
   }
   renderPortfolioChart();
   renderPnlCalculator();
+  renderCorrelationHeatmap();
+  renderDcaSimulator();
+  renderCloudSyncPanel();
 
   renderExchangeStatusBar();
 
@@ -3357,6 +3376,404 @@ function renderPnlCalculator() {
   }
 }
 
+/* ---------- Strategy Rules, Correlation Heatmap, DCA Simulator, Export & Cloud Sync ---------- */
+function loadStrategyRules() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(STRATEGY_RULES_STORAGE_KEY) || "[]");
+    state.strategyRules = Array.isArray(raw) ? raw.slice(0, 12) : [];
+  } catch {
+    state.strategyRules = [];
+  }
+}
+
+function saveStrategyRules(rules) {
+  state.strategyRules = (Array.isArray(rules) ? rules : []).slice(0, 12);
+  try {
+    localStorage.setItem(STRATEGY_RULES_STORAGE_KEY, JSON.stringify(state.strategyRules));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+function downloadTextFile(filename, content, mimeType = "text/plain;charset=utf-8") {
+  const blob = new Blob([content], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1_000);
+}
+
+function gatherActiveAnalyticsContext() {
+  const activeAccount = getActiveAccount();
+  const activeCoins = getActiveCoins();
+  const activeNowMs = getActiveNowMs();
+  const series = buildPortfolioHistory(activeAccount, activeCoins, getActiveSnapshots(), state.chartRangeDays, activeNowMs);
+  const pnl = computeProfitLoss(activeAccount, activeCoins, {
+    startDate: state.pnlRange.startDate,
+    endDate: state.pnlRange.endDate,
+    nowMs: activeNowMs,
+  });
+  const volatility = computeVolatilityScore(series);
+  const drawdown = computeDrawdownAndRatios(series);
+  const modeLabel = isHistoricMode() ? "Historic Replay" : isLiveExchangeMode() ? "Live Exchange" : "Live Paper";
+  return { activeAccount, activeCoins, activeNowMs, series, pnl, volatility, drawdown, modeLabel };
+}
+
+function exportTradeLedgerCsv() {
+  const { activeAccount, activeNowMs, pnl, volatility, drawdown } = gatherActiveAnalyticsContext();
+  const csv = buildTradeLedgerCsv(activeAccount, pnl, volatility, drawdown);
+  const dateKey = toUtcDateKey(activeNowMs);
+  downloadTextFile(`lg-digital-trade-ledger-${dateKey}.csv`, csv, "text/csv;charset=utf-8");
+  showToast(`Exported CSV trade ledger (${activeAccount?.orders?.length || 0} orders).`);
+}
+
+function exportPerformanceReport() {
+  const { activeAccount, activeNowMs, pnl, volatility, drawdown, modeLabel } = gatherActiveAnalyticsContext();
+  const report = buildPerformanceReportText(activeAccount, pnl, volatility, drawdown, {
+    modeLabel,
+    generatedAt: new Date(activeNowMs).toISOString(),
+  });
+  const dateKey = toUtcDateKey(activeNowMs);
+  downloadTextFile(`lg-digital-pnl-report-${dateKey}.txt`, report, "text/plain;charset=utf-8");
+  navigator.clipboard?.writeText(report).catch(() => {});
+  showToast("Downloaded P&L & Risk Report (.txt) and copied summary to clipboard.");
+}
+
+function renderCorrelationHeatmap() {
+  const grid = $("correlation-matrix-grid");
+  if (!grid) return;
+  const coins = getActiveCoins();
+  const result = computeCorrelationMatrix(coins);
+  const divEl = $("corr-div-score");
+  const avgEl = $("corr-avg-val");
+  const highEl = $("corr-high-pair");
+  const lowEl = $("corr-low-pair");
+  const inspector = $("corr-pair-inspector");
+
+  if (divEl) {
+    divEl.textContent = `${result.diversificationScore}/100`;
+    divEl.className = result.diversificationScore >= 45 ? "positive" : result.diversificationScore < 20 ? "negative" : "";
+  }
+  if (avgEl) avgEl.textContent = result.avgPairwiseCorrelation.toFixed(2);
+  if (highEl) {
+    highEl.textContent = result.highestPair
+      ? `${result.highestPair.a}/${result.highestPair.b} (${result.highestPair.r.toFixed(2)})`
+      : "—";
+  }
+  if (lowEl) {
+    lowEl.textContent = result.lowestPair
+      ? `${result.lowestPair.a}/${result.lowestPair.b} (${result.lowestPair.r.toFixed(2)})`
+      : "—";
+  }
+
+  grid.replaceChildren();
+  if (result.symbols.length < 2) {
+    grid.append(el("p", "pnl-empty", "Waiting for at least 2 live assets to compute the Pearson correlation matrix."));
+    return;
+  }
+
+  const table = document.createElement("table");
+  table.className = "corr-table";
+  const thead = document.createElement("thead");
+  const headRow = document.createElement("tr");
+  headRow.append(el("th", "", ""));
+  for (const sym of result.symbols) {
+    headRow.append(el("th", "", sym));
+  }
+  thead.append(headRow);
+  table.append(thead);
+
+  const tbody = document.createElement("tbody");
+  for (let i = 0; i < result.symbols.length; i++) {
+    const tr = document.createElement("tr");
+    tr.append(el("th", "", result.symbols[i]));
+    for (let j = 0; j < result.symbols.length; j++) {
+      const td = document.createElement("td");
+      const r = result.matrix[i][j];
+      const btn = document.createElement("button");
+      btn.type = "button";
+      const tone = i === j
+        ? "diag"
+        : r >= 0.7 ? "high-pos"
+        : r >= 0.3 ? "mod-pos"
+        : r <= -0.5 ? "high-neg"
+        : r <= -0.15 ? "mod-neg"
+        : "neutral";
+      btn.className = `corr-cell-btn ${tone}`;
+      btn.textContent = i === j ? "1.00" : `${r >= 0 ? "+" : ""}${r.toFixed(2)}`;
+      btn.setAttribute("aria-label", `${result.symbols[i]} vs ${result.symbols[j]} correlation ${r.toFixed(2)}`);
+
+      const inspectPair = () => {
+        if (!inspector) return;
+        const symA = result.symbols[i];
+        const symB = result.symbols[j];
+        const label = i === j
+          ? "Self-correlation baseline"
+          : r >= 0.7 ? "High positive lockstep — concentrated risk"
+          : r >= 0.3 ? "Moderate positive co-movement"
+          : r <= -0.3 ? "Inverse hedge relationship"
+          : "Low correlation — strong diversification benefit";
+        inspector.replaceChildren();
+        inspector.append(
+          el("strong", "", `${symA} × ${symB}: ${r >= 0 ? "+" : ""}${r.toFixed(2)}`),
+          document.createTextNode(` · ${label}`)
+        );
+      };
+      btn.addEventListener("mouseenter", inspectPair);
+      btn.addEventListener("click", inspectPair);
+      td.append(btn);
+      tr.append(td);
+    }
+    tbody.append(tr);
+  }
+  table.append(tbody);
+  grid.append(table);
+}
+
+function renderDcaSimulator() {
+  const select = $("dca-coin");
+  if (!select) return;
+  const coins = getActiveCoins();
+  if (coins.length) {
+    const existingIds = Array.from(select.options).map(o => o.value).join(",");
+    const nextIds = coins.map(c => c.id).join(",");
+    if (existingIds !== nextIds) {
+      select.replaceChildren();
+      for (const coin of coins) {
+        const opt = document.createElement("option");
+        opt.value = coin.id;
+        opt.textContent = `${coin.name} (${coin.symbol})`;
+        select.append(opt);
+      }
+    }
+    if (!coins.some(c => c.id === state.dcaSim.coinId)) {
+      state.dcaSim.coinId = coins[0].id;
+    }
+    select.value = state.dcaSim.coinId;
+  }
+
+  const activeCoin = coins.find(c => c.id === state.dcaSim.coinId) || {
+    id: "bitcoin",
+    symbol: "BTC",
+    price: state.pricesMap.bitcoin || 95_000,
+    change: 2.4,
+  };
+
+  const sim = simulateDcaAndTrailingStop(activeCoin, {
+    symbol: activeCoin.symbol,
+    dcaAmountUsd: state.dcaSim.amountUsd,
+    cadenceDays: state.dcaSim.cadenceDays,
+    trailingStopPct: state.dcaSim.trailingStopPct,
+    takeProfitPct: state.dcaSim.takeProfitPct,
+    horizonDays: 60,
+  });
+
+  if ($("dca-invested-val")) $("dca-invested-val").textContent = formatCurrency(sim.totalInvestedUsd, state.currency);
+  if ($("dca-strategy-val")) $("dca-strategy-val").textContent = formatCurrency(sim.strategyFinalUsd, state.currency);
+  if ($("dca-bench-val")) $("dca-bench-val").textContent = formatCurrency(sim.buyAndHoldFinalUsd, state.currency);
+
+  const stratRoiEl = $("dca-strategy-roi");
+  if (stratRoiEl) {
+    stratRoiEl.textContent = `${sim.strategyRoiPct >= 0 ? "+" : ""}${sim.strategyRoiPct.toFixed(2)}% ROI · Max DD ${sim.maxDrawdownPct.toFixed(1)}%`;
+    stratRoiEl.className = sim.strategyRoiPct >= 0 ? "positive" : "negative";
+  }
+  const benchRoiEl = $("dca-bench-roi");
+  if (benchRoiEl) {
+    benchRoiEl.textContent = `${sim.buyAndHoldRoiPct >= 0 ? "+" : ""}${sim.buyAndHoldRoiPct.toFixed(2)}% ROI`;
+    benchRoiEl.className = sim.buyAndHoldRoiPct >= 0 ? "positive" : "negative";
+  }
+  const alphaEl = $("dca-alpha-pill");
+  if (alphaEl) {
+    const up = sim.alphaPct >= 0;
+    alphaEl.className = `trend-pill ${up ? "up" : "down"}`;
+    alphaEl.textContent = `Alpha ${up ? "+" : ""}${sim.alphaPct.toFixed(2)}%`;
+  }
+  if ($("dca-triggers-meta")) {
+    $("dca-triggers-meta").textContent = `${sim.dcaBuysExecuted} DCA buys · ${sim.trailingStopTriggers} trail stops · ${sim.takeProfitTriggers} TP`;
+  }
+
+  const rulesList = $("dca-saved-rules-list");
+  if (rulesList) {
+    rulesList.replaceChildren();
+    for (const rule of state.strategyRules) {
+      const chip = el("div", "dca-rule-chip");
+      chip.append(
+        el("span", "", `${rule.symbol} $${rule.dcaAmountUsd}/${rule.cadenceDays}d · TS ${rule.trailingStopPct}% · TP ${rule.takeProfitPct}%`)
+      );
+      const applyBtn = el("button", "", "Load");
+      applyBtn.type = "button";
+      applyBtn.addEventListener("click", () => {
+        state.dcaSim = {
+          coinId: rule.coinId || state.dcaSim.coinId,
+          amountUsd: rule.dcaAmountUsd,
+          cadenceDays: rule.cadenceDays,
+          trailingStopPct: rule.trailingStopPct,
+          takeProfitPct: rule.takeProfitPct,
+        };
+        if ($("dca-amount")) $("dca-amount").value = String(rule.dcaAmountUsd);
+        if ($("dca-cadence")) $("dca-cadence").value = String(rule.cadenceDays);
+        if ($("dca-trail-pct")) $("dca-trail-pct").value = String(rule.trailingStopPct);
+        if ($("dca-tp-pct")) $("dca-tp-pct").value = String(rule.takeProfitPct);
+        renderDcaSimulator();
+      });
+      const delBtn = el("button", "del", "×");
+      delBtn.type = "button";
+      delBtn.setAttribute("aria-label", `Remove saved rule for ${rule.symbol}`);
+      delBtn.addEventListener("click", () => {
+        saveStrategyRules(state.strategyRules.filter(r => r.id !== rule.id));
+        renderDcaSimulator();
+        renderCloudSyncPanel();
+      });
+      chip.append(applyBtn, delBtn);
+      rulesList.append(chip);
+    }
+  }
+}
+
+function buildCloudSyncBundle() {
+  const account = state.account || initialAccount();
+  return {
+    schemaVersion: 1,
+    sourceDevice: "web",
+    firebaseProjectId: FIREBASE_PROJECT_ID,
+    firestoreDatabaseId: FIREBASE_DB_ID,
+    exportedAt: new Date().toISOString(),
+    account,
+    priceAlerts: state.alerts,
+    volatilityAlert: state.volatilityAlert,
+    strategyRules: state.strategyRules,
+  };
+}
+
+function renderCloudSyncPanel() {
+  const grid = $("cloud-sync-summary-grid");
+  if (!grid) return;
+  const account = state.account || initialAccount();
+  const holdingsCount = Object.values(account.holdings || {}).filter(v => v > 0).length;
+  const activeAlerts = state.alerts.filter(a => a.active).length;
+
+  const items = [
+    ["PAPER CASH", formatCurrency(account.cash, state.currency)],
+    ["HOLDINGS / ORDERS", `${holdingsCount} coins · ${account.orders.length} fills`],
+    ["ALERTS & RULES", `${activeAlerts} alerts · ${state.strategyRules.length} DCA`],
+  ];
+  grid.replaceChildren();
+  for (const [label, val] of items) {
+    const box = el("div", "cloud-sync-kv");
+    box.append(el("span", "", label), el("strong", "", val));
+    grid.append(box);
+  }
+}
+
+function applyImportedSyncBundle(bundle) {
+  if (!bundle || typeof bundle !== "object") throw new Error("Invalid sync bundle format.");
+  if (bundle.account) {
+    const validated = validateAccount(bundle.account);
+    savePaperAccount(validated);
+  }
+  if (Array.isArray(bundle.priceAlerts)) {
+    savePriceAlerts(validatePriceAlerts(bundle.priceAlerts));
+  }
+  if (bundle.volatilityAlert) {
+    saveVolatilityAlertConfig(validateVolatilityAlertConfig(bundle.volatilityAlert));
+  }
+  if (Array.isArray(bundle.strategyRules)) {
+    saveStrategyRules(bundle.strategyRules);
+  }
+  renderPaperDesk();
+  renderAllPricing();
+}
+
+async function pushPortfolioToFirestoreRest() {
+  const uid = $("cloud-uid-input")?.value.trim();
+  const token = $("cloud-token-input")?.value.trim();
+  const statusEl = $("cloud-sync-status-msg");
+  if (!uid || !token) {
+    if (statusEl) statusEl.textContent = "Enter both your Firebase User UID and Firebase ID Token to push directly to Firestore.";
+    return;
+  }
+  const account = state.account || initialAccount();
+  const coins = getActiveCoins();
+  let equity = account.cash;
+  for (const [id, units] of Object.entries(account.holdings || {})) {
+    const c = coins.find(item => item.id === id);
+    if (c && units > 0) equity += (units / 100_000_000) * c.price;
+  }
+  const nowIso = new Date().toISOString();
+  const endpoint = `https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJECT_ID}/databases/${FIREBASE_DB_ID}/documents/users/${encodeURIComponent(uid)}/portfolios/paper_main`;
+  const body = {
+    fields: {
+      userId: { stringValue: uid },
+      cashUsd: { doubleValue: Number(account.cash.toFixed(2)) },
+      totalEquityUsd: { doubleValue: Number(equity.toFixed(2)) },
+      holdingsJson: { stringValue: JSON.stringify(account.holdings || {}) },
+      ordersJson: { stringValue: JSON.stringify((account.orders || []).slice(0, 80)) },
+      volatilityThreshold: { integerValue: String(state.volatilityAlert.threshold || 55) },
+      volatilityAlertEnabled: { booleanValue: Boolean(state.volatilityAlert.enabled) },
+      sourceDevice: { stringValue: "web" },
+      createdAt: { timestampValue: nowIso },
+      updatedAt: { timestampValue: nowIso },
+    },
+  };
+  if (statusEl) statusEl.textContent = "Pushing snapshot to Firebase Firestore…";
+  try {
+    const res = await fetch(endpoint, {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) throw new Error(`Firestore HTTP ${res.status}`);
+    if (statusEl) statusEl.textContent = `Synced to Firestore at ${new Date().toLocaleTimeString()} · Ready on Android.`;
+    if ($("cloud-sync-badge")) $("cloud-sync-badge").textContent = "SYNCED";
+    showToast("Portfolio pushed to Firebase Firestore.");
+  } catch (err) {
+    if (statusEl) statusEl.textContent = `Cloud push failed: ${err.message}`;
+  }
+}
+
+async function pullPortfolioFromFirestoreRest() {
+  const uid = $("cloud-uid-input")?.value.trim();
+  const token = $("cloud-token-input")?.value.trim();
+  const statusEl = $("cloud-sync-status-msg");
+  if (!uid || !token) {
+    if (statusEl) statusEl.textContent = "Enter both your Firebase User UID and Firebase ID Token to pull from Firestore.";
+    return;
+  }
+  const endpoint = `https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJECT_ID}/databases/${FIREBASE_DB_ID}/documents/users/${encodeURIComponent(uid)}/portfolios/paper_main`;
+  if (statusEl) statusEl.textContent = "Pulling snapshot from Firebase Firestore…";
+  try {
+    const res = await fetch(endpoint, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!res.ok) throw new Error(`Firestore HTTP ${res.status}`);
+    const doc = await res.json();
+    const f = doc?.fields || {};
+    const cash = Number(f.cashUsd?.doubleValue ?? f.cashUsd?.integerValue ?? state.account?.cash ?? 100_000);
+    const volThreshold = Number(f.volatilityThreshold?.integerValue ?? state.volatilityAlert.threshold ?? 55);
+    const volEnabled = f.volatilityAlertEnabled?.booleanValue ?? state.volatilityAlert.enabled;
+    saveVolatilityAlertConfig(updateVolatilityAlertConfig(state.volatilityAlert, {
+      threshold: volThreshold,
+      enabled: Boolean(volEnabled),
+    }));
+    const source = f.sourceDevice?.stringValue || "android";
+    if (statusEl) {
+      statusEl.textContent = `Pulled cloud snapshot from ${source} (Cash $${cash.toFixed(2)}, Vol alert > ${volThreshold}/100).`;
+    }
+    renderPaperDesk();
+    renderAllPricing();
+    showToast("Cloud sync settings pulled from Firebase Firestore.");
+  } catch (err) {
+    if (statusEl) statusEl.textContent = `Cloud pull failed: ${err.message}`;
+  }
+}
+
 /* ---------- Event Binding ---------- */
 function renderAllPricing() {
   renderTicker();
@@ -3366,6 +3783,9 @@ function renderAllPricing() {
   renderCart();
   renderPortfolioChart();
   renderPnlCalculator();
+  renderCorrelationHeatmap();
+  renderDcaSimulator();
+  renderCloudSyncPanel();
   if (!$("checkout-modal")?.hidden && $("payment-rail")?.value === "crypto") {
     renderCryptoPaymentPanel();
   }
@@ -3837,8 +4257,97 @@ function bindEvents() {
     event.target.value = String(clamped);
     saveVolatilityAlertConfig(updateVolatilityAlertConfig(state.volatilityAlert, { threshold: clamped }));
     renderPnlCalculator();
+    renderCloudSyncPanel();
     showToast(`Volatility alert threshold set to > ${clamped}/100.`);
   });
+
+  $("export-csv-btn")?.addEventListener("click", exportTradeLedgerCsv);
+  $("export-report-btn")?.addEventListener("click", exportPerformanceReport);
+
+  $("dca-coin")?.addEventListener("change", event => {
+    state.dcaSim.coinId = event.target.value || "bitcoin";
+    renderDcaSimulator();
+  });
+  $("dca-amount")?.addEventListener("input", event => {
+    const v = Number(event.target.value);
+    if (Number.isFinite(v) && v >= 10) {
+      state.dcaSim.amountUsd = v;
+      renderDcaSimulator();
+    }
+  });
+  $("dca-cadence")?.addEventListener("change", event => {
+    state.dcaSim.cadenceDays = Math.max(1, Number(event.target.value) || 7);
+    renderDcaSimulator();
+  });
+  $("dca-trail-pct")?.addEventListener("input", event => {
+    const v = Number(event.target.value);
+    if (Number.isFinite(v) && v >= 0.5) {
+      state.dcaSim.trailingStopPct = v;
+      renderDcaSimulator();
+    }
+  });
+  $("dca-tp-pct")?.addEventListener("input", event => {
+    const v = Number(event.target.value);
+    if (Number.isFinite(v) && v >= 1) {
+      state.dcaSim.takeProfitPct = v;
+      renderDcaSimulator();
+    }
+  });
+  $("dca-save-rule-btn")?.addEventListener("click", () => {
+    const coins = getActiveCoins();
+    const coin = coins.find(c => c.id === state.dcaSim.coinId);
+    const rule = {
+      id: `rule-${Date.now()}`,
+      coinId: state.dcaSim.coinId,
+      symbol: (coin?.symbol || state.dcaSim.coinId || "BTC").toUpperCase(),
+      dcaAmountUsd: state.dcaSim.amountUsd,
+      cadenceDays: state.dcaSim.cadenceDays,
+      trailingStopPct: state.dcaSim.trailingStopPct,
+      takeProfitPct: state.dcaSim.takeProfitPct,
+    };
+    saveStrategyRules([rule, ...state.strategyRules]);
+    renderDcaSimulator();
+    renderCloudSyncPanel();
+    showToast(`Saved DCA + Trailing Stop rule for ${rule.symbol}.`);
+  });
+
+  $("cloud-sync-copy-btn")?.addEventListener("click", () => {
+    const json = JSON.stringify(buildCloudSyncBundle(), null, 2);
+    navigator.clipboard?.writeText(json).then(
+      () => {
+        if ($("cloud-sync-status-msg")) $("cloud-sync-status-msg").textContent = "Sync snapshot JSON copied to clipboard.";
+        showToast("Cloud sync snapshot copied to clipboard.");
+      },
+      () => {
+        if ($("cloud-sync-status-msg")) $("cloud-sync-status-msg").textContent = "Clipboard unavailable — use Download Sync JSON.";
+      }
+    );
+  });
+  $("cloud-sync-export-btn")?.addEventListener("click", () => {
+    const json = JSON.stringify(buildCloudSyncBundle(), null, 2);
+    downloadTextFile(`lg-digital-cloud-sync-${toUtcDateKey(Date.now())}.json`, json, "application/json;charset=utf-8");
+    if ($("cloud-sync-status-msg")) $("cloud-sync-status-msg").textContent = "Downloaded portable Cloud Sync JSON snapshot.";
+    showToast("Downloaded Cloud Sync JSON snapshot.");
+  });
+  $("cloud-sync-import-btn")?.addEventListener("click", () => {
+    $("cloud-sync-file-input")?.click();
+  });
+  $("cloud-sync-file-input")?.addEventListener("change", async event => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      applyImportedSyncBundle(JSON.parse(text));
+      if ($("cloud-sync-status-msg")) $("cloud-sync-status-msg").textContent = `Imported sync snapshot from ${file.name}.`;
+      showToast("Imported portfolio & alerts from Sync JSON.");
+    } catch (err) {
+      if ($("cloud-sync-status-msg")) $("cloud-sync-status-msg").textContent = `Import failed: ${err.message}`;
+    } finally {
+      event.target.value = "";
+    }
+  });
+  $("cloud-rest-push-btn")?.addEventListener("click", pushPortfolioToFirestoreRest);
+  $("cloud-rest-pull-btn")?.addEventListener("click", pullPortfolioFromFirestoreRest);
 
   document.addEventListener("keydown", event => {
     if (event.key === "Escape") {
@@ -3857,6 +4366,7 @@ initCircuitCanvas();
 loadPaperAccount();
 loadPriceAlerts();
 loadVolatilityAlertConfig();
+loadStrategyRules();
 loadCart();
 applyPnlPreset("30", { render: false });
 renderMinerCategories();

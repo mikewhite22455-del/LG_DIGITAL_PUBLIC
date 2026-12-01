@@ -1,0 +1,153 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.uid != null && request.auth.uid.size() > 0;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function validString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function validTimestamp(val) {
+      return val is timestamp && val <= request.time;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasOnly([
+          'userId',
+          'displayName',
+          'email',
+          'photoUrl',
+          'platform',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.userId == userId
+        && validString(data.displayName, 1, 120)
+        && (!('email' in data) || validString(data.email, 0, 200))
+        && (!('photoUrl' in data) || validString(data.photoUrl, 0, 512))
+        && (data.platform == 'android' || data.platform == 'web')
+        && validTimestamp(data.createdAt)
+        && validTimestamp(data.updatedAt);
+    }
+
+    function isValidPortfolioSync(data, userId) {
+      return data.keys().hasOnly([
+          'userId',
+          'cashUsd',
+          'totalEquityUsd',
+          'holdingsJson',
+          'ordersJson',
+          'volatilityThreshold',
+          'volatilityAlertEnabled',
+          'sourceDevice',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.userId == userId
+        && data.cashUsd is number && data.cashUsd >= 0 && data.cashUsd <= 1000000000
+        && data.totalEquityUsd is number && data.totalEquityUsd >= 0 && data.totalEquityUsd <= 1000000000
+        && validString(data.holdingsJson, 2, 32000)
+        && validString(data.ordersJson, 2, 64000)
+        && data.volatilityThreshold is int && data.volatilityThreshold >= 1 && data.volatilityThreshold <= 99
+        && data.volatilityAlertEnabled is bool
+        && validString(data.sourceDevice, 1, 40)
+        && validTimestamp(data.createdAt)
+        && validTimestamp(data.updatedAt);
+    }
+
+    function isValidPriceAlert(data, userId) {
+      return data.keys().hasOnly([
+          'userId',
+          'symbol',
+          'direction',
+          'targetPriceUsd',
+          'enabled',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.userId == userId
+        && validString(data.symbol, 1, 16)
+        && (data.direction == 'ABOVE' || data.direction == 'BELOW')
+        && data.targetPriceUsd is number && data.targetPriceUsd > 0 && data.targetPriceUsd <= 100000000
+        && data.enabled is bool
+        && validTimestamp(data.createdAt)
+        && validTimestamp(data.updatedAt);
+    }
+
+    function isValidStrategyRule(data, userId) {
+      return data.keys().hasOnly([
+          'userId',
+          'symbol',
+          'dcaAmountUsd',
+          'cadenceDays',
+          'trailingStopPct',
+          'takeProfitPct',
+          'active',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.userId == userId
+        && validString(data.symbol, 1, 16)
+        && data.dcaAmountUsd is number && data.dcaAmountUsd >= 1 && data.dcaAmountUsd <= 1000000
+        && data.cadenceDays is int && data.cadenceDays >= 1 && data.cadenceDays <= 90
+        && data.trailingStopPct is number && data.trailingStopPct >= 0.5 && data.trailingStopPct <= 80.0
+        && data.takeProfitPct is number && data.takeProfitPct >= 1.0 && data.takeProfitPct <= 500.0
+        && data.active is bool
+        && validTimestamp(data.createdAt)
+        && validTimestamp(data.updatedAt);
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId) && isValidUserProfile(request.resource.data, userId);
+      allow update: if isOwner(userId)
+        && isValidUserProfile(request.resource.data, userId)
+        && request.resource.data.userId == resource.data.userId
+        && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if isOwner(userId);
+
+      match /portfolios/{portfolioId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidPortfolioSync(request.resource.data, userId);
+        allow update: if isOwner(userId)
+          && isValidPortfolioSync(request.resource.data, userId)
+          && request.resource.data.userId == resource.data.userId
+          && request.resource.data.createdAt == resource.data.createdAt;
+        allow delete: if isOwner(userId);
+      }
+
+      match /alerts/{alertId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidPriceAlert(request.resource.data, userId);
+        allow update: if isOwner(userId)
+          && isValidPriceAlert(request.resource.data, userId)
+          && request.resource.data.userId == resource.data.userId
+          && request.resource.data.createdAt == resource.data.createdAt;
+        allow delete: if isOwner(userId);
+      }
+
+      match /strategies/{strategyId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidStrategyRule(request.resource.data, userId);
+        allow update: if isOwner(userId)
+          && isValidStrategyRule(request.resource.data, userId)
+          && request.resource.data.userId == resource.data.userId
+          && request.resource.data.createdAt == resource.data.createdAt;
+        allow delete: if isOwner(userId);
+      }
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

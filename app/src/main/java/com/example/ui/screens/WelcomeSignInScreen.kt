@@ -65,9 +65,13 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import com.example.core.signInWithGoogleInteractive
+import kotlinx.coroutines.launch
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
@@ -501,10 +505,13 @@ private fun MemberSignInContent(
     onOpenMembershipSignUp: () -> Unit,
     onSignedIn: (MemberSession) -> Unit
 ) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val uriHandler = LocalUriHandler.current
     var emailInput by remember { mutableStateOf("") }
     var passwordInput by remember { mutableStateOf("") }
     var emailError by remember { mutableStateOf<String?>(null) }
+    var googleLoading by remember { mutableStateOf(false) }
     var activeSocialDialog by remember { mutableStateOf<SocialPlatform?>(null) }
     var socialHandleInput by remember { mutableStateOf("") }
 
@@ -672,12 +679,28 @@ private fun MemberSignInContent(
                 modifier = Modifier.fillMaxWidth()
             )
 
-            // 1. GOOGLE Sign-In Button
+            // 1. GOOGLE Sign-In Button (Real Jetpack Credential Manager + Firebase Auth)
             Button(
                 onClick = {
-                    socialHandleInput = ""
-                    activeSocialDialog = SocialPlatform.GOOGLE
+                    emailError = null
+                    scope.launch {
+                        signInWithGoogleInteractive(
+                            context = context,
+                            onLoadingChange = { googleLoading = it },
+                            onSuccess = { user ->
+                                onSignedIn(
+                                    MemberSession(
+                                        displayName = user.displayName ?: user.email?.substringBefore("@") ?: "LG Trader",
+                                        provider = "Google Cloud Sync",
+                                        handleOrEmail = user.email ?: user.uid
+                                    )
+                                )
+                            },
+                            onError = { err -> emailError = err }
+                        )
+                    }
                 },
+                enabled = !googleLoading,
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = Color.White,
@@ -694,7 +717,7 @@ private fun MemberSignInContent(
                 ) {
                     SocialBrandBadge(platform = SocialPlatform.GOOGLE, size = 24.dp)
                     Text(
-                        text = "Continue with Google",
+                        text = if (googleLoading) "Signing in with Google..." else "Continue with Google",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = Color(0xFF1F1F1F)

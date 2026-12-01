@@ -53,11 +53,13 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.core.Formatters
+import com.example.domain.engine.PortfolioAnalyticsEngine
 import com.example.domain.models.MarketTicker
 import com.example.ui.theme.LgColors
 import com.example.viewmodel.VaultUiState
@@ -442,13 +444,17 @@ fun buildPortfolioValueSeries(
 fun PortfolioValueLineChart(
     vaultState: VaultUiState,
     tickers: List<MarketTicker>,
+    onSaveCloudStrategy: ((symbol: String, dcaUsd: Double, cadenceDays: Int, trailPct: Double, tpPct: Double) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
     val rangeOptions = remember { listOf(7, 14, 30) }
     var selectedRange by remember { mutableStateOf(30) }
     var hoveredIndex by remember { mutableStateOf<Int?>(null) }
     var pinnedIndex by remember { mutableStateOf<Int?>(null) }
     var showRsiOverlay by remember { mutableStateOf(true) }
+    var showBollingerOverlay by remember { mutableStateOf(true) }
+    var showMaOverlay by remember { mutableStateOf(false) }
 
     val (points, rsiSummary) = remember(
         vaultState.account.usdBalance,
@@ -465,6 +471,12 @@ fun PortfolioValueLineChart(
     if (points.size < 2) return
 
     val volatility = remember(points) { computePortfolioVolatility(points) }
+    val overlaySeries = remember(points) { PortfolioAnalyticsEngine.computeOverlaySeries(points) }
+    val drawdownSummary = remember(points) { PortfolioAnalyticsEngine.computeDrawdownAndRatios(points) }
+    val heldSymbols = remember(vaultState.holdings) { vaultState.holdings.map { it.symbol.uppercase(Locale.US) }.toSet() }
+    val correlationMatrix = remember(tickers, heldSymbols) {
+        PortfolioAnalyticsEngine.computeCorrelationMatrix(tickers, heldSymbols, maxAssets = 6)
+    }
     val volatilityHeatmap = remember(
         vaultState.account.usdBalance,
         vaultState.totalPortfolioEquityUsd,
@@ -573,57 +585,100 @@ fun PortfolioValueLineChart(
             }
         }
 
-        // RSI (14) Overlay Toggle & Regime Strip
-        Row(
+        // RSI (14), Bollinger Bands & SMA/EMA Overlay Toggles
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(8.dp))
                 .background(LgColors.ElevatedSlate.copy(alpha = 0.45f))
                 .border(
                     1.dp,
-                    if (showRsiOverlay) rsiLineColor.copy(alpha = 0.4f) else LgColors.BorderHairline,
+                    if (showRsiOverlay || showBollingerOverlay || showMaOverlay) rsiLineColor.copy(alpha = 0.4f) else LgColors.BorderHairline,
                     RoundedCornerShape(8.dp)
                 )
                 .padding(horizontal = 9.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Surface(
-                    shape = RoundedCornerShape(6.dp),
-                    color = if (showRsiOverlay) rsiLineColor.copy(alpha = 0.2f) else LgColors.ObsidianBg.copy(alpha = 0.7f),
-                    border = BorderStroke(
-                        1.dp,
-                        if (showRsiOverlay) rsiLineColor.copy(alpha = 0.65f) else LgColors.BorderHairline
-                    ),
-                    modifier = Modifier
-                        .clickable { showRsiOverlay = !showRsiOverlay }
-                        .testTag("portfolio_chart_rsi_toggle")
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.weight(1f)
                 ) {
-                    Text(
-                        text = if (showRsiOverlay) "RSI (14): ON" else "RSI (14): OFF",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (showRsiOverlay) rsiLineColor else LgColors.InkMuted,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
-                    )
+                    Surface(
+                        shape = RoundedCornerShape(6.dp),
+                        color = if (showRsiOverlay) rsiLineColor.copy(alpha = 0.2f) else LgColors.ObsidianBg.copy(alpha = 0.7f),
+                        border = BorderStroke(
+                            1.dp,
+                            if (showRsiOverlay) rsiLineColor.copy(alpha = 0.65f) else LgColors.BorderHairline
+                        ),
+                        modifier = Modifier
+                            .clickable { showRsiOverlay = !showRsiOverlay }
+                            .testTag("portfolio_chart_rsi_toggle")
+                    ) {
+                        Text(
+                            text = if (showRsiOverlay) "RSI: ON" else "RSI: OFF",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (showRsiOverlay) rsiLineColor else LgColors.InkMuted,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
+                        )
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(6.dp),
+                        color = if (showBollingerOverlay) LgColors.CyanGlow.copy(alpha = 0.2f) else LgColors.ObsidianBg.copy(alpha = 0.7f),
+                        border = BorderStroke(
+                            1.dp,
+                            if (showBollingerOverlay) LgColors.CyanGlow.copy(alpha = 0.65f) else LgColors.BorderHairline
+                        ),
+                        modifier = Modifier
+                            .clickable { showBollingerOverlay = !showBollingerOverlay }
+                            .testTag("portfolio_chart_bb_toggle")
+                    ) {
+                        Text(
+                            text = if (showBollingerOverlay) "BB(20): ON" else "BB(20): OFF",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (showBollingerOverlay) LgColors.CyanGlow else LgColors.InkMuted,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
+                        )
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(6.dp),
+                        color = if (showMaOverlay) LgColors.GoldBright.copy(alpha = 0.2f) else LgColors.ObsidianBg.copy(alpha = 0.7f),
+                        border = BorderStroke(
+                            1.dp,
+                            if (showMaOverlay) LgColors.GoldBright.copy(alpha = 0.65f) else LgColors.BorderHairline
+                        ),
+                        modifier = Modifier
+                            .clickable { showMaOverlay = !showMaOverlay }
+                            .testTag("portfolio_chart_ma_toggle")
+                    ) {
+                        Text(
+                            text = if (showMaOverlay) "SMA/EMA: ON" else "SMA/EMA: OFF",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (showMaOverlay) LgColors.GoldBright else LgColors.InkMuted,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
+                        )
+                    }
                 }
-                Text(
-                    text = "${"%.1f".format(rsiSummary.latestRsi)} · OB:${rsiSummary.overboughtDays}d OS:${rsiSummary.oversoldDays}d",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = LgColors.InkSecondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.testTag("portfolio_rsi_summary_text")
+                StatusPill(
+                    text = rsiSummary.statusLabel,
+                    color = rsiAccentColor
                 )
             }
-            StatusPill(
-                text = rsiSummary.statusLabel,
-                color = rsiAccentColor
+            Text(
+                text = "RSI ${"%.1f".format(rsiSummary.latestRsi)} (OB:${rsiSummary.overboughtDays}d OS:${rsiSummary.oversoldDays}d) · MaxDD -${"%.1f".format(drawdownSummary.maxDrawdownPct)}% · Sharpe ${"%.2f".format(drawdownSummary.sharpeRatio)}",
+                style = MaterialTheme.typography.labelSmall,
+                color = LgColors.InkSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.testTag("portfolio_rsi_summary_text")
             )
         }
 
@@ -782,6 +837,74 @@ fun PortfolioValueLineChart(
                         colors = listOf(lineColor.copy(alpha = 0.24f), Color.Transparent)
                     )
                 )
+
+                // Bollinger Bands (20, 2σ) shaded channel + boundary lines
+                if (showBollingerOverlay && overlaySeries.size == points.size) {
+                    val bbUpperPath = Path()
+                    val bbLowerPath = Path()
+                    val bbFillPath = Path()
+                    overlaySeries.forEachIndexed { idx, ov ->
+                        val bx = xFor(idx)
+                        val uy = yFor(ov.bbUpper)
+                        val ly = yFor(ov.bbLower)
+                        if (idx == 0) {
+                            bbUpperPath.moveTo(bx, uy)
+                            bbLowerPath.moveTo(bx, ly)
+                            bbFillPath.moveTo(bx, uy)
+                        } else {
+                            bbUpperPath.lineTo(bx, uy)
+                            bbLowerPath.lineTo(bx, ly)
+                            bbFillPath.lineTo(bx, uy)
+                        }
+                    }
+                    for (idx in overlaySeries.lastIndex downTo 0) {
+                        bbFillPath.lineTo(xFor(idx), yFor(overlaySeries[idx].bbLower))
+                    }
+                    bbFillPath.close()
+                    drawPath(
+                        path = bbFillPath,
+                        color = LgColors.CyanGlow.copy(alpha = 0.08f)
+                    )
+                    drawPath(
+                        path = bbUpperPath,
+                        color = LgColors.CyanGlow.copy(alpha = 0.55f),
+                        style = Stroke(width = 1.2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(7f, 5f), 0f))
+                    )
+                    drawPath(
+                        path = bbLowerPath,
+                        color = LgColors.CyanGlow.copy(alpha = 0.55f),
+                        style = Stroke(width = 1.2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(7f, 5f), 0f))
+                    )
+                }
+
+                // SMA(10) & EMA(12) moving average lines
+                if (showMaOverlay && overlaySeries.size == points.size) {
+                    val smaPath = Path()
+                    val emaPath = Path()
+                    overlaySeries.forEachIndexed { idx, ov ->
+                        val mx = xFor(idx)
+                        val sy = yFor(ov.sma10)
+                        val ey = yFor(ov.ema12)
+                        if (idx == 0) {
+                            smaPath.moveTo(mx, sy)
+                            emaPath.moveTo(mx, ey)
+                        } else {
+                            smaPath.lineTo(mx, sy)
+                            emaPath.lineTo(mx, ey)
+                        }
+                    }
+                    drawPath(
+                        path = smaPath,
+                        color = LgColors.GoldBright.copy(alpha = 0.85f),
+                        style = Stroke(width = 1.5.dp.toPx(), cap = StrokeCap.Round)
+                    )
+                    drawPath(
+                        path = emaPath,
+                        color = Color(0xFF38BDF8).copy(alpha = 0.85f),
+                        style = Stroke(width = 1.5.dp.toPx(), cap = StrokeCap.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 4f), 0f))
+                    )
+                }
+
                 drawPath(
                     path = linePath,
                     color = lineColor,
@@ -913,10 +1036,48 @@ fun PortfolioValueLineChart(
             summary = volatilityHeatmap
         )
 
+        // Max Drawdown & Risk Ratios (Sharpe / Sortino)
+        DrawdownAndRatiosCard(
+            summary = drawdownSummary
+        )
+
+        // Asset Correlation Heatmap (Concentration & Diversification Check)
+        AssetCorrelationHeatmapCard(
+            result = correlationMatrix
+        )
+
+        // DCA & Trailing Stop-Loss / Take-Profit Strategy Simulator
+        DcaTrailingStopSimulatorCard(
+            tickers = tickers,
+            onSaveCloudStrategy = onSaveCloudStrategy
+        )
+
         // Volume by Asset Stacked Bar Chart (Buys vs Sells over selected window)
         VolumeByAssetBarChart(
             items = assetVolume,
             windowDays = selectedRange
+        )
+
+        // One-Tap CSV Ledger & Executive P&L Risk Report Export
+        PortfolioExportActionBar(
+            onExportCsv = {
+                val csv = PortfolioAnalyticsEngine.buildTradeLedgerCsv(vaultState, volatility, drawdownSummary)
+                PortfolioAnalyticsEngine.launchShareText(
+                    context = context,
+                    subject = "LG Digital Trade Ledger (CSV)",
+                    mimeType = "text/csv",
+                    body = csv
+                )
+            },
+            onExportReport = {
+                val report = PortfolioAnalyticsEngine.buildPerformanceReportText(vaultState, volatility, drawdownSummary)
+                PortfolioAnalyticsEngine.launchShareText(
+                    context = context,
+                    subject = "LG Digital Portfolio Performance & Risk Report",
+                    mimeType = "text/plain",
+                    body = report
+                )
+            }
         )
     }
 }

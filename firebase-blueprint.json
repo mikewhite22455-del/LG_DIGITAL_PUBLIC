@@ -1,0 +1,99 @@
+{
+  "databaseId": "ai-studio-android-lg-094ea793-65d7-4a4f-b1f4-62d68fe697df",
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated LG Digital user profile for cross-device Android & Web cloud sync.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID matching path owner." },
+        "displayName": { "type": "string", "description": "Google account display name." },
+        "email": { "type": "string", "description": "Optional Google account email." },
+        "photoUrl": { "type": "string", "description": "Optional Google avatar URL." },
+        "platform": { "type": "string", "description": "Last active platform (android or web)." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "displayName", "platform", "createdAt", "updatedAt"]
+    },
+    "PortfolioSyncSnapshot": {
+      "title": "PortfolioSyncSnapshot",
+      "description": "Cloud-synced paper portfolio balances, holdings, recent order ledger, and volatility threshold settings.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "cashUsd": { "type": "number" },
+        "totalEquityUsd": { "type": "number" },
+        "holdingsJson": { "type": "string" },
+        "ordersJson": { "type": "string" },
+        "volatilityThreshold": { "type": "integer" },
+        "volatilityAlertEnabled": { "type": "boolean" },
+        "sourceDevice": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "cashUsd",
+        "totalEquityUsd",
+        "holdingsJson",
+        "ordersJson",
+        "volatilityThreshold",
+        "volatilityAlertEnabled",
+        "sourceDevice",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SyncedPriceAlert": {
+      "title": "SyncedPriceAlert",
+      "description": "Cross-device cryptocurrency price trigger alert.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "symbol": { "type": "string" },
+        "direction": { "type": "string", "enum": ["ABOVE", "BELOW"] },
+        "targetPriceUsd": { "type": "number" },
+        "enabled": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "symbol", "direction", "targetPriceUsd", "enabled", "createdAt", "updatedAt"]
+    },
+    "SyncedStrategyRule": {
+      "title": "SyncedStrategyRule",
+      "description": "Saved DCA & Trailing Stop-Loss / Take-Profit strategy preset.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "symbol": { "type": "string" },
+        "dcaAmountUsd": { "type": "number" },
+        "cadenceDays": { "type": "integer" },
+        "trailingStopPct": { "type": "number" },
+        "takeProfitPct": { "type": "number" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "symbol", "dcaAmountUsd", "cadenceDays", "trailingStopPct", "takeProfitPct", "active", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profile document owned by userId."
+    },
+    "/users/{userId}/portfolios/{portfolioId}": {
+      "schema": { "$ref": "#/entities/PortfolioSyncSnapshot" },
+      "description": "Synced paper portfolio snapshots owned by userId."
+    },
+    "/users/{userId}/alerts/{alertId}": {
+      "schema": { "$ref": "#/entities/SyncedPriceAlert" },
+      "description": "Synced price alerts owned by userId."
+    },
+    "/users/{userId}/strategies/{strategyId}": {
+      "schema": { "$ref": "#/entities/SyncedStrategyRule" },
+      "description": "Synced DCA & trailing stop strategy presets owned by userId."
+    }
+  }
+}

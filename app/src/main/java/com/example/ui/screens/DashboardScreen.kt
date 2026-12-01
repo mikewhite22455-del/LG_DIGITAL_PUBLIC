@@ -166,7 +166,11 @@ fun DashboardScreen(
     onOpenBacktest: (String) -> Unit = {},
     onRefreshPriceSummary: () -> Unit = onRefreshAll,
     onSelectPriceSummaryFilter: (String) -> Unit = {},
-    onOpenExchangeConfig: () -> Unit = {}
+    onOpenExchangeConfig: () -> Unit = {},
+    firebaseUser: com.google.firebase.auth.FirebaseUser? = null,
+    onSignedInUser: (com.google.firebase.auth.FirebaseUser) -> Unit = {},
+    onSignedOut: () -> Unit = {},
+    onSaveCloudStrategy: ((symbol: String, dcaUsd: Double, cadenceDays: Int, trailPct: Double, tpPct: Double) -> Unit)? = null
 ) {
     val uriHandler = LocalUriHandler.current
     var selectedCoinSheet by remember { mutableStateOf<MarketTicker?>(null) }
@@ -317,7 +321,11 @@ fun DashboardScreen(
                             } ?: onSelectCoinForTrade(sym)
                         },
                         tradeState = null,
-                        onOpenExchangeConfig = onOpenExchangeConfig
+                        onOpenExchangeConfig = onOpenExchangeConfig,
+                        firebaseUser = firebaseUser,
+                        onSignedInUser = onSignedInUser,
+                        onSignedOut = onSignedOut,
+                        onSaveCloudStrategy = onSaveCloudStrategy
                     )
                 }
             }

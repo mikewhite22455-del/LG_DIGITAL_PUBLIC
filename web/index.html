@@ -455,6 +455,11 @@
                 <div class="pnl-empty">No open positions or closed trades in this date range yet.</div>
               </div>
             </div>
+
+            <div class="pnl-export-bar" aria-label="Export trade ledger and performance report">
+              <button type="button" id="export-csv-btn" class="btn btn-outline btn-xs">Export CSV</button>
+              <button type="button" id="export-report-btn" class="btn btn-teal btn-xs">P&amp;L Report (.txt)</button>
+            </div>
           </section>
 
           <!-- 30-Day Volatility Heatmap Visual (Full-Width Bottom Row of Analytics Grid) -->
@@ -497,6 +502,125 @@
                 <span>Equity: <strong id="vol-heatmap-insp-val">$100,000.00</strong></span>
               </div>
             </div>
+          </section>
+
+          <!-- Asset Correlation Heatmap (Full-Width Row) -->
+          <section id="correlation-heatmap-panel" class="panel correlation-heatmap-panel" aria-label="Asset correlation matrix heatmap">
+            <div class="panel-heading vol-heatmap-heading">
+              <div>
+                <p class="eyebrow">CROSS-ASSET CO-MOVEMENT · PEARSON MATRIX</p>
+                <h3>Asset Correlation Heatmap</h3>
+              </div>
+              <div class="vol-heatmap-summary-pills">
+                <span class="vol-heatmap-kpi">Diversification: <strong id="corr-div-score" class="positive">0/100</strong></span>
+                <span class="vol-heatmap-kpi">Avg Corr: <strong id="corr-avg-val">0.00</strong></span>
+                <span class="vol-heatmap-kpi">Highest: <strong id="corr-high-pair">—</strong></span>
+                <span class="vol-heatmap-kpi">Best Hedge: <strong id="corr-low-pair">—</strong></span>
+              </div>
+            </div>
+            <div id="correlation-matrix-grid" class="corr-matrix-wrap" aria-label="Asset correlation matrix grid"></div>
+            <div id="corr-pair-inspector" class="corr-pair-inspector" aria-live="polite">
+              Hover or click any pair cell to inspect Pearson correlation (−1.00 hedge to +1.00 lockstep).
+            </div>
+          </section>
+
+          <!-- DCA & Trailing Stop Strategy Simulator + Cloud Sync (Two-Column Row) -->
+          <section id="dca-simulator-panel" class="panel dca-simulator-panel" aria-label="DCA and trailing stop strategy simulator">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">AUTOMATED RULES BACKTESTER</p>
+                <h3>DCA &amp; Trailing Stop Simulator</h3>
+              </div>
+              <span id="dca-alpha-pill" class="trend-pill up">Alpha +0.00%</span>
+            </div>
+
+            <div class="dca-controls-grid">
+              <div>
+                <label for="dca-coin">ASSET</label>
+                <select id="dca-coin"></select>
+              </div>
+              <div>
+                <label for="dca-amount">DCA AMOUNT (USD)</label>
+                <input id="dca-amount" type="number" min="10" max="50000" step="10" value="250">
+              </div>
+              <div>
+                <label for="dca-cadence">CADENCE</label>
+                <select id="dca-cadence">
+                  <option value="1">Daily (1D)</option>
+                  <option value="3">Every 3D</option>
+                  <option value="7" selected>Weekly (7D)</option>
+                  <option value="14">Bi-Weekly (14D)</option>
+                </select>
+              </div>
+              <div>
+                <label for="dca-trail-pct">TRAILING STOP %</label>
+                <input id="dca-trail-pct" type="number" min="1" max="50" step="0.5" value="8">
+              </div>
+              <div>
+                <label for="dca-tp-pct">TAKE PROFIT %</label>
+                <input id="dca-tp-pct" type="number" min="2" max="300" step="1" value="25">
+              </div>
+              <div class="dca-save-wrap">
+                <button type="button" id="dca-save-rule-btn" class="btn btn-gold btn-sm">Save Rule</button>
+              </div>
+            </div>
+
+            <div class="dca-results-grid">
+              <div class="dca-kpi-box">
+                <span>TOTAL DEPLOYED</span>
+                <strong id="dca-invested-val">$0.00</strong>
+                <small id="dca-triggers-meta">0 buys · 0 trail stops · 0 TP</small>
+              </div>
+              <div class="dca-kpi-box highlight">
+                <span>DCA + TRAILING STOP</span>
+                <strong id="dca-strategy-val">$0.00</strong>
+                <small id="dca-strategy-roi" class="positive">+0.00% ROI</small>
+              </div>
+              <div class="dca-kpi-box">
+                <span>PLAIN DCA BENCHMARK</span>
+                <strong id="dca-bench-val">$0.00</strong>
+                <small id="dca-bench-roi">+0.00% ROI</small>
+              </div>
+            </div>
+
+            <div id="dca-saved-rules-list" class="dca-saved-rules"></div>
+          </section>
+
+          <section id="cloud-sync-panel" class="panel cloud-sync-panel" aria-label="Cloud sync between Android and Web">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">ANDROID ↔ DESKTOP CONTINUITY</p>
+                <h3>Cloud Portfolio Sync</h3>
+              </div>
+              <span id="cloud-sync-badge" class="venue-pill live">FIRESTORE READY</span>
+            </div>
+
+            <p id="cloud-sync-project-meta" class="cloud-sync-meta">
+              Provisioned Firebase Firestore project <code>gen-lang-client-0651956804</code> (DB <code>ai-studio-android-lg-094ea793-65d7-4a4f-b1f4-62d68fe697df</code>) syncs paper equity, trades, price alerts, volatility threshold, and DCA rules with the LG Digital Android app.
+            </p>
+
+            <div id="cloud-sync-summary-grid" class="cloud-sync-summary"></div>
+
+            <div class="cloud-sync-actions">
+              <button type="button" id="cloud-sync-copy-btn" class="btn btn-teal btn-xs">Copy Sync Snapshot</button>
+              <button type="button" id="cloud-sync-export-btn" class="btn btn-outline btn-xs">Download Sync JSON</button>
+              <button type="button" id="cloud-sync-import-btn" class="btn btn-gold btn-xs">Import Sync JSON</button>
+              <input id="cloud-sync-file-input" type="file" accept="application/json" hidden>
+            </div>
+
+            <details class="cloud-rest-details">
+              <summary>Direct Firebase Firestore REST Sync (Signed-in Google UID + Token)</summary>
+              <div class="cloud-rest-form">
+                <input id="cloud-uid-input" type="text" placeholder="Firebase User UID (from Android Cloud Sync card)" autocomplete="off">
+                <input id="cloud-token-input" type="password" placeholder="Firebase ID Token (Bearer)" autocomplete="off">
+                <div class="cloud-rest-btns">
+                  <button type="button" id="cloud-rest-push-btn" class="btn btn-teal btn-xs">Push to Firestore</button>
+                  <button type="button" id="cloud-rest-pull-btn" class="btn btn-outline btn-xs">Pull from Firestore</button>
+                </div>
+              </div>
+            </details>
+
+            <p id="cloud-sync-status-msg" class="cloud-sync-status" role="status" aria-live="polite"></p>
           </section>
         </div>
 

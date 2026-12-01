@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
+  Area,
+  AreaChart,
   Bar,
   BarChart,
   CartesianGrid,
@@ -17,6 +19,8 @@ import { CAD_FX_RATE } from "./store.mjs";
 import {
   INITIAL_CASH,
   classifyRsi,
+  computeDrawdownAndRatios,
+  computeOverlayIndicators,
   computeRsiSeries,
   computeVolatilityScore,
   summarizeRsiSeries,
@@ -91,7 +95,7 @@ function getRsiToneClass(rsi) {
   return "neutral";
 }
 
-function CustomTooltip({ active, payload, currency, latestDate, showRsiOverlay }) {
+function CustomTooltip({ active, payload, currency, latestDate, showRsiOverlay, showBollinger, showMovingAverages }) {
   if (!active || !payload || !payload.length) return null;
   const point = payload[0].payload;
   const { previousValue, dailyPnl, dailyPnlPct } = resolveDailyPnl(point);
@@ -144,6 +148,18 @@ function CustomTooltip({ active, payload, currency, latestDate, showRsiOverlay }
         <strong className={isGain ? "positive" : "negative"}>
           {formatSignedMoney(point.deltaFromStart || 0, currency)}
         </strong>
+        {showBollinger && Number.isFinite(point.bbUpper) && (
+          <>
+            <span>Bollinger (20, 2σ)</span>
+            <strong>{formatMoney(point.bbLower, currency, true)} – {formatMoney(point.bbUpper, currency, true)}</strong>
+          </>
+        )}
+        {showMovingAverages && Number.isFinite(point.sma10) && (
+          <>
+            <span>SMA(10) / EMA(12)</span>
+            <strong>{formatMoney(point.sma10, currency, true)} / {formatMoney(point.ema12, currency, true)}</strong>
+          </>
+        )}
         <span>Cash Balance</span>
         <strong>{formatMoney(point.cash, currency)}</strong>
         <span>Holdings Value</span>
@@ -155,6 +171,28 @@ function CustomTooltip({ active, payload, currency, latestDate, showRsiOverlay }
           {point.tradesCount || 0}
           {(point.tradesCount || 0) > 0 ? ` (${point.buyCount || 0}B / ${point.sellCount || 0}S)` : ""}
         </strong>
+      </div>
+    </div>
+  );
+}
+
+function DrawdownTooltip({ active, payload, currency }) {
+  if (!active || !payload || !payload.length) return null;
+  const pt = payload[0].payload;
+  return (
+    <div className="recharts-lg-tooltip">
+      <div className="tooltip-head-row">
+        <div>
+          <div className="tooltip-date">{formatExactDate(pt)}</div>
+          <div className="tooltip-iso-tag">{pt.date} · DRAWDOWN</div>
+        </div>
+      </div>
+      <div className="tooltip-value negative">{(pt.drawdownPct || 0).toFixed(2)}%</div>
+      <div className="tooltip-grid">
+        <span>Current Equity</span>
+        <strong>{formatMoney(pt.value, currency)}</strong>
+        <span>Running Peak</span>
+        <strong>{formatMoney(pt.peakValue, currency)}</strong>
       </div>
     </div>
   );
@@ -277,12 +315,16 @@ function PortfolioProgressionChart({
 }) {
   const rawSeries = Array.isArray(data) && data.length ? data : [];
   const rsiPeriod = 14;
-  const series = computeRsiSeries(rawSeries, rsiPeriod);
+  const seriesWithRsi = computeRsiSeries(rawSeries, rsiPeriod);
+  const series = computeOverlayIndicators(seriesWithRsi, { smaPeriod: 10, emaPeriod: 12, bbPeriod: 20, bbStd: 2 });
   const rsiSummary = summarizeRsiSeries(series, rsiPeriod);
+  const drawdown = computeDrawdownAndRatios(series);
   const assetSeries = Array.isArray(assetVolume) ? assetVolume : [];
   const [hoveredDate, setHoveredDate] = useState(null);
   const [pinnedDate, setPinnedDate] = useState(null);
   const [showRsiOverlay, setShowRsiOverlay] = useState(true);
+  const [showBollinger, setShowBollinger] = useState(true);
+  const [showMovingAverages, setShowMovingAverages] = useState(true);
 
   useEffect(() => {
     setHoveredDate(null);
@@ -290,14 +332,19 @@ function PortfolioProgressionChart({
   }, [rangeDays]);
 
   const values = series.map(point => point.value).filter(Number.isFinite);
+  const overlayBounds = showBollinger
+    ? series.flatMap(pt => [pt.bbLower, pt.bbUpper]).filter(Number.isFinite)
+    : [];
+  const domainSamples = [...values, ...overlayBounds, INITIAL_CASH];
   const latest = series.length ? series[series.length - 1] : null;
   const first = series.length ? series[0] : null;
 
-  const minVal = values.length ? Math.min(...values, INITIAL_CASH) : INITIAL_CASH;
-  const maxVal = values.length ? Math.max(...values, INITIAL_CASH) : INITIAL_CASH;
+  const minVal = domainSamples.length ? Math.min(...domainSamples) : INITIAL_CASH;
+  const maxVal = domainSamples.length ? Math.max(...domainSamples) : INITIAL_CASH;
   const spread = maxVal - minVal;
-  const pad = spread > 0 ? Math.max(spread * 0.2, 250) : 2500;
+  const pad = spread > 0 ? Math.max(spread * 0.16, 250) : 2500;
   const yDomain = [Math.max(0, Math.floor(minVal - pad)), Math.ceil(maxVal + pad)];
+  const ddMin = Math.min(-2, Math.floor((drawdown.maxDrawdownPct || 0) * 1.25));
 
   const netPeriod = latest && first ? latest.value - first.value : 0;
   const netPct = first && first.value > 0 ? (netPeriod / first.value) * 100 : 0;
@@ -409,6 +456,26 @@ function PortfolioProgressionChart({
               <strong className={`rsi-toggle-val ${latestRsiClass}`}>{rsiSummary.latestRsi.toFixed(1)}</strong>
             )}
           </button>
+          <button
+            type="button"
+            className={`overlay-toggle-btn bb${showBollinger ? " active" : ""}`}
+            aria-pressed={showBollinger}
+            onClick={() => setShowBollinger(prev => !prev)}
+            title="Toggle Bollinger Bands (20-period, ±2σ volatility envelope)"
+          >
+            <span className="overlay-dot bb" aria-hidden="true" />
+            <span>BB (20, 2σ)</span>
+          </button>
+          <button
+            type="button"
+            className={`overlay-toggle-btn ma${showMovingAverages ? " active" : ""}`}
+            aria-pressed={showMovingAverages}
+            onClick={() => setShowMovingAverages(prev => !prev)}
+            title="Toggle SMA(10) and EMA(12) Moving Average trend lines"
+          >
+            <span className="overlay-dot ma" aria-hidden="true" />
+            <span>SMA / EMA</span>
+          </button>
           <div className="chart-header-badges">
             <span className={`trend-pill ${isPositive ? "up" : "down"}`}>
               {isPositive ? "▲" : "▼"} {isPositive ? "+" : ""}{formatMoney(netPeriod, currency)} ({isPositive ? "+" : ""}{netPct.toFixed(2)}%)
@@ -512,24 +579,36 @@ function PortfolioProgressionChart({
         </div>
       )}
 
-      <div className="rsi-legend-bar" aria-label="Portfolio Value and RSI overlay legend">
+      <div className="rsi-legend-bar" aria-label="Portfolio Value, Bollinger Bands, Moving Averages, and RSI overlay legend">
         <span className="legend-item">
           <i className={`legend-line-swatch ${isPositive ? "equity-up" : "equity-down"}`} aria-hidden="true" />
           Portfolio Value
         </span>
+        <span className={`legend-item${showBollinger ? "" : " muted"}`}>
+          <i className="legend-line-swatch bb-line" aria-hidden="true" />
+          BB (20, 2σ)
+        </span>
+        <span className={`legend-item${showMovingAverages ? "" : " muted"}`}>
+          <i className="legend-line-swatch sma-line" aria-hidden="true" />
+          SMA(10)
+        </span>
+        <span className={`legend-item${showMovingAverages ? "" : " muted"}`}>
+          <i className="legend-line-swatch ema-line" aria-hidden="true" />
+          EMA(12)
+        </span>
         <span className={`legend-item${showRsiOverlay ? "" : " muted"}`}>
           <i className="legend-line-swatch rsi-line" aria-hidden="true" />
-          RSI (14) Overlay {showRsiOverlay ? "(Right Axis 0–100)" : "(Hidden)"}
+          RSI (14) {showRsiOverlay ? "(Right Axis)" : "(Hidden)"}
         </span>
         {showRsiOverlay && (
           <>
             <span className="legend-item">
               <i className="legend-zone-swatch overbought" aria-hidden="true" />
-              Overbought ≥70 ({rsiSummary.overboughtDays}d)
+              OB ≥70 ({rsiSummary.overboughtDays}d)
             </span>
             <span className="legend-item">
               <i className="legend-zone-swatch oversold" aria-hidden="true" />
-              Oversold ≤30 ({rsiSummary.oversoldDays}d)
+              OS ≤30 ({rsiSummary.oversoldDays}d)
             </span>
           </>
         )}
@@ -583,6 +662,8 @@ function PortfolioProgressionChart({
                   currency={currency}
                   latestDate={latest ? latest.date : null}
                   showRsiOverlay={showRsiOverlay}
+                  showBollinger={showBollinger}
+                  showMovingAverages={showMovingAverages}
                 />
               }
               cursor={{ stroke: "#FFD86B", strokeWidth: 1.4, strokeDasharray: "4 4" }}
@@ -659,6 +740,61 @@ function PortfolioProgressionChart({
                 strokeOpacity={0.85}
               />
             )}
+            {showBollinger && (
+              <>
+                <Line
+                  yAxisId="equity"
+                  type="monotone"
+                  dataKey="bbUpper"
+                  name="BB Upper (+2σ)"
+                  stroke="#38BDF8"
+                  strokeWidth={1.35}
+                  strokeDasharray="4 4"
+                  strokeOpacity={0.75}
+                  dot={false}
+                  isAnimationActive={false}
+                />
+                <Line
+                  yAxisId="equity"
+                  type="monotone"
+                  dataKey="bbLower"
+                  name="BB Lower (-2σ)"
+                  stroke="#38BDF8"
+                  strokeWidth={1.35}
+                  strokeDasharray="4 4"
+                  strokeOpacity={0.75}
+                  dot={false}
+                  isAnimationActive={false}
+                />
+              </>
+            )}
+            {showMovingAverages && (
+              <>
+                <Line
+                  yAxisId="equity"
+                  type="monotone"
+                  dataKey="sma10"
+                  name="SMA (10)"
+                  stroke="#FFD86B"
+                  strokeWidth={1.6}
+                  strokeOpacity={0.9}
+                  dot={false}
+                  isAnimationActive={false}
+                />
+                <Line
+                  yAxisId="equity"
+                  type="monotone"
+                  dataKey="ema12"
+                  name="EMA (12)"
+                  stroke="#FB923C"
+                  strokeWidth={1.5}
+                  strokeDasharray="3 2"
+                  strokeOpacity={0.9}
+                  dot={false}
+                  isAnimationActive={false}
+                />
+              </>
+            )}
             <Line
               yAxisId="equity"
               type="monotone"
@@ -699,6 +835,69 @@ function PortfolioProgressionChart({
             )}
           </LineChart>
         </ResponsiveContainer>
+      </div>
+
+      {/* Drawdown & Risk Ratios (Sharpe / Sortino / Calmar) Sub-Chart */}
+      <div className="volume-chart-section drawdown-section">
+        <div className="volume-chart-header">
+          <div>
+            <p className="eyebrow">DOWNSIDE RISK &amp; RISK-ADJUSTED RATIOS</p>
+            <h4>Max Drawdown, Sharpe &amp; Sortino ({activeOption.fullLabel})</h4>
+          </div>
+          <div className="drawdown-kpi-pills">
+            <span className="drawdown-kpi negative">Max DD: <strong>{drawdown.maxDrawdownPct.toFixed(2)}%</strong></span>
+            <span className="drawdown-kpi">Curr DD: <strong>{drawdown.currentDrawdownPct.toFixed(2)}%</strong></span>
+            <span className={`drawdown-kpi ${drawdown.sharpeRatio >= 0.75 ? "positive" : drawdown.sharpeRatio < 0 ? "negative" : ""}`}>
+              Sharpe: <strong>{drawdown.sharpeRatio.toFixed(2)}</strong>
+            </span>
+            <span className={`drawdown-kpi ${drawdown.sortinoRatio >= 1.0 ? "positive" : drawdown.sortinoRatio < 0 ? "negative" : ""}`}>
+              Sortino: <strong>{drawdown.sortinoRatio.toFixed(2)}</strong>
+            </span>
+            <span className="drawdown-grade-pill">{drawdown.riskGrade.toUpperCase()}</span>
+          </div>
+        </div>
+
+        <div className="recharts-canvas-wrap recharts-volume-wrap" aria-label={`${activeOption.fullLabel} equity drawdown area chart`}>
+          <ResponsiveContainer width="100%" height={138}>
+            <AreaChart data={drawdown.points} syncId="lg-paper-desk" margin={{ top: 8, right: 18, left: 6, bottom: 4 }}>
+              <defs>
+                <linearGradient id="lgDrawdownFill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%" stopColor="#FF5A6E" stopOpacity={0.14} />
+                  <stop offset="95%" stopColor="#FF5A6E" stopOpacity={0.48} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid stroke="rgba(29, 68, 84, 0.45)" strokeDasharray="3 4" vertical={false} />
+              <XAxis
+                dataKey="label"
+                stroke="#799AA6"
+                tick={{ fill: "#799AA6", fontSize: 10, fontFamily: "DM Mono, monospace" }}
+                tickLine={false}
+                axisLine={{ stroke: "#1D4454" }}
+                minTickGap={xMinTickGap}
+              />
+              <YAxis
+                domain={[ddMin, 0]}
+                stroke="#799AA6"
+                tick={{ fill: "#FF8493", fontSize: 10, fontFamily: "DM Mono, monospace" }}
+                tickLine={false}
+                axisLine={false}
+                width={74}
+                tickFormatter={val => `${Number(val).toFixed(1)}%`}
+              />
+              <ReferenceLine y={0} stroke="rgba(28, 232, 208, 0.45)" strokeDasharray="3 3" />
+              <Tooltip content={<DrawdownTooltip currency={currency} />} isAnimationActive={false} />
+              <Area
+                type="monotone"
+                dataKey="drawdownPct"
+                name="Drawdown %"
+                stroke="#FF5A6E"
+                strokeWidth={2}
+                fill="url(#lgDrawdownFill)"
+                isAnimationActive={false}
+              />
+            </AreaChart>
+          </ResponsiveContainer>
+        </div>
       </div>
 
       <div className="volume-chart-section asset-volume-section">

@@ -67,6 +67,10 @@ fun PortfolioSummaryWidget(
     onSelectHolding: (String) -> Unit,
     tradeState: TradeUiState? = null,
     onOpenExchangeConfig: () -> Unit = {},
+    firebaseUser: com.google.firebase.auth.FirebaseUser? = null,
+    onSignedInUser: (com.google.firebase.auth.FirebaseUser) -> Unit = {},
+    onSignedOut: () -> Unit = {},
+    onSaveCloudStrategy: ((symbol: String, dcaUsd: Double, cadenceDays: Int, trailPct: Double, tpPct: Double) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val isLiveMode = tradeState?.executionMode == ExecutionMode.LIVE
@@ -323,9 +327,16 @@ fun PortfolioSummaryWidget(
             }
 
             if (!isLiveMode) {
+                CloudSyncPanel(
+                    currentUser = firebaseUser,
+                    vaultState = vaultState,
+                    onSignedInUser = onSignedInUser,
+                    onSignedOut = onSignedOut
+                )
                 PortfolioValueLineChart(
                     vaultState = vaultState,
-                    tickers = tickers
+                    tickers = tickers,
+                    onSaveCloudStrategy = onSaveCloudStrategy
                 )
             }
 

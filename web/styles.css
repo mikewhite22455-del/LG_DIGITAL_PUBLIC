@@ -3925,6 +3925,306 @@ form textarea { min-height: 76px; resize: vertical; }
   }
 }
 
+/* Bollinger Bands / Moving Averages Overlay Controls & Legend */
+.overlay-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 5px 11px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--ink-muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+.overlay-toggle-btn.bb.active {
+  background: rgba(56, 189, 248, 0.14);
+  border-color: rgba(56, 189, 248, 0.55);
+  color: #BAE6FD;
+}
+.overlay-toggle-btn.ma.active {
+  background: rgba(255, 216, 107, 0.14);
+  border-color: rgba(255, 216, 107, 0.55);
+  color: var(--gold-bright);
+}
+.overlay-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+}
+.overlay-dot.bb { background: #38BDF8; }
+.overlay-dot.ma { background: #FFD86B; }
+.legend-line-swatch.bb-line { border-top: 2px dashed #38BDF8; background: transparent; height: 0; }
+.legend-line-swatch.sma-line { background: #FFD86B; }
+.legend-line-swatch.ema-line { border-top: 2px dashed #FB923C; background: transparent; height: 0; }
+
+/* Drawdown & Risk Ratios Sub-Chart */
+.drawdown-section { margin-top: 16px; }
+.drawdown-kpi-pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.drawdown-kpi {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-muted);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  padding: 4px 9px;
+  border-radius: 8px;
+}
+.drawdown-kpi strong { color: var(--ink); }
+.drawdown-kpi.positive strong { color: var(--teal); }
+.drawdown-kpi.negative strong { color: var(--crimson); }
+.drawdown-grade-pill {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: rgba(28, 232, 208, 0.15);
+  border: 1px solid rgba(28, 232, 208, 0.45);
+  color: var(--teal);
+}
+
+/* Export Action Bar */
+.pnl-export-bar {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+.pnl-export-bar .btn { flex: 1; justify-content: center; }
+
+/* Asset Correlation Heatmap Panel */
+.correlation-heatmap-panel { grid-column: 1 / -1; }
+.corr-matrix-wrap {
+  overflow-x: auto;
+  margin-top: 12px;
+}
+.corr-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 4px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+.corr-table th {
+  color: var(--ink-muted);
+  font-weight: 700;
+  padding: 6px 4px;
+  text-align: center;
+}
+.corr-cell-btn {
+  width: 100%;
+  min-width: 48px;
+  min-height: 36px;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: #EBF4F8;
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+.corr-cell-btn:hover,
+.corr-cell-btn:focus-visible {
+  transform: scale(1.05);
+  border-color: var(--gold-bright);
+  outline: none;
+}
+.corr-cell-btn.diag { background: rgba(29, 68, 84, 0.45); color: var(--ink-dim); }
+.corr-cell-btn.high-pos { background: rgba(255, 90, 110, 0.42); }
+.corr-cell-btn.mod-pos { background: rgba(255, 173, 73, 0.34); }
+.corr-cell-btn.neutral { background: rgba(140, 179, 194, 0.18); }
+.corr-cell-btn.mod-neg { background: rgba(28, 232, 208, 0.25); }
+.corr-cell-btn.high-neg { background: rgba(28, 232, 208, 0.45); color: #041218; }
+.corr-pair-inspector {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+.corr-pair-inspector strong { color: var(--gold-bright); }
+
+/* DCA & Trailing Stop Simulator Panel */
+.dca-controls-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+  align-items: end;
+}
+.dca-controls-grid label {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: var(--ink-dim);
+  margin-bottom: 4px;
+}
+.dca-controls-grid input,
+.dca-controls-grid select {
+  width: 100%;
+}
+.dca-save-wrap { display: flex; align-items: flex-end; }
+.dca-save-wrap .btn { width: 100%; min-height: 40px; }
+.dca-results-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+.dca-kpi-box {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 11px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.dca-kpi-box.highlight {
+  border-color: rgba(28, 232, 208, 0.45);
+  background: rgba(28, 232, 208, 0.06);
+}
+.dca-kpi-box span {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: var(--ink-dim);
+}
+.dca-kpi-box strong {
+  font-family: var(--font-mono);
+  font-size: 18px;
+  color: var(--ink);
+}
+.dca-kpi-box small {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+.dca-kpi-box small.positive { color: var(--teal); }
+.dca-kpi-box small.negative { color: var(--crimson); }
+.dca-saved-rules {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.dca-rule-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+.dca-rule-chip button {
+  border: none;
+  background: transparent;
+  color: var(--gold-bright);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 0 2px;
+}
+.dca-rule-chip button.del { color: var(--crimson); }
+
+/* Cloud Sync Panel */
+.cloud-sync-meta {
+  margin: 8px 0 12px;
+  font-size: 12px;
+  color: var(--ink-muted);
+  line-height: 1.5;
+}
+.cloud-sync-meta code {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--teal);
+  background: var(--bg);
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+.cloud-sync-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.cloud-sync-kv {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 8px 10px;
+}
+.cloud-sync-kv span {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  color: var(--ink-dim);
+}
+.cloud-sync-kv strong {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--ink);
+}
+.cloud-sync-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.cloud-rest-details {
+  margin-top: 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 8px 11px;
+}
+.cloud-rest-details summary {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--gold-bright);
+  cursor: pointer;
+}
+.cloud-rest-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+}
+.cloud-rest-btns {
+  display: flex;
+  gap: 8px;
+}
+.cloud-sync-status {
+  margin: 10px 0 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--teal);
+  min-height: 16px;
+}
+
 @media (max-width: 1040px) {
   .hero-grid { grid-template-columns: 1fr; }
   .feature-grid, .membership-grid, .miner-grid, .store-trust-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -3944,7 +4244,7 @@ form textarea { min-height: 76px; resize: vertical; }
   .vol-heatmap-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
   .vol-heat-cell { min-height: 54px; padding: 6px 7px; }
   .vol-heat-sigma { font-size: 11px; }
-  .feature-grid, .membership-grid, .miner-grid, .store-trust-strip, .summary, .footer-grid, .form-row-2, .rebalance-status-bar, .rebalance-row, .alert-form, .order-kpi-grid, .order-telemetry-grid, .crypto-qr-layout, .confirm-crypto-box {
+  .feature-grid, .membership-grid, .miner-grid, .store-trust-strip, .summary, .footer-grid, .form-row-2, .rebalance-status-bar, .rebalance-row, .alert-form, .order-kpi-grid, .order-telemetry-grid, .crypto-qr-layout, .confirm-crypto-box, .dca-controls-grid, .dca-results-grid, .cloud-sync-summary {
     grid-template-columns: 1fr;
   }
   .crypto-qr-card, .confirm-crypto-box .crypto-qr-box { justify-self: center; }
