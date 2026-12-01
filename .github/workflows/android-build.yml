@@ -89,23 +89,37 @@ jobs:
         shell: bash
         env:
           GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
           set -euo pipefail
-          if [ ! -f app/google-services.json ]; then
-            if [ -n "${GOOGLE_SERVICES_JSON_BASE64:-}" ]; then
-              printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | tr -d '\n\r ' | base64 --decode > app/google-services.json
-              echo "CI_CREATED_GOOGLE_SERVICES=1" >> "$GITHUB_ENV"
-              echo "Restored app/google-services.json from GitHub Secret."
-            else
-              echo "::error::GOOGLE_SERVICES_JSON_BASE64 is required for a main-branch release build. Add the real Firebase config as a GitHub Actions secret."
-              exit 1
-            fi
-          fi
           python3 - <<'PY'
+          import base64
+          import binascii
           import json
+          import os
           from pathlib import Path
 
-          config = json.loads(Path("app/google-services.json").read_text(encoding="utf-8"))
+          config_path = Path("app/google-services.json")
+          created = not config_path.is_file()
+          try:
+              if created:
+                  encoded = os.environ.get("GOOGLE_SERVICES_JSON_BASE64", "").strip()
+                  legacy = os.environ.get("GOOGLE_SERVICES_JSON", "").strip()
+                  if not encoded and not legacy:
+                      raise SystemExit("::error::Set GOOGLE_SERVICES_JSON_BASE64 or GOOGLE_SERVICES_JSON to the real Firebase config for a main-branch release.")
+                  source = encoded or legacy
+                  text = (
+                      base64.b64decode("".join(source.split()), validate=True).decode("utf-8")
+                      if encoded or not source.startswith("{") else source
+                  )
+              else:
+                  text = config_path.read_text(encoding="utf-8")
+              config = json.loads(text)
+              if not isinstance(config, dict):
+                  raise ValueError("Expected a JSON object")
+          except (ValueError, UnicodeError, binascii.Error):
+              raise SystemExit("::error::Firebase config must be valid JSON or a valid Base64-encoded JSON file.") from None
+
           project_id = str(config.get("project_info", {}).get("project_id", ""))
           expected_package = "com.aistudio.lgdigital.kxrmqp"
           if not project_id or "placeholder" in project_id.lower():
@@ -128,7 +142,95 @@ jobs:
           if not has_web_oauth_client:
               raise SystemExit("::error::Firebase config must include a real type-3 web OAuth client for Google sign-in.")
 
+          if created:
+              config_path.write_text(json.dumps(config), encoding="utf-8")
+              with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env_file:
+                  env_file.write("CI_CREATED_GOOGLE_SERVICES=1\n")
           print("Firebase config matches the Android package and includes a web OAuth client.")
+          PY
+
+      - name: Validate production signing key and Firebase registration
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 || secrets.KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD || secrets.KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS || secrets.KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD || secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import base64
+          import binascii
+          import hashlib
+          import json
+          import os
+          import re
+          import subprocess
+          from pathlib import Path
+
+          required = ("ANDROID_KEYSTORE_BASE64", "ANDROID_KEYSTORE_PASSWORD", "ANDROID_KEY_ALIAS", "ANDROID_KEY_PASSWORD")
+          for name in required:
+              if not os.environ.get(name):
+                  raise SystemExit(f"::error::Missing required production signing secret: {name} (or its legacy name).")
+          if (os.environ["ANDROID_KEY_ALIAS"].lower() == "androiddebugkey"
+                  and os.environ["ANDROID_KEYSTORE_PASSWORD"] == "android"
+                  and os.environ["ANDROID_KEY_PASSWORD"] == "android"):
+              raise SystemExit("::error::Standard Android debug signing credentials cannot be used for a production release.")
+
+          try:
+              keystore_bytes = base64.b64decode("".join(os.environ["ANDROID_KEYSTORE_BASE64"].split()), validate=True)
+          except (ValueError, binascii.Error):
+              raise SystemExit("::error::Production keystore secret is not valid Base64.") from None
+          if not keystore_bytes:
+              raise SystemExit("::error::Decoded production keystore is empty.")
+          keystore_path = Path(os.environ["RUNNER_TEMP"]) / "release-upload.keystore"
+          keystore_path.write_bytes(keystore_bytes)
+          keystore_path.chmod(0o600)
+
+          def certificate(path, alias, password_env, environment):
+              result = subprocess.run(
+                  ["keytool", "-exportcert", "-keystore", str(path), "-alias", alias, "-storepass:env", password_env],
+                  env=environment, capture_output=True, check=False,
+              )
+              if result.returncode or not result.stdout:
+                  raise SystemExit("::error::Unable to read signing certificate; check the keystore, alias, and store password.")
+              return result.stdout
+
+          production_cert = certificate(keystore_path, os.environ["ANDROID_KEY_ALIAS"], "ANDROID_KEYSTORE_PASSWORD", os.environ.copy())
+          certificate_info = subprocess.run(
+              ["keytool", "-J-Duser.language=en", "-J-Duser.country=US", "-printcert"],
+              input=production_cert, capture_output=True, check=False,
+          )
+          if certificate_info.returncode:
+              raise SystemExit("::error::Unable to inspect the production signing certificate.")
+          owner = next((line.partition(":")[2].strip() for line in certificate_info.stdout.decode("utf-8", errors="replace").splitlines()
+                        if line.startswith("Owner:")), "")
+          if re.search(r"(?:^|,)\s*CN=Android Debug(?:,|$)", owner, re.IGNORECASE):
+              raise SystemExit("::error::An Android Debug certificate cannot be used for a production release.")
+          project_env = os.environ.copy()
+          project_env["PROJECT_KEYSTORE_PASSWORD"] = "android"
+          project_cert = certificate(Path("debug.keystore"), "androiddebugkey", "PROJECT_KEYSTORE_PASSWORD", project_env)
+          if hashlib.sha1(production_cert).digest() == hashlib.sha1(project_cert).digest():
+              raise SystemExit("::error::The supplied signing key is the repository debug/project key. A separate production key is required.")
+
+          fingerprint = hashlib.sha1(production_cert).hexdigest()
+          public_sha1 = ":".join(fingerprint[index:index + 2] for index in range(0, len(fingerprint), 2)).upper()
+          expected_package = "com.aistudio.lgdigital.kxrmqp"
+          config = json.loads(Path("app/google-services.json").read_text(encoding="utf-8"))
+          registered = False
+          for client in config.get("client", []):
+              if client.get("client_info", {}).get("android_client_info", {}).get("package_name") != expected_package:
+                  continue
+              for oauth in client.get("oauth_client", []):
+                  android = oauth.get("android_info", {})
+                  certificate_hash = re.sub(r"[:\s-]", "", str(android.get("certificate_hash", ""))).lower()
+                  if (oauth.get("client_type") == 1 and android.get("package_name") == expected_package
+                          and re.fullmatch(r"[0-9a-f]{40}", certificate_hash) and certificate_hash == fingerprint):
+                      registered = True
+          if not registered:
+              raise SystemExit(f"::error::The production signing certificate is not registered for this Android package in the Firebase config. Add its SHA-1 in Firebase and download the updated config. Signing certificate SHA-1: {public_sha1}")
+          print("Production signing certificate is separate from the project key and registered in Firebase.")
+          print(f"Production signing certificate SHA-1: {public_sha1}")
           PY
 
       - name: Assemble Release APK and AAB
@@ -139,10 +241,10 @@ jobs:
         id: sign_release
         shell: bash
         env:
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 || secrets.KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD || secrets.KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS || secrets.KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD || secrets.KEY_PASSWORD }}
         run: |
           set -euo pipefail
           mkdir -p dist-release
@@ -164,9 +266,8 @@ jobs:
 
           echo "Signing release artifacts using GitHub Actions production keystore credentials..."
           KEYSTORE_FILE="$RUNNER_TEMP/release-upload.keystore"
-          printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '\n\r ' | base64 --decode > "$KEYSTORE_FILE"
           if [ ! -s "$KEYSTORE_FILE" ]; then
-            echo "::error::Decoded production keystore is empty."
+            echo "::error::Validated production keystore is missing or empty."
             exit 1
           fi
 
@@ -262,10 +363,32 @@ jobs:
         shell: bash
         env:
           GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
+          set -euo pipefail
           if [ ! -f app/google-services.json ]; then
-            if [ -n "${GOOGLE_SERVICES_JSON_BASE64:-}" ]; then
-              printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | tr -d '\n\r ' | base64 --decode > app/google-services.json
+            if [ -n "${GOOGLE_SERVICES_JSON_BASE64:-}" ] || [ -n "${GOOGLE_SERVICES_JSON:-}" ]; then
+              python3 - <<'PY'
+          import base64
+          import binascii
+          import json
+          import os
+          from pathlib import Path
+
+          encoded = os.environ.get("GOOGLE_SERVICES_JSON_BASE64", "").strip()
+          source = encoded or os.environ["GOOGLE_SERVICES_JSON"].strip()
+          try:
+              text = (
+                  base64.b64decode("".join(source.split()), validate=True).decode("utf-8")
+                  if encoded or not source.startswith("{") else source
+              )
+              config = json.loads(text)
+              if not isinstance(config, dict):
+                  raise ValueError("Expected a JSON object")
+          except (ValueError, UnicodeError, binascii.Error):
+              raise SystemExit("::error::Firebase config must be valid JSON or a valid Base64-encoded JSON file.") from None
+          Path("app/google-services.json").write_text(json.dumps(config), encoding="utf-8")
+          PY
             else
               cat <<'EOF' > app/google-services.json
           {
