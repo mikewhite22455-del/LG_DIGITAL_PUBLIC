@@ -328,6 +328,7 @@ fun PortfolioSummaryWidget(
                 )
             }
 
+            // Keep paper chart analytics; live mode still gets the same Research Hub entry as paper HOME.
             if (!isLiveMode) {
                 PortfolioValueLineChart(
                     vaultState = vaultState,
@@ -335,56 +336,56 @@ fun PortfolioSummaryWidget(
                     showExtendedAnalytics = false,
                     onSaveCloudStrategy = onSaveCloudStrategy
                 )
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = LgColors.ElevatedSlate.copy(alpha = 0.72f),
-                    border = BorderStroke(1.dp, LgColors.Turquoise.copy(alpha = 0.55f)),
+            }
+            Surface(
+                shape = RoundedCornerShape(10.dp),
+                color = LgColors.ElevatedSlate.copy(alpha = 0.72f),
+                border = BorderStroke(1.dp, LgColors.Turquoise.copy(alpha = 0.55f)),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(onClick = onOpenResearchHub)
+                    .testTag("home_open_research_hub_button")
+            ) {
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable(onClick = onOpenResearchHub)
-                        .testTag("home_open_research_hub_button")
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.weight(1f)
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.Analytics,
-                                contentDescription = "Open Research Hub",
-                                tint = LgColors.Turquoise,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Column {
-                                Text(
-                                    text = "RESEARCH HUB · ANALYSIS & DCA",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = LgColors.GoldBright,
-                                    fontWeight = FontWeight.Bold
-                                )
-                                Text(
-                                    text = "Drawdown, Sharpe, Correlation, DCA Sim, Cloud Sync & CSV",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = LgColors.InkSecondary,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
-                        Text(
-                            text = "OPEN →",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = LgColors.Turquoise,
-                            fontWeight = FontWeight.Bold
+                        Icon(
+                            imageVector = Icons.Filled.Analytics,
+                            contentDescription = "Open Research Hub",
+                            tint = LgColors.Turquoise,
+                            modifier = Modifier.size(18.dp)
                         )
+                        Column {
+                            Text(
+                                text = "RESEARCH HUB · ANALYSIS & DCA",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = LgColors.GoldBright,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = "Drawdown, Sharpe, Correlation, DCA Sim, Cloud Sync & CSV",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = LgColors.InkSecondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
+                    Text(
+                        text = "OPEN →",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = LgColors.Turquoise,
+                        fontWeight = FontWeight.Bold
+                    )
                 }
             }
 

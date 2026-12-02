@@ -98,7 +98,6 @@ import com.example.R
 import com.example.core.Formatters
 import com.example.domain.models.ArbitrageMode
 import com.example.domain.models.ArbitrageOpportunity
-import com.example.domain.models.ExecutionMode
 import com.example.domain.models.HistoryWindow
 import com.example.domain.models.MarketBreadth
 import com.example.domain.models.MarketTicker
@@ -112,7 +111,6 @@ import com.example.ui.components.HourlyTrendSparkline
 import com.example.ui.components.LiveTelemetryCommandCard
 import com.example.ui.components.MetricTile
 import com.example.ui.components.PortfolioSummaryWidget
-import com.example.ui.components.LivePortfolioCard
 import com.example.ui.components.AssetHistoricalChartCard
 import com.example.ui.components.SocialMediaLinksBar
 import com.example.ui.components.StatusPill
@@ -297,39 +295,30 @@ fun DashboardScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // 1. Top portfolio card: LIVE exchange equity in live mode, else the simulated paper portfolio
+            // 1. Same modern HOME portfolio card for PAPER and LIVE (no legacy LivePortfolioCard preview).
             item {
                 val loadedTickers = (marketsState.tickersState as? UiState.Success)?.data.orEmpty()
-                if (tradeState != null && tradeState.executionMode == ExecutionMode.LIVE) {
-                    LivePortfolioCard(
-                        tradeState = tradeState,
-                        onRefresh = {
-                            onRefreshAll()
-                        }
-                    )
-                } else {
-                    PortfolioSummaryWidget(
-                        vaultState = vaultState,
-                        tickers = loadedTickers,
-                        isRefreshing = marketsState.isRefreshing,
-                        isWide = isWide,
-                        onRefresh = onRefreshAll,
-                        onOpenTrade = onNavigateToTrade,
-                        onSelectHolding = { sym ->
-                            onSelectHistoryAsset(sym)
-                            loadedTickers.firstOrNull { it.symbol == sym }?.let { ticker ->
-                                selectedCoinSheet = ticker
-                            } ?: onSelectCoinForTrade(sym)
-                        },
-                        tradeState = null,
-                        onOpenExchangeConfig = onOpenExchangeConfig,
-                        onOpenResearchHub = onOpenResearchHub,
-                        firebaseUser = firebaseUser,
-                        onSignedInUser = onSignedInUser,
-                        onSignedOut = onSignedOut,
-                        onSaveCloudStrategy = onSaveCloudStrategy
-                    )
-                }
+                PortfolioSummaryWidget(
+                    vaultState = vaultState,
+                    tickers = loadedTickers,
+                    isRefreshing = marketsState.isRefreshing || (tradeState?.isSyncingLiveBalance == true),
+                    isWide = isWide,
+                    onRefresh = onRefreshAll,
+                    onOpenTrade = onNavigateToTrade,
+                    onSelectHolding = { sym ->
+                        onSelectHistoryAsset(sym)
+                        loadedTickers.firstOrNull { it.symbol == sym }?.let { ticker ->
+                            selectedCoinSheet = ticker
+                        } ?: onSelectCoinForTrade(sym)
+                    },
+                    tradeState = tradeState,
+                    onOpenExchangeConfig = onOpenExchangeConfig,
+                    onOpenResearchHub = onOpenResearchHub,
+                    firebaseUser = firebaseUser,
+                    onSignedInUser = onSignedInUser,
+                    onSignedOut = onSignedOut,
+                    onSaveCloudStrategy = onSaveCloudStrategy
+                )
             }
 
             // 0a. Live-Updating Crypto Fear & Greed Index Gauge (External API + Live Pulse)

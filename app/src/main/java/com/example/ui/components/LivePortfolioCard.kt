@@ -44,8 +44,8 @@ private fun liveEquityText(tradeState: TradeUiState): String {
 }
 
 /**
- * 2.2.3 LivePortfolioCard (shown at the top of HOME when the execution mode is LIVE),
- * driven by the existing live exchange account snapshot.
+ * Legacy 2.2.3 live portfolio preview. HOME now uses PortfolioSummaryWidget for both
+ * PAPER and LIVE so the dashboard layout stays consistent.
  */
 @Composable
 fun LivePortfolioCard(
