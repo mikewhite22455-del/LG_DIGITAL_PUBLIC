@@ -212,6 +212,15 @@ class MainActivity : FragmentActivity() {
 }
 
 @Composable
+private fun OpeningDeskPlaceholder() {
+    LgCircuitBackground(modifier = Modifier.fillMaxSize()) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Text("Opening desk…", color = LgColors.Turquoise)
+        }
+    }
+}
+
+@Composable
 fun LgDigitalAppShell(
     widthSizeClass: WindowWidthSizeClass,
     activity: FragmentActivity? = null,
@@ -379,11 +388,7 @@ fun LgDigitalAppShell(
                     summary = "Skipped vault gate after Classic Welcome — no enrolled biometric/device lock."
                 )
             }
-            LgCircuitBackground(modifier = Modifier.fillMaxSize()) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("Opening desk…", color = LgColors.Turquoise)
-                }
-            }
+            OpeningDeskPlaceholder()
             return
         }
         BiometricLockScreen(
