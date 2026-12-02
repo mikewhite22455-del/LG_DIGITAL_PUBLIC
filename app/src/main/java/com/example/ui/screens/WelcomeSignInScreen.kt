@@ -155,30 +155,56 @@ private enum class OnboardingStep {
 
 @Composable
 fun WelcomeSignInScreen(
-    initialShowSignIn: Boolean = false,
     existingSession: MemberSession? = null,
     isPopUpOverlay: Boolean = true,
+    /** When false, this Classic Welcome is the access gate — no X / back dismiss into the desk. */
+    allowDismissWithoutEntry: Boolean = false,
     onOpenMembershipSignUp: () -> Unit = {},
     onCompleted: (MemberSession) -> Unit
 ) {
-    var step by remember(initialShowSignIn) {
-        mutableStateOf(if (initialShowSignIn) OnboardingStep.SIGN_IN else OnboardingStep.WELCOME)
-    }
+    // Always open on the large-coin Classic Welcome. Sign-in is only reached from its CTA.
+    var step by remember { mutableStateOf(OnboardingStep.WELCOME) }
 
     val dismissIntoDesk: () -> Unit = {
         onCompleted(
             existingSession ?: MemberSession(
                 displayName = "LG Trader",
                 provider = "Quick Access",
-                handleOrEmail = "Paper Desk"
+                handleOrEmail = "Live Desk"
             )
         )
     }
 
-    if (isPopUpOverlay) {
-        BackHandler {
-            if (step == OnboardingStep.SIGN_IN) step = OnboardingStep.WELCOME else dismissIntoDesk()
+    BackHandler {
+        if (step == OnboardingStep.SIGN_IN) {
+            step = OnboardingStep.WELCOME
+        } else if (allowDismissWithoutEntry) {
+            dismissIntoDesk()
         }
+        // else: block back — Classic Welcome is the only access gate
+    }
+
+    val welcomeBody: @Composable () -> Unit = {
+        when (step) {
+            OnboardingStep.WELCOME -> {
+                ClassicWelcomeContent(
+                    existingSession = existingSession,
+                    onGoToSignIn = { step = OnboardingStep.SIGN_IN },
+                    onOpenMembershipSignUp = onOpenMembershipSignUp,
+                    onEnterDeskDirect = dismissIntoDesk
+                )
+            }
+            OnboardingStep.SIGN_IN -> {
+                MemberSignInContent(
+                    onBackToWelcome = { step = OnboardingStep.WELCOME },
+                    onOpenMembershipSignUp = onOpenMembershipSignUp,
+                    onSignedIn = onCompleted
+                )
+            }
+        }
+    }
+
+    if (isPopUpOverlay) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -209,40 +235,26 @@ fun WelcomeSignInScreen(
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp, vertical = 14.dp)
                     ) {
-                        when (step) {
-                            OnboardingStep.WELCOME -> {
-                                ClassicWelcomeContent(
-                                    existingSession = existingSession,
-                                    onGoToSignIn = { step = OnboardingStep.SIGN_IN },
-                                    onOpenMembershipSignUp = onOpenMembershipSignUp,
-                                    onEnterDeskDirect = dismissIntoDesk
-                                )
-                            }
-                            OnboardingStep.SIGN_IN -> {
-                                MemberSignInContent(
-                                    onBackToWelcome = { step = OnboardingStep.WELCOME },
-                                    onOpenMembershipSignUp = onOpenMembershipSignUp,
-                                    onSignedIn = onCompleted
-                                )
-                            }
-                        }
+                        welcomeBody()
 
-                        IconButton(
-                            onClick = dismissIntoDesk,
-                            modifier = Modifier
-                                .align(Alignment.TopEnd)
-                                .size(40.dp)
-                                .clip(CircleShape)
-                                .background(LgColors.ObsidianBg.copy(alpha = 0.80f))
-                                .border(1.2.dp, LgColors.GoldBright, CircleShape)
-                                .testTag("welcome_popup_close_button")
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.Close,
-                                contentDescription = "Close Welcome Pop-Up",
-                                tint = LgColors.GoldBright,
-                                modifier = Modifier.size(20.dp)
-                            )
+                        if (allowDismissWithoutEntry) {
+                            IconButton(
+                                onClick = dismissIntoDesk,
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .size(40.dp)
+                                    .clip(CircleShape)
+                                    .background(LgColors.ObsidianBg.copy(alpha = 0.80f))
+                                    .border(1.2.dp, LgColors.GoldBright, CircleShape)
+                                    .testTag("welcome_popup_close_button")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Close,
+                                    contentDescription = "Close Welcome Pop-Up",
+                                    tint = LgColors.GoldBright,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
                         }
                     }
                 }
@@ -263,23 +275,7 @@ fun WelcomeSignInScreen(
                         .padding(horizontal = 18.dp, vertical = 14.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    when (step) {
-                        OnboardingStep.WELCOME -> {
-                            ClassicWelcomeContent(
-                                existingSession = existingSession,
-                                onGoToSignIn = { step = OnboardingStep.SIGN_IN },
-                                onOpenMembershipSignUp = onOpenMembershipSignUp,
-                                onEnterDeskDirect = dismissIntoDesk
-                            )
-                        }
-                        OnboardingStep.SIGN_IN -> {
-                            MemberSignInContent(
-                                onBackToWelcome = { step = OnboardingStep.WELCOME },
-                                onOpenMembershipSignUp = onOpenMembershipSignUp,
-                                onSignedIn = onCompleted
-                            )
-                        }
-                    }
+                    welcomeBody()
                 }
             }
         }

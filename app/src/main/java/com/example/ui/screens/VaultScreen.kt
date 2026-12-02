@@ -103,7 +103,7 @@ fun VaultScreen(
     onToggleAutoLockBackground: (Boolean) -> Unit = {},
     onLockDashboardNow: () -> Unit = {},
     memberSession: MemberSession? = null,
-    onOpenWelcomeSignIn: (showSignIn: Boolean) -> Unit = {},
+    onOpenWelcomeSignIn: () -> Unit = {},
     membershipProfile: MembershipBillingProfile = MembershipBillingProfile(),
     onOpenMembershipBilling: () -> Unit = {},
     onOpenExchangeConfig: () -> Unit = {},
@@ -707,29 +707,19 @@ fun VaultScreen(
                         .fillMaxWidth()
                         .testTag("vault_open_membership_billing_button")
                 )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                OutlinedButton(
+                    onClick = onOpenWelcomeSignIn,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .testTag("vault_open_welcome_button")
                 ) {
-                    OutlinedButton(
-                        onClick = { onOpenWelcomeSignIn(false) },
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = 48.dp)
-                            .testTag("vault_open_welcome_button")
-                    ) {
-                        Text("Welcome Screen", maxLines = 1)
-                    }
-                    OutlinedButton(
-                        onClick = { onOpenWelcomeSignIn(false) },
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = 48.dp)
-                            .testTag("vault_open_signin_button")
-                    ) {
-                        Icon(Icons.AutoMirrored.Filled.Login, contentDescription = null, modifier = Modifier.size(16.dp).padding(end = 4.dp))
-                        Text("Sign In / Switch", maxLines = 1)
-                    }
+                    Icon(
+                        Icons.AutoMirrored.Filled.Login,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp).padding(end = 4.dp)
+                    )
+                    Text("Welcome & Sign In", maxLines = 1)
                 }
                 Text("CONNECT ON SOCIAL MEDIA", style = MaterialTheme.typography.labelMedium, color = LgColors.Gold)
                 SocialMediaLinksBar(compact = false)

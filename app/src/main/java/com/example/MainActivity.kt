@@ -284,10 +284,9 @@ fun LgDigitalAppShell(
     }
 
     var membershipProfile by remember { mutableStateOf(MembershipBillingPrefs.load(context)) }
-    var showWelcomeFlow by remember {
-        mutableStateOf(!MemberSessionPrefs.hasSeenWelcomeVersion(context, com.example.BuildConfig.VERSION_NAME))
-    }
-    var welcomeStartOnSignIn by remember { mutableStateOf(false) }
+    // Classic large-coin Welcome is the only access gate for every cold start.
+    var deskAccessGranted by remember { mutableStateOf(false) }
+    var showWelcomeOverlay by remember { mutableStateOf(false) }
     var showMembershipScreen by remember { mutableStateOf(false) }
     var showPriceSummaryDashboard by remember { mutableStateOf(false) }
     var showExchangeConfig by remember { mutableStateOf(false) }
@@ -326,6 +325,44 @@ fun LgDigitalAppShell(
         }
     }
 
+    fun grantDeskAccess(session: MemberSession) {
+        memberSession = session
+        MemberSessionPrefs.save(context, session)
+        MemberSessionPrefs.markWelcomeVersionSeen(context, com.example.BuildConfig.VERSION_NAME)
+        deskAccessGranted = true
+        showWelcomeOverlay = false
+    }
+
+    // 1) Classic Welcome gate — only path into the desk / sign-in.
+    if (!deskAccessGranted) {
+        WelcomeSignInScreen(
+            existingSession = memberSession,
+            isPopUpOverlay = false,
+            allowDismissWithoutEntry = false,
+            onOpenMembershipSignUp = { showMembershipScreen = true },
+            onCompleted = ::grantDeskAccess
+        )
+        if (showMembershipScreen) {
+            MembershipBillingScreen(
+                currentProfile = membershipProfile,
+                usdToCadRate = tradeState.usdToCadRate,
+                onProfileSaved = { saved ->
+                    membershipProfile = saved
+                    val updatedSession = MemberSession(
+                        displayName = saved.fullName.ifBlank { memberSession?.displayName ?: "LG Member" },
+                        provider = saved.tier.title,
+                        handleOrEmail = saved.email
+                    )
+                    memberSession = updatedSession
+                    MemberSessionPrefs.save(context, updatedSession)
+                },
+                onClose = { showMembershipScreen = false }
+            )
+        }
+        return
+    }
+
+    // 2) Optional biometric lock after Welcome access is granted.
     if (biometricLockEnabled && !isDashboardUnlocked) {
         BiometricLockScreen(
             activity = activity,
@@ -1020,8 +1057,7 @@ fun LgDigitalAppShell(
                                     selected = false,
                                     tag = "dropdown_tab_welcome_signin"
                                 ) {
-                                    welcomeStartOnSignIn = false
-                                    showWelcomeFlow = true
+                                    showWelcomeOverlay = true
                                 }
 
                                 TabDropdownItem(
@@ -1408,9 +1444,8 @@ fun LgDigitalAppShell(
                             },
                             onLockDashboardNow = { isDashboardUnlocked = false },
                             memberSession = memberSession,
-                            onOpenWelcomeSignIn = { openSignIn ->
-                                welcomeStartOnSignIn = openSignIn
-                                showWelcomeFlow = true
+                            onOpenWelcomeSignIn = {
+                                showWelcomeOverlay = true
                             },
                             membershipProfile = membershipProfile,
                             onOpenMembershipBilling = { showMembershipScreen = true },
@@ -1424,20 +1459,14 @@ fun LgDigitalAppShell(
         }
     }
 
-    // Pop-Up Welcome Screen floating over the live turquoise-lined dashboard
-    if (showWelcomeFlow) {
+    // Optional re-open of Classic Welcome from menu / Vault (always large-coin welcome first).
+    if (showWelcomeOverlay) {
         WelcomeSignInScreen(
-            initialShowSignIn = welcomeStartOnSignIn,
             existingSession = memberSession,
             isPopUpOverlay = true,
+            allowDismissWithoutEntry = true,
             onOpenMembershipSignUp = { showMembershipScreen = true },
-            onCompleted = { session ->
-                memberSession = session
-                MemberSessionPrefs.save(context, session)
-                MemberSessionPrefs.markWelcomeVersionSeen(context, com.example.BuildConfig.VERSION_NAME)
-                showWelcomeFlow = false
-                welcomeStartOnSignIn = false
-            }
+            onCompleted = ::grantDeskAccess
         )
     }
     }
