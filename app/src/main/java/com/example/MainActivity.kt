@@ -363,7 +363,29 @@ fun LgDigitalAppShell(
     }
 
     // 2) Optional biometric lock after Welcome access is granted.
+    // Skip the vault gate when biometrics are not enrolled/ready so it cannot appear
+    // as a second "wrong" welcome screen after Classic Welcome.
     if (biometricLockEnabled && !isDashboardUnlocked) {
+        val biometricReady = remember(activity, biometricLockEnabled) {
+            activity != null &&
+                BiometricAuthManager.checkCapability(context) == BiometricCapability.READY &&
+                BiometricAuthManager.hasStrongBiometricsEnrolled(context)
+        }
+        if (!biometricReady) {
+            LaunchedEffect(Unit) {
+                isDashboardUnlocked = true
+                viewModel.logSecurityEvent(
+                    eventType = "SECURITY_BYPASS_NO_LOCK",
+                    summary = "Skipped vault gate after Classic Welcome — no enrolled biometric/device lock."
+                )
+            }
+            LgCircuitBackground(modifier = Modifier.fillMaxSize()) {
+                Box(Modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text("Opening desk…", color = LgColors.Turquoise)
+                }
+            }
+            return
+        }
         BiometricLockScreen(
             activity = activity,
             onUnlocked = { usedFallbackWithoutLock ->

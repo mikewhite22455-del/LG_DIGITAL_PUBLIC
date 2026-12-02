@@ -304,31 +304,33 @@ private fun ClassicWelcomeContent(
             color = LgColors.Turquoise
         )
 
+        // Large welcome hero — user-attached Classic Welcome coin (img_welcome_lg_coin).
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
-                .size(134.dp)
+                .size(220.dp)
                 .clip(CircleShape)
                 .background(
                     Brush.radialGradient(
                         colors = listOf(
-                            LgColors.Turquoise.copy(alpha = 0.28f),
-                            LgColors.Gold.copy(alpha = 0.14f),
+                            LgColors.Turquoise.copy(alpha = 0.32f),
+                            LgColors.Gold.copy(alpha = 0.16f),
                             Color.Transparent
                         )
                     )
                 )
-                .border(2.2.dp, LgColors.GoldBright, CircleShape)
-                .padding(6.dp)
-                .border(1.4.dp, LgColors.Turquoise.copy(alpha = 0.85f), CircleShape)
+                .border(2.4.dp, LgColors.GoldBright, CircleShape)
+                .padding(8.dp)
+                .border(1.6.dp, LgColors.Turquoise.copy(alpha = 0.9f), CircleShape)
         ) {
             Image(
-                painter = painterResource(id = R.drawable.img_user_lg_coin),
-                contentDescription = "LG Digital emblem",
-                contentScale = ContentScale.Crop,
+                painter = painterResource(id = R.drawable.img_welcome_lg_coin),
+                contentDescription = "LG Digital welcome emblem",
+                contentScale = ContentScale.Fit,
                 modifier = Modifier
-                    .size(112.dp)
+                    .size(196.dp)
                     .clip(CircleShape)
+                    .testTag("welcome_lg_coin_image")
             )
         }
 
