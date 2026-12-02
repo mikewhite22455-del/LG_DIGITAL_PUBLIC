@@ -68,6 +68,9 @@ test("unauthenticated users cannot read or write any user collections", async ()
   await assertFails(
     anonDb.collection("users").doc("alice").collection("strategies").get()
   );
+  await assertFails(
+    anonDb.collection("users").doc("alice").collection("watchlists").get()
+  );
 });
 
 test("owner can create, read, and partially update user profile while preserving createdAt", async () => {
@@ -90,7 +93,6 @@ test("owner can create, read, and partially update user profile while preserving
   assert.equal(snap.exists, true);
   assert.equal(snap.data().displayName, "Alice Trader");
 
-  // Partial update preserves immutable createdAt & userId
   await assertSucceeds(
     userRef.update({
       displayName: "Alice Pro",
@@ -99,7 +101,6 @@ test("owner can create, read, and partially update user profile while preserving
     })
   );
 
-  // Attempting to mutate createdAt must fail
   await assertFails(
     userRef.update({
       createdAt: pastDate(500),
@@ -107,7 +108,6 @@ test("owner can create, read, and partially update user profile while preserving
     })
   );
 
-  // Listing /users is denied
   await assertFails(aliceDb.collection("users").get());
 });
 
@@ -136,7 +136,6 @@ test("owner can sync paper portfolio snapshot and cross-user access is denied", 
     })
   );
 
-  // Partial update matching Kotlin CloudSyncRepository.pushPortfolioSync
   await assertSucceeds(
     docRef.update({
       cashUsd: 8000.0,
@@ -147,7 +146,6 @@ test("owner can sync paper portfolio snapshot and cross-user access is denied", 
     })
   );
 
-  // Invalid negative cash or out-of-range volatilityThreshold rejected
   await assertFails(
     docRef.update({
       cashUsd: -50,
@@ -161,7 +159,6 @@ test("owner can sync paper portfolio snapshot and cross-user access is denied", 
     })
   );
 
-  // Cross-user read & write rejected
   const bobRef = bobDb
     .collection("users")
     .doc("alice")
@@ -176,7 +173,7 @@ test("owner can sync paper portfolio snapshot and cross-user access is denied", 
   );
 });
 
-test("owner can CRUD price alerts and DCA/trailing-stop strategies with strict validation", async () => {
+test("owner can CRUD price, pct, RSI alerts, strategies, and custom watchlists with strict validation", async () => {
   const aliceDb = getDbFor("alice");
   const bobDb = getDbFor("bob");
   const created = pastDate(3000);
@@ -194,7 +191,19 @@ test("owner can CRUD price alerts and DCA/trailing-stop strategies with strict v
     })
   );
 
-  // Invalid direction rejected
+  const rsiAlertRef = aliceDb.collection("users").doc("alice").collection("alerts").doc("SOL_RSI_BELOW");
+  await assertSucceeds(
+    rsiAlertRef.set({
+      userId: "alice",
+      symbol: "SOL",
+      direction: "RSI_BELOW",
+      targetPriceUsd: 30,
+      enabled: true,
+      createdAt: created,
+      updatedAt: created,
+    })
+  );
+
   await assertFails(
     aliceDb.collection("users").doc("alice").collection("alerts").doc("BAD").set({
       userId: "alice",
@@ -222,14 +231,59 @@ test("owner can CRUD price alerts and DCA/trailing-stop strategies with strict v
     })
   );
 
+  const wlRef = aliceDb.collection("users").doc("alice").collection("watchlists").doc("core_kraken");
+  await assertSucceeds(
+    wlRef.set({
+      userId: "alice",
+      name: "Core Kraken",
+      symbolsCsv: "BTC,ETH,SOL,LINK",
+      pinnedToWidget: true,
+      createdAt: created,
+      updatedAt: created,
+    })
+  );
+  await assertSucceeds(
+    wlRef.update({
+      symbolsCsv: "BTC,ETH,SOL,LINK,XRP",
+      pinnedToWidget: false,
+      updatedAt: pastDate(1000),
+    })
+  );
+  // Empty watchlist name must fail
+  await assertFails(
+    aliceDb.collection("users").doc("alice").collection("watchlists").doc("bad_wl").set({
+      userId: "alice",
+      name: "",
+      symbolsCsv: "BTC",
+      pinnedToWidget: false,
+      createdAt: created,
+      updatedAt: created,
+    })
+  );
+  // Future timestamp must fail
+  await assertFails(
+    aliceDb.collection("users").doc("alice").collection("watchlists").doc("future_wl").set({
+      userId: "alice",
+      name: "Future",
+      symbolsCsv: "BTC",
+      pinnedToWidget: false,
+      createdAt: new Date(Date.now() + 60000),
+      updatedAt: new Date(Date.now() + 60000),
+    })
+  );
+
   // Query list by owner succeeds; cross-user list fails
   await assertSucceeds(aliceDb.collection("users").doc("alice").collection("alerts").get());
   await assertSucceeds(aliceDb.collection("users").doc("alice").collection("strategies").get());
+  await assertSucceeds(aliceDb.collection("users").doc("alice").collection("watchlists").get());
   await assertFails(bobDb.collection("users").doc("alice").collection("alerts").get());
   await assertFails(bobDb.collection("users").doc("alice").collection("strategies").get());
+  await assertFails(bobDb.collection("users").doc("alice").collection("watchlists").get());
 
   // Delete succeeds for owner, fails for other user
-  await assertFails(bobDb.collection("users").doc("alice").collection("alerts").doc("BTC_ABOVE").delete());
+  await assertFails(bobDb.collection("users").doc("alice").collection("watchlists").doc("core_kraken").delete());
+  await assertSucceeds(wlRef.delete());
   await assertSucceeds(alertRef.delete());
+  await assertSucceeds(rsiAlertRef.delete());
   await assertSucceeds(stratRef.delete());
 });

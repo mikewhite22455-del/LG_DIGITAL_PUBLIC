@@ -90,10 +90,15 @@ data class CloudPriceAlert(
     @ServerTimestamp val createdAt: Timestamp? = null,
     @ServerTimestamp val updatedAt: Timestamp? = null
 ) {
+    private fun normalizedDirection(): String = when (direction.trim().uppercase()) {
+        "BELOW", "PCT_UP", "PCT_DOWN", "RSI_BELOW", "RSI_ABOVE" -> direction.trim().uppercase()
+        else -> "ABOVE"
+    }
+
     fun toCreateMap(): Map<String, Any> = mapOf(
         "userId" to userId,
         "symbol" to symbol.trim().uppercase().take(16).ifEmpty { "BTC" },
-        "direction" to if (direction.equals("BELOW", ignoreCase = true)) "BELOW" else "ABOVE",
+        "direction" to normalizedDirection(),
         "targetPriceUsd" to targetPriceUsd.coerceIn(0.000001, 100_000_000.0),
         "enabled" to enabled,
         "createdAt" to FieldValue.serverTimestamp(),
@@ -102,7 +107,7 @@ data class CloudPriceAlert(
 
     fun toUpdateMap(): Map<String, Any> = mapOf(
         "symbol" to symbol.trim().uppercase().take(16).ifEmpty { "BTC" },
-        "direction" to if (direction.equals("BELOW", ignoreCase = true)) "BELOW" else "ABOVE",
+        "direction" to normalizedDirection(),
         "targetPriceUsd" to targetPriceUsd.coerceIn(0.000001, 100_000_000.0),
         "enabled" to enabled,
         "updatedAt" to FieldValue.serverTimestamp()
@@ -142,6 +147,40 @@ data class CloudStrategyRule(
         "trailingStopPct" to trailingStopPct.coerceIn(0.5, 80.0),
         "takeProfitPct" to takeProfitPct.coerceIn(1.0, 500.0),
         "active" to active,
+        "updatedAt" to FieldValue.serverTimestamp()
+    )
+}
+
+@Keep
+@IgnoreExtraProperties
+data class CloudWatchlist(
+    @DocumentId val id: String = "",
+    val userId: String = "",
+    val name: String = "Core Kraken",
+    val symbolsCsv: String = "BTC,ETH,SOL,LINK",
+    val pinnedToWidget: Boolean = false,
+    @ServerTimestamp val createdAt: Timestamp? = null,
+    @ServerTimestamp val updatedAt: Timestamp? = null
+) {
+    fun parsedSymbols(): List<String> = symbolsCsv
+        .split(",")
+        .map { it.trim().uppercase() }
+        .filter { it.isNotBlank() }
+        .distinct()
+
+    fun toCreateMap(): Map<String, Any> = mapOf(
+        "userId" to userId,
+        "name" to name.trim().take(60).ifEmpty { "My Watchlist" },
+        "symbolsCsv" to symbolsCsv.trim().take(2000),
+        "pinnedToWidget" to pinnedToWidget,
+        "createdAt" to FieldValue.serverTimestamp(),
+        "updatedAt" to FieldValue.serverTimestamp()
+    )
+
+    fun toUpdateMap(): Map<String, Any> = mapOf(
+        "name" to name.trim().take(60).ifEmpty { "My Watchlist" },
+        "symbolsCsv" to symbolsCsv.trim().take(2000),
+        "pinnedToWidget" to pinnedToWidget,
         "updatedAt" to FieldValue.serverTimestamp()
     )
 }

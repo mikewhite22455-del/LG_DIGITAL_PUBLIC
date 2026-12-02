@@ -1,0 +1,476 @@
+package com.example.core
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.os.Build
+import android.os.IBinder
+import androidx.core.app.NotificationCompat
+import androidx.core.app.ServiceCompat
+import com.example.MainActivity
+import com.example.R
+import com.example.data.local.AppDatabase
+import com.example.data.local.EncryptedExchangeCredentialStore
+import com.example.data.local.TradingRepository
+import com.example.data.remote.LiveTradingClient
+import com.example.data.remote.MarketApiClient
+import com.example.domain.engine.AdaptiveAutopilotEngine
+import com.example.domain.engine.AutopilotConfigStore
+import com.example.domain.engine.OpenOrdersEngine
+import com.example.domain.engine.PaperOpenOrderStore
+import com.example.domain.engine.TechnicalEngine
+import com.example.domain.models.ChartTimeframe
+import com.example.domain.models.ConnectedExchange
+import com.example.domain.models.ExecutionMode
+import com.example.domain.models.LiveExecutionRoute
+import com.example.domain.models.RiskProfile
+import com.example.domain.models.SignalAction
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import java.util.Locale
+import kotlin.math.max
+
+/**
+ * Play-compliant dataSync Foreground Service that keeps Adaptive Autopilot v2
+ * scanning markets, checking Hard Stop-Loss / Dynamic Trailing Stop / Take-Profit locks,
+ * evaluating paper limit/stop orders, and executing buys & sells even while the app
+ * is backgrounded or the screen is off.
+ */
+class AutopilotForegroundService : Service() {
+
+    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var loopJob: Job? = null
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        when (intent?.action) {
+            ACTION_PAUSE -> {
+                serviceScope.launch {
+                    runCatching {
+                        val db = AppDatabase.getInstance(applicationContext)
+                        TradingRepository(db.appDao()).updateAccountConfig(autopilotRunning = false)
+                    }
+                    stopSelfSafely()
+                }
+                return START_NOT_STICKY
+            }
+            ACTION_STOP -> {
+                stopSelfSafely()
+                return START_NOT_STICKY
+            }
+        }
+
+        val isLive = intent?.getBooleanExtra(EXTRA_IS_LIVE, false) ?: loadSavedLiveFlag(applicationContext)
+        val routeName = intent?.getStringExtra(EXTRA_ROUTE_NAME) ?: loadSavedRouteName(applicationContext)
+        val profileName = intent?.getStringExtra(EXTRA_PROFILE_NAME) ?: "Balanced Core"
+        saveServicePrefs(applicationContext, isLive, routeName, profileName)
+
+        ensureChannel(this)
+        val initialNotif = buildNotification(
+            modeLabel = if (isLive) "LIVE ($routeName)" else "PAPER",
+            profileName = profileName,
+            detail = "Monitoring trailing stops, take-profit & 11-strategy ensemble..."
+        )
+        runCatching {
+            ServiceCompat.startForeground(
+                this,
+                NOTIFICATION_ID,
+                initialNotif,
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
+                } else {
+                    0
+                }
+            )
+        }
+        _isRunning.value = true
+        _statusText.value = "Background Autopilot active ($profileName · ${if (isLive) "LIVE" else "PAPER"})"
+
+        startMonitoringLoop(isLive, routeName, profileName)
+        return START_STICKY
+    }
+
+    private fun startMonitoringLoop(isLive: Boolean, routeName: String, profileName: String) {
+        loopJob?.cancel()
+        loopJob = serviceScope.launch {
+            val apiClient = MarketApiClient()
+            val liveClient = LiveTradingClient()
+            val credStore = EncryptedExchangeCredentialStore(applicationContext)
+            val db = AppDatabase.getInstance(applicationContext)
+            val repo = TradingRepository(db.appDao())
+
+            while (isActive) {
+                runCatching {
+                    val acct = db.appDao().observeAccount().first() ?: return@runCatching
+                    if (!acct.autopilotRunning) {
+                        stopSelfSafely()
+                        return@launch
+                    }
+                    if (TechnicalEngine.isInsideStopSchedule(acct.stopSchedule)) {
+                        updateNotification(
+                            if (isLive) "LIVE" else "PAPER",
+                            profileName,
+                            "Quiet window active (${acct.stopSchedule}) — standing by."
+                        )
+                        return@runCatching
+                    }
+
+                    val cfg = AutopilotConfigStore.loadConfig(applicationContext)
+                    val profile = RiskProfile.entries.firstOrNull { it.label == acct.riskProfile } ?: RiskProfile.MEDIUM
+                    val holdings = db.appDao().observeHoldings().first()
+                    val heldSymbols = holdings.filter { it.quantity > 0.0 }.map { it.symbol.uppercase(Locale.US) }.distinct()
+                    val openPaperOrders = PaperOpenOrderStore.loadOrders(applicationContext)
+                    val watchSymbols = (heldSymbols + openPaperOrders.map { it.symbol } + listOf("BTC", "ETH", "SOL", "XRP")).distinct()
+
+                    val tickers = apiClient.fetchKrakenBulkTickers(watchSymbols).getOrDefault(emptyList())
+                    val priceBySym = tickers.filter { it.priceUsd > 0.0 }.associate { it.symbol.uppercase(Locale.US) to it.priceUsd }
+
+                    // 1. Evaluate Paper resting Limit / Stop-Limit / Take-Profit orders
+                    if (openPaperOrders.isNotEmpty()) {
+                        val remaining = mutableListOf<com.example.domain.engine.OpenOrderItem>()
+                        var changed = false
+                        openPaperOrders.forEach { ord ->
+                            val livePx = priceBySym[ord.symbol] ?: 0.0
+                            if (livePx > 0.0 && OpenOrdersEngine.shouldPaperOrderTrigger(ord, livePx)) {
+                                val execRes = if (ord.isBuy) {
+                                    repo.executePaperBuy(
+                                        symbol = ord.symbol,
+                                        notionalUsd = ord.notionalUsd,
+                                        priceUsd = livePx,
+                                        strategyId = "${ord.orderType.name.lowercase(Locale.US)}_order",
+                                        reason = "Background ${ord.orderType.label} BUY triggered @ ${Formatters.formatUsd(livePx)}"
+                                    )
+                                } else {
+                                    repo.executePaperSell(
+                                        symbol = ord.symbol,
+                                        notionalUsd = ord.notionalUsd,
+                                        priceUsd = livePx,
+                                        strategyId = "${ord.orderType.name.lowercase(Locale.US)}_order",
+                                        reason = "Background ${ord.orderType.label} SELL triggered @ ${Formatters.formatUsd(livePx)}"
+                                    )
+                                }
+                                if (execRes.isSuccess) {
+                                    changed = true
+                                    AlertNotificationManager.postAlertNotification(
+                                        context = applicationContext,
+                                        notificationId = (ord.id.hashCode() and 0x7FFFFFFF).coerceAtLeast(4500),
+                                        title = "${ord.orderType.label} ${if (ord.isBuy) "BUY" else "SELL"} Filled · ${ord.symbol}",
+                                        body = execRes.getOrNull().orEmpty()
+                                    )
+                                } else {
+                                    remaining += ord
+                                }
+                            } else {
+                                remaining += ord
+                            }
+                        }
+                        if (changed) PaperOpenOrderStore.saveOrders(applicationContext, remaining)
+                    }
+
+                    // 2. Evaluate protective exits (Hard SL / Dynamic Trailing Stop / Take-Profit) on every held coin
+                    val peaks = AutopilotConfigStore.loadPeakPrices(applicationContext)
+                    val tpTrimmed = AutopilotConfigStore.loadTpTrimmedSymbols(applicationContext)
+                    val cooldowns = AutopilotConfigStore.loadCooldowns(applicationContext)
+                    var actionsTaken = 0
+                    val route = LiveExecutionRoute.entries.firstOrNull { it.name == routeName } ?: LiveExecutionRoute.KRAKEN_DIRECT
+                    val creds = credStore.getCredentials()
+
+                    holdings.filter { it.quantity > 0.0 }.forEach { h ->
+                        val sym = h.symbol.uppercase(Locale.US)
+                        val px = priceBySym[sym] ?: return@forEach
+                        val prevPeak = peaks[sym] ?: max(h.avgEntryPrice, px)
+                        val pos = AdaptiveAutopilotEngine.evaluatePositionProtection(
+                            symbol = sym,
+                            quantity = h.quantity,
+                            avgEntryPrice = h.avgEntryPrice,
+                            currentPrice = px,
+                            previousPeakPrice = prevPeak,
+                            alreadyTpTrimmed = sym in tpTrimmed,
+                            config = cfg
+                        )
+                        peaks[sym] = pos.peakPrice
+                        val act = pos.protectionAction
+                        if (act != null) {
+                            val isPartial = act == "TAKE_PROFIT_PARTIAL"
+                            val sellUsd = if (isPartial) pos.marketValueUsd * 0.50 else pos.marketValueUsd
+                            if (sellUsd >= 10.0) {
+                                val resOk = if (isLive) {
+                                    liveClient.executeLiveOrder(
+                                        route = route,
+                                        connectedExchange = ConnectedExchange.KRAKEN,
+                                        symbol = sym,
+                                        isBuy = false,
+                                        notionalUsd = sellUsd,
+                                        priceUsd = px,
+                                        strategyId = "adaptive_bg_$act",
+                                        stored = creds
+                                    ).isSuccess
+                                } else {
+                                    repo.executePaperSell(
+                                        symbol = sym,
+                                        notionalUsd = sellUsd,
+                                        priceUsd = px,
+                                        strategyId = "adaptive_bg_$act",
+                                        reason = pos.protectionReason ?: "Background $act"
+                                    ).isSuccess
+                                }
+                                if (resOk) {
+                                    actionsTaken++
+                                    if (isPartial) {
+                                        tpTrimmed.add(sym)
+                                    } else {
+                                        peaks.remove(sym)
+                                        tpTrimmed.remove(sym)
+                                        cooldowns[sym] = System.currentTimeMillis()
+                                    }
+                                    AlertNotificationManager.postAlertNotification(
+                                        context = applicationContext,
+                                        notificationId = ((sym + act).hashCode() and 0x7FFFFFFF).coerceAtLeast(5000),
+                                        title = "BG Autopilot $act · $sym",
+                                        body = pos.protectionReason ?: "Executed protective exit for $sym at ${Formatters.formatUsd(px)}"
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    // 3. Opportunistic background BUY check if open slots & buying power exist
+                    val openCount = holdings.count { (it.quantity * (priceBySym[it.symbol.uppercase(Locale.US)] ?: it.avgEntryPrice)) >= 10.0 }
+                    if (openCount < cfg.maxConcurrentCoins && !isLive && acct.usdBalance >= 10.0) {
+                        val scan = apiClient.scanEntireExchangeMarket(ConnectedExchange.KRAKEN, 1.38).getOrNull()
+                        val topCand = scan?.candidates?.take(6).orEmpty()
+                        for (tk in topCand) {
+                            val sym = tk.symbol.uppercase(Locale.US)
+                            if (sym in heldSymbols) continue
+                            val lastCd = cooldowns[sym] ?: 0L
+                            if (cfg.cooldownMinutes > 0 && (System.currentTimeMillis() - lastCd) < cfg.cooldownMinutes * 60_000L) continue
+                            val candles = apiClient.fetchCandles(sym, ChartTimeframe.H1).getOrNull()?.takeIf { it.size >= 30 } ?: continue
+                            val eval = AdaptiveAutopilotEngine.evaluateCoinEnsemble(
+                                symbol = sym,
+                                exchangeName = tk.exchangeName,
+                                pairLabel = tk.pairLabel,
+                                priceUsd = tk.priceUsd,
+                                change24hPct = tk.change24hPct,
+                                volume24hUsd = tk.volume24hUsd,
+                                candles = candles,
+                                timeframe = ChartTimeframe.H1,
+                                feeBps = 10.0,
+                                slippageBps = 5.0,
+                                minConsensus = cfg.minConsensusStrategies
+                            ) ?: continue
+                            if (eval.consensusAction == SignalAction.BUY && eval.opportunity.profitScore >= 64.0) {
+                                val orderUsd = AdaptiveAutopilotEngine.computeVolatilityAdjustedOrderUsd(
+                                    profile = profile,
+                                    cashRemainingUsd = acct.usdBalance,
+                                    dailyRemainingUsd = (profile.maxDailyNotionalUsd - repo.dailyNotionalUsedToday()).coerceAtLeast(0.0),
+                                    atrPct = eval.atrPct,
+                                    profitScore = eval.opportunity.profitScore,
+                                    config = cfg
+                                )
+                                if (orderUsd >= 10.0) {
+                                    val buyRes = repo.executePaperBuy(
+                                        symbol = sym,
+                                        notionalUsd = orderUsd,
+                                        priceUsd = eval.opportunity.priceUsd,
+                                        strategyId = "adaptive_${eval.opportunity.recommendedStrategy.id}",
+                                        reason = "BG Autopilot Ensemble BUY: ${eval.opportunity.reason}"
+                                    )
+                                    if (buyRes.isSuccess) {
+                                        actionsTaken++
+                                        peaks[sym] = eval.opportunity.priceUsd
+                                        AlertNotificationManager.postAlertNotification(
+                                            context = applicationContext,
+                                            notificationId = ((sym + System.currentTimeMillis()).hashCode() and 0x7FFFFFFF).coerceAtLeast(6000),
+                                            title = "BG Autopilot BUY · $sym",
+                                            body = buyRes.getOrNull().orEmpty()
+                                        )
+                                        break
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    AutopilotConfigStore.savePeakPrices(applicationContext, peaks)
+                    AutopilotConfigStore.saveTpTrimmedSymbols(applicationContext, tpTrimmed)
+                    AutopilotConfigStore.saveCooldowns(applicationContext, cooldowns)
+
+                    val detail = if (actionsTaken > 0) {
+                        "Executed $actionsTaken BG order(s) · Watching ${heldSymbols.size} pos · TSL -${"%.1f".format(Locale.US, cfg.trailingStopPct)}%"
+                    } else {
+                        "Active · ${heldSymbols.size}/${cfg.maxConcurrentCoins} pos protected · ${openPaperOrders.size} resting order(s)"
+                    }
+                    _statusText.value = detail
+                    updateNotification(if (isLive) "LIVE ($routeName)" else "PAPER", profileName, detail)
+                }
+
+                delay(90_000L)
+            }
+        }
+    }
+
+    private fun updateNotification(modeLabel: String, profileName: String, detail: String) {
+        val mgr = getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
+        mgr.notify(NOTIFICATION_ID, buildNotification(modeLabel, profileName, detail))
+    }
+
+    private fun buildNotification(modeLabel: String, profileName: String, detail: String): Notification {
+        val openIntent = Intent(this, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        val openPending = PendingIntent.getActivity(
+            this,
+            NOTIFICATION_ID,
+            openIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        val pauseIntent = Intent(this, AutopilotForegroundService::class.java).apply {
+            action = ACTION_PAUSE
+        }
+        val pausePending = PendingIntent.getService(
+            this,
+            NOTIFICATION_ID + 1,
+            pauseIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        return NotificationCompat.Builder(this, CHANNEL_ID)
+            .setSmallIcon(R.mipmap.ic_launcher)
+            .setContentTitle("LG Autopilot Active · $modeLabel · $profileName")
+            .setContentText(detail)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(detail))
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setContentIntent(openPending)
+            .addAction(0, "Pause Autopilot", pausePending)
+            .build()
+    }
+
+    private fun stopSelfSafely() {
+        loopJob?.cancel()
+        _isRunning.value = false
+        _statusText.value = "Background Autopilot stopped."
+        runCatching { ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE) }
+        stopSelf()
+    }
+
+    override fun onDestroy() {
+        _isRunning.value = false
+        loopJob?.cancel()
+        serviceScope.cancel()
+        super.onDestroy()
+    }
+
+    companion object {
+        private const val CHANNEL_ID = "lg_autopilot_bg_channel"
+        private const val NOTIFICATION_ID = 7701
+        private const val PREFS_NAME = "lg_bg_autopilot_service_v1"
+        private const val KEY_BG_ENABLED = "bg_enabled"
+        private const val KEY_IS_LIVE = "is_live"
+        private const val KEY_ROUTE = "route_name"
+        private const val KEY_PROFILE = "profile_name"
+
+        const val ACTION_START = "com.example.core.ACTION_START_AUTOPILOT_BG"
+        const val ACTION_STOP = "com.example.core.ACTION_STOP_AUTOPILOT_BG"
+        const val ACTION_PAUSE = "com.example.core.ACTION_PAUSE_AUTOPILOT_BG"
+        const val EXTRA_IS_LIVE = "extra_is_live"
+        const val EXTRA_ROUTE_NAME = "extra_route_name"
+        const val EXTRA_PROFILE_NAME = "extra_profile_name"
+
+        private val _isRunning = MutableStateFlow(false)
+        val isRunning: StateFlow<Boolean> = _isRunning.asStateFlow()
+
+        private val _statusText = MutableStateFlow("Standby — enable Background Autopilot for screen-off trading.")
+        val statusText: StateFlow<String> = _statusText.asStateFlow()
+
+        fun isBackgroundEnabledPref(context: Context): Boolean =
+            context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .getBoolean(KEY_BG_ENABLED, false)
+
+        fun setBackgroundEnabledPref(context: Context, enabled: Boolean) {
+            context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .edit()
+                .putBoolean(KEY_BG_ENABLED, enabled)
+                .apply()
+        }
+
+        private fun saveServicePrefs(context: Context, isLive: Boolean, routeName: String, profileName: String) {
+            context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .edit()
+                .putBoolean(KEY_IS_LIVE, isLive)
+                .putString(KEY_ROUTE, routeName)
+                .putString(KEY_PROFILE, profileName)
+                .apply()
+        }
+
+        private fun loadSavedLiveFlag(context: Context): Boolean =
+            context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .getBoolean(KEY_IS_LIVE, false)
+
+        private fun loadSavedRouteName(context: Context): String =
+            context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .getString(KEY_ROUTE, LiveExecutionRoute.KRAKEN_DIRECT.name)
+                ?: LiveExecutionRoute.KRAKEN_DIRECT.name
+
+        fun ensureChannel(context: Context) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val mgr = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
+                if (mgr.getNotificationChannel(CHANNEL_ID) == null) {
+                    val ch = NotificationChannel(
+                        CHANNEL_ID,
+                        "Adaptive Autopilot Background Monitor",
+                        NotificationManager.IMPORTANCE_LOW
+                    ).apply {
+                        description = "Shows live LG Digital Adaptive Autopilot status while running in the background."
+                    }
+                    mgr.createNotificationChannel(ch)
+                }
+            }
+        }
+
+        fun start(context: Context, executionMode: ExecutionMode, route: LiveExecutionRoute, profileName: String) {
+            ensureChannel(context)
+            val intent = Intent(context, AutopilotForegroundService::class.java).apply {
+                action = ACTION_START
+                putExtra(EXTRA_IS_LIVE, executionMode == ExecutionMode.LIVE)
+                putExtra(EXTRA_ROUTE_NAME, route.name)
+                putExtra(EXTRA_PROFILE_NAME, profileName)
+            }
+            runCatching {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    context.startForegroundService(intent)
+                } else {
+                    context.startService(intent)
+                }
+            }
+        }
+
+        fun stop(context: Context) {
+            runCatching {
+                val intent = Intent(context, AutopilotForegroundService::class.java).apply {
+                    action = ACTION_STOP
+                }
+                context.startService(intent)
+            }
+            _isRunning.value = false
+        }
+    }
+}

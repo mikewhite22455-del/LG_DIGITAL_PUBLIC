@@ -15,7 +15,15 @@ import com.example.data.remote.AiAdvisorRepository
 import com.example.data.remote.ExchangePingService
 import com.example.data.remote.LiveTradingClient
 import com.example.data.remote.MarketApiClient
+import com.example.domain.engine.AdaptiveAutopilotEngine
 import com.example.domain.engine.ArbitrageEngine
+import com.example.domain.engine.AutopilotAdvancedConfig
+import com.example.domain.engine.AutopilotConfigStore
+import com.example.domain.engine.AutopilotManagedPosition
+import com.example.domain.engine.PortfolioRebalancerEngine
+import com.example.domain.engine.RebalanceActionType
+import com.example.domain.engine.RebalanceTargetAllocation
+import com.example.domain.engine.RebalancerTargetStore
 import com.example.domain.engine.TechnicalEngine
 import com.example.domain.models.AdaptiveOpportunity
 import com.example.domain.models.ArbitrageMode
@@ -116,6 +124,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         scanBreakouts()
         searchDexPairs("SOL")
         loadMiningQuotes()
+        initWatchlistsAlertsAndWidgets()
         startAutoLiveTelemetryLoop()
         observeLiveAdvisorContext()
     }
@@ -619,95 +628,62 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             )
 
             scanResult.onSuccess { res ->
-                // Evaluate top 8 discovered coins across the entire connected exchange concurrently
-                val topCandidates = res.candidates.take(12)
-                val evaluated = topCandidates.map { ticker ->
+                val cfg = _tradeState.value.autopilotConfig
+                val heldSyms = activeHeldQtyMap(_tradeState.value).keys
+                val candidateMap = LinkedHashMap<String, com.example.domain.models.ExchangeMarketTicker>()
+                res.candidates.take(14).forEach { candidateMap[it.symbol.uppercase()] = it }
+                res.candidates.drop(14).filter { it.symbol.uppercase() in heldSyms }
+                    .forEach { candidateMap[it.symbol.uppercase()] = it }
+
+                val evaluatedAssets = candidateMap.values.map { ticker ->
                     async {
                         val candles = apiClient.fetchCandles(ticker.symbol, currentTrade.timeframe)
                             .getOrNull()
-                            ?.takeIf { it.size >= 35 }
+                            ?.takeIf { it.size >= 30 }
                             ?: return@async null
-
-                        // Evaluate all 11 strategies to find the profit-maximizing strategy for this coin
-                        var bestStrat = StrategyType.TREND_CROSS
-                        var bestSignal = TechnicalEngine.evaluateStrategy(candles, bestStrat)
-                        var bestBacktest = TechnicalEngine.runBacktest(
-                            symbol = ticker.symbol,
-                            candles = candles,
-                            strategy = bestStrat,
-                            timeframe = currentTrade.timeframe,
-                            feeBps = currentTrade.feeBps,
-                            slippageBps = currentTrade.slippageBps
-                        )
-                        var bestScore = Double.NEGATIVE_INFINITY
-
-                        StrategyType.entries.forEach { strat ->
-                            val sig = TechnicalEngine.evaluateStrategy(candles, strat)
-                            val bt = TechnicalEngine.runBacktest(
-                                symbol = ticker.symbol,
-                                candles = candles,
-                                strategy = strat,
-                                timeframe = currentTrade.timeframe,
-                                feeBps = currentTrade.feeBps,
-                                slippageBps = currentTrade.slippageBps
-                            )
-                            val actionBonus = when (sig.action) {
-                                SignalAction.BUY -> 16.0 + sig.confidence * 14.0
-                                SignalAction.SELL -> 6.0 + sig.confidence * 8.0
-                                SignalAction.HOLD -> 0.0
-                            }
-                            val stratScore = (bt.totalReturnPct * 1.8) +
-                                (bt.winRatePct * 0.35) -
-                                (bt.maxDrawdownPct * 0.9) +
-                                actionBonus +
-                                (ticker.change24hPct.coerceIn(-10.0, 20.0) * 0.45)
-
-                            if (stratScore > bestScore) {
-                                bestScore = stratScore
-                                bestStrat = strat
-                                bestSignal = sig
-                                bestBacktest = bt
-                            }
-                        }
-
-                        val normalizedScore = (50.0 + bestScore * 0.65).coerceIn(10.0, 99.0)
-                        AdaptiveOpportunity(
+                        AdaptiveAutopilotEngine.evaluateCoinEnsemble(
                             symbol = ticker.symbol,
                             exchangeName = ticker.exchangeName,
                             pairLabel = ticker.pairLabel,
                             priceUsd = ticker.priceUsd,
                             change24hPct = ticker.change24hPct,
                             volume24hUsd = ticker.volume24hUsd,
-                            recommendedStrategy = bestStrat,
-                            signalAction = bestSignal.action,
-                            signalConfidence = bestSignal.confidence,
-                            backtestReturnPct = bestBacktest.totalReturnPct,
-                            winRatePct = bestBacktest.winRatePct,
-                            maxDrawdownPct = bestBacktest.maxDrawdownPct,
-                            profitScore = normalizedScore,
-                            reason = bestSignal.reason
+                            candles = candles,
+                            timeframe = currentTrade.timeframe,
+                            feeBps = currentTrade.feeBps,
+                            slippageBps = currentTrade.slippageBps,
+                            minConsensus = cfg.minConsensusStrategies
                         )
                     }
-                }.awaitAll().filterNotNull().sortedByDescending { it.profitScore }
+                }.awaitAll().filterNotNull().sortedByDescending { it.opportunity.profitScore }
+
+                val evaluated = evaluatedAssets.map { it.opportunity }
+                val consensusMap = evaluatedAssets.associate { it.opportunity.symbol to (it.buyVotes to it.totalStrategies) }
+                val regimeMap = evaluatedAssets.associate { it.opportunity.symbol to it.regime }
 
                 val topPick = evaluated.firstOrNull()
                 val venuesLabel = res.venuesScanned.joinToString(" · ")
                 val summary = if (topPick != null) {
-                    "Scanned ${res.totalMarketsScanned} markets across $venuesLabel -> Top profit pick: ${topPick.symbol} (${topPick.recommendedStrategy.title}, ${Formatters.formatPct(topPick.backtestReturnPct)} backtest)"
+                    "Scanned ${res.totalMarketsScanned} markets across $venuesLabel -> Top profit pick: ${topPick.symbol} (${topPick.recommendedStrategy.title}, ${Formatters.formatPct(topPick.backtestReturnPct)} backtest, Score ${topPick.profitScore.toInt()})"
                 } else {
                     "Scanned ${res.totalMarketsScanned} markets across $venuesLabel"
                 }
 
-                _tradeState.update {
-                    it.copy(
+                _tradeState.update { st ->
+                    st.copy(
                         isScanningExchange = false,
                         totalExchangeMarketsScanned = res.totalMarketsScanned,
                         venuesScannedLabel = venuesLabel,
                         adaptiveOpportunities = evaluated,
                         exchangeScanSummary = summary,
-                        lastExchangeScanMs = System.currentTimeMillis()
+                        lastExchangeScanMs = System.currentTimeMillis(),
+                        autopilotTelemetry = st.autopilotTelemetry.copy(
+                            consensusBySymbol = consensusMap,
+                            regimeBySymbol = regimeMap
+                        )
                     )
                 }
+                refreshAutopilotTelemetrySnapshot()
 
                 if (autoApplyBest && topPick != null) {
                     loadTradeContext(topPick.symbol, currentTrade.timeframe, topPick.recommendedStrategy)
@@ -903,6 +879,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 if (_labsState.value.researchProjection is UiState.Loading) {
                     analyzeResearchCoin(_labsState.value.researchSymbol)
                 }
+                syncHomeScreenWidgets(list)
+                evaluateAlertsSilently(list)
+                evaluatePaperOpenOrdersSilently(list)
             }.onFailure { err ->
                 _marketsState.update {
                     if (hasData) {
@@ -1407,8 +1386,537 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             repository.logMemory(
                 eventType = if (enabled) "AUTOPILOT_START" else "AUTOPILOT_PAUSE",
                 symbol = _tradeState.value.symbol,
-                summary = if (enabled) "Adaptive Autopilot armed in $modeLabel." else "Adaptive Autopilot paused by operator."
+                summary = if (enabled) {
+                    "Adaptive Autopilot v2 armed in $modeLabel — immediate profit scan & auto-trade launched."
+                } else {
+                    "Adaptive Autopilot paused by operator."
+                }
             )
+            if (enabled) {
+                val ctx = getApplication<Application>().applicationContext
+                if (_tradeState.value.backgroundAutopilotEnabled) {
+                    val activeProf = _tradeState.value.portfolioProfiles.firstOrNull { it.id == _tradeState.value.activeProfileId }
+                    com.example.core.AutopilotForegroundService.start(
+                        context = ctx,
+                        executionMode = _tradeState.value.executionMode,
+                        route = _tradeState.value.liveExecutionRoute,
+                        profileName = activeProf?.name ?: "Balanced Core"
+                    )
+                }
+                _tradeState.update {
+                    it.copy(statusBanner = "Adaptive Autopilot armed in $modeLabel — running immediate profit scan & execution cycle...")
+                }
+                // Trigger immediately instead of waiting 60s for the background ticker
+                runAutopilotCycle(forceFreshScan = true, bypassArmedCheck = true)
+            } else {
+                val ctx = getApplication<Application>().applicationContext
+                com.example.core.AutopilotForegroundService.stop(ctx)
+                _tradeState.update {
+                    it.copy(
+                        statusBanner = "Adaptive Autopilot paused.",
+                        autopilotTelemetry = it.autopilotTelemetry.copy(
+                            lastActionSummary = "Paused by operator — existing positions retain manual control."
+                        )
+                    )
+                }
+            }
+        }
+    }
+
+    fun setBackgroundAutopilotEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            val ctx = getApplication<Application>().applicationContext
+            com.example.core.AutopilotForegroundService.setBackgroundEnabledPref(ctx, enabled)
+            _tradeState.update { it.copy(backgroundAutopilotEnabled = enabled) }
+            if (enabled) {
+                if (!_vaultState.value.account.autopilotRunning) {
+                    repository.updateAccountConfig(autopilotRunning = true)
+                }
+                val activeProf = _tradeState.value.portfolioProfiles.firstOrNull { it.id == _tradeState.value.activeProfileId }
+                com.example.core.AutopilotForegroundService.start(
+                    context = ctx,
+                    executionMode = _tradeState.value.executionMode,
+                    route = _tradeState.value.liveExecutionRoute,
+                    profileName = activeProf?.name ?: "Balanced Core"
+                )
+                repository.logMemory(
+                    "BG_AUTOPILOT_ON",
+                    _tradeState.value.symbol,
+                    "Enabled Background Autopilot foreground service (screen-off monitoring & auto-trading active)."
+                )
+                _tradeState.update {
+                    it.copy(statusBanner = "Background Autopilot ACTIVE — persistent notification running for screen-off stops, take-profits & auto-trades.")
+                }
+            } else {
+                com.example.core.AutopilotForegroundService.stop(ctx)
+                repository.logMemory(
+                    "BG_AUTOPILOT_OFF",
+                    _tradeState.value.symbol,
+                    "Disabled Background Autopilot foreground service."
+                )
+                _tradeState.update {
+                    it.copy(statusBanner = "Background Autopilot stopped (in-app Autopilot remains available).")
+                }
+            }
+        }
+    }
+
+    fun submitAdvancedOrder(
+        isBuy: Boolean,
+        orderType: com.example.domain.engine.OrderTicketType,
+        notionalUsd: Double,
+        limitPriceUsd: Double,
+        stopPriceUsd: Double
+    ) {
+        if (orderType == com.example.domain.engine.OrderTicketType.MARKET) {
+            submitPaperOrder(isBuy, notionalUsd)
+            return
+        }
+        viewModelScope.launch {
+            val state = _tradeState.value
+            val sym = state.symbol.trim().uppercase()
+            val marketPx = currentPriceFor(sym) ?: cachedCandles.lastOrNull()?.close ?: 0.0
+            if (notionalUsd < 10.0) {
+                _tradeState.update { it.copy(statusBanner = "Minimum order notional is $10.00.") }
+                return@launch
+            }
+            if (limitPriceUsd <= 0.0) {
+                _tradeState.update { it.copy(statusBanner = "Enter a valid Limit price above $0.") }
+                return@launch
+            }
+            val effectiveStop = when (orderType) {
+                com.example.domain.engine.OrderTicketType.STOP_LIMIT,
+                com.example.domain.engine.OrderTicketType.TAKE_PROFIT -> if (stopPriceUsd > 0.0) stopPriceUsd else limitPriceUsd
+                else -> 0.0
+            }
+
+            if (state.executionMode == ExecutionMode.LIVE) {
+                val acct = _vaultState.value.account
+                val profile = RiskProfile.entries.firstOrNull { it.label == acct.riskProfile } ?: RiskProfile.MEDIUM
+                if (notionalUsd > profile.maxOrderUsd) {
+                    _tradeState.update {
+                        it.copy(statusBanner = "LIVE SAFETY BLOCK: ${orderType.label} order $${"%.2f".format(notionalUsd)} exceeds ${profile.label} cap ($${profile.maxOrderUsd.toInt()}).")
+                    }
+                    return@launch
+                }
+                if (state.liveExecutionRoute != LiveExecutionRoute.KRAKEN_DIRECT) {
+                    _tradeState.update {
+                        it.copy(statusBanner = "Switch Live Route to Kraken Pro for native ${orderType.label} orders.")
+                    }
+                    return@launch
+                }
+                _tradeState.update {
+                    it.copy(
+                        isSubmittingLiveOrder = true,
+                        statusBanner = "Submitting LIVE Kraken ${orderType.label} ${if (isBuy) "BUY" else "SELL"} $sym..."
+                    )
+                }
+                val creds = credentialStore.getCredentials()
+                val res = liveTradingClient.executeKrakenAdvancedOrder(
+                    symbol = sym,
+                    isBuy = isBuy,
+                    orderType = orderType,
+                    notionalUsd = notionalUsd,
+                    marketPriceUsd = marketPx,
+                    limitPriceUsd = limitPriceUsd,
+                    stopPriceUsd = effectiveStop,
+                    stored = creds
+                )
+                res.fold(
+                    onSuccess = { receipt ->
+                        val summary = "LIVE ${orderType.label} ${receipt.side} ${receipt.symbol} ($${"%.2f".format(receipt.notionalUsd)}) · ID: ${receipt.exchangeOrderId} · ${receipt.statusText}"
+                        repository.logMemory("LIVE_${orderType.name}_${receipt.side}", sym, summary)
+                        _tradeState.update {
+                            it.copy(
+                                isSubmittingLiveOrder = false,
+                                statusBanner = summary,
+                                recentLiveReceipts = (listOf(receipt) + it.recentLiveReceipts).take(12)
+                            )
+                        }
+                        refreshOpenOrders()
+                        refreshLiveAccountBalance(silent = true)
+                    },
+                    onFailure = { err ->
+                        val errMsg = err.message ?: "Live ${orderType.label} order rejected"
+                        repository.logMemory("LIVE_ORDER_ERROR", sym, errMsg)
+                        _tradeState.update { it.copy(isSubmittingLiveOrder = false, statusBanner = errMsg) }
+                    }
+                )
+                return@launch
+            }
+
+            // Paper resting Limit / Stop-Limit / Take-Profit order
+            val ctx = getApplication<Application>().applicationContext
+            val qty = notionalUsd / limitPriceUsd
+            val newOrder = com.example.domain.engine.OpenOrderItem(
+                id = "PO-${java.util.UUID.randomUUID().toString().take(8).uppercase()}",
+                symbol = sym,
+                pairLabel = "$sym/USD",
+                isBuy = isBuy,
+                orderType = orderType,
+                notionalUsd = notionalUsd,
+                quantity = qty,
+                limitPriceUsd = limitPriceUsd,
+                stopPriceUsd = effectiveStop,
+                status = "OPEN",
+                isLive = false,
+                exchangeName = "Paper"
+            )
+            val existingPaper = com.example.domain.engine.PaperOpenOrderStore.loadOrders(ctx)
+            val updatedPaper = listOf(newOrder) + existingPaper
+            com.example.domain.engine.PaperOpenOrderStore.saveOrders(ctx, updatedPaper)
+            val liveOrders = _tradeState.value.openOrders.filter { it.isLive }
+            _tradeState.update {
+                it.copy(
+                    openOrders = liveOrders + updatedPaper,
+                    statusBanner = "Placed Paper ${orderType.label} ${if (isBuy) "BUY" else "SELL"} $sym ($${"%.2f".format(notionalUsd)}) @ ${Formatters.formatUsd(limitPriceUsd)}"
+                )
+            }
+            repository.logMemory(
+                "PAPER_${orderType.name}_OPEN",
+                sym,
+                "Resting Paper ${orderType.label} ${if (isBuy) "BUY" else "SELL"} $sym @ ${Formatters.formatUsd(limitPriceUsd)}"
+            )
+            val currentTickers = (_marketsState.value.tickersState as? UiState.Success)?.data.orEmpty()
+            evaluatePaperOpenOrdersSilently(currentTickers)
+        }
+    }
+
+    fun refreshOpenOrders() {
+        viewModelScope.launch {
+            val ctx = getApplication<Application>().applicationContext
+            _tradeState.update { it.copy(isLoadingOpenOrders = true) }
+            val paperOrders = com.example.domain.engine.PaperOpenOrderStore.loadOrders(ctx)
+            val creds = credentialStore.getCredentials()
+            val liveOrders = if (creds.hasKraken || _tradeState.value.executionMode == ExecutionMode.LIVE) {
+                liveTradingClient.fetchKrakenOpenOrders(creds).getOrDefault(emptyList())
+            } else {
+                emptyList()
+            }
+            _tradeState.update {
+                it.copy(
+                    openOrders = (liveOrders + paperOrders).sortedByDescending { o -> o.createdAtMs },
+                    isLoadingOpenOrders = false
+                )
+            }
+        }
+    }
+
+    fun cancelOpenOrder(order: com.example.domain.engine.OpenOrderItem) {
+        viewModelScope.launch {
+            val ctx = getApplication<Application>().applicationContext
+            if (order.isLive) {
+                _tradeState.update { it.copy(isLoadingOpenOrders = true, statusBanner = "Cancelling Kraken order ${order.id}...") }
+                val creds = credentialStore.getCredentials()
+                val res = liveTradingClient.cancelKrakenOrder(order.id, creds)
+                res.fold(
+                    onSuccess = { msg ->
+                        repository.logMemory("KRAKEN_CANCEL_ORDER", order.symbol, msg)
+                        _tradeState.update { st ->
+                            st.copy(
+                                isLoadingOpenOrders = false,
+                                openOrders = st.openOrders.filterNot { it.id == order.id },
+                                statusBanner = msg
+                            )
+                        }
+                        refreshLiveAccountBalance(silent = true)
+                    },
+                    onFailure = { err ->
+                        _tradeState.update {
+                            it.copy(
+                                isLoadingOpenOrders = false,
+                                statusBanner = err.message ?: "Cancel failed"
+                            )
+                        }
+                    }
+                )
+            } else {
+                val updatedPaper = com.example.domain.engine.PaperOpenOrderStore.loadOrders(ctx).filterNot { it.id == order.id }
+                com.example.domain.engine.PaperOpenOrderStore.saveOrders(ctx, updatedPaper)
+                _tradeState.update { st ->
+                    st.copy(
+                        openOrders = st.openOrders.filterNot { it.id == order.id },
+                        statusBanner = "Cancelled Paper ${order.orderType.label} ${order.symbol} order (${order.id})."
+                    )
+                }
+            }
+        }
+    }
+
+    private fun evaluatePaperOpenOrdersSilently(tickers: List<MarketTicker>) {
+        viewModelScope.launch {
+            val ctx = getApplication<Application>().applicationContext
+            val paperOrders = com.example.domain.engine.PaperOpenOrderStore.loadOrders(ctx)
+            if (paperOrders.isEmpty()) return@launch
+
+            val priceMap = LinkedHashMap<String, Double>()
+            _labsState.value.screenerTickers.filter { it.priceUsd > 0.0 }.forEach { priceMap[it.symbol.uppercase()] = it.priceUsd }
+            tickers.filter { it.priceUsd > 0.0 }.forEach { priceMap[it.symbol.uppercase()] = it.priceUsd }
+
+            val remaining = mutableListOf<com.example.domain.engine.OpenOrderItem>()
+            var filledCount = 0
+            var lastFilledMsg: String? = null
+
+            for (ord in paperOrders) {
+                val livePx = priceMap[ord.symbol.uppercase()] ?: 0.0
+                if (livePx > 0.0 && com.example.domain.engine.OpenOrdersEngine.shouldPaperOrderTrigger(ord, livePx)) {
+                    val res = if (ord.isBuy) {
+                        repository.executePaperBuy(
+                            symbol = ord.symbol,
+                            notionalUsd = ord.notionalUsd,
+                            priceUsd = livePx,
+                            strategyId = "${ord.orderType.name.lowercase()}_order",
+                            reason = "Filled Paper ${ord.orderType.label} BUY @ ${Formatters.formatUsd(livePx)}"
+                        )
+                    } else {
+                        repository.executePaperSell(
+                            symbol = ord.symbol,
+                            notionalUsd = ord.notionalUsd,
+                            priceUsd = livePx,
+                            strategyId = "${ord.orderType.name.lowercase()}_order",
+                            reason = "Filled Paper ${ord.orderType.label} SELL @ ${Formatters.formatUsd(livePx)}"
+                        )
+                    }
+                    if (res.isSuccess) {
+                        filledCount++
+                        lastFilledMsg = "Filled ${ord.orderType.label} ${if (ord.isBuy) "BUY" else "SELL"} ${ord.symbol} @ ${Formatters.formatUsd(livePx)}"
+                    } else {
+                        remaining += ord
+                    }
+                } else {
+                    remaining += ord
+                }
+            }
+
+            if (filledCount > 0) {
+                com.example.domain.engine.PaperOpenOrderStore.saveOrders(ctx, remaining)
+                val liveOnly = _tradeState.value.openOrders.filter { it.isLive }
+                _tradeState.update {
+                    it.copy(
+                        openOrders = (liveOnly + remaining).sortedByDescending { o -> o.createdAtMs },
+                        statusBanner = lastFilledMsg ?: it.statusBanner
+                    )
+                }
+                refreshAutopilotTelemetrySnapshot()
+            }
+        }
+    }
+
+    fun selectPortfolioProfile(profileId: String) {
+        viewModelScope.launch {
+            val ctx = getApplication<Application>().applicationContext
+            val profile = _tradeState.value.portfolioProfiles.firstOrNull { it.id == profileId } ?: return@launch
+            com.example.domain.engine.PortfolioProfileStore.saveActiveProfileId(ctx, profile.id)
+            AutopilotConfigStore.saveConfig(ctx, profile.autopilotConfig)
+            RebalancerTargetStore.saveTargets(ctx, profile.rebalanceTargets)
+
+            repository.updateAccountConfig(
+                riskProfile = profile.riskProfile,
+                maxDrawdownPct = profile.maxDrawdownPct,
+                htfConfirmation = profile.htfConfirmation
+            )
+            repository.logMemory(
+                "PROFILE_SWITCH",
+                profile.name,
+                "Switched to sub-portfolio '${profile.name}' (Budget $${profile.budgetUsd.toInt()}, ${profile.riskProfile.label} risk, DD ${profile.maxDrawdownPct}%, TSL -${profile.autopilotConfig.trailingStopPct}%)."
+            )
+            _tradeState.update {
+                it.copy(
+                    activeProfileId = profile.id,
+                    autopilotConfig = profile.autopilotConfig,
+                    statusBanner = "Active Profile: ${profile.name} (${profile.riskProfile.label} risk · Max DD ${profile.maxDrawdownPct}% · ${profile.rebalanceTargets.size} target weights applied)"
+                )
+            }
+            _labsState.update {
+                it.copy(
+                    rebalanceTargets = profile.rebalanceTargets,
+                    rebalanceStatusMessage = "Loaded ${profile.name} target allocation weights."
+                )
+            }
+            refreshAutopilotTelemetrySnapshot()
+        }
+    }
+
+    fun createCustomPortfolioProfile(
+        name: String,
+        budgetUsd: Double,
+        riskProfile: RiskProfile,
+        maxDrawdownPct: Double
+    ) {
+        val cleanName = name.trim()
+        if (cleanName.isBlank()) return
+        val ctx = getApplication<Application>().applicationContext
+        val newId = "custom_${System.currentTimeMillis()}"
+        val created = com.example.domain.engine.PortfolioProfile(
+            id = newId,
+            name = cleanName,
+            tagline = "Custom · $${budgetUsd.toInt()} · ${riskProfile.label} risk · DD ${"%.1f".format(maxDrawdownPct)}%",
+            budgetUsd = budgetUsd.coerceAtLeast(100.0),
+            riskProfile = riskProfile,
+            maxDrawdownPct = maxDrawdownPct.coerceIn(1.0, 30.0),
+            htfConfirmation = _vaultState.value.account.htfConfirmation,
+            autopilotConfig = _tradeState.value.autopilotConfig,
+            rebalanceTargets = _labsState.value.rebalanceTargets,
+            isBuiltIn = false
+        )
+        val updated = _tradeState.value.portfolioProfiles + created
+        com.example.domain.engine.PortfolioProfileStore.saveProfiles(ctx, updated)
+        _tradeState.update { it.copy(portfolioProfiles = updated) }
+        selectPortfolioProfile(newId)
+    }
+
+    fun deleteCustomPortfolioProfile(profileId: String) {
+        val ctx = getApplication<Application>().applicationContext
+        val target = _tradeState.value.portfolioProfiles.firstOrNull { it.id == profileId } ?: return
+        if (target.isBuiltIn) return
+        val remaining = _tradeState.value.portfolioProfiles.filterNot { it.id == profileId }
+        com.example.domain.engine.PortfolioProfileStore.saveProfiles(ctx, remaining)
+        _tradeState.update { it.copy(portfolioProfiles = remaining) }
+        if (_tradeState.value.activeProfileId == profileId) {
+            selectPortfolioProfile("balanced_core")
+        }
+    }
+
+    fun updateAutopilotConfig(config: AutopilotAdvancedConfig) {
+        val ctx = getApplication<Application>().applicationContext
+        AutopilotConfigStore.saveConfig(ctx, config)
+        _tradeState.update {
+            it.copy(
+                autopilotConfig = config,
+                statusBanner = "Saved Autopilot v2 tuning: TSL -${"%.1f".format(config.trailingStopPct)}% · SL -${"%.1f".format(config.hardStopLossPct)}% · TP +${"%.0f".format(config.takeProfitPct)}% · Max ${config.maxConcurrentCoins} coins."
+            )
+        }
+        refreshAutopilotTelemetrySnapshot()
+    }
+
+    fun triggerAutopilotCycleNow() {
+        runAutopilotCycle(forceFreshScan = true, bypassArmedCheck = true)
+    }
+
+    fun executeAdaptiveOpportunityNow(opp: AdaptiveOpportunity) {
+        viewModelScope.launch {
+            val tradeSnap = _tradeState.value
+            val acct = _vaultState.value.account
+            val profile = RiskProfile.entries.firstOrNull { it.label == acct.riskProfile } ?: RiskProfile.MEDIUM
+            val isLive = tradeSnap.executionMode == ExecutionMode.LIVE
+            val fiat = tradeSnap.baseCurrency
+            val fx = tradeSnap.usdToCadRate
+            val price = opp.priceUsd.takeIf { it > 0.0 } ?: currentPriceFor(opp.symbol) ?: 0.0
+            if (price <= 0.0) {
+                _tradeState.update { it.copy(statusBanner = "No live price available for ${opp.symbol}.") }
+                return@launch
+            }
+            val isSell = opp.signalAction == SignalAction.SELL
+            val orderUsd = if (isSell) {
+                val qty = activeHeldQtyMap(tradeSnap)[opp.symbol.uppercase()] ?: 0.0
+                (qty * price).coerceAtLeast(0.0)
+            } else {
+                val cash = if (isLive) tradeSnap.liveAvailableCashUsd else acct.usdBalance
+                minOf(profile.maxOrderUsd, cash)
+            }
+            if (orderUsd < 10.0) {
+                _tradeState.update {
+                    it.copy(
+                        statusBanner = if (isSell) {
+                            "No ${opp.symbol} holding >= $10 to sell."
+                        } else {
+                            "Insufficient cash (< $10) for ${opp.symbol} buy."
+                        }
+                    )
+                }
+                return@launch
+            }
+            val msg = placeAutopilotOrder(
+                opp = opp,
+                isBuy = !isSell,
+                orderUsd = orderUsd,
+                tradeSnap = tradeSnap,
+                fiat = fiat,
+                fx = fx,
+                priceUsd = price,
+                customReason = "1-Tap Optimizer Execution (${opp.recommendedStrategy.title}, Score ${opp.profitScore.toInt()})"
+            )
+            val ctx = getApplication<Application>().applicationContext
+            val peaks = AutopilotConfigStore.loadPeakPrices(ctx)
+            val tpTrimmed = AutopilotConfigStore.loadTpTrimmedSymbols(ctx)
+            if (!isSell && (msg.startsWith("Adaptive BUY") || msg.startsWith("LIVE Adaptive BUY"))) {
+                peaks[opp.symbol.uppercase()] = price
+                tpTrimmed.remove(opp.symbol.uppercase())
+                AutopilotConfigStore.savePeakPrices(ctx, peaks)
+                AutopilotConfigStore.saveTpTrimmedSymbols(ctx, tpTrimmed)
+                postAutopilotFillNotification("Autopilot BUY ${opp.symbol}", msg)
+            } else if (isSell && (msg.startsWith("Adaptive SELL") || msg.startsWith("LIVE Adaptive SELL"))) {
+                peaks.remove(opp.symbol.uppercase())
+                tpTrimmed.remove(opp.symbol.uppercase())
+                AutopilotConfigStore.savePeakPrices(ctx, peaks)
+                AutopilotConfigStore.saveTpTrimmedSymbols(ctx, tpTrimmed)
+                postAutopilotFillNotification("Autopilot SELL ${opp.symbol}", msg)
+            }
+            if (isLive) refreshLiveAccountBalance(silent = true)
+            _tradeState.update { it.copy(statusBanner = msg) }
+            refreshAutopilotTelemetrySnapshot()
+            syncHomeScreenWidgets((_marketsState.value.tickersState as? UiState.Success)?.data.orEmpty())
+        }
+    }
+
+    fun closeAutopilotPositionNow(symbol: String) {
+        val clean = symbol.trim().uppercase()
+        viewModelScope.launch {
+            val tradeSnap = _tradeState.value
+            val isLive = tradeSnap.executionMode == ExecutionMode.LIVE
+            val qty = activeHeldQtyMap(tradeSnap)[clean] ?: 0.0
+            val price = currentPriceFor(clean)
+                ?: apiClient.fetchKrakenLiveTicker(clean).getOrNull()?.priceUsd
+                ?: _vaultState.value.holdings.firstOrNull { it.symbol.equals(clean, ignoreCase = true) }?.avgEntryPrice
+                ?: 0.0
+            val orderUsd = qty * price
+            if (qty <= 0.0 || price <= 0.0 || orderUsd < 1.0) {
+                _tradeState.update { it.copy(statusBanner = "No open $clean position to close.") }
+                return@launch
+            }
+            val syntheticOpp = AdaptiveOpportunity(
+                symbol = clean,
+                exchangeName = tradeSnap.connectedExchange.shortLabel,
+                pairLabel = "$clean/USD",
+                priceUsd = price,
+                change24hPct = 0.0,
+                volume24hUsd = 0.0,
+                recommendedStrategy = tradeSnap.strategy,
+                signalAction = SignalAction.SELL,
+                signalConfidence = 1.0,
+                backtestReturnPct = 0.0,
+                winRatePct = 0.0,
+                maxDrawdownPct = 0.0,
+                profitScore = 90.0,
+                reason = "Manual 1-tap position close"
+            )
+            val msg = placeAutopilotOrder(
+                opp = syntheticOpp,
+                isBuy = false,
+                orderUsd = orderUsd,
+                tradeSnap = tradeSnap,
+                fiat = tradeSnap.baseCurrency,
+                fx = tradeSnap.usdToCadRate,
+                priceUsd = price,
+                customReason = "1-Tap Managed Position Close"
+            )
+            val ctx = getApplication<Application>().applicationContext
+            val peaks = AutopilotConfigStore.loadPeakPrices(ctx)
+            val tpTrimmed = AutopilotConfigStore.loadTpTrimmedSymbols(ctx)
+            val cooldowns = AutopilotConfigStore.loadCooldowns(ctx)
+            peaks.remove(clean)
+            tpTrimmed.remove(clean)
+            cooldowns[clean] = System.currentTimeMillis()
+            AutopilotConfigStore.savePeakPrices(ctx, peaks)
+            AutopilotConfigStore.saveTpTrimmedSymbols(ctx, tpTrimmed)
+            AutopilotConfigStore.saveCooldowns(ctx, cooldowns)
+            if (msg.startsWith("Adaptive SELL") || msg.startsWith("LIVE Adaptive SELL")) {
+                postAutopilotFillNotification("Closed $clean Position", msg)
+            }
+            if (isLive) refreshLiveAccountBalance(silent = true)
+            _tradeState.update { it.copy(statusBanner = msg) }
+            refreshAutopilotTelemetrySnapshot()
+            syncHomeScreenWidgets((_marketsState.value.tickersState as? UiState.Success)?.data.orEmpty())
         }
     }
 
@@ -1424,31 +1932,148 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    private fun activeHeldQtyMap(tradeSnap: TradeUiState): Map<String, Double> {
+        val isLive = tradeSnap.executionMode == ExecutionMode.LIVE
+        val liveSnap = tradeSnap.liveAccountSnapshot?.takeIf { it.isSynced }
+        return if (isLive && liveSnap != null) {
+            liveSnap.holdings.filter { it.quantity > 0.0 }.associate { it.symbol.uppercase() to it.quantity }
+        } else {
+            _vaultState.value.holdings.filter { it.quantity > 0.0 }.associate { it.symbol.uppercase() to it.quantity }
+        }
+    }
+
+    private fun refreshAutopilotTelemetrySnapshot(
+        extraPrices: Map<String, Double> = emptyMap(),
+        lastSummaryOverride: String? = null,
+        incrementCycle: Boolean = false,
+        protectionExitsAdded: Int = 0,
+        rotationSwapsAdded: Int = 0
+    ) {
+        val ctx = getApplication<Application>().applicationContext
+        val tradeSnap = _tradeState.value
+        val cfg = tradeSnap.autopilotConfig
+        val peaks = AutopilotConfigStore.loadPeakPrices(ctx)
+        val tpTrimmed = AutopilotConfigStore.loadTpTrimmedSymbols(ctx)
+        val isLive = tradeSnap.executionMode == ExecutionMode.LIVE
+        val liveSnap = tradeSnap.liveAccountSnapshot?.takeIf { it.isSynced }
+        val positions = mutableListOf<AutopilotManagedPosition>()
+        var peaksChanged = false
+
+        if (isLive && liveSnap != null) {
+            liveSnap.holdings.filter { it.quantity > 0.0 }.forEach { lh ->
+                val sym = lh.symbol.uppercase()
+                val px = extraPrices[sym] ?: currentPriceFor(sym) ?: lh.priceUsd
+                if (px > 0.0 && lh.quantity * px >= 5.0) {
+                    val prevPeak = peaks[sym] ?: px
+                    val evaluated = AdaptiveAutopilotEngine.evaluatePositionProtection(
+                        symbol = sym,
+                        quantity = lh.quantity,
+                        avgEntryPrice = lh.priceUsd.takeIf { it > 0.0 } ?: px,
+                        currentPrice = px,
+                        previousPeakPrice = prevPeak,
+                        alreadyTpTrimmed = sym in tpTrimmed,
+                        config = cfg
+                    )
+                    if (evaluated.peakPrice > prevPeak) {
+                        peaks[sym] = evaluated.peakPrice
+                        peaksChanged = true
+                    }
+                    positions += evaluated
+                }
+            }
+        } else {
+            _vaultState.value.holdings.filter { it.quantity > 0.0 }.forEach { h ->
+                val sym = h.symbol.uppercase()
+                val px = extraPrices[sym] ?: currentPriceFor(sym) ?: h.avgEntryPrice
+                if (px > 0.0 && h.quantity * px >= 5.0) {
+                    val prevPeak = peaks[sym] ?: max(h.avgEntryPrice, px)
+                    val evaluated = AdaptiveAutopilotEngine.evaluatePositionProtection(
+                        symbol = sym,
+                        quantity = h.quantity,
+                        avgEntryPrice = h.avgEntryPrice,
+                        currentPrice = px,
+                        previousPeakPrice = prevPeak,
+                        alreadyTpTrimmed = sym in tpTrimmed,
+                        config = cfg
+                    )
+                    if (evaluated.peakPrice > prevPeak) {
+                        peaks[sym] = evaluated.peakPrice
+                        peaksChanged = true
+                    }
+                    positions += evaluated
+                }
+            }
+        }
+        if (peaksChanged) AutopilotConfigStore.savePeakPrices(ctx, peaks)
+
+        val autoLogs = _vaultState.value.tradeLog.filter { it.strategyId.startsWith("adaptive_") }
+        val buys = autoLogs.count { it.side.equals("BUY", ignoreCase = true) }
+        val sells = autoLogs.count { it.side.equals("SELL", ignoreCase = true) }
+        val realized = autoLogs.filter { it.side.equals("SELL", ignoreCase = true) }.sumOf { it.pnlUsd }
+
+        _tradeState.update { st ->
+            val prev = st.autopilotTelemetry
+            st.copy(
+                autopilotTelemetry = prev.copy(
+                    cycleCount = if (incrementCycle) prev.cycleCount + 1 else prev.cycleCount,
+                    lastCycleAtMs = if (incrementCycle) System.currentTimeMillis() else prev.lastCycleAtMs,
+                    lastActionSummary = lastSummaryOverride ?: prev.lastActionSummary,
+                    autopilotBuyCount = buys,
+                    autopilotSellCount = sells,
+                    autopilotRealizedPnlUsd = realized,
+                    protectionExitsCount = prev.protectionExitsCount + protectionExitsAdded,
+                    rotationSwapsCount = prev.rotationSwapsCount + rotationSwapsAdded,
+                    managedPositions = positions.sortedByDescending { it.marketValueUsd }
+                )
+            )
+        }
+    }
+
+    private fun postAutopilotFillNotification(title: String, body: String) {
+        val ctx = getApplication<Application>().applicationContext
+        com.example.core.AlertNotificationManager.postAlertNotification(
+            context = ctx,
+            notificationId = ((title + System.currentTimeMillis()).hashCode() and 0x7FFFFFFF).coerceAtLeast(3000),
+            title = title,
+            body = body
+        )
+    }
+
     private var autopilotCycleInFlight = false
 
-    private fun runAutopilotCycle() {
+    private fun runAutopilotCycle(forceFreshScan: Boolean = false, bypassArmedCheck: Boolean = false) {
         viewModelScope.launch {
             if (autopilotCycleInFlight) return@launch
             autopilotCycleInFlight = true
+            _tradeState.update {
+                it.copy(autopilotTelemetry = it.autopilotTelemetry.copy(isCycleRunning = true))
+            }
             try {
+                val ctx = getApplication<Application>().applicationContext
                 val acct = _vaultState.value.account
                 val tradeSnap = _tradeState.value
+                val cfg = tradeSnap.autopilotConfig
+                val maxCoins = cfg.maxConcurrentCoins.coerceIn(1, 8)
                 val fiat = tradeSnap.baseCurrency
                 val fx = tradeSnap.usdToCadRate
 
-                if (!acct.autopilotRunning) {
-                    _tradeState.update { it.copy(statusBanner = "Autopilot is paused. Tap START AUTOPILOT to arm whole-exchange trading.") }
+                if (!acct.autopilotRunning && !bypassArmedCheck) {
+                    refreshAutopilotTelemetrySnapshot()
                     return@launch
                 }
                 if (TechnicalEngine.isInsideStopSchedule(acct.stopSchedule)) {
                     repository.logMemory("STOP_SCHEDULE_GUARD", tradeSnap.symbol, "Tick blocked inside stop window (${acct.stopSchedule}).")
-                    _tradeState.update { it.copy(statusBanner = "Blocked: Inside stop-schedule (${acct.stopSchedule}).") }
+                    val msg = "Blocked: Inside stop-schedule (${acct.stopSchedule})."
+                    _tradeState.update { it.copy(statusBanner = msg) }
+                    refreshAutopilotTelemetrySnapshot(lastSummaryOverride = msg, incrementCycle = true)
                     return@launch
                 }
                 if (_vaultState.value.currentDrawdownPct >= acct.maxDrawdownPct) {
                     repository.updateAccountConfig(autopilotRunning = false)
                     repository.logMemory("DRAWDOWN_LOCK", tradeSnap.symbol, "Auto-stopped at ${"%.2f".format(_vaultState.value.currentDrawdownPct)}% DD.")
-                    _tradeState.update { it.copy(statusBanner = "Auto-stopped: Drawdown exceeded ${acct.maxDrawdownPct}% limit.") }
+                    val msg = "Auto-stopped: Portfolio drawdown exceeded ${acct.maxDrawdownPct}% guard limit."
+                    _tradeState.update { it.copy(statusBanner = msg) }
+                    refreshAutopilotTelemetrySnapshot(lastSummaryOverride = msg, incrementCycle = true)
                     return@launch
                 }
 
@@ -1456,104 +2081,298 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 val isLive = tradeSnap.executionMode == ExecutionMode.LIVE
                 val liveSnap = tradeSnap.liveAccountSnapshot?.takeIf { it.isSynced }
                 if (isLive && liveSnap == null) {
-                    _tradeState.update {
-                        it.copy(statusBanner = "Autopilot waiting for a synced live ${tradeSnap.liveExecutionRoute.shortBadge} balance before trading.")
-                    }
+                    val msg = "Autopilot waiting for synced live ${tradeSnap.liveExecutionRoute.shortBadge} balance."
+                    _tradeState.update { it.copy(statusBanner = msg) }
+                    refreshAutopilotTelemetrySnapshot(lastSummaryOverride = msg, incrementCycle = true)
                     return@launch
                 }
+
                 val dailyUsed = repository.dailyNotionalUsedToday()
                 val dailyCapHit = dailyUsed >= profile.maxDailyNotionalUsd
 
-                val heldQtyBySymbol: Map<String, Double> = if (isLive && liveSnap != null) {
-                    liveSnap.holdings.filter { it.quantity > 0.0 }.associate { it.symbol.uppercase() to it.quantity }
-                } else {
-                    _vaultState.value.holdings.filter { it.quantity > 0.0 }.associate { it.symbol.uppercase() to it.quantity }
-                }
-                val heldSymbols: Set<String> = heldQtyBySymbol
-                    .filter { (sym, qty) -> qty * (currentPriceFor(sym) ?: Double.MAX_VALUE) >= 10.0 }
-                    .keys
-
-                // 1. Scan entire connected exchange if cache is empty or stale (> 90s)
-                var opps = _tradeState.value.adaptiveOpportunities
-                if (opps.isEmpty() || (System.currentTimeMillis() - _tradeState.value.lastExchangeScanMs) > 90_000L) {
-                    _tradeState.update {
-                        it.copy(statusBanner = "Scanning ${tradeSnap.connectedExchange.displayName} (${fiat.code}) for optimal coin & strategy...")
+                // 0. Load live prices for EVERY held coin (even outside top-24 discovery!)
+                val initialHeldMap = activeHeldQtyMap(tradeSnap)
+                val liveHeldPrices = mutableMapOf<String, Double>()
+                if (initialHeldMap.isNotEmpty()) {
+                    apiClient.fetchKrakenBulkTickers(initialHeldMap.keys.toList()).getOrNull()?.forEach { tk ->
+                        if (tk.priceUsd > 0.0) liveHeldPrices[tk.symbol.uppercase()] = tk.priceUsd
                     }
-                    val res = apiClient.scanEntireExchangeMarket(tradeSnap.connectedExchange, fx).getOrNull()
-                    if (res != null && res.candidates.isNotEmpty()) {
-                        val evaluated = (res.candidates.take(12) + res.candidates.drop(12).filter { it.symbol.uppercase() in heldSymbols }).map { ticker ->
-                            async {
-                                val c = apiClient.fetchCandles(ticker.symbol, tradeSnap.timeframe).getOrNull()?.takeIf { it.size >= 35 }
-                                    ?: return@async null
-                                var bestStrat = StrategyType.TREND_CROSS
-                                var bestSig = TechnicalEngine.evaluateStrategy(c, bestStrat)
-                                var bestBt = TechnicalEngine.runBacktest(ticker.symbol, c, bestStrat, tradeSnap.timeframe, tradeSnap.feeBps, tradeSnap.slippageBps)
-                                var bestScore = Double.NEGATIVE_INFINITY
-                                StrategyType.entries.forEach { strat ->
-                                    val sig = TechnicalEngine.evaluateStrategy(c, strat)
-                                    val bt = TechnicalEngine.runBacktest(ticker.symbol, c, strat, tradeSnap.timeframe, tradeSnap.feeBps, tradeSnap.slippageBps)
-                                    val actBonus = when (sig.action) {
-                                        SignalAction.BUY -> 16.0 + sig.confidence * 14.0
-                                        SignalAction.SELL -> 6.0 + sig.confidence * 8.0
-                                        SignalAction.HOLD -> 0.0
-                                    }
-                                    val score = bt.totalReturnPct * 1.8 + bt.winRatePct * 0.35 - bt.maxDrawdownPct * 0.9 + actBonus
-                                    if (score > bestScore) {
-                                        bestScore = score
-                                        bestStrat = strat
-                                        bestSig = sig
-                                        bestBt = bt
-                                    }
+                }
+                initialHeldMap.keys.forEach { sym ->
+                    if (!liveHeldPrices.containsKey(sym)) {
+                        currentPriceFor(sym)?.takeIf { it > 0.0 }?.let { liveHeldPrices[sym] = it }
+                    }
+                }
+
+                var cashRemaining = if (isLive) (liveSnap?.availableCashUsd ?: 0.0) else acct.usdBalance
+                var dailyRemaining = if (dailyCapHit) 0.0 else (profile.maxDailyNotionalUsd - dailyUsed).coerceAtLeast(0.0)
+                val notes = mutableListOf<String>()
+                var protectionExits = 0
+                var rotationSwaps = 0
+
+                val peaks = AutopilotConfigStore.loadPeakPrices(ctx)
+                val cooldowns = AutopilotConfigStore.loadCooldowns(ctx)
+                val tpTrimmed = AutopilotConfigStore.loadTpTrimmedSymbols(ctx)
+                val nowMs = System.currentTimeMillis()
+                val cooldownMs = cfg.cooldownMinutes * 60_000L
+
+                // 1. PROTECTIVE EXITS FIRST (Hard Stop-Loss, Dynamic Trailing Stop-Loss, Take-Profit Lock)
+                val closedByProtection = mutableSetOf<String>()
+                val managedBeforeTrade = mutableListOf<AutopilotManagedPosition>()
+                initialHeldMap.forEach { (sym, qty) ->
+                    val px = liveHeldPrices[sym]
+                        ?: _vaultState.value.holdings.firstOrNull { it.symbol.equals(sym, ignoreCase = true) }?.avgEntryPrice
+                        ?: 0.0
+                    if (px <= 0.0 || qty * px < 5.0) return@forEach
+                    val entryPx = if (isLive) {
+                        liveSnap?.holdings?.firstOrNull { it.symbol.equals(sym, ignoreCase = true) }?.priceUsd?.takeIf { it > 0.0 } ?: px
+                    } else {
+                        _vaultState.value.holdings.firstOrNull { it.symbol.equals(sym, ignoreCase = true) }?.avgEntryPrice?.takeIf { it > 0.0 } ?: px
+                    }
+                    val prevPeak = peaks[sym] ?: max(entryPx, px)
+                    val pos = AdaptiveAutopilotEngine.evaluatePositionProtection(
+                        symbol = sym,
+                        quantity = qty,
+                        avgEntryPrice = entryPx,
+                        currentPrice = px,
+                        previousPeakPrice = prevPeak,
+                        alreadyTpTrimmed = sym in tpTrimmed,
+                        config = cfg
+                    )
+                    peaks[sym] = pos.peakPrice
+                    managedBeforeTrade += pos
+
+                    val action = pos.protectionAction
+                    if (action != null) {
+                        val isPartial = action == "TAKE_PROFIT_PARTIAL"
+                        val sellUsd = if (isPartial) (pos.marketValueUsd * 0.50) else pos.marketValueUsd
+                        if (sellUsd >= 10.0) {
+                            val protOpp = AdaptiveOpportunity(
+                                symbol = sym,
+                                exchangeName = tradeSnap.connectedExchange.shortLabel,
+                                pairLabel = "$sym/USD",
+                                priceUsd = px,
+                                change24hPct = pos.unrealizedPnlPct,
+                                volume24hUsd = 0.0,
+                                recommendedStrategy = tradeSnap.strategy,
+                                signalAction = SignalAction.SELL,
+                                signalConfidence = 0.99,
+                                backtestReturnPct = 0.0,
+                                winRatePct = 0.0,
+                                maxDrawdownPct = 0.0,
+                                profitScore = 95.0,
+                                reason = pos.protectionReason ?: action
+                            )
+                            val resMsg = placeAutopilotOrder(
+                                opp = protOpp,
+                                isBuy = false,
+                                orderUsd = sellUsd,
+                                tradeSnap = tradeSnap,
+                                fiat = fiat,
+                                fx = fx,
+                                priceUsd = px,
+                                customReason = pos.protectionReason ?: action
+                            )
+                            notes += "[$action] $resMsg"
+                            val filled = resMsg.startsWith("Adaptive SELL") || resMsg.startsWith("LIVE Adaptive SELL")
+                            if (filled) {
+                                protectionExits++
+                                if (!isLive) cashRemaining += sellUsd * 0.999
+                                postAutopilotFillNotification("Autopilot $action · $sym", resMsg)
+                                if (isPartial) {
+                                    tpTrimmed.add(sym)
+                                } else {
+                                    closedByProtection.add(sym)
+                                    peaks.remove(sym)
+                                    tpTrimmed.remove(sym)
+                                    cooldowns[sym] = nowMs
                                 }
-                                AdaptiveOpportunity(
-                                    symbol = ticker.symbol,
-                                    exchangeName = ticker.exchangeName,
-                                    pairLabel = ticker.pairLabel,
-                                    priceUsd = ticker.priceUsd,
-                                    change24hPct = ticker.change24hPct,
-                                    volume24hUsd = ticker.volume24hUsd,
-                                    recommendedStrategy = bestStrat,
-                                    signalAction = bestSig.action,
-                                    signalConfidence = bestSig.confidence,
-                                    backtestReturnPct = bestBt.totalReturnPct,
-                                    winRatePct = bestBt.winRatePct,
-                                    maxDrawdownPct = bestBt.maxDrawdownPct,
-                                    profitScore = (50.0 + bestScore * 0.65).coerceIn(10.0, 99.0),
-                                    reason = bestSig.reason
-                                )
-                            }
-                        }.awaitAll().filterNotNull().sortedByDescending { it.profitScore }
-                        if (evaluated.isNotEmpty()) {
-                            opps = evaluated
-                            _tradeState.update {
-                                it.copy(
-                                    totalExchangeMarketsScanned = res.totalMarketsScanned,
-                                    venuesScannedLabel = res.venuesScanned.joinToString(" · "),
-                                    adaptiveOpportunities = evaluated,
-                                    lastExchangeScanMs = System.currentTimeMillis()
-                                )
                             }
                         }
                     }
                 }
+                AutopilotConfigStore.savePeakPrices(ctx, peaks)
+                AutopilotConfigStore.saveTpTrimmedSymbols(ctx, tpTrimmed)
+                AutopilotConfigStore.saveCooldowns(ctx, cooldowns)
 
-                // 2. Hold up to five different coins. Exit holdings on SELL, then fill open slots with the best BUYs.
+                val remainingHeldSymbols = (initialHeldMap.keys - closedByProtection)
+                    .filter { sym -> (initialHeldMap[sym] ?: 0.0) * (liveHeldPrices[sym] ?: 0.0) >= 10.0 }
+                    .toSet()
 
+                // 2. FULL ENSEMBLE PROFIT SCAN across connected exchange + ALL remaining held coins
+                var evaluatedAssets = emptyList<com.example.domain.engine.AutopilotEvaluatedAsset>()
+                var opps = _tradeState.value.adaptiveOpportunities
+                val scanStale = forceFreshScan || opps.isEmpty() || (nowMs - _tradeState.value.lastExchangeScanMs) > 75_000L
+                if (scanStale) {
+                    _tradeState.update {
+                        it.copy(statusBanner = "Ensemble scanning ${tradeSnap.connectedExchange.displayName} (${fiat.code}) across all 11 strategies + ${remainingHeldSymbols.size} held coins...")
+                    }
+                    val res = apiClient.scanEntireExchangeMarket(tradeSnap.connectedExchange, fx).getOrNull()
+                    val candidateList = LinkedHashMap<String, com.example.domain.models.ExchangeMarketTicker>()
+                    res?.candidates?.take(14)?.forEach { candidateList[it.symbol.uppercase()] = it }
+                    res?.candidates?.drop(14)?.filter { it.symbol.uppercase() in remainingHeldSymbols }
+                        ?.forEach { candidateList[it.symbol.uppercase()] = it }
+
+                    // Guarantee EVERY held coin gets evaluated even if not in top exchange movers!
+                    remainingHeldSymbols.forEach { heldSym ->
+                        if (!candidateList.containsKey(heldSym)) {
+                            val px = liveHeldPrices[heldSym] ?: 0.0
+                            if (px > 0.0) {
+                                candidateList[heldSym] = com.example.domain.models.ExchangeMarketTicker(
+                                    symbol = heldSym,
+                                    quoteCurrency = "USD",
+                                    exchangeName = tradeSnap.connectedExchange.shortLabel,
+                                    pairLabel = "$heldSym/USD",
+                                    priceUsd = px,
+                                    change24hPct = 0.0,
+                                    volume24hUsd = 0.0,
+                                    high24h = px,
+                                    low24h = px,
+                                    spreadBps = 10.0
+                                )
+                            }
+                        }
+                    }
+
+                    evaluatedAssets = candidateList.values.map { ticker ->
+                        async {
+                            val c = apiClient.fetchCandles(ticker.symbol, tradeSnap.timeframe).getOrNull()?.takeIf { it.size >= 30 }
+                                ?: return@async null
+                            AdaptiveAutopilotEngine.evaluateCoinEnsemble(
+                                symbol = ticker.symbol,
+                                exchangeName = ticker.exchangeName,
+                                pairLabel = ticker.pairLabel,
+                                priceUsd = ticker.priceUsd,
+                                change24hPct = ticker.change24hPct,
+                                volume24hUsd = ticker.volume24hUsd,
+                                candles = c,
+                                timeframe = tradeSnap.timeframe,
+                                feeBps = tradeSnap.feeBps,
+                                slippageBps = tradeSnap.slippageBps,
+                                minConsensus = cfg.minConsensusStrategies
+                            )
+                        }
+                    }.awaitAll().filterNotNull().sortedByDescending { it.opportunity.profitScore }
+
+                    if (evaluatedAssets.isNotEmpty()) {
+                        opps = evaluatedAssets.map { it.opportunity }
+                        val consensusMap = evaluatedAssets.associate { it.opportunity.symbol to (it.buyVotes to it.totalStrategies) }
+                        val regimeMap = evaluatedAssets.associate { it.opportunity.symbol to it.regime }
+                        _tradeState.update { st ->
+                            st.copy(
+                                totalExchangeMarketsScanned = res?.totalMarketsScanned ?: st.totalExchangeMarketsScanned,
+                                venuesScannedLabel = res?.venuesScanned?.joinToString(" · ") ?: st.venuesScannedLabel,
+                                adaptiveOpportunities = opps,
+                                lastExchangeScanMs = System.currentTimeMillis(),
+                                autopilotTelemetry = st.autopilotTelemetry.copy(
+                                    consensusBySymbol = consensusMap,
+                                    regimeBySymbol = regimeMap
+                                )
+                            )
+                        }
+                    }
+                }
+                val atrBySymbol = evaluatedAssets.associate { it.opportunity.symbol.uppercase() to it.atrPct }
+
+                // 3. ENSEMBLE STRATEGY SELL EXITS for remaining held coins
                 val sellCandidates = opps
-                    .filter { it.symbol.uppercase() in heldSymbols && it.signalAction == SignalAction.SELL }
+                    .filter { it.symbol.uppercase() in remainingHeldSymbols && it.signalAction == SignalAction.SELL }
                     .distinctBy { it.symbol.uppercase() }
                 val confirmedSells = mutableListOf<AdaptiveOpportunity>()
                 for (opp in sellCandidates) {
                     if (passesAutopilotHtf(acct.htfConfirmation, opp)) confirmedSells += opp
                 }
 
-                val stillHeld = heldSymbols - confirmedSells.map { it.symbol.uppercase() }.toSet()
-                val buySlots = (MAX_AUTOPILOT_COINS - stillHeld.size).coerceAtLeast(0)
-                val buyCandidates = opps
-                    .filter { it.signalAction == SignalAction.BUY && it.symbol.uppercase() !in heldSymbols }
+                val soldBySignal = mutableSetOf<String>()
+                for (opp in confirmedSells) {
+                    val sym = opp.symbol.uppercase()
+                    val price = opp.priceUsd.takeIf { it > 0.0 } ?: liveHeldPrices[sym] ?: currentPriceFor(sym) ?: continue
+                    val qty = initialHeldMap[sym] ?: 0.0
+                    val orderUsd = qty * price
+                    if (orderUsd < 10.0) continue
+                    val result = placeAutopilotOrder(opp, isBuy = false, orderUsd = orderUsd, tradeSnap = tradeSnap, fiat = fiat, fx = fx, priceUsd = price)
+                    notes += result
+                    if (result.startsWith("Adaptive SELL") || result.startsWith("LIVE Adaptive SELL")) {
+                        soldBySignal.add(sym)
+                        peaks.remove(sym)
+                        tpTrimmed.remove(sym)
+                        cooldowns[sym] = nowMs
+                        if (!isLive) cashRemaining += orderUsd * 0.999
+                        postAutopilotFillNotification("Autopilot SELL $sym", result)
+                    }
+                }
+
+                val stillHeld = (remainingHeldSymbols - soldBySignal).toMutableSet()
+
+                // 4. SMART PROFIT ROTATION: if slots full, rotate weakest laggard into a far stronger BUY breakout
+                val eligibleBuyCandidates = opps
+                    .filter { opp ->
+                        val sym = opp.symbol.uppercase()
+                        val lastActionAt = cooldowns[sym] ?: 0L
+                        val onCooldown = cooldownMs > 0L && (nowMs - lastActionAt) < cooldownMs
+                        opp.signalAction == SignalAction.BUY && sym !in stillHeld && sym !in closedByProtection && !onCooldown
+                    }
                     .distinctBy { it.symbol.uppercase() }
+
+                if (cfg.autoProfitRotation && stillHeld.size >= maxCoins && eligibleBuyCandidates.isNotEmpty()) {
+                    val topBuy = eligibleBuyCandidates.first()
+                    val weakestHeldSym = stillHeld.minByOrNull { sym ->
+                        opps.firstOrNull { it.symbol.equals(sym, ignoreCase = true) }?.profitScore ?: 50.0
+                    }
+                    if (weakestHeldSym != null) {
+                        val weakestScore = opps.firstOrNull { it.symbol.equals(weakestHeldSym, ignoreCase = true) }?.profitScore ?: 50.0
+                        val weakestPos = managedBeforeTrade.firstOrNull { it.symbol.equals(weakestHeldSym, ignoreCase = true) }
+                        val weakestGainPct = weakestPos?.unrealizedPnlPct ?: 0.0
+                        if (topBuy.profitScore >= weakestScore + 14.0 && weakestGainPct < 5.0 && passesAutopilotHtf(acct.htfConfirmation, topBuy)) {
+                            val px = liveHeldPrices[weakestHeldSym] ?: currentPriceFor(weakestHeldSym) ?: 0.0
+                            val qty = initialHeldMap[weakestHeldSym] ?: 0.0
+                            val rotSellUsd = qty * px
+                            if (px > 0.0 && rotSellUsd >= 10.0) {
+                                val rotOpp = AdaptiveOpportunity(
+                                    symbol = weakestHeldSym,
+                                    exchangeName = tradeSnap.connectedExchange.shortLabel,
+                                    pairLabel = "$weakestHeldSym/USD",
+                                    priceUsd = px,
+                                    change24hPct = weakestGainPct,
+                                    volume24hUsd = 0.0,
+                                    recommendedStrategy = tradeSnap.strategy,
+                                    signalAction = SignalAction.SELL,
+                                    signalConfidence = 0.9,
+                                    backtestReturnPct = 0.0,
+                                    winRatePct = 0.0,
+                                    maxDrawdownPct = 0.0,
+                                    profitScore = weakestScore,
+                                    reason = "Profit Rotation -> ${topBuy.symbol} (Score ${topBuy.profitScore.toInt()} vs ${weakestScore.toInt()})"
+                                )
+                                val rotRes = placeAutopilotOrder(
+                                    opp = rotOpp,
+                                    isBuy = false,
+                                    orderUsd = rotSellUsd,
+                                    tradeSnap = tradeSnap,
+                                    fiat = fiat,
+                                    fx = fx,
+                                    priceUsd = px,
+                                    customReason = rotOpp.reason
+                                )
+                                notes += "[ROTATE OUT] $rotRes"
+                                if (rotRes.startsWith("Adaptive SELL") || rotRes.startsWith("LIVE Adaptive SELL")) {
+                                    rotationSwaps++
+                                    stillHeld.remove(weakestHeldSym)
+                                    peaks.remove(weakestHeldSym)
+                                    tpTrimmed.remove(weakestHeldSym)
+                                    cooldowns[weakestHeldSym] = nowMs
+                                    if (!isLive) cashRemaining += rotSellUsd * 0.999
+                                    postAutopilotFillNotification("Profit Rotation $weakestHeldSym -> ${topBuy.symbol}", rotRes)
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // 5. VOLATILITY-ADJUSTED BUY ENTRIES for open slots
+                val buySlots = (maxCoins - stillHeld.size).coerceAtLeast(0)
                 val confirmedBuys = mutableListOf<AdaptiveOpportunity>()
-                for (opp in buyCandidates) {
+                for (opp in eligibleBuyCandidates) {
                     if (confirmedBuys.size >= buySlots) break
                     if (passesAutopilotHtf(acct.htfConfirmation, opp)) confirmedBuys += opp
                 }
@@ -1561,37 +2380,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 val leader = confirmedSells.firstOrNull() ?: confirmedBuys.firstOrNull() ?: opps.firstOrNull()
                 if (leader != null && (leader.symbol != tradeSnap.symbol || leader.recommendedStrategy != tradeSnap.strategy)) {
                     loadTradeContext(leader.symbol, tradeSnap.timeframe, leader.recommendedStrategy)
-                }
-
-                var cashRemaining = if (isLive) {
-                    liveSnap?.availableCashUsd ?: 0.0
-                } else {
-                    acct.usdBalance
-                }
-                var dailyRemaining = if (dailyCapHit) 0.0 else (profile.maxDailyNotionalUsd - dailyUsed).coerceAtLeast(0.0)
-                val notes = mutableListOf<String>()
-
-                for (opp in confirmedSells) {
-                    val price = opp.priceUsd.takeIf { it > 0.0 } ?: currentPriceFor(opp.symbol) ?: continue
-                    val orderUsd = if (isLive) {
-                        val heldQty = liveSnap?.holdings
-                            ?.firstOrNull { it.symbol.equals(opp.symbol, ignoreCase = true) }
-                            ?.quantity ?: 0.0
-                        if (heldQty > 0.0) heldQty * price else continue
-                    } else {
-                        val holding = _vaultState.value.holdings.firstOrNull { it.symbol.equals(opp.symbol, ignoreCase = true) }
-                            ?: continue
-                        holding.quantity * price
-                    }
-                    if (orderUsd < 10.0) {
-                        notes += "Autopilot HOLD: ${opp.symbol} position is below the $10 minimum."
-                        continue
-                    }
-                    val result = placeAutopilotOrder(opp, isBuy = false, orderUsd = orderUsd, tradeSnap = tradeSnap, fiat = fiat, fx = fx, priceUsd = price)
-                    notes += result
-                    if (!isLive && result.startsWith("Adaptive SELL")) {
-                        cashRemaining += orderUsd * 0.999
-                    }
                 }
 
                 if (confirmedBuys.isNotEmpty() && minOf(cashRemaining, dailyRemaining) < 10.0) {
@@ -1603,41 +2391,66 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     }
                 }
                 for (opp in confirmedBuys) {
-                    val budget = minOf(profile.maxOrderUsd, cashRemaining, dailyRemaining)
+                    val atrPct = atrBySymbol[opp.symbol.uppercase()] ?: 2.8
+                    val budget = AdaptiveAutopilotEngine.computeVolatilityAdjustedOrderUsd(
+                        profile = profile,
+                        cashRemainingUsd = cashRemaining,
+                        dailyRemainingUsd = dailyRemaining,
+                        atrPct = atrPct,
+                        profitScore = opp.profitScore,
+                        config = cfg
+                    )
                     if (budget < 10.0) break
                     val price = opp.priceUsd.takeIf { it > 0.0 } ?: currentPriceFor(opp.symbol) ?: continue
                     val result = placeAutopilotOrder(opp, isBuy = true, orderUsd = budget, tradeSnap = tradeSnap, fiat = fiat, fx = fx, priceUsd = price)
                     notes += result
                     val filled = result.startsWith("LIVE Adaptive BUY") || result.startsWith("Adaptive BUY")
                     if (filled) {
+                        stillHeld.add(opp.symbol.uppercase())
+                        peaks[opp.symbol.uppercase()] = price
+                        tpTrimmed.remove(opp.symbol.uppercase())
                         cashRemaining = (cashRemaining - budget).coerceAtLeast(0.0)
                         dailyRemaining = (dailyRemaining - budget).coerceAtLeast(0.0)
+                        postAutopilotFillNotification("Autopilot BUY ${opp.symbol}", result)
                     }
                 }
 
+                AutopilotConfigStore.savePeakPrices(ctx, peaks)
+                AutopilotConfigStore.saveTpTrimmedSymbols(ctx, tpTrimmed)
+                AutopilotConfigStore.saveCooldowns(ctx, cooldowns)
+
                 val msg = if (notes.isNotEmpty()) {
                     val acted = notes.count {
-                        it.startsWith("LIVE Adaptive") || it.startsWith("Adaptive BUY") || it.startsWith("Adaptive SELL")
+                        it.contains("LIVE Adaptive") || it.contains("Adaptive BUY") || it.contains("Adaptive SELL")
                     }
-                    val openTarget = (stillHeld.size + notes.count { it.startsWith("LIVE Adaptive BUY") || it.startsWith("Adaptive BUY") })
-                        .coerceAtMost(MAX_AUTOPILOT_COINS)
-                    "Autopilot filled $acted order(s) across up to $MAX_AUTOPILOT_COINS coins ($openTarget open). " + notes.joinToString(" | ")
+                    "Autopilot v2 executed $acted order(s) (${stillHeld.size}/$maxCoins open). " + notes.joinToString(" | ")
                 } else {
                     val top = leader
                     val summary = if (top != null) {
-                        "Scanned ${_tradeState.value.totalExchangeMarketsScanned} markets · Holding ${heldSymbols.size}/$MAX_AUTOPILOT_COINS · Top coin ${top.symbol} (${top.recommendedStrategy.title}) is ${top.signalAction}."
+                        "Ensemble scanned ${_tradeState.value.totalExchangeMarketsScanned} markets · Holding ${stillHeld.size}/$maxCoins · Top pick ${top.symbol} (${top.recommendedStrategy.title}, Score ${top.profitScore.toInt()}) is ${top.signalAction}."
                     } else {
-                        "Scanned ${_tradeState.value.totalExchangeMarketsScanned} markets · Holding ${heldSymbols.size}/$MAX_AUTOPILOT_COINS · No tradable coin this tick."
+                        "Ensemble scanned ${_tradeState.value.totalExchangeMarketsScanned} markets · Holding ${stillHeld.size}/$maxCoins · No confirmed setup this cycle."
                     }
                     repository.logMemory("AUTOPILOT_HOLD", top?.symbol ?: tradeSnap.symbol, summary)
                     summary
                 }
-                if (isLive && notes.any { it.startsWith("LIVE Adaptive") }) {
+                if (isLive && notes.any { it.contains("LIVE Adaptive") }) {
                     refreshLiveAccountBalance(silent = true)
                 }
                 _tradeState.update { it.copy(statusBanner = msg) }
+                refreshAutopilotTelemetrySnapshot(
+                    extraPrices = liveHeldPrices,
+                    lastSummaryOverride = msg,
+                    incrementCycle = true,
+                    protectionExitsAdded = protectionExits,
+                    rotationSwapsAdded = rotationSwaps
+                )
+                syncHomeScreenWidgets((_marketsState.value.tickersState as? UiState.Success)?.data.orEmpty())
             } finally {
                 autopilotCycleInFlight = false
+                _tradeState.update {
+                    it.copy(autopilotTelemetry = it.autopilotTelemetry.copy(isCycleRunning = false))
+                }
             }
         }
     }
@@ -1665,10 +2478,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         tradeSnap: TradeUiState,
         fiat: BaseFiatCurrency,
         fx: Double,
-        priceUsd: Double
+        priceUsd: Double,
+        customReason: String? = null
     ): String {
         val strategyId = "adaptive_${opp.recommendedStrategy.id}"
-        val reason = "[${opp.exchangeName} · ${fiat.code}] ${opp.recommendedStrategy.title} (Score ${opp.profitScore.toInt()}): ${opp.reason}"
+        val reason = customReason
+            ?: "[${opp.exchangeName} · ${fiat.code}] ${opp.recommendedStrategy.title} (Score ${opp.profitScore.toInt()}): ${opp.reason}"
         if (tradeSnap.executionMode == ExecutionMode.LIVE) {
             val creds = credentialStore.getCredentials()
             return liveTradingClient.executeLiveOrder(
@@ -1890,6 +2705,761 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun saveToWatchlist(symbol: String, projected24h: Double, regime: String, notes: String) {
         viewModelScope.launch {
             repository.saveWatchlistItem(symbol, projected24h, regime, notes)
+        }
+    }
+
+    // --- Research Screener, Custom Watchlists (Cloud-Synced), Price/RSI Push Alerts & Home Widgets ---
+
+    private fun initWatchlistsAlertsAndWidgets() {
+        val ctx = getApplication<Application>().applicationContext
+        val watchlists = com.example.core.WatchlistAndAlertStore.loadWatchlists(ctx)
+        val alerts = com.example.core.WatchlistAndAlertStore.loadAlerts(ctx)
+        val history = com.example.core.WatchlistAndAlertStore.loadTriggerHistory(ctx)
+        val pinned = com.example.widget.LgWidgetDataStore.loadPinnedSymbols(ctx)
+        val autopilotCfg = AutopilotConfigStore.loadConfig(ctx)
+        val rebalanceTargets = RebalancerTargetStore.loadTargets(ctx)
+        val rebalanceDrift = RebalancerTargetStore.loadDriftThreshold(ctx)
+        val bgEnabled = com.example.core.AutopilotForegroundService.isBackgroundEnabledPref(ctx)
+        val paperOrders = com.example.domain.engine.PaperOpenOrderStore.loadOrders(ctx)
+        val profiles = com.example.domain.engine.PortfolioProfileStore.loadProfiles(ctx)
+        val activeProfileId = com.example.domain.engine.PortfolioProfileStore.loadActiveProfileId(ctx)
+        _tradeState.update {
+            it.copy(
+                autopilotConfig = autopilotCfg,
+                backgroundAutopilotEnabled = bgEnabled,
+                backgroundServiceRunning = com.example.core.AutopilotForegroundService.isRunning.value,
+                backgroundServiceStatus = com.example.core.AutopilotForegroundService.statusText.value,
+                openOrders = paperOrders,
+                portfolioProfiles = profiles,
+                activeProfileId = activeProfileId
+            )
+        }
+        _labsState.update {
+            it.copy(
+                customWatchlists = watchlists,
+                priceRsiAlerts = alerts,
+                alertHistory = history,
+                widgetPinnedSymbols = pinned,
+                rebalanceTargets = rebalanceTargets,
+                rebalanceDriftThresholdPct = rebalanceDrift
+            )
+        }
+        viewModelScope.launch {
+            com.example.core.AutopilotForegroundService.isRunning.collect { running ->
+                _tradeState.update { it.copy(backgroundServiceRunning = running) }
+            }
+        }
+        viewModelScope.launch {
+            com.example.core.AutopilotForegroundService.statusText.collect { status ->
+                _tradeState.update { it.copy(backgroundServiceStatus = status) }
+            }
+        }
+        com.example.core.AlertNotificationManager.ensureChannel(ctx)
+        com.example.core.AlertNotificationManager.scheduleBackgroundAlertMonitor(ctx)
+        refreshAutopilotTelemetrySnapshot()
+    }
+
+    private fun syncHomeScreenWidgets(tickers: List<MarketTicker>) {
+        val ctx = getApplication<Application>().applicationContext
+        val vault = _vaultState.value
+        com.example.widget.LgWidgetDataStore.updatePortfolioAndQuotes(
+            context = ctx,
+            totalEquityUsd = vault.totalPortfolioEquityUsd,
+            dailyPnlUsd = vault.dailyPnlUsd,
+            dailyPnlPct = vault.dailyPnlPct,
+            holdingsCount = vault.holdings.size,
+            tickers = tickers
+        )
+        com.example.widget.LgPortfolioWidgetProvider.refreshAll(ctx)
+        com.example.widget.LgTickerWatchWidgetProvider.refreshAll(ctx)
+    }
+
+    private fun evaluateAlertsSilently(tickers: List<MarketTicker>) {
+        val ctx = getApplication<Application>().applicationContext
+        val currentAlerts = _labsState.value.priceRsiAlerts
+        if (currentAlerts.none { it.enabled }) return
+        val map = LinkedHashMap<String, MarketTicker>()
+        _labsState.value.screenerTickers.forEach { map[it.symbol.uppercase()] = it }
+        tickers.forEach { map[it.symbol.uppercase()] = it }
+        val outcome = com.example.core.WatchlistAndAlertStore.evaluateAlerts(
+            alerts = currentAlerts,
+            tickersBySymbol = map
+        )
+        if (outcome.triggeredEvents.isNotEmpty()) {
+            com.example.core.WatchlistAndAlertStore.saveAlerts(ctx, outcome.updatedAlerts)
+            com.example.core.WatchlistAndAlertStore.appendTriggerHistory(ctx, outcome.triggeredEvents)
+            com.example.core.AlertNotificationManager.postAlertEvents(ctx, outcome.triggeredEvents)
+            _labsState.update {
+                it.copy(
+                    priceRsiAlerts = outcome.updatedAlerts,
+                    alertHistory = com.example.core.WatchlistAndAlertStore.loadTriggerHistory(ctx),
+                    alertBannerMessage = "Triggered ${outcome.triggeredEvents.size} alert(s): ${outcome.triggeredEvents.first().title}"
+                )
+            }
+        }
+    }
+
+    fun refreshKrakenScreener() {
+        viewModelScope.launch {
+            _labsState.update { it.copy(screenerLoading = true, screenerError = null) }
+            val catalogSymbols = com.example.core.ExchangeCoinCatalogStore.snapshot.allKrakenEnabledSymbols()
+            val existingTickers = (_marketsState.value.tickersState as? UiState.Success)?.data.orEmpty()
+            val mergedSymbols = LinkedHashSet<String>().apply {
+                existingTickers.forEach { add(it.symbol.uppercase()) }
+                _labsState.value.customWatchlists.flatMap { it.symbols }.forEach { add(it.uppercase()) }
+                catalogSymbols.take(100).forEach { add(it.uppercase()) }
+            }.toList().take(100)
+
+            apiClient.fetchKrakenBulkTickers(mergedSymbols)
+                .onSuccess { fetched ->
+                    val existingBySym = existingTickers.associateBy { it.symbol.uppercase() }
+                    val enriched = fetched.map { t ->
+                        val existing = existingBySym[t.symbol.uppercase()]
+                        if (existing != null && existing.hourlyPrices.size >= 15) {
+                            t.copy(hourlyPrices = existing.hourlyPrices)
+                        } else {
+                            t
+                        }
+                    }
+                    val finalMap = LinkedHashMap<String, MarketTicker>()
+                    existingTickers.forEach { finalMap[it.symbol.uppercase()] = it }
+                    enriched.forEach { finalMap[it.symbol.uppercase()] = it }
+                    val allList = finalMap.values.toList()
+                    _labsState.update {
+                        it.copy(
+                            screenerTickers = allList,
+                            screenerLoading = false,
+                            screenerError = null,
+                            screenerUpdatedAtMs = System.currentTimeMillis()
+                        )
+                    }
+                    evaluateAlertsSilently(allList)
+                }
+                .onFailure { err ->
+                    _labsState.update {
+                        it.copy(
+                            screenerLoading = false,
+                            screenerError = err.localizedMessage ?: "Kraken Screener refresh failed"
+                        )
+                    }
+                }
+        }
+    }
+
+    fun createCustomWatchlist(name: String, initialSymbols: List<String>, firebaseUserId: String?) {
+        val cleanName = name.trim().take(60)
+        if (cleanName.isBlank()) return
+        val ctx = getApplication<Application>().applicationContext
+        val id = "wl_${cleanName.lowercase().replace(Regex("[^a-z0-9]+"), "_").take(24)}_${System.currentTimeMillis() % 10000}"
+        val wl = com.example.core.CustomWatchlist(
+            id = id,
+            name = cleanName,
+            symbols = initialSymbols.map { it.trim().uppercase() }.filter { it.isNotBlank() }.distinct(),
+            pinnedToWidget = false,
+            updatedAtMs = System.currentTimeMillis()
+        )
+        val updated = _labsState.value.customWatchlists + wl
+        com.example.core.WatchlistAndAlertStore.saveWatchlists(ctx, updated)
+        _labsState.update { it.copy(customWatchlists = updated) }
+        syncWatchlistToFirestore(wl, firebaseUserId)
+    }
+
+    fun deleteCustomWatchlist(watchlistId: String, firebaseUserId: String?) {
+        val ctx = getApplication<Application>().applicationContext
+        val updated = _labsState.value.customWatchlists.filterNot { it.id == watchlistId }
+        com.example.core.WatchlistAndAlertStore.saveWatchlists(ctx, updated)
+        _labsState.update { it.copy(customWatchlists = updated) }
+        if (!firebaseUserId.isNullOrBlank()) {
+            viewModelScope.launch {
+                runCatching {
+                    com.example.data.remote.CloudSyncRepository(ctx)
+                        .deleteWatchlist(firebaseUserId, watchlistId)
+                }
+            }
+        }
+    }
+
+    fun toggleCoinInWatchlist(watchlistId: String, symbol: String, firebaseUserId: String?) {
+        val cleanSym = symbol.trim().uppercase()
+        if (cleanSym.isBlank()) return
+        val ctx = getApplication<Application>().applicationContext
+        var target: com.example.core.CustomWatchlist? = null
+        val updated = _labsState.value.customWatchlists.map { wl ->
+            if (wl.id != watchlistId) wl
+            else {
+                val nextSyms = if (wl.symbols.any { it.equals(cleanSym, ignoreCase = true) }) {
+                    wl.symbols.filterNot { it.equals(cleanSym, ignoreCase = true) }
+                } else {
+                    (wl.symbols + cleanSym).distinct()
+                }
+                val copy = wl.copy(symbols = nextSyms, updatedAtMs = System.currentTimeMillis())
+                target = copy
+                copy
+            }
+        }
+        com.example.core.WatchlistAndAlertStore.saveWatchlists(ctx, updated)
+        _labsState.update { it.copy(customWatchlists = updated) }
+        target?.let { wl ->
+            syncWatchlistToFirestore(wl, firebaseUserId)
+            if (wl.pinnedToWidget && wl.symbols.isNotEmpty()) {
+                updateWidgetPinnedSymbols(wl.symbols.take(4))
+            }
+        }
+    }
+
+    fun pinWatchlistToWidget(watchlistId: String, firebaseUserId: String?) {
+        val ctx = getApplication<Application>().applicationContext
+        var pinnedList: com.example.core.CustomWatchlist? = null
+        val updated = _labsState.value.customWatchlists.map { wl ->
+            val isTarget = wl.id == watchlistId
+            val copy = wl.copy(pinnedToWidget = isTarget, updatedAtMs = System.currentTimeMillis())
+            if (isTarget) pinnedList = copy
+            copy
+        }
+        com.example.core.WatchlistAndAlertStore.saveWatchlists(ctx, updated)
+        _labsState.update { it.copy(customWatchlists = updated) }
+        pinnedList?.let { wl ->
+            if (wl.symbols.isNotEmpty()) {
+                updateWidgetPinnedSymbols(wl.symbols.take(4))
+            }
+        }
+        updated.forEach { syncWatchlistToFirestore(it, firebaseUserId) }
+    }
+
+    fun syncCloudWatchlistsAndAlerts(firebaseUserId: String) {
+        if (firebaseUserId.isBlank()) return
+        val ctx = getApplication<Application>().applicationContext
+        viewModelScope.launch {
+            val cloudRepo = runCatching { com.example.data.remote.CloudSyncRepository(ctx) }.getOrNull() ?: return@launch
+            // Push local watchlists & alerts up to Firestore so cross-device state is always fresh
+            _labsState.value.customWatchlists.forEach { wl ->
+                cloudRepo.saveWatchlist(
+                    userId = firebaseUserId,
+                    watchlistId = wl.id,
+                    watchlist = com.example.data.remote.CloudWatchlist(
+                        userId = firebaseUserId,
+                        name = wl.name,
+                        symbolsCsv = wl.symbols.joinToString(","),
+                        pinnedToWidget = wl.pinnedToWidget
+                    )
+                )
+            }
+            _labsState.value.priceRsiAlerts.forEach { rule ->
+                cloudRepo.savePriceAlert(
+                    userId = firebaseUserId,
+                    alertId = rule.id,
+                    alert = com.example.data.remote.CloudPriceAlert(
+                        userId = firebaseUserId,
+                        symbol = rule.symbol,
+                        direction = rule.direction.code,
+                        targetPriceUsd = rule.threshold.coerceAtLeast(0.000001),
+                        enabled = rule.enabled
+                    )
+                )
+            }
+            _labsState.update { it.copy(alertBannerMessage = "Synced watchlists & alerts to Firebase Cloud.") }
+        }
+    }
+
+    private fun syncWatchlistToFirestore(wl: com.example.core.CustomWatchlist, firebaseUserId: String?) {
+        if (firebaseUserId.isNullOrBlank()) return
+        val ctx = getApplication<Application>().applicationContext
+        viewModelScope.launch {
+            runCatching {
+                com.example.data.remote.CloudSyncRepository(ctx).saveWatchlist(
+                    userId = firebaseUserId,
+                    watchlistId = wl.id,
+                    watchlist = com.example.data.remote.CloudWatchlist(
+                        userId = firebaseUserId,
+                        name = wl.name,
+                        symbolsCsv = wl.symbols.joinToString(","),
+                        pinnedToWidget = wl.pinnedToWidget
+                    )
+                )
+            }
+        }
+    }
+
+    fun addPriceRsiAlert(
+        symbol: String,
+        direction: com.example.core.AlertDirection,
+        threshold: Double,
+        firebaseUserId: String?
+    ) {
+        val cleanSym = symbol.trim().uppercase()
+        if (cleanSym.isBlank() || threshold <= 0.0 || !threshold.isFinite()) return
+        val ctx = getApplication<Application>().applicationContext
+        val id = "${cleanSym}_${direction.code}_${System.currentTimeMillis() % 100000}"
+        val rule = com.example.core.PriceRsiAlertRule(
+            id = id,
+            symbol = cleanSym,
+            direction = direction,
+            threshold = threshold,
+            enabled = true,
+            createdAtMs = System.currentTimeMillis()
+        )
+        val updated = listOf(rule) + _labsState.value.priceRsiAlerts
+        com.example.core.WatchlistAndAlertStore.saveAlerts(ctx, updated)
+        com.example.core.AlertNotificationManager.scheduleBackgroundAlertMonitor(ctx)
+        _labsState.update {
+            it.copy(
+                priceRsiAlerts = updated,
+                alertBannerMessage = "Alert armed: ${rule.formatRuleDescription()}"
+            )
+        }
+        if (!firebaseUserId.isNullOrBlank()) {
+            viewModelScope.launch {
+                runCatching {
+                    com.example.data.remote.CloudSyncRepository(ctx).savePriceAlert(
+                        userId = firebaseUserId,
+                        alertId = rule.id,
+                        alert = com.example.data.remote.CloudPriceAlert(
+                            userId = firebaseUserId,
+                            symbol = rule.symbol,
+                            direction = rule.direction.code,
+                            targetPriceUsd = rule.threshold.coerceAtLeast(0.000001),
+                            enabled = rule.enabled
+                        )
+                    )
+                }
+            }
+        }
+    }
+
+    fun togglePriceRsiAlert(alertId: String, enabled: Boolean, firebaseUserId: String?) {
+        val ctx = getApplication<Application>().applicationContext
+        var changed: com.example.core.PriceRsiAlertRule? = null
+        val updated = _labsState.value.priceRsiAlerts.map { r ->
+            if (r.id == alertId) {
+                val c = r.copy(enabled = enabled)
+                changed = c
+                c
+            } else r
+        }
+        com.example.core.WatchlistAndAlertStore.saveAlerts(ctx, updated)
+        _labsState.update { it.copy(priceRsiAlerts = updated) }
+        if (!firebaseUserId.isNullOrBlank() && changed != null) {
+            val c = changed!!
+            viewModelScope.launch {
+                runCatching {
+                    com.example.data.remote.CloudSyncRepository(ctx).savePriceAlert(
+                        userId = firebaseUserId,
+                        alertId = c.id,
+                        alert = com.example.data.remote.CloudPriceAlert(
+                            userId = firebaseUserId,
+                            symbol = c.symbol,
+                            direction = c.direction.code,
+                            targetPriceUsd = c.threshold.coerceAtLeast(0.000001),
+                            enabled = c.enabled
+                        )
+                    )
+                }
+            }
+        }
+    }
+
+    fun deletePriceRsiAlert(alertId: String, firebaseUserId: String?) {
+        val ctx = getApplication<Application>().applicationContext
+        val updated = _labsState.value.priceRsiAlerts.filterNot { it.id == alertId }
+        com.example.core.WatchlistAndAlertStore.saveAlerts(ctx, updated)
+        _labsState.update { it.copy(priceRsiAlerts = updated) }
+        if (!firebaseUserId.isNullOrBlank()) {
+            viewModelScope.launch {
+                runCatching {
+                    com.example.data.remote.CloudSyncRepository(ctx).deletePriceAlert(firebaseUserId, alertId)
+                }
+            }
+        }
+    }
+
+    fun evaluateAlertsNow() {
+        val ctx = getApplication<Application>().applicationContext
+        val alerts = _labsState.value.priceRsiAlerts
+        if (alerts.none { it.enabled }) {
+            _labsState.update { it.copy(alertBannerMessage = "Add or enable at least one alert to evaluate.") }
+            return
+        }
+        viewModelScope.launch {
+            _labsState.update { it.copy(alertsEvaluating = true, alertBannerMessage = null) }
+            val neededSymbols = alerts.filter { it.enabled }.map { it.symbol }.distinct()
+            val fetched = apiClient.fetchKrakenBulkTickers(neededSymbols).getOrDefault(emptyList())
+            val map = LinkedHashMap<String, MarketTicker>()
+            (_marketsState.value.tickersState as? UiState.Success)?.data.orEmpty().forEach { map[it.symbol.uppercase()] = it }
+            _labsState.value.screenerTickers.forEach { map[it.symbol.uppercase()] = it }
+            fetched.forEach { live ->
+                val prev = map[live.symbol.uppercase()]
+                map[live.symbol.uppercase()] = if (prev != null && prev.hourlyPrices.size >= 15) {
+                    live.copy(hourlyPrices = prev.hourlyPrices)
+                } else live
+            }
+            val outcome = com.example.core.WatchlistAndAlertStore.evaluateAlerts(
+                alerts = alerts,
+                tickersBySymbol = map,
+                ignoreCooldown = true
+            )
+            if (outcome.triggeredEvents.isNotEmpty()) {
+                com.example.core.WatchlistAndAlertStore.saveAlerts(ctx, outcome.updatedAlerts)
+                com.example.core.WatchlistAndAlertStore.appendTriggerHistory(ctx, outcome.triggeredEvents)
+                com.example.core.AlertNotificationManager.postAlertEvents(ctx, outcome.triggeredEvents)
+                _labsState.update {
+                    it.copy(
+                        priceRsiAlerts = outcome.updatedAlerts,
+                        alertHistory = com.example.core.WatchlistAndAlertStore.loadTriggerHistory(ctx),
+                        alertsEvaluating = false,
+                        alertBannerMessage = "Fired ${outcome.triggeredEvents.size} push alert(s) against live Kraken data!"
+                    )
+                }
+            } else {
+                _labsState.update {
+                    it.copy(
+                        alertsEvaluating = false,
+                        alertBannerMessage = "Checked ${neededSymbols.size} live Kraken coin(s) — no alert thresholds crossed yet."
+                    )
+                }
+            }
+        }
+    }
+
+    fun sendTestAlertNotification() {
+        val ctx = getApplication<Application>().applicationContext
+        val btc = (_marketsState.value.tickersState as? UiState.Success)?.data
+            ?.firstOrNull { it.symbol.equals("BTC", ignoreCase = true) }
+        val body = if (btc != null && btc.priceUsd > 0.0) {
+            "Kraken Live · BTC ${com.example.core.Formatters.formatUsd(btc.priceUsd)} (${com.example.core.Formatters.formatPct(btc.change24hPct)} 24h)"
+        } else {
+            "LG Digital Push Alerts are active and monitoring Kraken markets."
+        }
+        val sent = com.example.core.AlertNotificationManager.postAlertNotification(
+            context = ctx,
+            notificationId = 9001,
+            title = "LG Digital Alert System Ready",
+            body = body
+        )
+        _labsState.update {
+            it.copy(
+                alertBannerMessage = if (sent) "Test notification sent to your Android status bar."
+                else "Enable Android notification permission above to receive push alerts."
+            )
+        }
+    }
+
+    fun updateWidgetPinnedSymbols(symbols: List<String>) {
+        val ctx = getApplication<Application>().applicationContext
+        val cleaned = symbols.map { it.trim().uppercase() }.filter { it.isNotBlank() }.distinct().take(4)
+        if (cleaned.isEmpty()) return
+        com.example.widget.LgWidgetDataStore.savePinnedSymbols(ctx, cleaned)
+        _labsState.update { it.copy(widgetPinnedSymbols = cleaned) }
+        viewModelScope.launch {
+            val live = apiClient.fetchKrakenBulkTickers(cleaned).getOrDefault(emptyList())
+            val existing = (_marketsState.value.tickersState as? UiState.Success)?.data.orEmpty()
+            syncHomeScreenWidgets(existing + live)
+        }
+    }
+
+    // --- Portfolio Rebalancer & Drift Planner (#3) ---
+
+    fun updateRebalanceTargets(targets: List<RebalanceTargetAllocation>) {
+        if (targets.isEmpty()) return
+        val ctx = getApplication<Application>().applicationContext
+        RebalancerTargetStore.saveTargets(ctx, targets)
+        _labsState.update {
+            it.copy(
+                rebalanceTargets = targets,
+                rebalanceStatusMessage = null
+            )
+        }
+    }
+
+    fun updateRebalanceDriftThreshold(pct: Double) {
+        val clamped = pct.coerceIn(1.0, 25.0)
+        val ctx = getApplication<Application>().applicationContext
+        RebalancerTargetStore.saveDriftThreshold(ctx, clamped)
+        _labsState.update {
+            it.copy(
+                rebalanceDriftThresholdPct = clamped,
+                rebalanceStatusMessage = null
+            )
+        }
+    }
+
+    fun executePaperRebalance() {
+        viewModelScope.launch {
+            if (_labsState.value.rebalanceInProgress) return@launch
+            _labsState.update {
+                it.copy(
+                    rebalanceInProgress = true,
+                    rebalanceStatusMessage = "Fetching live Kraken spot prices & executing SELL-first, BUY-second rebalance..."
+                )
+            }
+            try {
+                val targets = _labsState.value.rebalanceTargets
+                val driftPct = _labsState.value.rebalanceDriftThresholdPct
+                val allSymbols = LinkedHashSet<String>().apply {
+                    targets.map { it.symbol.uppercase() }.filter { it != "USD" }.forEach { add(it) }
+                    _vaultState.value.holdings.map { it.symbol.uppercase() }.forEach { add(it) }
+                }.toList()
+
+                val liveFetched = apiClient.fetchKrakenBulkTickers(allSymbols).getOrDefault(emptyList())
+                val mergedMap = LinkedHashMap<String, MarketTicker>()
+                (_marketsState.value.tickersState as? UiState.Success)?.data.orEmpty().forEach {
+                    mergedMap[it.symbol.uppercase()] = it
+                }
+                _labsState.value.screenerTickers.forEach { mergedMap[it.symbol.uppercase()] = it }
+                liveFetched.forEach { mergedMap[it.symbol.uppercase()] = it }
+
+                val summary = PortfolioRebalancerEngine.computeRebalancePlan(
+                    vaultState = _vaultState.value,
+                    tickers = mergedMap.values.toList(),
+                    targets = targets,
+                    driftThresholdPct = driftPct
+                )
+
+                val sells = summary.orders.filter { it.action == RebalanceActionType.SELL && it.livePriceUsd > 0.0 }
+                val buys = summary.orders.filter { it.action == RebalanceActionType.BUY && it.livePriceUsd > 0.0 }
+
+                if (sells.isEmpty() && buys.isEmpty()) {
+                    _labsState.update {
+                        it.copy(
+                            rebalanceInProgress = false,
+                            rebalanceStatusMessage = "Portfolio is already within your ${driftPct.toInt()}% drift band."
+                        )
+                    }
+                    return@launch
+                }
+
+                var filledCount = 0
+                var failedCount = 0
+                var cashAvailable = _vaultState.value.account.usdBalance
+
+                // 1. Execute all overweight SELLs first to free USD liquidity
+                for (sell in sells) {
+                    val notional = kotlin.math.abs(sell.deltaUsd)
+                    val res = repository.executePaperSell(
+                        symbol = sell.symbol,
+                        notionalUsd = notional,
+                        priceUsd = sell.livePriceUsd,
+                        strategyId = "rebalancer_sell",
+                        reason = "Portfolio Rebalance SELL (${"%.1f".format(sell.currentWeightPct)}% -> ${"%.1f".format(sell.targetWeightPct)}%)"
+                    )
+                    if (res.isSuccess) {
+                        filledCount++
+                        cashAvailable += notional * 0.999
+                    } else {
+                        failedCount++
+                    }
+                }
+
+                // 2. Execute all underweight BUYs second using available cash
+                for (buy in buys) {
+                    val requested = kotlin.math.abs(buy.deltaUsd)
+                    val spend = minOf(requested, cashAvailable * 0.998)
+                    if (spend < 10.0) continue
+                    val res = repository.executePaperBuy(
+                        symbol = buy.symbol,
+                        notionalUsd = spend,
+                        priceUsd = buy.livePriceUsd,
+                        strategyId = "rebalancer_buy",
+                        reason = "Portfolio Rebalance BUY (${"%.1f".format(buy.currentWeightPct)}% -> ${"%.1f".format(buy.targetWeightPct)}%)"
+                    )
+                    if (res.isSuccess) {
+                        filledCount++
+                        cashAvailable = (cashAvailable - spend).coerceAtLeast(0.0)
+                    } else {
+                        failedCount++
+                    }
+                }
+
+                val statusMsg = buildString {
+                    append("Rebalance complete: filled $filledCount order(s)")
+                    if (failedCount > 0) append(" ($failedCount skipped)")
+                    append(" across ${sells.size} SELL & ${buys.size} BUY leg(s).")
+                }
+                repository.logMemory("PORTFOLIO_REBALANCE", "PORTFOLIO", statusMsg)
+                _labsState.update {
+                    it.copy(
+                        rebalanceInProgress = false,
+                        rebalanceStatusMessage = statusMsg
+                    )
+                }
+                refreshAutopilotTelemetrySnapshot()
+                syncHomeScreenWidgets(mergedMap.values.toList())
+            } catch (e: Exception) {
+                _labsState.update {
+                    it.copy(
+                        rebalanceInProgress = false,
+                        rebalanceStatusMessage = "Rebalance error: ${e.localizedMessage ?: "Unknown error"}"
+                    )
+                }
+            }
+        }
+    }
+
+    /**
+     * Executes a LIVE Kraken Pro SELL-first, BUY-second portfolio rebalance using the user's real synced
+     * Kraken spot balances, bounded by the active RiskProfile per-order safety cap.
+     */
+    fun executeLiveKrakenRebalance() {
+        viewModelScope.launch {
+            if (_labsState.value.rebalanceInProgress) return@launch
+            _labsState.update {
+                it.copy(
+                    rebalanceInProgress = true,
+                    rebalanceStatusMessage = "Syncing live Kraken Pro balances & preparing SELL-first, BUY-second live orders..."
+                )
+            }
+            try {
+                val creds = credentialStore.getCredentials()
+                val targets = _labsState.value.rebalanceTargets
+                val driftPct = _labsState.value.rebalanceDriftThresholdPct
+                val acct = _vaultState.value.account
+                val risk = RiskProfile.entries.firstOrNull { it.label == acct.riskProfile } ?: RiskProfile.MEDIUM
+
+                val preSymbols = LinkedHashSet<String>().apply {
+                    targets.map { it.symbol.uppercase() }.filter { it != "USD" }.forEach { add(it) }
+                    _tradeState.value.liveAccountSnapshot?.holdings?.forEach { add(it.symbol.uppercase()) }
+                }.toList()
+
+                val liveFetched = apiClient.fetchKrakenBulkTickers(preSymbols).getOrDefault(emptyList())
+                val mergedMap = LinkedHashMap<String, MarketTicker>()
+                (_marketsState.value.tickersState as? UiState.Success)?.data.orEmpty().forEach {
+                    mergedMap[it.symbol.uppercase()] = it
+                }
+                _labsState.value.screenerTickers.forEach { mergedMap[it.symbol.uppercase()] = it }
+                liveFetched.forEach { mergedMap[it.symbol.uppercase()] = it }
+
+                val spotPriceMap = mergedMap.mapValues { it.value.priceUsd }
+                val freshSnap = liveTradingClient.fetchLiveAccountBalance(
+                    route = LiveExecutionRoute.KRAKEN_DIRECT,
+                    stored = creds,
+                    spotPricesUsd = spotPriceMap,
+                    usdToCadRate = _tradeState.value.usdToCadRate
+                ).getOrElse { err ->
+                    _labsState.update {
+                        it.copy(
+                            rebalanceInProgress = false,
+                            rebalanceStatusMessage = "Live Kraken sync failed: ${err.message ?: "Check Kraken API keys in Exchange Configuration."}"
+                        )
+                    }
+                    return@launch
+                }
+
+                if (!freshSnap.isConfigured) {
+                    _labsState.update {
+                        it.copy(
+                            rebalanceInProgress = false,
+                            rebalanceStatusMessage = "Connect Kraken Pro API keys in Exchange Configuration to execute Live Rebalance."
+                        )
+                    }
+                    return@launch
+                }
+
+                _tradeState.update { it.copy(liveAccountSnapshot = freshSnap) }
+
+                val summary = PortfolioRebalancerEngine.computeLiveRebalancePlan(
+                    liveSnapshot = freshSnap,
+                    tickers = mergedMap.values.toList(),
+                    targets = targets,
+                    driftThresholdPct = driftPct
+                )
+
+                val sells = summary.orders.filter { it.action == RebalanceActionType.SELL && it.livePriceUsd > 0.0 }
+                val buys = summary.orders.filter { it.action == RebalanceActionType.BUY && it.livePriceUsd > 0.0 }
+
+                if (sells.isEmpty() && buys.isEmpty()) {
+                    _labsState.update {
+                        it.copy(
+                            rebalanceInProgress = false,
+                            rebalanceStatusMessage = "Live Kraken portfolio is already within your ${driftPct.toInt()}% drift threshold."
+                        )
+                    }
+                    return@launch
+                }
+
+                var filledCount = 0
+                var failedCount = 0
+                var cashAvailable = freshSnap.availableCashUsd
+                val receipts = mutableListOf<com.example.domain.models.LiveOrderReceipt>()
+
+                // 1. Execute LIVE SELL legs first to unlock USD cash on Kraken
+                for (sell in sells) {
+                    val notional = minOf(kotlin.math.abs(sell.deltaUsd), risk.maxOrderUsd)
+                    if (notional < 10.0) continue
+                    val res = liveTradingClient.executeLiveOrder(
+                        route = LiveExecutionRoute.KRAKEN_DIRECT,
+                        connectedExchange = ConnectedExchange.KRAKEN,
+                        symbol = sell.symbol,
+                        isBuy = false,
+                        notionalUsd = notional,
+                        priceUsd = sell.livePriceUsd,
+                        strategyId = "rebalancer_live_sell",
+                        stored = creds
+                    )
+                    res.fold(
+                        onSuccess = { receipt ->
+                            filledCount++
+                            cashAvailable += notional * 0.996
+                            receipts += receipt
+                        },
+                        onFailure = { failedCount++ }
+                    )
+                }
+
+                if (sells.isNotEmpty() && buys.isNotEmpty()) {
+                    delay(650L)
+                }
+
+                // 2. Execute LIVE BUY legs second using unlocked + existing USD cash
+                for (buy in buys) {
+                    val requested = minOf(kotlin.math.abs(buy.deltaUsd), risk.maxOrderUsd)
+                    val spend = minOf(requested, cashAvailable * 0.994)
+                    if (spend < 10.0) continue
+                    val res = liveTradingClient.executeLiveOrder(
+                        route = LiveExecutionRoute.KRAKEN_DIRECT,
+                        connectedExchange = ConnectedExchange.KRAKEN,
+                        symbol = buy.symbol,
+                        isBuy = true,
+                        notionalUsd = spend,
+                        priceUsd = buy.livePriceUsd,
+                        strategyId = "rebalancer_live_buy",
+                        stored = creds
+                    )
+                    res.fold(
+                        onSuccess = { receipt ->
+                            filledCount++
+                            cashAvailable = (cashAvailable - spend).coerceAtLeast(0.0)
+                            receipts += receipt
+                        },
+                        onFailure = { failedCount++ }
+                    )
+                }
+
+                val statusMsg = buildString {
+                    append("LIVE Kraken Rebalance done: submitted $filledCount order(s)")
+                    if (failedCount > 0) append(" ($failedCount rejected/skipped)")
+                    append(" · Risk cap $${risk.maxOrderUsd.toInt()}/leg.")
+                }
+                repository.logMemory("LIVE_KRAKEN_REBALANCE", "KRAKEN", statusMsg)
+                _tradeState.update { st ->
+                    st.copy(
+                        recentLiveReceipts = (receipts + st.recentLiveReceipts).take(12),
+                        statusBanner = statusMsg
+                    )
+                }
+                _labsState.update {
+                    it.copy(
+                        rebalanceInProgress = false,
+                        rebalanceStatusMessage = statusMsg
+                    )
+                }
+                refreshLiveAccountBalance(silent = true)
+            } catch (e: Exception) {
+                _labsState.update {
+                    it.copy(
+                        rebalanceInProgress = false,
+                        rebalanceStatusMessage = "Live Kraken Rebalance error: ${e.localizedMessage ?: "Unknown error"}"
+                    )
+                }
+            }
         }
     }
 

@@ -29,4 +29,8 @@
     <string name="dashboard_coin_search_empty_title">No matching coins found</string>
     <string name="dashboard_coin_search_empty_subtitle">Try another ticker, coin name, or switch exchange filter.</string>
     <string name="dashboard_coin_search_open_trade">Open in Trade Desk</string>
+    <string name="widget_portfolio_label">LG Digital Portfolio</string>
+    <string name="widget_portfolio_desc">Live portfolio equity, 24h P&amp;L, and pinned Kraken prices.</string>
+    <string name="widget_ticker_label">LG Kraken Ticker Strip</string>
+    <string name="widget_ticker_desc">Live 4-coin Kraken price ticker bar for your Android home screen.</string>
 </resources>

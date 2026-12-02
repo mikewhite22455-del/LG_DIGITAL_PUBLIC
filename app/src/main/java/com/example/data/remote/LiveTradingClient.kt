@@ -55,10 +55,25 @@ class LiveTradingClient {
     }
 
     private fun resolveSecret(stored: String, fallback: String): String {
-        val s = stored.trim()
+        val s = com.example.data.local.EncryptedExchangeCredentialStore.sanitizeHeaderCredential(stored)
         if (s.isNotBlank()) return s
-        val f = fallback.trim()
+        val f = com.example.data.local.EncryptedExchangeCredentialStore.sanitizeHeaderCredential(fallback)
         return if (isRealSecret(f)) f else ""
+    }
+
+    private fun redactCredentialError(err: Throwable): String {
+        val raw = err.message.orEmpty()
+        if (raw.contains("Unexpected char", ignoreCase = true) ||
+            raw.contains("API-Key", ignoreCase = true) ||
+            raw.contains("API-Sign", ignoreCase = true) ||
+            raw.contains("Authorization", ignoreCase = true) ||
+            raw.contains("CB-ACCESS", ignoreCase = true) ||
+            raw.contains("KC-API", ignoreCase = true) ||
+            raw.contains("X-Auth", ignoreCase = true)
+        ) {
+            return "Invalid character in stored API key/secret — tap SAVE & VERIFY or re-scan QR code."
+        }
+        return raw.take(140).ifBlank { "API verification failed" }
     }
 
     fun getConnectorStatuses(stored: EncryptedExchangeCredentials = EncryptedExchangeCredentials()): List<LiveConnectorStatus> {
@@ -182,7 +197,7 @@ class LiveTradingClient {
                     exchangeId = id,
                     state = com.example.viewmodel.ExchangeHealthState.ERROR,
                     latencyMs = elapsed,
-                    detail = err.message?.take(140) ?: "API verification failed",
+                    detail = redactCredentialError(err),
                     lastCheckedMs = System.currentTimeMillis()
                 )
             }
@@ -987,6 +1002,248 @@ class LiveTradingClient {
                 notionalUsd = notionalUsd,
                 statusText = "Bitstamp market $side accepted (${pair.uppercase(Locale.US)})"
             )
+        }
+    }
+
+    /**
+     * Executes a Kraken Pro Market, Limit, Stop-Limit (`stop-loss-limit`), or Take-Profit (`take-profit-limit`)
+     * spot order via `POST /0/private/AddOrder`.
+     */
+    suspend fun executeKrakenAdvancedOrder(
+        symbol: String,
+        isBuy: Boolean,
+        orderType: com.example.domain.engine.OrderTicketType,
+        notionalUsd: Double,
+        marketPriceUsd: Double,
+        limitPriceUsd: Double,
+        stopPriceUsd: Double,
+        stored: EncryptedExchangeCredentials = EncryptedExchangeCredentials()
+    ): Result<LiveOrderReceipt> = withContext(Dispatchers.IO) {
+        runCatching {
+            val cleanSymbol = symbol.trim().uppercase(Locale.US).filter { it.isLetterOrDigit() }
+            require(cleanSymbol.length in 2..10) { "Invalid asset symbol." }
+            require(notionalUsd.isFinite() && notionalUsd >= 10.0) { "Minimum live order size is $10.00." }
+            val refPrice = when (orderType) {
+                com.example.domain.engine.OrderTicketType.MARKET -> marketPriceUsd
+                else -> if (limitPriceUsd > 0.0) limitPriceUsd else marketPriceUsd
+            }
+            require(refPrice.isFinite() && refPrice > 0.0) { "Valid price required for $cleanSymbol." }
+
+            val apiKey = resolveSecret(stored.krakenApiKey, BuildConfig.KRAKEN_API_KEY)
+            val apiSecret = resolveSecret(stored.krakenApiSecret, BuildConfig.KRAKEN_API_SECRET)
+            require(apiKey.isNotBlank() && apiSecret.isNotBlank()) {
+                "Kraken Pro API keys not set. Open Exchange Configuration to save them securely."
+            }
+
+            val path = "/0/private/AddOrder"
+            val pair = CoinAssets.find(cleanSymbol)?.krakenPair ?: "${cleanSymbol}USD"
+            val side = if (isBuy) "buy" else "sell"
+            val volume = baseVolume(notionalUsd, refPrice, scale = 8)
+            val nonce = System.currentTimeMillis().toString()
+
+            val postData = buildString {
+                append("nonce=").append(nonce)
+                append("&ordertype=").append(urlEnc(orderType.krakenOrderType))
+                append("&type=").append(side)
+                append("&volume=").append(urlEnc(volume))
+                append("&pair=").append(urlEnc(pair))
+                when (orderType) {
+                    com.example.domain.engine.OrderTicketType.MARKET -> Unit
+                    com.example.domain.engine.OrderTicketType.LIMIT -> {
+                        require(limitPriceUsd.isFinite() && limitPriceUsd > 0.0) { "Enter a valid Limit price." }
+                        append("&price=").append(urlEnc(formatOrderPrice(limitPriceUsd)))
+                    }
+                    com.example.domain.engine.OrderTicketType.STOP_LIMIT,
+                    com.example.domain.engine.OrderTicketType.TAKE_PROFIT -> {
+                        val triggerPx = if (stopPriceUsd.isFinite() && stopPriceUsd > 0.0) stopPriceUsd else limitPriceUsd
+                        val limitPx = if (limitPriceUsd.isFinite() && limitPriceUsd > 0.0) limitPriceUsd else triggerPx
+                        require(triggerPx > 0.0 && limitPx > 0.0) { "Enter valid trigger and limit prices." }
+                        append("&price=").append(urlEnc(formatOrderPrice(triggerPx)))
+                        append("&price2=").append(urlEnc(formatOrderPrice(limitPx)))
+                    }
+                }
+            }
+
+            val signature = signKrakenRequest(path, nonce, postData, apiSecret)
+            val request = Request.Builder()
+                .url("https://api.kraken.com$path")
+                .header("API-Key", apiKey)
+                .header("API-Sign", signature)
+                .header("User-Agent", "LGDigital-Android/2.0")
+                .post(postData.toRequestBody(formMediaType))
+                .build()
+
+            client.newCall(request).execute().use { resp ->
+                val body = resp.body?.string().orEmpty()
+                val json = runCatching { JSONObject(body) }.getOrNull()
+                val errors = json?.optJSONArray("error")
+                if (errors != null && errors.length() > 0) {
+                    throw IllegalStateException("Kraken Pro error: ${errors.optString(0)}")
+                }
+                if (!resp.isSuccessful) {
+                    throw IllegalStateException("Kraken Pro HTTP ${resp.code}")
+                }
+                val result = json?.optJSONObject("result")
+                val txid = result?.optJSONArray("txid")?.optString(0)?.ifBlank { "KRAKEN-OK" } ?: "KRAKEN-OK"
+                val descr = result?.optJSONObject("descr")?.optString("order").orEmpty()
+                    .ifBlank { "Kraken ${orderType.label} $side submitted" }
+                LiveOrderReceipt(
+                    route = LiveExecutionRoute.KRAKEN_DIRECT,
+                    exchangeOrderId = txid,
+                    symbol = cleanSymbol,
+                    side = side.uppercase(Locale.US),
+                    notionalUsd = notionalUsd,
+                    statusText = descr
+                )
+            }
+        }
+    }
+
+    /**
+     * Fetches active open orders from Kraken Pro via `POST /0/private/OpenOrders`.
+     */
+    suspend fun fetchKrakenOpenOrders(
+        stored: EncryptedExchangeCredentials
+    ): Result<List<com.example.domain.engine.OpenOrderItem>> = withContext(Dispatchers.IO) {
+        runCatching {
+            val apiKey = resolveSecret(stored.krakenApiKey, BuildConfig.KRAKEN_API_KEY)
+            val apiSecret = resolveSecret(stored.krakenApiSecret, BuildConfig.KRAKEN_API_SECRET)
+            if (apiKey.isBlank() || apiSecret.isBlank()) return@runCatching emptyList()
+
+            val path = "/0/private/OpenOrders"
+            val nonce = System.currentTimeMillis().toString()
+            val postData = "nonce=$nonce"
+            val signature = signKrakenRequest(path, nonce, postData, apiSecret)
+
+            val request = Request.Builder()
+                .url("https://api.kraken.com$path")
+                .header("API-Key", apiKey)
+                .header("API-Sign", signature)
+                .header("User-Agent", "LGDigital-Android/2.0")
+                .post(postData.toRequestBody(formMediaType))
+                .build()
+
+            client.newCall(request).execute().use { resp ->
+                val raw = resp.body?.string().orEmpty()
+                val json = runCatching { JSONObject(raw) }.getOrNull()
+                val errors = json?.optJSONArray("error")
+                if (errors != null && errors.length() > 0) {
+                    throw IllegalStateException("Kraken OpenOrders: ${errors.optString(0)}")
+                }
+                if (!resp.isSuccessful) {
+                    throw IllegalStateException("Kraken OpenOrders HTTP ${resp.code}")
+                }
+                val openObj = json?.optJSONObject("result")?.optJSONObject("open") ?: return@use emptyList()
+                val out = mutableListOf<com.example.domain.engine.OpenOrderItem>()
+                val keys = openObj.keys()
+                while (keys.hasNext()) {
+                    val txid = keys.next()
+                    val item = openObj.optJSONObject(txid) ?: continue
+                    val descr = item.optJSONObject("descr") ?: JSONObject()
+                    val pair = descr.optString("pair", "BTCUSD").uppercase(Locale.US)
+                    val sym = normalizeKrakenPairToSymbol(pair)
+                    val isBuy = descr.optString("type", "buy").equals("buy", ignoreCase = true)
+                    val rawOrdType = descr.optString("ordertype", "limit").lowercase(Locale.US)
+                    val ordType = when {
+                        rawOrdType.contains("stop-loss") -> com.example.domain.engine.OrderTicketType.STOP_LIMIT
+                        rawOrdType.contains("take-profit") -> com.example.domain.engine.OrderTicketType.TAKE_PROFIT
+                        rawOrdType == "market" -> com.example.domain.engine.OrderTicketType.MARKET
+                        else -> com.example.domain.engine.OrderTicketType.LIMIT
+                    }
+                    val vol = item.optString("vol", "0").toDoubleOrNull() ?: 0.0
+                    val volExec = item.optString("vol_exec", "0").toDoubleOrNull() ?: 0.0
+                    val remainingVol = (vol - volExec).coerceAtLeast(0.0)
+                    val p1 = descr.optString("price", "0").toDoubleOrNull() ?: 0.0
+                    val p2 = descr.optString("price2", "0").toDoubleOrNull() ?: 0.0
+                    val (limitPx, stopPx) = when (ordType) {
+                        com.example.domain.engine.OrderTicketType.STOP_LIMIT,
+                        com.example.domain.engine.OrderTicketType.TAKE_PROFIT -> (if (p2 > 0.0) p2 else p1) to p1
+                        else -> p1 to 0.0
+                    }
+                    val notional = remainingVol * (if (limitPx > 0.0) limitPx else stopPx)
+                    val openTmSec = item.optDouble("opentm", 0.0)
+                    out.add(
+                        com.example.domain.engine.OpenOrderItem(
+                            id = txid,
+                            symbol = sym,
+                            pairLabel = "$sym/USD",
+                            isBuy = isBuy,
+                            orderType = ordType,
+                            notionalUsd = notional,
+                            quantity = remainingVol,
+                            limitPriceUsd = limitPx,
+                            stopPriceUsd = stopPx,
+                            status = item.optString("status", "open").uppercase(Locale.US),
+                            isLive = true,
+                            exchangeName = "Kraken",
+                            createdAtMs = if (openTmSec > 0.0) (openTmSec * 1000.0).toLong() else System.currentTimeMillis()
+                        )
+                    )
+                }
+                out.sortedByDescending { it.createdAtMs }
+            }
+        }
+    }
+
+    /**
+     * Cancels an open Kraken Pro spot order via `POST /0/private/CancelOrder`.
+     */
+    suspend fun cancelKrakenOrder(
+        txid: String,
+        stored: EncryptedExchangeCredentials
+    ): Result<String> = withContext(Dispatchers.IO) {
+        runCatching {
+            val cleanId = txid.trim()
+            require(cleanId.isNotBlank()) { "Order ID is required." }
+            val apiKey = resolveSecret(stored.krakenApiKey, BuildConfig.KRAKEN_API_KEY)
+            val apiSecret = resolveSecret(stored.krakenApiSecret, BuildConfig.KRAKEN_API_SECRET)
+            require(apiKey.isNotBlank() && apiSecret.isNotBlank()) {
+                "Kraken Pro API keys not set."
+            }
+
+            val path = "/0/private/CancelOrder"
+            val nonce = System.currentTimeMillis().toString()
+            val postData = "nonce=$nonce&txid=${urlEnc(cleanId)}"
+            val signature = signKrakenRequest(path, nonce, postData, apiSecret)
+
+            val request = Request.Builder()
+                .url("https://api.kraken.com$path")
+                .header("API-Key", apiKey)
+                .header("API-Sign", signature)
+                .header("User-Agent", "LGDigital-Android/2.0")
+                .post(postData.toRequestBody(formMediaType))
+                .build()
+
+            client.newCall(request).execute().use { resp ->
+                val raw = resp.body?.string().orEmpty()
+                val json = runCatching { JSONObject(raw) }.getOrNull()
+                val errors = json?.optJSONArray("error")
+                if (errors != null && errors.length() > 0) {
+                    throw IllegalStateException("Kraken Cancel: ${errors.optString(0)}")
+                }
+                if (!resp.isSuccessful) {
+                    throw IllegalStateException("Kraken Cancel HTTP ${resp.code}")
+                }
+                "Cancelled Kraken order $cleanId"
+            }
+        }
+    }
+
+    private fun normalizeKrakenPairToSymbol(pair: String): String {
+        val clean = pair.uppercase(Locale.US)
+            .removeSuffix("ZUSD")
+            .removeSuffix("USDT")
+            .removeSuffix("USD")
+            .removeSuffix("ZCAD")
+            .removeSuffix("CAD")
+        return normalizeExchangeAsset(clean).ifBlank { pair.take(4) }
+    }
+
+    private fun formatOrderPrice(price: Double): String {
+        return when {
+            price >= 1000.0 -> String.format(Locale.US, "%.1f", price)
+            price >= 1.0 -> String.format(Locale.US, "%.4f", price)
+            else -> String.format(Locale.US, "%.6f", price)
         }
     }
 

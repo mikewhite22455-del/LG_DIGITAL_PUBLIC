@@ -229,4 +229,65 @@ class CloudSyncRepository(
             Result.failure(e)
         }
     }
+
+    fun observeWatchlists(userId: String): Flow<List<CloudWatchlist>> {
+        require(userId.isNotBlank()) { "userId must not be blank" }
+        return db.collection("users")
+            .document(userId)
+            .collection("watchlists")
+            .snapshots()
+            .map { query ->
+                query.toObjects(
+                    CloudWatchlist::class.java,
+                    DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                )
+            }
+    }
+
+    suspend fun saveWatchlist(
+        userId: String,
+        watchlistId: String,
+        watchlist: CloudWatchlist
+    ): Result<Unit> {
+        val uid = runCatching { requireUserId(userId) }.getOrElse { return Result.failure(it) }
+        val safeId = watchlistId.trim().replace(Regex("[^A-Za-z0-9_-]"), "_").take(40)
+            .ifEmpty { "watchlist_${System.currentTimeMillis()}" }
+        val docRef = db.collection("users")
+            .document(uid)
+            .collection("watchlists")
+            .document(safeId)
+        return try {
+            val owned = watchlist.copy(userId = uid)
+            val existing = docRef.get().await()
+            if (existing.exists()) {
+                docRef.update(owned.toUpdateMap()).await()
+            } else {
+                docRef.set(owned.toCreateMap()).await()
+            }
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.WRITE, docRef.path)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun deleteWatchlist(userId: String, watchlistId: String): Result<Unit> {
+        val uid = runCatching { requireUserId(userId) }.getOrElse { return Result.failure(it) }
+        if (watchlistId.isBlank()) return Result.failure(IllegalArgumentException("Watchlist ID is blank"))
+        val docRef = db.collection("users")
+            .document(uid)
+            .collection("watchlists")
+            .document(watchlistId)
+        return try {
+            docRef.delete().await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.DELETE, docRef.path)
+            Result.failure(e)
+        }
+    }
 }

@@ -99,7 +99,8 @@ import com.example.viewmodel.VaultUiState
 enum class TradeSubWorkspace(val label: String) {
     ORDER("Order Ticket"),
     BACKTEST("Backtest Lab"),
-    STRATEGIES("Strategies")
+    STRATEGIES("Strategies"),
+    ANALYTICS("Analytics")
 }
 
 @Composable
@@ -125,7 +126,21 @@ fun TradeScreen(
     onSetExecutionMode: (ExecutionMode) -> Unit = {},
     onSelectLiveRoute: (LiveExecutionRoute) -> Unit = {},
     onRefreshLiveBalance: () -> Unit = {},
-    onOpenExchangeConfig: () -> Unit = {}
+    onOpenExchangeConfig: () -> Unit = {},
+    onUpdateAutopilotConfig: (com.example.domain.engine.AutopilotAdvancedConfig) -> Unit = {},
+    onTriggerAutopilotCycleNow: () -> Unit = {},
+    onExecuteAdaptiveOpportunityNow: (AdaptiveOpportunity) -> Unit = {},
+    onCloseAutopilotPositionNow: (String) -> Unit = {},
+    tickers: List<com.example.domain.models.MarketTicker> = emptyList(),
+    onToggleBackgroundAutopilot: (Boolean) -> Unit = {},
+    onSubmitAdvancedOrder: (Boolean, com.example.domain.engine.OrderTicketType, Double, Double, Double) -> Unit = { isBuy, _, notional, _, _ ->
+        onSubmitPaperOrder(isBuy, notional)
+    },
+    onRefreshOpenOrders: () -> Unit = {},
+    onCancelOpenOrder: (com.example.domain.engine.OpenOrderItem) -> Unit = {},
+    onSelectPortfolioProfile: (String) -> Unit = {},
+    onCreatePortfolioProfile: (String, Double, RiskProfile, Double) -> Unit = { _, _, _, _ -> },
+    onDeletePortfolioProfile: (String) -> Unit = {}
 ) {
     var localSubPanel by remember { mutableStateOf(activeWorkspace) }
     val activeSubPanel = if (onSelectWorkspace != null) activeWorkspace else localSubPanel
@@ -134,6 +149,23 @@ fun TradeScreen(
     }
     var showConfirmLiveDialog by remember { mutableStateOf(false) }
     var orderAmountText by remember { mutableStateOf("250") }
+    var selectedOrderType by remember { mutableStateOf(com.example.domain.engine.OrderTicketType.MARKET) }
+    val activeSpotPrice = (state.candlesState as? UiState.Success)?.data?.lastOrNull()?.close
+        ?: tickers.firstOrNull { it.symbol.equals(state.symbol, ignoreCase = true) }?.priceUsd
+        ?: 0.0
+    var limitPriceText by remember(state.symbol) { mutableStateOf("") }
+    var stopPriceText by remember(state.symbol) { mutableStateOf("") }
+    LaunchedEffect(state.symbol, activeSpotPrice) {
+        if (limitPriceText.isBlank() && activeSpotPrice > 0.0) {
+            val formatted = when {
+                activeSpotPrice >= 1000.0 -> "%.1f".format(activeSpotPrice)
+                activeSpotPrice >= 1.0 -> "%.3f".format(activeSpotPrice)
+                else -> "%.5f".format(activeSpotPrice)
+            }
+            limitPriceText = formatted
+            stopPriceText = formatted
+        }
+    }
     var scheduleText by remember(vaultState.account.stopSchedule) { mutableStateOf(vaultState.account.stopSchedule) }
     var stopScheduleEnabled by remember(vaultState.account.stopSchedule) {
         mutableStateOf(vaultState.account.stopSchedule.isNotBlank())
@@ -271,6 +303,17 @@ fun TradeScreen(
             }
         }
 
+        // Sub-Portfolio Profile Switcher Bar
+        item {
+            com.example.ui.components.PortfolioProfileBar(
+                profiles = state.portfolioProfiles,
+                activeProfileId = state.activeProfileId,
+                onSelectProfile = onSelectPortfolioProfile,
+                onCreateProfile = onCreatePortfolioProfile,
+                onDeleteProfile = onDeletePortfolioProfile
+            )
+        }
+
         // Primary Adaptive Trader + Market Snapshot (side-by-side on wide tablets, stacked on phones)
         item {
             if (isWide) {
@@ -305,6 +348,12 @@ fun TradeScreen(
                         onSelectConnectedExchange = onSelectConnectedExchange,
                         onScanExchangeMarket = onScanExchangeMarket,
                         onApplyAdaptiveOpportunity = onApplyAdaptiveOpportunity,
+                        onUpdateAutopilotConfig = onUpdateAutopilotConfig,
+                        onTriggerAutopilotCycleNow = onTriggerAutopilotCycleNow,
+                        onExecuteAdaptiveOpportunityNow = onExecuteAdaptiveOpportunityNow,
+                        onCloseAutopilotPositionNow = onCloseAutopilotPositionNow,
+                        onInspectCoin = onSelectSymbol,
+                        onToggleBackgroundAutopilot = onToggleBackgroundAutopilot,
                         modifier = Modifier.weight(1f)
                     )
                     MarketSnapshotCard(
@@ -341,7 +390,13 @@ fun TradeScreen(
                         onSelectBaseCurrency = onSelectBaseCurrency,
                         onSelectConnectedExchange = onSelectConnectedExchange,
                         onScanExchangeMarket = onScanExchangeMarket,
-                        onApplyAdaptiveOpportunity = onApplyAdaptiveOpportunity
+                        onApplyAdaptiveOpportunity = onApplyAdaptiveOpportunity,
+                        onUpdateAutopilotConfig = onUpdateAutopilotConfig,
+                        onTriggerAutopilotCycleNow = onTriggerAutopilotCycleNow,
+                        onExecuteAdaptiveOpportunityNow = onExecuteAdaptiveOpportunityNow,
+                        onCloseAutopilotPositionNow = onCloseAutopilotPositionNow,
+                        onInspectCoin = onSelectSymbol,
+                        onToggleBackgroundAutopilot = onToggleBackgroundAutopilot
                     )
                     MarketSnapshotCard(
                         state = state,
@@ -528,13 +583,27 @@ fun TradeScreen(
                                 .circuitTextFieldBackdrop(drawBorder = false)
                                 .testTag("paper_order_amount_input")
                         )
+                        com.example.ui.components.AdvancedOrderTypeControls(
+                            selectedType = selectedOrderType,
+                            onSelectType = { selectedOrderType = it },
+                            liveSpotPriceUsd = activeSpotPrice,
+                            limitPriceText = limitPriceText,
+                            onLimitPriceChange = { limitPriceText = it },
+                            stopPriceText = stopPriceText,
+                            onStopPriceChange = { stopPriceText = it }
+                        )
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             val parsed = orderAmountText.toDoubleOrNull() ?: 0.0
+                            val parsedLimit = limitPriceText.toDoubleOrNull() ?: activeSpotPrice
+                            val parsedStop = stopPriceText.toDoubleOrNull() ?: parsedLimit
+                            val typeTag = if (selectedOrderType == com.example.domain.engine.OrderTicketType.MARKET) "" else "${selectedOrderType.label} "
                             Button(
-                                onClick = { onSubmitPaperOrder(true, parsed) },
+                                onClick = {
+                                    onSubmitAdvancedOrder(true, selectedOrderType, parsed, parsedLimit, parsedStop)
+                                },
                                 enabled = !state.isSubmittingLiveOrder,
                                 colors = ButtonDefaults.buttonColors(containerColor = LgColors.Turquoise, contentColor = LgColors.ObsidianBg),
                                 modifier = Modifier
@@ -543,12 +612,15 @@ fun TradeScreen(
                                     .testTag("paper_buy_button")
                             ) {
                                 Text(
-                                    if (isLive) "LIVE BUY ${state.symbol}" else "Buy ${state.symbol}",
-                                    fontWeight = FontWeight.Bold
+                                    if (isLive) "LIVE ${typeTag}BUY ${state.symbol}" else "${typeTag}Buy ${state.symbol}",
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1
                                 )
                             }
                             Button(
-                                onClick = { onSubmitPaperOrder(false, parsed) },
+                                onClick = {
+                                    onSubmitAdvancedOrder(false, selectedOrderType, parsed, parsedLimit, parsedStop)
+                                },
                                 enabled = !state.isSubmittingLiveOrder,
                                 colors = ButtonDefaults.buttonColors(containerColor = LgColors.Crimson, contentColor = LgColors.ObsidianBg),
                                 modifier = Modifier
@@ -557,8 +629,9 @@ fun TradeScreen(
                                     .testTag("paper_sell_button")
                             ) {
                                 Text(
-                                    if (isLive) "LIVE SELL ${state.symbol}" else "Sell ${state.symbol}",
-                                    fontWeight = FontWeight.Bold
+                                    if (isLive) "LIVE ${typeTag}SELL ${state.symbol}" else "${typeTag}Sell ${state.symbol}",
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1
                                 )
                             }
                         }
@@ -595,6 +668,15 @@ fun TradeScreen(
                             }
                         }
                     }
+                }
+                item {
+                    com.example.ui.components.OpenOrdersDeskCard(
+                        openOrders = state.openOrders,
+                        isLoading = state.isLoadingOpenOrders,
+                        onRefresh = onRefreshOpenOrders,
+                        onCancelOrder = onCancelOpenOrder,
+                        onInspectCoin = onSelectSymbol
+                    )
                 }
             }
 
@@ -684,6 +766,18 @@ fun TradeScreen(
                     }
                 }
             }
+
+            TradeSubWorkspace.ANALYTICS -> {
+                item {
+                    com.example.ui.components.AutopilotAnalyticsSection(
+                        vaultState = vaultState,
+                        tickers = tickers,
+                        fiat = state.baseCurrency,
+                        fx = state.usdToCadRate,
+                        onInspectCoin = onSelectSymbol
+                    )
+                }
+            }
         }
     }
 }
@@ -708,6 +802,12 @@ private fun AdaptiveTraderCard(
     onSelectConnectedExchange: (ConnectedExchange) -> Unit,
     onScanExchangeMarket: () -> Unit,
     onApplyAdaptiveOpportunity: (AdaptiveOpportunity) -> Unit,
+    onUpdateAutopilotConfig: (com.example.domain.engine.AutopilotAdvancedConfig) -> Unit,
+    onTriggerAutopilotCycleNow: () -> Unit,
+    onExecuteAdaptiveOpportunityNow: (AdaptiveOpportunity) -> Unit,
+    onCloseAutopilotPositionNow: (String) -> Unit,
+    onInspectCoin: (String) -> Unit,
+    onToggleBackgroundAutopilot: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val running = vaultState.account.autopilotRunning
@@ -959,18 +1059,61 @@ private fun AdaptiveTraderCard(
                                     style = MaterialTheme.typography.labelSmall,
                                     color = LgColors.InkSecondary
                                 )
+                                val consensus = tradeState.autopilotTelemetry.consensusBySymbol[opp.symbol]
+                                val regime = tradeState.autopilotTelemetry.regimeBySymbol[opp.symbol]
                                 Text(
-                                    text = "BT ${Formatters.formatPct(opp.backtestReturnPct)} · Win ${opp.winRatePct.toInt()}% · Score ${opp.profitScore.toInt()}",
+                                    text = buildString {
+                                        append("BT ${Formatters.formatPct(opp.backtestReturnPct)} · Win ${opp.winRatePct.toInt()}% · Score ${opp.profitScore.toInt()}")
+                                        if (consensus != null) append(" · ${consensus.first}/${consensus.second} BUY")
+                                        if (!regime.isNullOrBlank()) append(" · $regime")
+                                    },
                                     style = MaterialTheme.typography.labelSmall,
                                     color = if (opp.backtestReturnPct >= 0) LgColors.Turquoise else LgColors.Gold
                                 )
                             }
                         }
-                        SignalBadge(opp.signalAction)
+                        Column(
+                            horizontalAlignment = Alignment.End,
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            SignalBadge(opp.signalAction)
+                            if (opp.signalAction != com.example.domain.models.SignalAction.HOLD) {
+                                val isBuyAct = opp.signalAction == com.example.domain.models.SignalAction.BUY
+                                Text(
+                                    text = if (isBuyAct) "1-TAP BUY" else "1-TAP SELL",
+                                    style = TabLabelTextStyle,
+                                    color = LgColors.ObsidianBg,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(6.dp))
+                                        .background(if (isBuyAct) LgColors.Turquoise else LgColors.Crimson)
+                                        .clickable { onExecuteAdaptiveOpportunityNow(opp) }
+                                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                                        .testTag("adaptive_exec_${opp.symbol}")
+                                )
+                            }
+                        }
                     }
                 }
             }
         }
+
+        // 4b. Adaptive Autopilot v2 Telemetry, Managed Positions & Protection Tuning
+        com.example.ui.components.AutopilotAdvancedControlsSection(
+            config = tradeState.autopilotConfig,
+            telemetry = tradeState.autopilotTelemetry,
+            fiat = fiat,
+            fx = fx,
+            isRunning = running,
+            onUpdateConfig = onUpdateAutopilotConfig,
+            onTriggerCycleNow = onTriggerAutopilotCycleNow,
+            onClosePositionNow = onCloseAutopilotPositionNow,
+            onInspectCoin = onInspectCoin,
+            backgroundAutopilotEnabled = tradeState.backgroundAutopilotEnabled,
+            backgroundServiceRunning = tradeState.backgroundServiceRunning,
+            backgroundServiceStatus = tradeState.backgroundServiceStatus,
+            onToggleBackgroundAutopilot = onToggleBackgroundAutopilot
+        )
 
         // Risk Level LOW / MEDIUM / HIGH pills
         Text(
@@ -1103,9 +1246,9 @@ private fun AdaptiveTraderCard(
         )
         Text(
             text = if (running) {
-                "Scanning every strategy. Buys and sells happen on their own."
+                "Autopilot v2 armed: 11-strategy ensemble + TSL/TP/SL protection + ATR sizing + profit rotation across up to ${tradeState.autopilotConfig.maxConcurrentCoins} coins."
             } else {
-                "Start Autopilot and it keeps scanning up to 5 coins. No manual tick."
+                "Tap START AUTOPILOT to scan & auto-trade immediately, or use RUN PROFIT SCAN & AUTO-TRADE NOW for an instant single cycle."
             },
             style = MaterialTheme.typography.bodySmall,
             color = LgColors.InkSecondary

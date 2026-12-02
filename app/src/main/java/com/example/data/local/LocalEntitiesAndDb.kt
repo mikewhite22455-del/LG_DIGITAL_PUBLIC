@@ -422,7 +422,7 @@ class TradingRepository(private val dao: AppDao) {
         val realizedPnl = proceedsUsd - costBasis
 
         val remQty = holding.quantity - qtySold
-        if (remQty <= 1e-8) {
+        if (remQty <= 1e-8 || (remQty * priceUsd) < 0.50) {
             dao.deleteHolding(sym)
         } else {
             dao.upsertHolding(holding.copy(quantity = remQty, updatedAtMs = System.currentTimeMillis()))

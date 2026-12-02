@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -71,10 +72,15 @@ import com.example.viewmodel.VaultUiState
 
 enum class LabsTool(val label: String) {
     ANALYSIS("Analysis"),
+    SCREENER("Screener"),
+    ALERTS("Alerts"),
     DCA_SIM("DCA Sim"),
-    ARBITRAGE("Arbitrage"),
+    REBALANCER("Rebalance"),
+    TAX_LOTS("Tax Lots"),
     BREAKOUT("Breakouts"),
+    ARBITRAGE("Arbitrage"),
     DEX_RESEARCH("DEX & Coin"),
+    WIDGETS("Widgets"),
     MINING("Miner"),
     EARN_RISK("Earn & Risk"),
     SPORTS("Sports")
@@ -102,10 +108,29 @@ fun LabsScreen(
     firebaseUser: com.google.firebase.auth.FirebaseUser? = null,
     onSignedInUser: (com.google.firebase.auth.FirebaseUser) -> Unit = {},
     onSignedOut: () -> Unit = {},
-    onSaveCloudStrategy: ((symbol: String, dcaUsd: Double, cadenceDays: Int, trailPct: Double, tpPct: Double) -> Unit)? = null
+    onSaveCloudStrategy: ((symbol: String, dcaUsd: Double, cadenceDays: Int, trailPct: Double, tpPct: Double) -> Unit)? = null,
+    onRefreshScreener: () -> Unit = {},
+    onCreateWatchlist: (String, List<String>) -> Unit = { _, _ -> },
+    onDeleteWatchlist: (String) -> Unit = {},
+    onToggleCoinInWatchlist: (String, String) -> Unit = { _, _ -> },
+    onPinWatchlistToWidget: (String) -> Unit = {},
+    onSyncCloudNow: () -> Unit = {},
+    onAddAlert: (String, com.example.core.AlertDirection, Double) -> Unit = { _, _, _ -> },
+    onToggleAlert: (String, Boolean) -> Unit = { _, _ -> },
+    onDeleteAlert: (String) -> Unit = {},
+    onEvaluateAlertsNow: () -> Unit = {},
+    onSendTestNotification: () -> Unit = {},
+    onUpdateWidgetPinnedSymbols: (List<String>) -> Unit = {},
+    onUpdateRebalanceTargets: (List<com.example.domain.engine.RebalanceTargetAllocation>) -> Unit = {},
+    onUpdateRebalanceDriftThreshold: (Double) -> Unit = {},
+    onExecutePaperRebalance: () -> Unit = {},
+    tradeState: com.example.viewmodel.TradeUiState = com.example.viewmodel.TradeUiState(),
+    onExecuteLiveRebalance: () -> Unit = {},
+    onRefreshLiveBalance: () -> Unit = {}
 ) {
     var dexQueryInput by remember(state.dexQuery) { mutableStateOf(state.dexQuery) }
     var showDexSub by remember { mutableStateOf(false) }
+    var quickAlertSymbol by remember { mutableStateOf("BTC") }
     val uriHandler = LocalUriHandler.current
 
     Column(
@@ -154,6 +179,9 @@ fun LabsScreen(
                                 .testTag("labs_tool_${tool.name.lowercase()}")
                         )
                     }
+                    repeat((4 - rowTools.size).coerceAtLeast(0)) {
+                        Spacer(modifier = Modifier.weight(1f))
+                    }
                 }
             }
         }
@@ -192,6 +220,43 @@ fun LabsScreen(
                         }
                     }
 
+                    LabsTool.SCREENER -> {
+                        item {
+                            com.example.ui.components.ResearchScreenerWatchlistContent(
+                                labsState = state,
+                                tickers = tickers,
+                                firebaseUser = firebaseUser,
+                                onRefreshScreener = onRefreshScreener,
+                                onCreateWatchlist = onCreateWatchlist,
+                                onDeleteWatchlist = onDeleteWatchlist,
+                                onToggleCoinInWatchlist = onToggleCoinInWatchlist,
+                                onPinWatchlistToWidget = onPinWatchlistToWidget,
+                                onSyncCloudNow = onSyncCloudNow,
+                                onOpenCoinInTrade = onOpenCoinInTrade,
+                                onQuickAlertCoin = { sym ->
+                                    quickAlertSymbol = sym
+                                    onSelectTool(LabsTool.ALERTS)
+                                }
+                            )
+                        }
+                    }
+
+                    LabsTool.ALERTS -> {
+                        item {
+                            com.example.ui.components.ResearchAlertsHubContent(
+                                labsState = state,
+                                tickers = tickers,
+                                initialSymbol = quickAlertSymbol,
+                                firebaseUser = firebaseUser,
+                                onAddAlert = onAddAlert,
+                                onToggleAlert = onToggleAlert,
+                                onDeleteAlert = onDeleteAlert,
+                                onEvaluateAlertsNow = onEvaluateAlertsNow,
+                                onSendTestNotification = onSendTestNotification
+                            )
+                        }
+                    }
+
                     LabsTool.DCA_SIM -> {
                         item {
                             com.example.ui.components.ResearchDcaHubContent(
@@ -200,6 +265,43 @@ fun LabsScreen(
                                 onSelectDcaSymbol = onSelectDcaSymbol,
                                 onSaveCloudStrategy = onSaveCloudStrategy,
                                 onOpenCoinInTrade = onOpenCoinInTrade
+                            )
+                        }
+                    }
+
+                    LabsTool.REBALANCER -> {
+                        item {
+                            com.example.ui.components.ResearchRebalancerContent(
+                                labsState = state,
+                                vaultState = vaultState,
+                                tickers = tickers,
+                                onUpdateTargets = onUpdateRebalanceTargets,
+                                onUpdateDriftThreshold = onUpdateRebalanceDriftThreshold,
+                                onExecutePaperRebalance = onExecutePaperRebalance,
+                                onOpenCoinInTrade = onOpenCoinInTrade,
+                                tradeState = tradeState,
+                                onExecuteLiveRebalance = onExecuteLiveRebalance,
+                                onRefreshLiveBalance = onRefreshLiveBalance
+                            )
+                        }
+                    }
+
+                    LabsTool.TAX_LOTS -> {
+                        item {
+                            com.example.ui.components.ResearchTaxLotHubContent(
+                                vaultState = vaultState,
+                                tickers = tickers
+                            )
+                        }
+                    }
+
+                    LabsTool.WIDGETS -> {
+                        item {
+                            com.example.ui.components.ResearchWidgetsHubContent(
+                                labsState = state,
+                                vaultState = vaultState,
+                                tickers = tickers,
+                                onUpdatePinnedSymbols = onUpdateWidgetPinnedSymbols
                             )
                         }
                     }

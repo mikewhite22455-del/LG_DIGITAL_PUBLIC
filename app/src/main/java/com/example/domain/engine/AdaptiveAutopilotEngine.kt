@@ -1,0 +1,397 @@
+package com.example.domain.engine
+
+import android.content.Context
+import com.example.domain.models.AdaptiveOpportunity
+import com.example.domain.models.Candle
+import com.example.domain.models.ChartTimeframe
+import com.example.domain.models.RiskProfile
+import com.example.domain.models.SignalAction
+import com.example.domain.models.StrategySignal
+import com.example.domain.models.StrategyType
+import org.json.JSONObject
+import java.util.Locale
+import kotlin.math.abs
+import kotlin.math.max
+
+data class AutopilotAdvancedConfig(
+    val trailingStopPct: Double = 6.0,
+    val takeProfitPct: Double = 15.0,
+    val hardStopLossPct: Double = 5.0,
+    val partialTakeProfit: Boolean = true,
+    val maxConcurrentCoins: Int = 5,
+    val volatilitySizing: Boolean = true,
+    val autoProfitRotation: Boolean = true,
+    val minConsensusStrategies: Int = 3,
+    val cooldownMinutes: Int = 15
+)
+
+data class AutopilotEvaluatedAsset(
+    val opportunity: AdaptiveOpportunity,
+    val buyVotes: Int,
+    val sellVotes: Int,
+    val holdVotes: Int,
+    val totalStrategies: Int,
+    val atrPct: Double,
+    val rsi14: Double,
+    val regime: String,
+    val consensusAction: SignalAction
+)
+
+data class AutopilotManagedPosition(
+    val symbol: String,
+    val quantity: Double,
+    val avgEntryPrice: Double,
+    val currentPrice: Double,
+    val peakPrice: Double,
+    val marketValueUsd: Double,
+    val unrealizedPnlUsd: Double,
+    val unrealizedPnlPct: Double,
+    val drawdownFromPeakPct: Double,
+    val trailingStopPrice: Double,
+    val hardStopPrice: Double,
+    val takeProfitPrice: Double,
+    val protectionAction: String?, // null = hold, or "STOP_LOSS" / "TRAILING_STOP" / "TAKE_PROFIT_PARTIAL" / "TAKE_PROFIT_FULL"
+    val protectionReason: String?
+)
+
+data class AutopilotTelemetrySummary(
+    val cycleCount: Int = 0,
+    val lastCycleAtMs: Long = 0L,
+    val lastActionSummary: String = "Standby — tap START AUTOPILOT or Run Cycle Now.",
+    val autopilotBuyCount: Int = 0,
+    val autopilotSellCount: Int = 0,
+    val autopilotRealizedPnlUsd: Double = 0.0,
+    val protectionExitsCount: Int = 0,
+    val rotationSwapsCount: Int = 0,
+    val managedPositions: List<AutopilotManagedPosition> = emptyList(),
+    val consensusBySymbol: Map<String, Pair<Int, Int>> = emptyMap(), // sym -> (buyVotes, totalStrategies)
+    val regimeBySymbol: Map<String, String> = emptyMap(),
+    val isCycleRunning: Boolean = false
+)
+
+object AutopilotConfigStore {
+    private const val PREFS_NAME = "lg_adaptive_autopilot_v2"
+    private const val KEY_CONFIG = "config_json"
+    private const val KEY_PEAKS = "peaks_json"
+    private const val KEY_COOLDOWNS = "cooldowns_json"
+    private const val KEY_TP_TRIMMED = "tp_trimmed_json"
+
+    fun loadConfig(context: Context): AutopilotAdvancedConfig {
+        val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val raw = prefs.getString(KEY_CONFIG, null) ?: return AutopilotAdvancedConfig()
+        return runCatching {
+            val o = JSONObject(raw)
+            AutopilotAdvancedConfig(
+                trailingStopPct = o.optDouble("trailingStopPct", 6.0).coerceIn(1.5, 25.0),
+                takeProfitPct = o.optDouble("takeProfitPct", 15.0).coerceIn(3.0, 100.0),
+                hardStopLossPct = o.optDouble("hardStopLossPct", 5.0).coerceIn(1.5, 25.0),
+                partialTakeProfit = o.optBoolean("partialTakeProfit", true),
+                maxConcurrentCoins = o.optInt("maxConcurrentCoins", 5).coerceIn(1, 8),
+                volatilitySizing = o.optBoolean("volatilitySizing", true),
+                autoProfitRotation = o.optBoolean("autoProfitRotation", true),
+                minConsensusStrategies = o.optInt("minConsensusStrategies", 3).coerceIn(1, 8),
+                cooldownMinutes = o.optInt("cooldownMinutes", 15).coerceIn(0, 120)
+            )
+        }.getOrDefault(AutopilotAdvancedConfig())
+    }
+
+    fun saveConfig(context: Context, config: AutopilotAdvancedConfig) {
+        val o = JSONObject().apply {
+            put("trailingStopPct", config.trailingStopPct)
+            put("takeProfitPct", config.takeProfitPct)
+            put("hardStopLossPct", config.hardStopLossPct)
+            put("partialTakeProfit", config.partialTakeProfit)
+            put("maxConcurrentCoins", config.maxConcurrentCoins)
+            put("volatilitySizing", config.volatilitySizing)
+            put("autoProfitRotation", config.autoProfitRotation)
+            put("minConsensusStrategies", config.minConsensusStrategies)
+            put("cooldownMinutes", config.cooldownMinutes)
+        }
+        context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putString(KEY_CONFIG, o.toString())
+            .apply()
+    }
+
+    fun loadPeakPrices(context: Context): MutableMap<String, Double> {
+        val raw = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getString(KEY_PEAKS, null) ?: return mutableMapOf()
+        val out = mutableMapOf<String, Double>()
+        runCatching {
+            val o = JSONObject(raw)
+            val keys = o.keys()
+            while (keys.hasNext()) {
+                val k = keys.next()
+                val v = o.optDouble(k, 0.0)
+                if (v > 0.0) out[k.uppercase(Locale.US)] = v
+            }
+        }
+        return out
+    }
+
+    fun savePeakPrices(context: Context, peaks: Map<String, Double>) {
+        val o = JSONObject()
+        peaks.forEach { (k, v) -> if (v > 0.0) o.put(k.uppercase(Locale.US), v) }
+        context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putString(KEY_PEAKS, o.toString())
+            .apply()
+    }
+
+    fun loadCooldowns(context: Context): MutableMap<String, Long> {
+        val raw = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getString(KEY_COOLDOWNS, null) ?: return mutableMapOf()
+        val out = mutableMapOf<String, Long>()
+        runCatching {
+            val o = JSONObject(raw)
+            val keys = o.keys()
+            while (keys.hasNext()) {
+                val k = keys.next()
+                val v = o.optLong(k, 0L)
+                if (v > 0L) out[k.uppercase(Locale.US)] = v
+            }
+        }
+        return out
+    }
+
+    fun saveCooldowns(context: Context, cooldowns: Map<String, Long>) {
+        val o = JSONObject()
+        cooldowns.forEach { (k, v) -> if (v > 0L) o.put(k.uppercase(Locale.US), v) }
+        context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putString(KEY_COOLDOWNS, o.toString())
+            .apply()
+    }
+
+    fun loadTpTrimmedSymbols(context: Context): MutableSet<String> {
+        val raw = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getString(KEY_TP_TRIMMED, null) ?: return mutableSetOf()
+        return raw.split(",").map { it.trim().uppercase(Locale.US) }.filter { it.isNotBlank() }.toMutableSet()
+    }
+
+    fun saveTpTrimmedSymbols(context: Context, symbols: Set<String>) {
+        context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putString(KEY_TP_TRIMMED, symbols.joinToString(","))
+            .apply()
+    }
+}
+
+object AdaptiveAutopilotEngine {
+
+    /**
+     * Evaluates ALL 11 quant strategies simultaneously on a coin's OHLC candles to produce:
+     * - Profit-maximizing strategy selection (weighted by return, win rate, low drawdown, and live signal)
+     * - Multi-strategy ensemble consensus (BUY vs SELL vs HOLD vote counts)
+     * - ATR(14)% volatility & RSI(14) regime classification
+     */
+    fun evaluateCoinEnsemble(
+        symbol: String,
+        exchangeName: String,
+        pairLabel: String,
+        priceUsd: Double,
+        change24hPct: Double,
+        volume24hUsd: Double,
+        candles: List<Candle>,
+        timeframe: ChartTimeframe,
+        feeBps: Double,
+        slippageBps: Double,
+        minConsensus: Int = 3
+    ): AutopilotEvaluatedAsset? {
+        if (candles.size < 30) return null
+        val closes = candles.map { it.close }
+        val lastClose = closes.lastOrNull()?.takeIf { it > 0.0 } ?: priceUsd
+        if (lastClose <= 0.0) return null
+
+        val rsi14 = TechnicalEngine.rsiSeries(closes, 14).lastOrNull() ?: 50.0
+        val atr14 = TechnicalEngine.atrSeries(candles, 14).lastOrNull() ?: (lastClose * 0.025)
+        val atrPct = ((atr14 / lastClose) * 100.0).coerceIn(0.3, 25.0)
+        val sma9 = TechnicalEngine.smaSeries(closes, 9).lastOrNull() ?: lastClose
+        val sma21 = TechnicalEngine.smaSeries(closes, 21).lastOrNull() ?: lastClose
+
+        val regime = when {
+            atrPct >= 4.5 && lastClose > sma9 -> "BREAKOUT UP"
+            atrPct >= 4.5 && lastClose < sma9 -> "HIGH VOL DROP"
+            sma9 > sma21 * 1.004 && rsi14 in 48.0..74.0 -> "UPTREND"
+            sma9 < sma21 * 0.996 && rsi14 < 48.0 -> "DOWNTREND"
+            rsi14 <= 34.0 -> "OVERSOLD BOUNCE"
+            rsi14 >= 72.0 -> "OVERBOUGHT"
+            else -> "RANGE"
+        }
+
+        var buyVotes = 0
+        var sellVotes = 0
+        var holdVotes = 0
+        var bestStrat = StrategyType.TREND_CROSS
+        var bestSig: StrategySignal = TechnicalEngine.evaluateStrategy(candles, bestStrat)
+        var bestBt = TechnicalEngine.runBacktest(symbol, candles, bestStrat, timeframe, feeBps, slippageBps)
+        var bestScore = Double.NEGATIVE_INFINITY
+
+        StrategyType.entries.forEach { strat ->
+            val sig = TechnicalEngine.evaluateStrategy(candles, strat)
+            when (sig.action) {
+                SignalAction.BUY -> buyVotes++
+                SignalAction.SELL -> sellVotes++
+                SignalAction.HOLD -> holdVotes++
+            }
+            val bt = TechnicalEngine.runBacktest(symbol, candles, strat, timeframe, feeBps, slippageBps)
+            val actBonus = when (sig.action) {
+                SignalAction.BUY -> 16.0 + sig.confidence * 14.0
+                SignalAction.SELL -> 8.0 + sig.confidence * 9.0
+                SignalAction.HOLD -> 0.0
+            }
+            val tradeCountQuality = if (bt.totalTrades >= 2) 4.0 else 0.0
+            val score = (bt.totalReturnPct * 1.85) +
+                (bt.winRatePct * 0.38) -
+                (bt.maxDrawdownPct * 0.95) +
+                actBonus +
+                tradeCountQuality +
+                (change24hPct.coerceIn(-12.0, 24.0) * 0.42)
+
+            if (score > bestScore) {
+                bestScore = score
+                bestStrat = strat
+                bestSig = sig
+                bestBt = bt
+            }
+        }
+
+        val totalStrats = StrategyType.entries.size
+        val consensusBonus = when {
+            buyVotes >= minConsensus && buyVotes > sellVotes -> buyVotes * 1.8
+            sellVotes >= minConsensus && sellVotes > buyVotes -> sellVotes * 1.2
+            else -> -4.0
+        }
+
+        val consensusAction = when {
+            bestSig.action == SignalAction.BUY && buyVotes >= minConsensus && buyVotes > sellVotes -> SignalAction.BUY
+            bestSig.action == SignalAction.SELL && sellVotes >= max(2, minConsensus - 1) && sellVotes >= buyVotes -> SignalAction.SELL
+            buyVotes >= max(minConsensus + 1, 5) && buyVotes >= sellVotes + 2 -> SignalAction.BUY
+            sellVotes >= max(minConsensus + 1, 5) && sellVotes >= buyVotes + 2 -> SignalAction.SELL
+            else -> SignalAction.HOLD
+        }
+
+        val normalizedScore = (48.0 + (bestScore + consensusBonus) * 0.62).coerceIn(10.0, 99.0)
+        val enrichedReason = "[$regime · $buyVotes/$totalStrats BUY · ATR ${"%.1f".format(Locale.US, atrPct)}%] ${bestSig.reason}"
+
+        val opp = AdaptiveOpportunity(
+            symbol = symbol.uppercase(Locale.US),
+            exchangeName = exchangeName,
+            pairLabel = pairLabel,
+            priceUsd = lastClose,
+            change24hPct = change24hPct,
+            volume24hUsd = volume24hUsd,
+            recommendedStrategy = bestStrat,
+            signalAction = consensusAction,
+            signalConfidence = ((bestSig.confidence * 0.65) + (max(buyVotes, sellVotes).toDouble() / totalStrats.toDouble()) * 0.35)
+                .coerceIn(0.1, 0.99),
+            backtestReturnPct = bestBt.totalReturnPct,
+            winRatePct = bestBt.winRatePct,
+            maxDrawdownPct = bestBt.maxDrawdownPct,
+            profitScore = normalizedScore,
+            reason = enrichedReason
+        )
+
+        return AutopilotEvaluatedAsset(
+            opportunity = opp,
+            buyVotes = buyVotes,
+            sellVotes = sellVotes,
+            holdVotes = holdVotes,
+            totalStrategies = totalStrats,
+            atrPct = atrPct,
+            rsi14 = rsi14,
+            regime = regime,
+            consensusAction = consensusAction
+        )
+    }
+
+    /**
+     * Evaluates an open position for protective exits:
+     * 1. Hard Stop-Loss below average entry
+     * 2. Dynamic Trailing Stop-Loss from high-water mark (automatically tightens 35% once up >= +10%)
+     * 3. Take-Profit Lock (50% partial trim if enabled and not yet trimmed, or full exit)
+     */
+    fun evaluatePositionProtection(
+        symbol: String,
+        quantity: Double,
+        avgEntryPrice: Double,
+        currentPrice: Double,
+        previousPeakPrice: Double,
+        alreadyTpTrimmed: Boolean,
+        config: AutopilotAdvancedConfig
+    ): AutopilotManagedPosition {
+        val safeEntry = if (avgEntryPrice > 0.0) avgEntryPrice else currentPrice
+        val peak = maxOf(previousPeakPrice, currentPrice, safeEntry)
+        val marketVal = quantity * currentPrice
+        val costBasis = quantity * safeEntry
+        val unrealizedUsd = marketVal - costBasis
+        val unrealizedPct = if (safeEntry > 0.0) ((currentPrice - safeEntry) / safeEntry) * 100.0 else 0.0
+        val peakGainPct = if (safeEntry > 0.0) ((peak - safeEntry) / safeEntry) * 100.0 else 0.0
+        val ddFromPeakPct = if (peak > 0.0) ((peak - currentPrice) / peak) * 100.0 else 0.0
+
+        // Tighten trailing stop automatically after +10% profit to protect runners
+        val effectiveTrailPct = if (peakGainPct >= 10.0) {
+            (config.trailingStopPct * 0.65).coerceAtLeast(2.0)
+        } else {
+            config.trailingStopPct
+        }
+
+        val trailingStopPx = peak * (1.0 - effectiveTrailPct / 100.0)
+        val hardStopPx = safeEntry * (1.0 - config.hardStopLossPct / 100.0)
+        val takeProfitPx = safeEntry * (1.0 + config.takeProfitPct / 100.0)
+
+        val (action, reason) = when {
+            unrealizedPct <= -config.hardStopLossPct -> {
+                "STOP_LOSS" to "Hard Stop-Loss triggered (${"%.2f".format(Locale.US, unrealizedPct)}% <= -${"%.1f".format(Locale.US, config.hardStopLossPct)}%)"
+            }
+            peakGainPct >= 2.0 && ddFromPeakPct >= effectiveTrailPct -> {
+                "TRAILING_STOP" to "Trailing Stop triggered (-${"%.2f".format(Locale.US, ddFromPeakPct)}% from peak $${"%.2f".format(Locale.US, peak)})"
+            }
+            unrealizedPct >= config.takeProfitPct && config.partialTakeProfit && !alreadyTpTrimmed && marketVal >= 25.0 -> {
+                "TAKE_PROFIT_PARTIAL" to "Take-Profit +${"%.2f".format(Locale.US, unrealizedPct)}% hit — locking 50% gains & trailing runner"
+            }
+            unrealizedPct >= config.takeProfitPct && (!config.partialTakeProfit || !alreadyTpTrimmed) -> {
+                "TAKE_PROFIT_FULL" to "Take-Profit +${"%.2f".format(Locale.US, unrealizedPct)}% hit — full profit lock"
+            }
+            else -> null to null
+        }
+
+        return AutopilotManagedPosition(
+            symbol = symbol.uppercase(Locale.US),
+            quantity = quantity,
+            avgEntryPrice = safeEntry,
+            currentPrice = currentPrice,
+            peakPrice = peak,
+            marketValueUsd = marketVal,
+            unrealizedPnlUsd = unrealizedUsd,
+            unrealizedPnlPct = unrealizedPct,
+            drawdownFromPeakPct = ddFromPeakPct,
+            trailingStopPrice = trailingStopPx,
+            hardStopPrice = hardStopPx,
+            takeProfitPrice = takeProfitPx,
+            protectionAction = action,
+            protectionReason = reason
+        )
+    }
+
+    /**
+     * Computes ATR volatility-adjusted + conviction-weighted USD buy size bounded by risk caps.
+     */
+    fun computeVolatilityAdjustedOrderUsd(
+        profile: RiskProfile,
+        cashRemainingUsd: Double,
+        dailyRemainingUsd: Double,
+        atrPct: Double,
+        profitScore: Double,
+        config: AutopilotAdvancedConfig
+    ): Double {
+        val hardCap = minOf(profile.maxOrderUsd, cashRemainingUsd, dailyRemainingUsd)
+        if (hardCap < 10.0) return 0.0
+        if (!config.volatilitySizing) return hardCap
+
+        // Baseline target volatility ~2.8% ATR; scale down on wild coins, scale up cleanly on high-conviction steady trends
+        val volScale = (2.8 / atrPct.coerceIn(1.0, 10.0)).coerceIn(0.45, 1.15)
+        val convictionScale = (0.65 + ((profitScore - 50.0).coerceIn(0.0, 49.0) / 49.0) * 0.45).coerceIn(0.65, 1.10)
+        return (profile.maxOrderUsd * volScale * convictionScale).coerceIn(10.0, hardCap)
+    }
+}

@@ -1286,6 +1286,79 @@ class MarketApiClient {
         }
     }
 
+    /**
+     * Fetches live Kraken 24h tickers in batches (up to 100 active Kraken coins) for the
+     * Research Market Screener, Price/RSI Alert evaluator, and Android Home Screen widgets.
+     */
+    suspend fun fetchKrakenBulkTickers(symbols: List<String>): Result<List<MarketTicker>> = withContext(Dispatchers.IO) {
+        runCatching {
+            val cleaned = symbols
+                .map { it.trim().uppercase() }
+                .filter { it.isNotBlank() }
+                .distinct()
+                .take(100)
+            if (cleaned.isEmpty()) return@runCatching emptyList()
+
+            val needsCatalog = cleaned.any { !com.example.core.KrakenPairRegistry.hasRegistered(it) }
+            if (needsCatalog) {
+                runCatching { fetchKrakenAllListedCoins() }
+            }
+
+            val pairToSymbol = LinkedHashMap<String, String>()
+            cleaned.forEach { sym ->
+                val pair = com.example.core.KrakenPairRegistry.resolvePair(sym)
+                pairToSymbol[pair.uppercase()] = sym
+            }
+
+            val results = LinkedHashMap<String, MarketTicker>()
+            val catalogMap = com.example.core.ExchangeCoinCatalogStore.snapshot.triExchangeCoins
+                .associateBy { it.symbol.uppercase() }
+
+            pairToSymbol.keys.chunked(32).forEach { batchPairs ->
+                runCatching {
+                    val query = batchPairs.joinToString(",")
+                    val root = JSONObject(fetchString("https://api.kraken.com/0/public/Ticker?pair=$query"))
+                    val resultObj = root.optJSONObject("result") ?: return@runCatching
+                    val keys = resultObj.keys()
+                    while (keys.hasNext()) {
+                        val respKey = keys.next()
+                        val upperKey = respKey.uppercase()
+                        val sym = pairToSymbol[upperKey]
+                            ?: pairToSymbol.entries.firstOrNull { (k, _) ->
+                                upperKey.startsWith(k.removeSuffix("USD")) || k.startsWith(upperKey.removeSuffix("ZUSD"))
+                            }?.value
+                            ?: continue
+                        val t = resultObj.optJSONObject(respKey) ?: continue
+                        val last = t.optJSONArray("c")?.optString(0)?.toDoubleOrNull() ?: continue
+                        if (last <= 0.0) continue
+                        val open = t.optString("o").toDoubleOrNull()?.takeIf { it > 0.0 } ?: last
+                        val high24h = t.optJSONArray("h")?.optString(1)?.toDoubleOrNull()?.takeIf { it > 0.0 } ?: last
+                        val low24h = t.optJSONArray("l")?.optString(1)?.toDoubleOrNull()?.takeIf { it > 0.0 } ?: last
+                        val vwap24h = t.optJSONArray("p")?.optString(1)?.toDoubleOrNull()?.takeIf { it > 0.0 } ?: ((high24h + low24h) * 0.5)
+                        val volUnits = t.optJSONArray("v")?.optString(1)?.toDoubleOrNull() ?: 0.0
+                        val change24hPct = if (open > 0.0) ((last - open) / open) * 100.0 else 0.0
+                        val displayName = CoinAssets.find(sym)?.name ?: catalogMap[sym]?.name ?: sym
+
+                        results[sym] = MarketTicker(
+                            symbol = sym,
+                            name = displayName,
+                            priceUsd = last,
+                            change24hPct = change24hPct,
+                            volume24hUsd = volUnits * last,
+                            marketCapUsd = 0.0,
+                            high24h = high24h,
+                            low24h = low24h,
+                            source = "Kraken",
+                            hourlyPrices = listOf(open, low24h, vwap24h, high24h, last)
+                        )
+                    }
+                }
+            }
+
+            results.values.sortedByDescending { it.volume24hUsd }
+        }
+    }
+
     private fun fetchCoinbaseAllListedCoins(): List<Triple<String, String, String>> {
         val arr = JSONArray(fetchString("https://api.exchange.coinbase.com/products"))
         val fiatBases = setOf("USD", "EUR", "GBP", "CAD", "JPY", "CHF", "AUD")

@@ -74,16 +74,16 @@ class EncryptedExchangeCredentialStore(private val context: Context) {
         }
         .map { prefs ->
             EncryptedExchangeCredentials(
-                krakenApiKey = decryptOrEmpty(prefs[Keys.KRAKEN_KEY]),
-                krakenApiSecret = decryptOrEmpty(prefs[Keys.KRAKEN_SECRET]),
-                coinbaseApiKey = decryptOrEmpty(prefs[Keys.COINBASE_KEY]),
-                coinbaseApiSecret = decryptOrEmpty(prefs[Keys.COINBASE_SECRET]),
-                kucoinApiKey = decryptOrEmpty(prefs[Keys.KUCOIN_KEY]),
-                kucoinApiSecret = decryptOrEmpty(prefs[Keys.KUCOIN_SECRET]),
-                kucoinPassphrase = decryptOrEmpty(prefs[Keys.KUCOIN_PASSPHRASE]),
-                bitstampApiKey = decryptOrEmpty(prefs[Keys.BITSTAMP_KEY]),
-                bitstampApiSecret = decryptOrEmpty(prefs[Keys.BITSTAMP_SECRET]),
-                lgServerToken = decryptOrEmpty(prefs[Keys.LG_SERVER_TOKEN])
+                krakenApiKey = sanitizeHeaderCredential(decryptOrEmpty(prefs[Keys.KRAKEN_KEY])),
+                krakenApiSecret = sanitizeHeaderCredential(decryptOrEmpty(prefs[Keys.KRAKEN_SECRET])),
+                coinbaseApiKey = sanitizeHeaderCredential(decryptOrEmpty(prefs[Keys.COINBASE_KEY])),
+                coinbaseApiSecret = sanitizeHeaderCredential(decryptOrEmpty(prefs[Keys.COINBASE_SECRET]), allowPemNewlines = true),
+                kucoinApiKey = sanitizeHeaderCredential(decryptOrEmpty(prefs[Keys.KUCOIN_KEY])),
+                kucoinApiSecret = sanitizeHeaderCredential(decryptOrEmpty(prefs[Keys.KUCOIN_SECRET])),
+                kucoinPassphrase = sanitizeHeaderCredential(decryptOrEmpty(prefs[Keys.KUCOIN_PASSPHRASE])),
+                bitstampApiKey = sanitizeHeaderCredential(decryptOrEmpty(prefs[Keys.BITSTAMP_KEY])),
+                bitstampApiSecret = sanitizeHeaderCredential(decryptOrEmpty(prefs[Keys.BITSTAMP_SECRET])),
+                lgServerToken = sanitizeHeaderCredential(decryptOrEmpty(prefs[Keys.LG_SERVER_TOKEN]))
             )
         }
 
@@ -93,36 +93,36 @@ class EncryptedExchangeCredentialStore(private val context: Context) {
 
     suspend fun saveKrakenCredentials(apiKey: String, apiSecret: String) = withContext(Dispatchers.IO) {
         context.exchangeVaultDataStore.edit { prefs ->
-            putOrRemoveEncrypted(prefs, Keys.KRAKEN_KEY, apiKey.trim())
-            putOrRemoveEncrypted(prefs, Keys.KRAKEN_SECRET, apiSecret.trim())
+            putOrRemoveEncrypted(prefs, Keys.KRAKEN_KEY, sanitizeHeaderCredential(apiKey))
+            putOrRemoveEncrypted(prefs, Keys.KRAKEN_SECRET, sanitizeHeaderCredential(apiSecret))
         }
     }
 
     suspend fun saveCoinbaseCredentials(apiKey: String, apiSecret: String) = withContext(Dispatchers.IO) {
         context.exchangeVaultDataStore.edit { prefs ->
-            putOrRemoveEncrypted(prefs, Keys.COINBASE_KEY, apiKey.trim())
-            putOrRemoveEncrypted(prefs, Keys.COINBASE_SECRET, apiSecret.trim())
+            putOrRemoveEncrypted(prefs, Keys.COINBASE_KEY, sanitizeHeaderCredential(apiKey))
+            putOrRemoveEncrypted(prefs, Keys.COINBASE_SECRET, sanitizeHeaderCredential(apiSecret, allowPemNewlines = true))
         }
     }
 
     suspend fun saveKuCoinCredentials(apiKey: String, apiSecret: String, passphrase: String) = withContext(Dispatchers.IO) {
         context.exchangeVaultDataStore.edit { prefs ->
-            putOrRemoveEncrypted(prefs, Keys.KUCOIN_KEY, apiKey.trim())
-            putOrRemoveEncrypted(prefs, Keys.KUCOIN_SECRET, apiSecret.trim())
-            putOrRemoveEncrypted(prefs, Keys.KUCOIN_PASSPHRASE, passphrase.trim())
+            putOrRemoveEncrypted(prefs, Keys.KUCOIN_KEY, sanitizeHeaderCredential(apiKey))
+            putOrRemoveEncrypted(prefs, Keys.KUCOIN_SECRET, sanitizeHeaderCredential(apiSecret))
+            putOrRemoveEncrypted(prefs, Keys.KUCOIN_PASSPHRASE, sanitizeHeaderCredential(passphrase))
         }
     }
 
     suspend fun saveBitstampCredentials(apiKey: String, apiSecret: String) = withContext(Dispatchers.IO) {
         context.exchangeVaultDataStore.edit { prefs ->
-            putOrRemoveEncrypted(prefs, Keys.BITSTAMP_KEY, apiKey.trim())
-            putOrRemoveEncrypted(prefs, Keys.BITSTAMP_SECRET, apiSecret.trim())
+            putOrRemoveEncrypted(prefs, Keys.BITSTAMP_KEY, sanitizeHeaderCredential(apiKey))
+            putOrRemoveEncrypted(prefs, Keys.BITSTAMP_SECRET, sanitizeHeaderCredential(apiSecret))
         }
     }
 
     suspend fun saveLgServerToken(token: String) = withContext(Dispatchers.IO) {
         context.exchangeVaultDataStore.edit { prefs ->
-            putOrRemoveEncrypted(prefs, Keys.LG_SERVER_TOKEN, token.trim())
+            putOrRemoveEncrypted(prefs, Keys.LG_SERVER_TOKEN, sanitizeHeaderCredential(token))
         }
     }
 
@@ -220,11 +220,37 @@ class EncryptedExchangeCredentialStore(private val context: Context) {
         private const val AES_GCM_TRANSFORMATION = "AES/GCM/NoPadding"
         private const val GCM_TAG_BITS = 128
 
+        /**
+         * Strips accidental multi-line clipboard junk, newlines (0x0a/0x0d), control chars,
+         * and whitespace from API keys/secrets so OkHttp headers never fail with
+         * "Unexpected char 0x0a" or leak pasted notes.
+         */
+        fun sanitizeHeaderCredential(raw: String, allowPemNewlines: Boolean = false): String {
+            if (raw.isBlank()) return ""
+            val trimmed = raw.trim().trim('"', '\'')
+            if (allowPemNewlines && trimmed.contains("BEGIN") && trimmed.contains("PRIVATE KEY")) {
+                return trimmed.replace("\r\n", "\n").replace('\r', '\n').trim()
+            }
+            val firstLine = trimmed
+                .lineSequence()
+                .map { it.trim() }
+                .firstOrNull { it.isNotBlank() }
+                .orEmpty()
+            return buildString(firstLine.length) {
+                for (ch in firstLine) {
+                    val code = ch.code
+                    if (code in 0x21..0x7E && ch != '"' && ch != '\'') {
+                        append(ch)
+                    }
+                }
+            }
+        }
+
         fun maskSecret(value: String): String {
-            val trimmed = value.trim()
-            if (trimmed.isEmpty()) return "Not set"
-            if (trimmed.length <= 6) return "••••••"
-            return "••••••${trimmed.takeLast(4)}"
+            val cleaned = sanitizeHeaderCredential(value)
+            if (cleaned.isEmpty()) return "Not set"
+            if (cleaned.length <= 6) return "••••••"
+            return "••••••${cleaned.takeLast(4)}"
         }
     }
 }

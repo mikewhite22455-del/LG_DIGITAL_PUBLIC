@@ -1,0 +1,525 @@
+package com.example.ui.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.example.core.Formatters
+import com.example.domain.engine.AutopilotAdvancedConfig
+import com.example.domain.engine.AutopilotTelemetrySummary
+import com.example.domain.models.BaseFiatCurrency
+import com.example.ui.theme.LgColors
+import com.example.ui.theme.TabLabelTextStyle
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+@Composable
+fun AutopilotAdvancedControlsSection(
+    config: AutopilotAdvancedConfig,
+    telemetry: AutopilotTelemetrySummary,
+    fiat: BaseFiatCurrency,
+    fx: Double,
+    isRunning: Boolean,
+    onUpdateConfig: (AutopilotAdvancedConfig) -> Unit,
+    onTriggerCycleNow: () -> Unit,
+    onClosePositionNow: (String) -> Unit,
+    onInspectCoin: (String) -> Unit,
+    backgroundAutopilotEnabled: Boolean = false,
+    backgroundServiceRunning: Boolean = false,
+    backgroundServiceStatus: String = "Standby — enable for screen-off stops & auto-trading.",
+    onToggleBackgroundAutopilot: (Boolean) -> Unit = {}
+) {
+    var showProtectionTuning by remember { mutableStateOf(false) }
+
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        // 1. Live Engine Telemetry & Instant Cycle Trigger
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .background(LgColors.ObsidianBg.copy(alpha = 0.92f))
+                .border(
+                    width = 1.2.dp,
+                    color = if (isRunning) LgColors.Turquoise.copy(alpha = 0.7f) else LgColors.Gold.copy(alpha = 0.45f),
+                    shape = RoundedCornerShape(12.dp)
+                )
+                .padding(10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Bolt,
+                        contentDescription = "Autopilot Engine Telemetry",
+                        tint = LgColors.GoldBright,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Text(
+                        text = "AUTOPILOT ENGINE v2 · ENSEMBLE",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = LgColors.GoldBright
+                    )
+                }
+                val lastTickLabel = if (telemetry.lastCycleAtMs > 0L) {
+                    SimpleDateFormat("HH:mm:ss", Locale.US).format(Date(telemetry.lastCycleAtMs))
+                } else {
+                    "Ready"
+                }
+                StatusPill(
+                    text = "Cycle #${telemetry.cycleCount} · $lastTickLabel",
+                    color = if (telemetry.isCycleRunning) LgColors.CyanGlow else LgColors.Turquoise
+                )
+            }
+
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                MetricTile(
+                    label = "Auto Buys/Sells",
+                    value = "${telemetry.autopilotBuyCount}B / ${telemetry.autopilotSellCount}S",
+                    valueColor = LgColors.CyanGlow,
+                    modifier = Modifier.weight(1f)
+                )
+                MetricTile(
+                    label = "Realized P&L",
+                    value = Formatters.formatFiat(telemetry.autopilotRealizedPnlUsd, fiat, fx),
+                    valueColor = if (telemetry.autopilotRealizedPnlUsd >= 0) LgColors.Turquoise else LgColors.Crimson,
+                    modifier = Modifier.weight(1f)
+                )
+                MetricTile(
+                    label = "Prot / Rot",
+                    value = "${telemetry.protectionExitsCount} / ${telemetry.rotationSwapsCount}",
+                    valueColor = LgColors.Gold,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            Text(
+                text = telemetry.lastActionSummary,
+                style = MaterialTheme.typography.labelSmall,
+                color = LgColors.InkSecondary
+            )
+
+            Button(
+                onClick = onTriggerCycleNow,
+                enabled = !telemetry.isCycleRunning,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = LgColors.Turquoise,
+                    contentColor = LgColors.ObsidianBg
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .testTag("run_autopilot_cycle_now_button")
+            ) {
+                if (telemetry.isCycleRunning) {
+                    CircularProgressIndicator(
+                        modifier = Modifier
+                            .size(18.dp)
+                            .padding(end = 6.dp),
+                        strokeWidth = 2.dp,
+                        color = LgColors.ObsidianBg
+                    )
+                    Text("Running Profit Scan & Auto-Trade...", fontWeight = FontWeight.Bold)
+                } else {
+                    Icon(
+                        imageVector = Icons.Filled.PlayArrow,
+                        contentDescription = "Run Autopilot Cycle Now",
+                        modifier = Modifier.padding(end = 6.dp)
+                    )
+                    Text("RUN PROFIT SCAN & AUTO-TRADE NOW", fontWeight = FontWeight.Bold)
+                }
+            }
+
+            HorizontalDivider(color = LgColors.Turquoise.copy(alpha = 0.25f))
+
+            // Background Foreground Service Toggle (Screen-Off Autopilot)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onToggleBackgroundAutopilot(!backgroundAutopilotEnabled) }
+                    .padding(vertical = 2.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = "Background Autopilot (Screen-Off)",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = LgColors.InkPrimary,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        StatusPill(
+                            text = if (backgroundServiceRunning) "BG ACTIVE" else "STANDBY",
+                            color = if (backgroundServiceRunning) LgColors.Turquoise else LgColors.InkMuted
+                        )
+                    }
+                    Text(
+                        text = backgroundServiceStatus,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = LgColors.InkMuted
+                    )
+                }
+                Switch(
+                    checked = backgroundAutopilotEnabled,
+                    onCheckedChange = onToggleBackgroundAutopilot,
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = LgColors.ObsidianBg,
+                        checkedTrackColor = LgColors.Turquoise
+                    ),
+                    modifier = Modifier.testTag("background_autopilot_service_switch")
+                )
+            }
+        }
+
+        // 2. Live Managed Positions with Trailing Stop / Hard Stop / Take-Profit & 1-Tap Close
+        if (telemetry.managedPositions.isNotEmpty()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(LgColors.ObsidianBg.copy(alpha = 0.90f))
+                    .border(1.dp, LgColors.Gold.copy(alpha = 0.45f), RoundedCornerShape(12.dp))
+                    .padding(10.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "AUTOPILOT MANAGED POSITIONS (${telemetry.managedPositions.size}/${config.maxConcurrentCoins})",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = LgColors.GoldBright
+                    )
+                    StatusPill(
+                        text = "TSL -${"%.1f".format(Locale.US, config.trailingStopPct)}% · TP +${"%.0f".format(Locale.US, config.takeProfitPct)}%",
+                        color = LgColors.CyanGlow
+                    )
+                }
+
+                telemetry.managedPositions.forEach { pos ->
+                    val pnlColor = if (pos.unrealizedPnlUsd >= 0.0) LgColors.Turquoise else LgColors.Crimson
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(LgColors.PanelSlate.copy(alpha = 0.85f))
+                            .border(1.dp, pnlColor.copy(alpha = 0.4f), RoundedCornerShape(10.dp))
+                            .clickable { onInspectCoin(pos.symbol) }
+                            .padding(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                CoinAvatar(pos.symbol, size = 26.dp)
+                                Column {
+                                    Text(
+                                        text = "${pos.symbol} · ${Formatters.formatFiat(pos.marketValueUsd, fiat, fx)}",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = LgColors.InkPrimary
+                                    )
+                                    Text(
+                                        text = "Entry ${Formatters.formatUsd(pos.avgEntryPrice)} -> Live ${Formatters.formatUsd(pos.currentPrice)}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = LgColors.InkSecondary
+                                    )
+                                }
+                            }
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                StatusPill(
+                                    text = Formatters.formatPct(pos.unrealizedPnlPct),
+                                    color = pnlColor
+                                )
+                                Text(
+                                    text = "SELL",
+                                    style = TabLabelTextStyle,
+                                    color = LgColors.ObsidianBg,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(LgColors.Crimson)
+                                        .clickable { onClosePositionNow(pos.symbol) }
+                                        .padding(horizontal = 10.dp, vertical = 8.dp)
+                                        .testTag("autopilot_close_${pos.symbol}")
+                                )
+                            }
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = "Peak ${Formatters.formatUsd(pos.peakPrice)}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = LgColors.Gold
+                            )
+                            Text(
+                                text = "Trail ${Formatters.formatUsd(pos.trailingStopPrice)}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = LgColors.AmberWarn
+                            )
+                            Text(
+                                text = "TP ${Formatters.formatUsd(pos.takeProfitPrice)}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = LgColors.Turquoise
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // 3. Collapsible Advanced Protection & Profit-Optimization Controls
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .background(LgColors.ObsidianBg.copy(alpha = 0.85f))
+                .border(1.dp, LgColors.Turquoise.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
+                .padding(10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .clickable { showProtectionTuning = !showProtectionTuning }
+                    .testTag("toggle_autopilot_protection_tuning"),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(Icons.Filled.Shield, contentDescription = null, tint = LgColors.Turquoise, modifier = Modifier.size(18.dp))
+                    Column {
+                        Text(
+                            text = "PROFIT PROTECTION & ENSEMBLE TUNING",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = LgColors.GoldBright
+                        )
+                        Text(
+                            text = "TSL -${"%.1f".format(Locale.US, config.trailingStopPct)}% · SL -${"%.1f".format(Locale.US, config.hardStopLossPct)}% · TP +${"%.0f".format(Locale.US, config.takeProfitPct)}% · ${config.minConsensusStrategies}/11 Vote",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = LgColors.InkMuted
+                        )
+                    }
+                }
+                Icon(
+                    imageVector = if (showProtectionTuning) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                    contentDescription = if (showProtectionTuning) "Collapse tuning" else "Expand tuning",
+                    tint = LgColors.Gold
+                )
+            }
+
+            if (showProtectionTuning) {
+                HorizontalDivider(color = LgColors.Gold.copy(alpha = 0.25f))
+
+                AutopilotStepperRow(
+                    label = "Dynamic Trailing Stop",
+                    valueText = "-${"%.1f".format(Locale.US, config.trailingStopPct)}%",
+                    onMinus = { onUpdateConfig(config.copy(trailingStopPct = (config.trailingStopPct - 0.5).coerceAtLeast(1.5))) },
+                    onPlus = { onUpdateConfig(config.copy(trailingStopPct = (config.trailingStopPct + 0.5).coerceAtMost(25.0))) },
+                    tagPrefix = "autopilot_tsl"
+                )
+                AutopilotStepperRow(
+                    label = "Hard Stop-Loss Floor",
+                    valueText = "-${"%.1f".format(Locale.US, config.hardStopLossPct)}%",
+                    onMinus = { onUpdateConfig(config.copy(hardStopLossPct = (config.hardStopLossPct - 0.5).coerceAtLeast(1.5))) },
+                    onPlus = { onUpdateConfig(config.copy(hardStopLossPct = (config.hardStopLossPct + 0.5).coerceAtMost(25.0))) },
+                    tagPrefix = "autopilot_hsl"
+                )
+                AutopilotStepperRow(
+                    label = "Take-Profit Target",
+                    valueText = "+${"%.1f".format(Locale.US, config.takeProfitPct)}%",
+                    onMinus = { onUpdateConfig(config.copy(takeProfitPct = (config.takeProfitPct - 1.0).coerceAtLeast(3.0))) },
+                    onPlus = { onUpdateConfig(config.copy(takeProfitPct = (config.takeProfitPct + 1.0).coerceAtMost(100.0))) },
+                    tagPrefix = "autopilot_tp"
+                )
+                AutopilotStepperRow(
+                    label = "Max Concurrent Coins",
+                    valueText = "${config.maxConcurrentCoins} coins",
+                    onMinus = { onUpdateConfig(config.copy(maxConcurrentCoins = (config.maxConcurrentCoins - 1).coerceAtLeast(1))) },
+                    onPlus = { onUpdateConfig(config.copy(maxConcurrentCoins = (config.maxConcurrentCoins + 1).coerceAtMost(8))) },
+                    tagPrefix = "autopilot_max_coins"
+                )
+                AutopilotStepperRow(
+                    label = "Min Ensemble Consensus",
+                    valueText = "${config.minConsensusStrategies}/11",
+                    onMinus = { onUpdateConfig(config.copy(minConsensusStrategies = (config.minConsensusStrategies - 1).coerceAtLeast(1))) },
+                    onPlus = { onUpdateConfig(config.copy(minConsensusStrategies = (config.minConsensusStrategies + 1).coerceAtMost(8))) },
+                    tagPrefix = "autopilot_consensus"
+                )
+                AutopilotStepperRow(
+                    label = "Anti-Whipsaw Cooldown",
+                    valueText = "${config.cooldownMinutes}m",
+                    onMinus = { onUpdateConfig(config.copy(cooldownMinutes = (config.cooldownMinutes - 5).coerceAtLeast(0))) },
+                    onPlus = { onUpdateConfig(config.copy(cooldownMinutes = (config.cooldownMinutes + 5).coerceAtMost(120))) },
+                    tagPrefix = "autopilot_cooldown"
+                )
+
+                AutopilotSwitchRow(
+                    title = "50% Partial Take-Profit + Runner Trail",
+                    subtitle = "Lock half at TP target and tighten trailing stop on the runner",
+                    checked = config.partialTakeProfit,
+                    onCheckedChange = { onUpdateConfig(config.copy(partialTakeProfit = it)) },
+                    testTag = "autopilot_partial_tp_switch"
+                )
+                AutopilotSwitchRow(
+                    title = "ATR-14 Volatility Position Sizing",
+                    subtitle = "Scale order size by coin volatility & conviction score",
+                    checked = config.volatilitySizing,
+                    onCheckedChange = { onUpdateConfig(config.copy(volatilitySizing = it)) },
+                    testTag = "autopilot_vol_sizing_switch"
+                )
+                AutopilotSwitchRow(
+                    title = "Smart Profit Rotation",
+                    subtitle = "Auto-rotate out weak laggard when a stronger breakout scores +14 higher",
+                    checked = config.autoProfitRotation,
+                    onCheckedChange = { onUpdateConfig(config.copy(autoProfitRotation = it)) },
+                    testTag = "autopilot_rotation_switch"
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun AutopilotStepperRow(
+    label: String,
+    valueText: String,
+    onMinus: () -> Unit,
+    onPlus: () -> Unit,
+    tagPrefix: String
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(label, style = MaterialTheme.typography.bodySmall, color = LgColors.InkPrimary, modifier = Modifier.weight(1f))
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            IconButton(
+                onClick = onMinus,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(LgColors.ElevatedSlate)
+                    .testTag("${tagPrefix}_minus")
+            ) {
+                Icon(Icons.Filled.Remove, contentDescription = "Decrease $label", tint = LgColors.CyanGlow)
+            }
+            Text(
+                text = valueText,
+                style = MaterialTheme.typography.labelLarge,
+                color = LgColors.GoldBright,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(horizontal = 6.dp)
+            )
+            IconButton(
+                onClick = onPlus,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(LgColors.ElevatedSlate)
+                    .testTag("${tagPrefix}_plus")
+            ) {
+                Icon(Icons.Filled.Add, contentDescription = "Increase $label", tint = LgColors.CyanGlow)
+            }
+        }
+    }
+}
+
+@Composable
+private fun AutopilotSwitchRow(
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    testTag: String
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onCheckedChange(!checked) }
+            .padding(vertical = 2.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+            Text(title, style = MaterialTheme.typography.bodySmall, color = LgColors.InkPrimary)
+            Text(subtitle, style = MaterialTheme.typography.labelSmall, color = LgColors.InkMuted)
+        }
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = LgColors.ObsidianBg,
+                checkedTrackColor = LgColors.Turquoise
+            ),
+            modifier = Modifier.testTag(testTag)
+        )
+    }
+}

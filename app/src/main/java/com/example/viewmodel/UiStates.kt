@@ -100,7 +100,16 @@ data class TradeUiState(
     val recentLiveReceipts: List<com.example.domain.models.LiveOrderReceipt> = emptyList(),
     val liveAccountSnapshot: com.example.domain.models.LiveAccountSnapshot? = null,
     val isSyncingLiveBalance: Boolean = false,
-    val liveBalanceError: String? = null
+    val liveBalanceError: String? = null,
+    val autopilotConfig: com.example.domain.engine.AutopilotAdvancedConfig = com.example.domain.engine.AutopilotAdvancedConfig(),
+    val autopilotTelemetry: com.example.domain.engine.AutopilotTelemetrySummary = com.example.domain.engine.AutopilotTelemetrySummary(),
+    val backgroundAutopilotEnabled: Boolean = false,
+    val backgroundServiceRunning: Boolean = false,
+    val backgroundServiceStatus: String = "Standby — enable Background Autopilot for screen-off trading.",
+    val openOrders: List<com.example.domain.engine.OpenOrderItem> = emptyList(),
+    val isLoadingOpenOrders: Boolean = false,
+    val portfolioProfiles: List<com.example.domain.engine.PortfolioProfile> = com.example.domain.engine.PortfolioProfileStore.DEFAULT_PROFILES,
+    val activeProfileId: String = "balanced_core"
 ) {
     val isLiveMode: Boolean
         get() = executionMode == com.example.domain.models.ExecutionMode.LIVE
@@ -139,7 +148,21 @@ data class LabsUiState(
     val miningQuotes: UiState<List<MiningQuote>> = UiState.Loading,
     val dcaSymbol: String = "BTC",
     val dcaLiveTicker: MarketTicker? = null,
-    val dcaLoading: Boolean = false
+    val dcaLoading: Boolean = false,
+    val screenerTickers: List<MarketTicker> = emptyList(),
+    val screenerLoading: Boolean = false,
+    val screenerError: String? = null,
+    val screenerUpdatedAtMs: Long = 0L,
+    val customWatchlists: List<com.example.core.CustomWatchlist> = emptyList(),
+    val priceRsiAlerts: List<com.example.core.PriceRsiAlertRule> = emptyList(),
+    val alertHistory: List<com.example.core.AlertTriggerEvent> = emptyList(),
+    val alertsEvaluating: Boolean = false,
+    val alertBannerMessage: String? = null,
+    val widgetPinnedSymbols: List<String> = listOf("BTC", "ETH", "SOL", "XRP"),
+    val rebalanceTargets: List<com.example.domain.engine.RebalanceTargetAllocation> = com.example.domain.engine.RebalancerTargetStore.DEFAULT_TARGETS,
+    val rebalanceDriftThresholdPct: Double = 3.0,
+    val rebalanceInProgress: Boolean = false,
+    val rebalanceStatusMessage: String? = null
 )
 
 data class VaultUiState(

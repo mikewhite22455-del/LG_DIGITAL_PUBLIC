@@ -75,7 +75,14 @@ service cloud.firestore {
         ])
         && data.userId == userId
         && validString(data.symbol, 1, 16)
-        && (data.direction == 'ABOVE' || data.direction == 'BELOW')
+        && (
+          data.direction == 'ABOVE'
+          || data.direction == 'BELOW'
+          || data.direction == 'PCT_UP'
+          || data.direction == 'PCT_DOWN'
+          || data.direction == 'RSI_BELOW'
+          || data.direction == 'RSI_ABOVE'
+        )
         && data.targetPriceUsd is number && data.targetPriceUsd > 0 && data.targetPriceUsd <= 100000000
         && data.enabled is bool
         && validTimestamp(data.createdAt)
@@ -101,6 +108,23 @@ service cloud.firestore {
         && data.trailingStopPct is number && data.trailingStopPct >= 0.5 && data.trailingStopPct <= 80.0
         && data.takeProfitPct is number && data.takeProfitPct >= 1.0 && data.takeProfitPct <= 500.0
         && data.active is bool
+        && validTimestamp(data.createdAt)
+        && validTimestamp(data.updatedAt);
+    }
+
+    function isValidWatchlist(data, userId) {
+      return data.keys().hasOnly([
+          'userId',
+          'name',
+          'symbolsCsv',
+          'pinnedToWidget',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.userId == userId
+        && validString(data.name, 1, 60)
+        && validString(data.symbolsCsv, 0, 2000)
+        && data.pinnedToWidget is bool
         && validTimestamp(data.createdAt)
         && validTimestamp(data.updatedAt);
     }
@@ -140,6 +164,16 @@ service cloud.firestore {
         allow create: if isOwner(userId) && isValidStrategyRule(request.resource.data, userId);
         allow update: if isOwner(userId)
           && isValidStrategyRule(request.resource.data, userId)
+          && request.resource.data.userId == resource.data.userId
+          && request.resource.data.createdAt == resource.data.createdAt;
+        allow delete: if isOwner(userId);
+      }
+
+      match /watchlists/{watchlistId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidWatchlist(request.resource.data, userId);
+        allow update: if isOwner(userId)
+          && isValidWatchlist(request.resource.data, userId)
           && request.resource.data.userId == resource.data.userId
           && request.resource.data.createdAt == resource.data.createdAt;
         allow delete: if isOwner(userId);

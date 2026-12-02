@@ -34,6 +34,7 @@ import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.Analytics
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Balance
 import androidx.compose.material.icons.filled.CandlestickChart
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Home
@@ -43,13 +44,16 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.MenuBook
+import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.QueryStats
+import androidx.compose.material.icons.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Savings
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SportsScore
 import androidx.compose.material.icons.filled.TrendingUp
 import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.Widgets
 import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.Analytics
@@ -252,7 +256,15 @@ fun LgDigitalAppShell(
     }
 
     var memberSession by remember { mutableStateOf(MemberSessionPrefs.load(context)) }
-    val firebaseUser by Firebase.auth.authStateFlow().collectAsStateWithLifecycle(initialValue = Firebase.auth.currentUser)
+    val firebaseReady = remember(context) {
+        runCatching { com.google.firebase.FirebaseApp.getApps(context).isNotEmpty() }.getOrDefault(false)
+    }
+    val authFlow = remember(firebaseReady) {
+        if (firebaseReady) Firebase.auth.authStateFlow() else kotlinx.coroutines.flow.flowOf(null)
+    }
+    val firebaseUser by authFlow.collectAsStateWithLifecycle(
+        initialValue = if (firebaseReady) runCatching { Firebase.auth.currentUser }.getOrNull() else null
+    )
     val cloudSyncRepo = remember(context) { CloudSyncRepository(context) }
     val appScope = rememberCoroutineScope()
 
@@ -455,6 +467,7 @@ fun LgDigitalAppShell(
             TradeSubWorkspace.ORDER -> "TRADE"
             TradeSubWorkspace.BACKTEST -> "BACKTEST"
             TradeSubWorkspace.STRATEGIES -> "STRATEGIES"
+            TradeSubWorkspace.ANALYTICS -> "ANALYTICS"
         }
         currentDest?.hasRoute(AdvisorRoute::class) == true -> "ADVISOR"
         currentDest?.hasRoute(LabsRoute::class) == true -> selectedLabsTool.label.uppercase()
@@ -837,6 +850,16 @@ fun LgDigitalAppShell(
                                 }
 
                                 TabDropdownItem(
+                                    label = "AUTOPILOT ANALYTICS",
+                                    icon = Icons.Filled.TrendingUp,
+                                    selected = currentDest?.hasRoute(TradeRoute::class) == true && selectedTradeWorkspace == TradeSubWorkspace.ANALYTICS,
+                                    tag = "dropdown_tab_autopilot_analytics"
+                                ) {
+                                    selectedTradeWorkspace = TradeSubWorkspace.ANALYTICS
+                                    navigateToTab(TradeRoute)
+                                }
+
+                                TabDropdownItem(
                                     label = "TRADING ADVISOR",
                                     icon = Icons.Filled.AutoAwesome,
                                     selected = currentDest?.hasRoute(AdvisorRoute::class) == true,
@@ -860,6 +883,56 @@ fun LgDigitalAppShell(
                                     tag = "dropdown_tab_research_dca"
                                 ) {
                                     selectedLabsTool = LabsTool.DCA_SIM
+                                    navigateToTab(LabsRoute)
+                                }
+
+                                TabDropdownItem(
+                                    label = "RESEARCH · REBALANCER",
+                                    icon = Icons.Filled.Balance,
+                                    selected = currentDest?.hasRoute(LabsRoute::class) == true && selectedLabsTool == LabsTool.REBALANCER,
+                                    tag = "dropdown_tab_research_rebalancer"
+                                ) {
+                                    selectedLabsTool = LabsTool.REBALANCER
+                                    navigateToTab(LabsRoute)
+                                }
+
+                                TabDropdownItem(
+                                    label = "RESEARCH · SCREENER",
+                                    icon = Icons.Filled.Search,
+                                    selected = currentDest?.hasRoute(LabsRoute::class) == true && selectedLabsTool == LabsTool.SCREENER,
+                                    tag = "dropdown_tab_research_screener"
+                                ) {
+                                    selectedLabsTool = LabsTool.SCREENER
+                                    navigateToTab(LabsRoute)
+                                }
+
+                                TabDropdownItem(
+                                    label = "RESEARCH · ALERTS",
+                                    icon = Icons.Filled.NotificationsActive,
+                                    selected = currentDest?.hasRoute(LabsRoute::class) == true && selectedLabsTool == LabsTool.ALERTS,
+                                    tag = "dropdown_tab_research_alerts"
+                                ) {
+                                    selectedLabsTool = LabsTool.ALERTS
+                                    navigateToTab(LabsRoute)
+                                }
+
+                                TabDropdownItem(
+                                    label = "RESEARCH · TAX LOTS",
+                                    icon = Icons.Filled.ReceiptLong,
+                                    selected = currentDest?.hasRoute(LabsRoute::class) == true && selectedLabsTool == LabsTool.TAX_LOTS,
+                                    tag = "dropdown_tab_research_tax_lots"
+                                ) {
+                                    selectedLabsTool = LabsTool.TAX_LOTS
+                                    navigateToTab(LabsRoute)
+                                }
+
+                                TabDropdownItem(
+                                    label = "RESEARCH · WIDGETS",
+                                    icon = Icons.Filled.Widgets,
+                                    selected = currentDest?.hasRoute(LabsRoute::class) == true && selectedLabsTool == LabsTool.WIDGETS,
+                                    tag = "dropdown_tab_research_widgets"
+                                ) {
+                                    selectedLabsTool = LabsTool.WIDGETS
                                     navigateToTab(LabsRoute)
                                 }
 
@@ -1167,6 +1240,7 @@ fun LgDigitalAppShell(
                         )
                     }
                     composable<TradeRoute> {
+                        val loadedTradeTickers = (marketsState.tickersState as? UiState.Success)?.data.orEmpty()
                         TradeScreen(
                             state = tradeState,
                             vaultState = vaultState,
@@ -1189,7 +1263,19 @@ fun LgDigitalAppShell(
                             onSetExecutionMode = viewModel::setExecutionMode,
                             onSelectLiveRoute = viewModel::selectLiveExecutionRoute,
                             onRefreshLiveBalance = { viewModel.refreshLiveAccountBalance(silent = false) },
-                            onOpenExchangeConfig = { showExchangeConfig = true }
+                            onOpenExchangeConfig = { showExchangeConfig = true },
+                            onUpdateAutopilotConfig = viewModel::updateAutopilotConfig,
+                            onTriggerAutopilotCycleNow = viewModel::triggerAutopilotCycleNow,
+                            onExecuteAdaptiveOpportunityNow = viewModel::executeAdaptiveOpportunityNow,
+                            onCloseAutopilotPositionNow = viewModel::closeAutopilotPositionNow,
+                            tickers = loadedTradeTickers,
+                            onToggleBackgroundAutopilot = viewModel::setBackgroundAutopilotEnabled,
+                            onSubmitAdvancedOrder = viewModel::submitAdvancedOrder,
+                            onRefreshOpenOrders = viewModel::refreshOpenOrders,
+                            onCancelOpenOrder = viewModel::cancelOpenOrder,
+                            onSelectPortfolioProfile = viewModel::selectPortfolioProfile,
+                            onCreatePortfolioProfile = viewModel::createCustomPortfolioProfile,
+                            onDeletePortfolioProfile = viewModel::deleteCustomPortfolioProfile
                         )
                     }
                     composable<AdvisorRoute> {
@@ -1263,7 +1349,43 @@ fun LgDigitalAppShell(
                                         )
                                     }
                                 }
-                            }
+                            },
+                            onRefreshScreener = viewModel::refreshKrakenScreener,
+                            onCreateWatchlist = { name, syms ->
+                                viewModel.createCustomWatchlist(name, syms, firebaseUser?.uid)
+                            },
+                            onDeleteWatchlist = { wlId ->
+                                viewModel.deleteCustomWatchlist(wlId, firebaseUser?.uid)
+                            },
+                            onToggleCoinInWatchlist = { wlId, sym ->
+                                viewModel.toggleCoinInWatchlist(wlId, sym, firebaseUser?.uid)
+                            },
+                            onPinWatchlistToWidget = { wlId ->
+                                viewModel.pinWatchlistToWidget(wlId, firebaseUser?.uid)
+                            },
+                            onSyncCloudNow = {
+                                firebaseUser?.uid?.let { uid ->
+                                    viewModel.syncCloudWatchlistsAndAlerts(uid)
+                                }
+                            },
+                            onAddAlert = { sym, dir, threshold ->
+                                viewModel.addPriceRsiAlert(sym, dir, threshold, firebaseUser?.uid)
+                            },
+                            onToggleAlert = { alertId, enabled ->
+                                viewModel.togglePriceRsiAlert(alertId, enabled, firebaseUser?.uid)
+                            },
+                            onDeleteAlert = { alertId ->
+                                viewModel.deletePriceRsiAlert(alertId, firebaseUser?.uid)
+                            },
+                            onEvaluateAlertsNow = viewModel::evaluateAlertsNow,
+                            onSendTestNotification = viewModel::sendTestAlertNotification,
+                            onUpdateWidgetPinnedSymbols = viewModel::updateWidgetPinnedSymbols,
+                            onUpdateRebalanceTargets = viewModel::updateRebalanceTargets,
+                            onUpdateRebalanceDriftThreshold = viewModel::updateRebalanceDriftThreshold,
+                            onExecutePaperRebalance = viewModel::executePaperRebalance,
+                            tradeState = tradeState,
+                            onExecuteLiveRebalance = viewModel::executeLiveKrakenRebalance,
+                            onRefreshLiveBalance = { viewModel.refreshLiveAccountBalance(silent = false) }
                         )
                     }
                     composable<VaultRoute> {

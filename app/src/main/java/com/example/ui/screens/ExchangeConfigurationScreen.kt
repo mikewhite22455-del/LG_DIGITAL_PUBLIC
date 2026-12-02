@@ -740,7 +740,8 @@ fun ExchangeConfigurationScreen(
                                 value = coinbaseSecret,
                                 onValueChange = { coinbaseSecret = it },
                                 label = "Coinbase API Secret or CDP JWT",
-                                testTag = "coinbase_api_secret_input"
+                                testTag = "coinbase_api_secret_input",
+                                allowPemNewlines = true
                             )
                         }
                     }
@@ -1225,62 +1226,72 @@ private fun ExchangeCredentialCard(
 
         fields()
 
-        Row(
+        Column(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             GoldMetallicButton(
                 text = "SAVE & VERIFY",
                 onClick = onSave,
                 modifier = Modifier
-                    .weight(1f)
+                    .fillMaxWidth()
                     .testTag("${testTagPrefix}_save_button")
             )
-            OutlinedButton(
-                onClick = onScanQr,
-                contentPadding = PaddingValues(horizontal = 10.dp),
-                modifier = Modifier
-                    .heightIn(min = 48.dp)
-                    .testTag("${testTagPrefix}_scan_qr_button")
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(
-                    imageVector = Icons.Filled.QrCodeScanner,
-                    contentDescription = "Scan $venueName API QR code",
-                    tint = LgColors.Turquoise,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
-            Button(
-                onClick = onTest,
-                enabled = !isTesting,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = LgColors.Turquoise,
-                    contentColor = LgColors.ObsidianBg
-                ),
-                contentPadding = PaddingValues(horizontal = 12.dp),
-                modifier = Modifier
-                    .heightIn(min = 48.dp)
-                    .testTag("${testTagPrefix}_test_button")
-            ) {
-                if (isTesting) {
-                    CircularProgressIndicator(
-                        color = LgColors.ObsidianBg,
-                        strokeWidth = 2.dp,
+                OutlinedButton(
+                    onClick = onScanQr,
+                    contentPadding = PaddingValues(horizontal = 10.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
+                        .testTag("${testTagPrefix}_scan_qr_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.QrCodeScanner,
+                        contentDescription = "Scan $venueName API QR code",
+                        tint = LgColors.Turquoise,
                         modifier = Modifier.size(18.dp)
                     )
-                } else {
-                    Text("PING", fontWeight = FontWeight.Bold)
+                    Spacer(modifier = Modifier.size(6.dp))
+                    Text("QR", color = LgColors.Turquoise, fontWeight = FontWeight.Bold)
                 }
-            }
-            OutlinedButton(
-                onClick = onClear,
-                contentPadding = PaddingValues(horizontal = 10.dp),
-                modifier = Modifier
-                    .heightIn(min = 48.dp)
-                    .testTag("${testTagPrefix}_clear_button")
-            ) {
-                Text("Clear", color = LgColors.Gold)
+                Button(
+                    onClick = onTest,
+                    enabled = !isTesting,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = LgColors.Turquoise,
+                        contentColor = LgColors.ObsidianBg
+                    ),
+                    contentPadding = PaddingValues(horizontal = 12.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
+                        .testTag("${testTagPrefix}_test_button")
+                ) {
+                    if (isTesting) {
+                        CircularProgressIndicator(
+                            color = LgColors.ObsidianBg,
+                            strokeWidth = 2.dp,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    } else {
+                        Text("PING", fontWeight = FontWeight.Bold)
+                    }
+                }
+                OutlinedButton(
+                    onClick = onClear,
+                    contentPadding = PaddingValues(horizontal = 10.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
+                        .testTag("${testTagPrefix}_clear_button")
+                ) {
+                    Text("Clear", color = LgColors.Gold)
+                }
             }
         }
     }
@@ -1291,13 +1302,21 @@ private fun SecretCredentialField(
     value: String,
     onValueChange: (String) -> Unit,
     label: String,
-    testTag: String
+    testTag: String,
+    allowPemNewlines: Boolean = false
 ) {
     var visible by remember { mutableStateOf(false) }
 
     OutlinedTextField(
         value = value,
-        onValueChange = onValueChange,
+        onValueChange = { raw ->
+            val sanitized = if (raw.contains('\n') || raw.contains('\r') || raw.contains(' ')) {
+                EncryptedExchangeCredentialStore.sanitizeHeaderCredential(raw, allowPemNewlines = allowPemNewlines)
+            } else {
+                raw
+            }
+            onValueChange(sanitized)
+        },
         label = { Text(label) },
         leadingIcon = {
             Icon(

@@ -47,12 +47,15 @@
     },
     "SyncedPriceAlert": {
       "title": "SyncedPriceAlert",
-      "description": "Cross-device cryptocurrency price trigger alert.",
+      "description": "Cross-device cryptocurrency price, 24h % move, or RSI threshold trigger alert.",
       "type": "object",
       "properties": {
         "userId": { "type": "string" },
         "symbol": { "type": "string" },
-        "direction": { "type": "string", "enum": ["ABOVE", "BELOW"] },
+        "direction": {
+          "type": "string",
+          "enum": ["ABOVE", "BELOW", "PCT_UP", "PCT_DOWN", "RSI_BELOW", "RSI_ABOVE"]
+        },
         "targetPriceUsd": { "type": "number" },
         "enabled": { "type": "boolean" },
         "createdAt": { "type": "string", "format": "date-time" },
@@ -76,6 +79,20 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["userId", "symbol", "dcaAmountUsd", "cadenceDays", "trailingStopPct", "takeProfitPct", "active", "createdAt", "updatedAt"]
+    },
+    "SyncedWatchlist": {
+      "title": "SyncedWatchlist",
+      "description": "Custom Kraken coin watchlist synced across devices and optionally pinned to Android Home Screen widgets.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "symbolsCsv": { "type": "string" },
+        "pinnedToWidget": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "symbolsCsv", "pinnedToWidget", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -89,11 +106,15 @@
     },
     "/users/{userId}/alerts/{alertId}": {
       "schema": { "$ref": "#/entities/SyncedPriceAlert" },
-      "description": "Synced price alerts owned by userId."
+      "description": "Synced price, percent-move, and RSI alerts owned by userId."
     },
     "/users/{userId}/strategies/{strategyId}": {
       "schema": { "$ref": "#/entities/SyncedStrategyRule" },
       "description": "Synced DCA & trailing stop strategy presets owned by userId."
+    },
+    "/users/{userId}/watchlists/{watchlistId}": {
+      "schema": { "$ref": "#/entities/SyncedWatchlist" },
+      "description": "Synced custom Kraken coin watchlists owned by userId."
     }
   }
 }
