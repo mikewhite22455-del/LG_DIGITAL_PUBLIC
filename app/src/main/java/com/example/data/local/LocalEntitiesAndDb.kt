@@ -167,6 +167,9 @@ interface AppDao {
     @Query("SELECT * FROM trade_log ORDER BY timestampMs DESC LIMIT 100")
     fun observeTradeLog(): Flow<List<TradeLogEntity>>
 
+    @Query("SELECT * FROM trade_log WHERE symbol = :symbol ORDER BY timestampMs ASC LIMIT 400")
+    suspend fun getTradeLogForSymbol(symbol: String): List<TradeLogEntity>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertTradeLog(entry: TradeLogEntity)
 
@@ -348,6 +351,58 @@ class TradingRepository(private val dao: AppDao) {
     suspend fun recordAutopilotNotional(notionalUsd: Double) {
         val acct = (dao.getAccount() ?: PaperAccountEntity()).rolledToToday()
         dao.upsertAccount(acct.copy(dailyNotionalUsedUsd = acct.dailyNotionalUsedUsd + notionalUsd))
+    }
+
+    /** Persist live adaptive fills so live SL/TP has a real cost basis across restarts. */
+    suspend fun recordLiveAutopilotFill(
+        symbol: String,
+        isBuy: Boolean,
+        notionalUsd: Double,
+        priceUsd: Double,
+        strategyId: String,
+        reason: String,
+        exchangeOrderId: String = ""
+    ) {
+        if (notionalUsd < 1.0 || priceUsd <= 0.0) return
+        val qty = notionalUsd / priceUsd
+        dao.insertTradeLog(
+            TradeLogEntity(
+                symbol = symbol.uppercase(),
+                side = if (isBuy) "BUY" else "SELL",
+                quantity = qty,
+                priceUsd = priceUsd,
+                notionalUsd = notionalUsd,
+                pnlUsd = 0.0,
+                strategyId = strategyId,
+                reason = if (exchangeOrderId.isBlank()) reason else "$reason · ID $exchangeOrderId"
+            )
+        )
+    }
+
+    /** Weighted average live entry from recorded adaptive/LIVE buys still relevant to an open qty. */
+    suspend fun estimateLiveAvgEntry(symbol: String): Double? {
+        val sym = symbol.uppercase()
+        val logs = dao.getTradeLogForSymbol(sym).filter {
+            it.strategyId.startsWith("adaptive_") ||
+                it.strategyId.startsWith("LIVE") ||
+                it.reason.contains("LIVE Adaptive", ignoreCase = true) ||
+                it.reason.contains("BG Autopilot", ignoreCase = true)
+        }
+        if (logs.isEmpty()) return null
+        var qty = 0.0
+        var cost = 0.0
+        logs.forEach { t ->
+            if (t.side.equals("BUY", ignoreCase = true) && t.quantity > 0.0 && t.priceUsd > 0.0) {
+                qty += t.quantity
+                cost += t.quantity * t.priceUsd
+            } else if (t.side.equals("SELL", ignoreCase = true) && t.quantity > 0.0 && qty > 0.0) {
+                val sold = t.quantity.coerceAtMost(qty)
+                val avg = if (qty > 0.0) cost / qty else 0.0
+                qty -= sold
+                cost = avg * qty
+            }
+        }
+        return if (qty > 1e-8 && cost > 0.0) cost / qty else null
     }
 
     suspend fun executePaperBuy(

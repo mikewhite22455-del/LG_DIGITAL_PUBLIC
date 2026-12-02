@@ -76,6 +76,9 @@ object AutopilotConfigStore {
     private const val KEY_ENTRIES = "entries_json"
     private const val KEY_COOLDOWNS = "cooldowns_json"
     private const val KEY_TP_TRIMMED = "tp_trimmed_json"
+    private const val KEY_LIVE_PEAK_EQUITY = "live_peak_equity_usd"
+    private const val KEY_CYCLE_LOCK_UNTIL = "cycle_lock_until_ms"
+    private const val KEY_CYCLE_LOCK_OWNER = "cycle_lock_owner"
 
     fun loadConfig(context: Context): AutopilotAdvancedConfig {
         val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -163,6 +166,48 @@ object AutopilotConfigStore {
             .edit()
             .putString(KEY_ENTRIES, o.toString())
             .apply()
+    }
+
+    fun loadLivePeakEquityUsd(context: Context): Double =
+        context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getFloat(KEY_LIVE_PEAK_EQUITY, 0f).toDouble().coerceAtLeast(0.0)
+
+    fun saveLivePeakEquityUsd(context: Context, peakUsd: Double) {
+        if (!peakUsd.isFinite() || peakUsd <= 0.0) return
+        context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putFloat(KEY_LIVE_PEAK_EQUITY, peakUsd.toFloat())
+            .apply()
+    }
+
+    /** Prevents MainViewModel cycle and background service from double-firing live orders. */
+    fun tryAcquireCycleLock(context: Context, owner: String, ttlMs: Long = 180_000L): Boolean {
+        val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val now = System.currentTimeMillis()
+        val until = prefs.getLong(KEY_CYCLE_LOCK_UNTIL, 0L)
+        val currentOwner = prefs.getString(KEY_CYCLE_LOCK_OWNER, null)
+        if (until > now && !currentOwner.isNullOrBlank() && currentOwner != owner) return false
+        prefs.edit()
+            .putLong(KEY_CYCLE_LOCK_UNTIL, now + ttlMs)
+            .putString(KEY_CYCLE_LOCK_OWNER, owner)
+            .apply()
+        return true
+    }
+
+    fun releaseCycleLock(context: Context, owner: String) {
+        val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val currentOwner = prefs.getString(KEY_CYCLE_LOCK_OWNER, null)
+        if (currentOwner == null || currentOwner == owner) {
+            prefs.edit()
+                .putLong(KEY_CYCLE_LOCK_UNTIL, 0L)
+                .remove(KEY_CYCLE_LOCK_OWNER)
+                .apply()
+        }
+    }
+
+    fun isCycleLocked(context: Context): Boolean {
+        val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        return prefs.getLong(KEY_CYCLE_LOCK_UNTIL, 0L) > System.currentTimeMillis()
     }
 
     fun loadCooldowns(context: Context): MutableMap<String, Long> {

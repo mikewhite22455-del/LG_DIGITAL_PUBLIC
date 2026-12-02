@@ -2010,13 +2010,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 val sym = lh.symbol.uppercase()
                 val px = extraPrices[sym] ?: currentPriceFor(sym) ?: lh.priceUsd
                 if (px > 0.0 && lh.quantity * px >= 5.0) {
-                    val paperAvg = _vaultState.value.holdings
-                        .firstOrNull { it.symbol.equals(sym, ignoreCase = true) }
-                        ?.avgEntryPrice
-                        ?.takeIf { it > 0.0 }
-                    val entryPx = paperAvg ?: entryPrices[sym]?.takeIf { it > 0.0 } ?: px
-                    if (entryPrices[sym] == null && entryPx > 0.0) {
-                        entryPrices[sym] = entryPx
+                    val fromLog = estimateLiveAvgEntryFromMemory(sym)
+                    val entryPx = entryPrices[sym]?.takeIf { it > 0.0 } ?: fromLog ?: px
+                    // Only persist real fill-derived entries, never a mark-price guess.
+                    if (entryPrices[sym] == null && fromLog != null) {
+                        entryPrices[sym] = fromLog
                         entriesChanged = true
                     }
                     val prevPeak = peaks[sym] ?: max(entryPx, px)
@@ -2100,22 +2098,77 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private var autopilotCycleInFlight = false
+    private val autopilotCycleLockOwner = "main_viewmodel_cycle"
+
+    private fun estimateLiveAvgEntryFromMemory(symbol: String): Double? {
+        val sym = symbol.uppercase()
+        val logs = _vaultState.value.tradeLog
+            .filter {
+                it.symbol.equals(sym, ignoreCase = true) &&
+                    (
+                        it.strategyId.startsWith("adaptive_") ||
+                            it.strategyId.startsWith("LIVE") ||
+                            it.reason.contains("LIVE Adaptive", ignoreCase = true) ||
+                            it.reason.contains("BG Autopilot", ignoreCase = true)
+                        )
+            }
+            .sortedBy { it.timestampMs }
+        if (logs.isEmpty()) return null
+        var qty = 0.0
+        var cost = 0.0
+        logs.forEach { t ->
+            if (t.side.equals("BUY", ignoreCase = true) && t.quantity > 0.0 && t.priceUsd > 0.0) {
+                qty += t.quantity
+                cost += t.quantity * t.priceUsd
+            } else if (t.side.equals("SELL", ignoreCase = true) && t.quantity > 0.0 && qty > 0.0) {
+                val sold = t.quantity.coerceAtMost(qty)
+                val avg = if (qty > 0.0) cost / qty else 0.0
+                qty -= sold
+                cost = avg * qty
+            }
+        }
+        return if (qty > 1e-8 && cost > 0.0) cost / qty else null
+    }
+
+    private suspend fun resolveLiveEntryUsd(
+        symbol: String,
+        entryPrices: MutableMap<String, Double>,
+        markPx: Double
+    ): Double {
+        val sym = symbol.uppercase()
+        entryPrices[sym]?.takeIf { it > 0.0 }?.let { return it }
+        estimateLiveAvgEntryFromMemory(sym)?.takeIf { it > 0.0 }?.let { avg ->
+            entryPrices[sym] = avg
+            return avg
+        }
+        repository.estimateLiveAvgEntry(sym)?.takeIf { it > 0.0 }?.let { avg ->
+            entryPrices[sym] = avg
+            return avg
+        }
+        // Unknown live cost basis: use mark only for this evaluation so hard SL/TP stay inert
+        // until a real fill is recorded. Do NOT persist mark as a fake entry.
+        return markPx
+    }
 
     private fun runAutopilotCycle(forceFreshScan: Boolean = false, bypassArmedCheck: Boolean = false) {
         viewModelScope.launch {
             if (autopilotCycleInFlight) return@launch
+            val ctx = getApplication<Application>().applicationContext
+            if (!AutopilotConfigStore.tryAcquireCycleLock(ctx, autopilotCycleLockOwner)) {
+                return@launch
+            }
             autopilotCycleInFlight = true
             _tradeState.update {
                 it.copy(autopilotTelemetry = it.autopilotTelemetry.copy(isCycleRunning = true))
             }
             try {
-                val ctx = getApplication<Application>().applicationContext
                 val acct = _vaultState.value.account
-                val tradeSnap = _tradeState.value
+                var tradeSnap = _tradeState.value
                 val cfg = tradeSnap.autopilotConfig
                 val maxCoins = cfg.maxConcurrentCoins.coerceIn(1, 8)
                 val fiat = tradeSnap.baseCurrency
                 val fx = tradeSnap.usdToCadRate
+                val isLive = tradeSnap.executionMode == ExecutionMode.LIVE
 
                 if (!acct.autopilotRunning && !bypassArmedCheck) {
                     refreshAutopilotTelemetrySnapshot()
@@ -2128,7 +2181,43 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     refreshAutopilotTelemetrySnapshot(lastSummaryOverride = msg, incrementCycle = true)
                     return@launch
                 }
-                if (_vaultState.value.currentDrawdownPct >= acct.maxDrawdownPct) {
+
+                // LIVE: refresh balance if missing/stale so qty + cash are accurate before orders.
+                if (isLive) {
+                    val snapAge = System.currentTimeMillis() - (tradeSnap.liveAccountSnapshot?.syncedAtMs ?: 0L)
+                    if (tradeSnap.liveAccountSnapshot?.isSynced != true || snapAge > 45_000L) {
+                        refreshLiveAccountBalance(silent = true)
+                        delay(250)
+                        tradeSnap = _tradeState.value
+                    }
+                }
+
+                var liveSnap = tradeSnap.liveAccountSnapshot?.takeIf { it.isSynced }
+                if (isLive && liveSnap == null) {
+                    val msg = "Autopilot waiting for synced live ${tradeSnap.liveExecutionRoute.shortBadge} balance."
+                    _tradeState.update { it.copy(statusBanner = msg) }
+                    refreshAutopilotTelemetrySnapshot(lastSummaryOverride = msg, incrementCycle = true)
+                    return@launch
+                }
+
+                // LIVE drawdown uses exchange equity, not the paper vault.
+                if (isLive) {
+                    val liveEquity = liveSnap?.totalEquityUsd ?: 0.0
+                    if (liveEquity > 0.0) {
+                        val prevPeak = AutopilotConfigStore.loadLivePeakEquityUsd(ctx)
+                        val peak = max(prevPeak, liveEquity)
+                        AutopilotConfigStore.saveLivePeakEquityUsd(ctx, peak)
+                        val liveDd = if (peak > 0.0) ((peak - liveEquity) / peak) * 100.0 else 0.0
+                        if (liveDd >= acct.maxDrawdownPct) {
+                            repository.updateAccountConfig(autopilotRunning = false)
+                            repository.logMemory("DRAWDOWN_LOCK", tradeSnap.symbol, "LIVE auto-stopped at ${"%.2f".format(liveDd)}% DD on exchange equity.")
+                            val msg = "Auto-stopped: Live equity drawdown exceeded ${acct.maxDrawdownPct}% guard limit."
+                            _tradeState.update { it.copy(statusBanner = msg) }
+                            refreshAutopilotTelemetrySnapshot(lastSummaryOverride = msg, incrementCycle = true)
+                            return@launch
+                        }
+                    }
+                } else if (_vaultState.value.currentDrawdownPct >= acct.maxDrawdownPct) {
                     repository.updateAccountConfig(autopilotRunning = false)
                     repository.logMemory("DRAWDOWN_LOCK", tradeSnap.symbol, "Auto-stopped at ${"%.2f".format(_vaultState.value.currentDrawdownPct)}% DD.")
                     val msg = "Auto-stopped: Portfolio drawdown exceeded ${acct.maxDrawdownPct}% guard limit."
@@ -2138,14 +2227,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
 
                 val profile = RiskProfile.entries.firstOrNull { it.label == acct.riskProfile } ?: RiskProfile.MEDIUM
-                val isLive = tradeSnap.executionMode == ExecutionMode.LIVE
-                val liveSnap = tradeSnap.liveAccountSnapshot?.takeIf { it.isSynced }
-                if (isLive && liveSnap == null) {
-                    val msg = "Autopilot waiting for synced live ${tradeSnap.liveExecutionRoute.shortBadge} balance."
-                    _tradeState.update { it.copy(statusBanner = msg) }
-                    refreshAutopilotTelemetrySnapshot(lastSummaryOverride = msg, incrementCycle = true)
-                    return@launch
-                }
 
                 val dailyUsed = repository.dailyNotionalUsedToday()
                 val dailyCapHit = dailyUsed >= profile.maxDailyNotionalUsd
@@ -2178,23 +2259,30 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 val cooldownMs = cfg.cooldownMinutes * 60_000L
                 val remainingQtyBySym = initialHeldMap.toMutableMap()
 
+                // Prefer exchange mark prices already present on the live snapshot.
+                if (isLive) {
+                    liveSnap?.holdings?.forEach { lh ->
+                        if (lh.priceUsd > 0.0) liveHeldPrices.putIfAbsent(lh.symbol.uppercase(), lh.priceUsd)
+                    }
+                }
+
                 // 1. PROTECTIVE EXITS FIRST (Hard Stop-Loss, Dynamic Trailing Stop-Loss, Take-Profit Lock)
                 val closedByProtection = mutableSetOf<String>()
                 val managedBeforeTrade = mutableListOf<AutopilotManagedPosition>()
-                initialHeldMap.forEach { (sym, qty) ->
+                for ((sym, qty) in initialHeldMap) {
                     val px = liveHeldPrices[sym]
                         ?: _vaultState.value.holdings.firstOrNull { it.symbol.equals(sym, ignoreCase = true) }?.avgEntryPrice
                         ?: 0.0
-                    if (px <= 0.0 || qty * px < 5.0) return@forEach
-                    val paperAvg = _vaultState.value.holdings
-                        .firstOrNull { it.symbol.equals(sym, ignoreCase = true) }
-                        ?.avgEntryPrice
-                        ?.takeIf { it > 0.0 }
-                    val entryPx = paperAvg
-                        ?: entryPrices[sym]?.takeIf { it > 0.0 }
-                        ?: px
-                    if (entryPrices[sym] == null && entryPx > 0.0) {
-                        entryPrices[sym] = entryPx
+                    if (px <= 0.0 || qty * px < 5.0) continue
+                    val entryPx = if (isLive) {
+                        resolveLiveEntryUsd(sym, entryPrices, px)
+                    } else {
+                        _vaultState.value.holdings
+                            .firstOrNull { it.symbol.equals(sym, ignoreCase = true) }
+                            ?.avgEntryPrice
+                            ?.takeIf { it > 0.0 }
+                            ?: entryPrices[sym]?.takeIf { it > 0.0 }
+                            ?: px
                     }
                     val prevPeak = peaks[sym] ?: max(entryPx, px)
                     val pos = AdaptiveAutopilotEngine.evaluatePositionProtection(
@@ -2216,7 +2304,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         if (sellUsd >= 10.0) {
                             val protOpp = AdaptiveOpportunity(
                                 symbol = sym,
-                                exchangeName = tradeSnap.connectedExchange.shortLabel,
+                                exchangeName = tradeSnap.liveExecutionRoute.shortBadge.takeIf { isLive }
+                                    ?: tradeSnap.connectedExchange.shortLabel,
                                 pairLabel = "$sym/USD",
                                 priceUsd = px,
                                 change24hPct = pos.unrealizedPnlPct,
@@ -2246,7 +2335,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                                 protectionExits++
                                 val soldQty = (sellUsd / px).coerceAtMost(remainingQtyBySym[sym] ?: qty)
                                 remainingQtyBySym[sym] = ((remainingQtyBySym[sym] ?: qty) - soldQty).coerceAtLeast(0.0)
-                                if (!isLive) cashRemaining += sellUsd * 0.999
+                                // Free buying power for same-cycle rotation/entries in LIVE and paper.
+                                cashRemaining += sellUsd * 0.999
                                 postAutopilotFillNotification("Autopilot $action · $sym", resMsg)
                                 if (isPartial) {
                                     tpTrimmed.add(sym)
@@ -2372,7 +2462,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         entryPrices.remove(sym)
                         tpTrimmed.remove(sym)
                         cooldowns[sym] = nowMs
-                        if (!isLive) cashRemaining += orderUsd * 0.999
+                        cashRemaining += orderUsd * 0.999
                         postAutopilotFillNotification("Autopilot SELL $sym", result)
                     }
                 }
@@ -2438,7 +2528,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                                     entryPrices.remove(weakestHeldSym)
                                     tpTrimmed.remove(weakestHeldSym)
                                     cooldowns[weakestHeldSym] = nowMs
-                                    if (!isLive) cashRemaining += rotSellUsd * 0.999
+                                    cashRemaining += rotSellUsd * 0.999
                                     postAutopilotFillNotification("Profit Rotation $weakestHeldSym -> ${topBuy.symbol}", rotRes)
                                 }
                             }
@@ -2536,6 +2626,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 syncHomeScreenWidgets((_marketsState.value.tickersState as? UiState.Success)?.data.orEmpty())
             } finally {
                 autopilotCycleInFlight = false
+                AutopilotConfigStore.releaseCycleLock(
+                    getApplication<Application>().applicationContext,
+                    autopilotCycleLockOwner
+                )
                 _tradeState.update {
                     it.copy(autopilotTelemetry = it.autopilotTelemetry.copy(isCycleRunning = false))
                 }
@@ -2574,9 +2668,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             ?: "[${opp.exchangeName} · ${fiat.code}] ${opp.recommendedStrategy.title} (Score ${opp.profitScore.toInt()}): ${opp.reason}"
         if (tradeSnap.executionMode == ExecutionMode.LIVE) {
             val creds = credentialStore.getCredentials()
+            val liveExchange = when (tradeSnap.liveExecutionRoute) {
+                LiveExecutionRoute.KRAKEN_DIRECT -> ConnectedExchange.KRAKEN
+                LiveExecutionRoute.COINBASE_DIRECT -> ConnectedExchange.COINBASE
+                LiveExecutionRoute.KUCOIN_DIRECT -> ConnectedExchange.KUCOIN
+                LiveExecutionRoute.BITSTAMP_DIRECT -> ConnectedExchange.BITSTAMP
+            }
             return liveTradingClient.executeLiveOrder(
                 route = tradeSnap.liveExecutionRoute,
-                connectedExchange = tradeSnap.connectedExchange,
+                connectedExchange = liveExchange,
                 symbol = opp.symbol,
                 isBuy = isBuy,
                 notionalUsd = orderUsd,
@@ -2588,7 +2688,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     val side = if (isBuy) "BUY" else "SELL"
                     val txt = "LIVE Adaptive $side [${receipt.route.shortBadge}]: ${Formatters.formatFiat(orderUsd, fiat, fx)} ${opp.symbol} · ID ${receipt.exchangeOrderId}"
                     repository.logMemory(if (isBuy) "LIVE_AUTOPILOT_BUY" else "LIVE_AUTOPILOT_SELL", opp.symbol, txt)
-                    // Daily notional cap is a buy/turnover budget — do not burn it on protective sells.
+                    repository.recordLiveAutopilotFill(
+                        symbol = opp.symbol,
+                        isBuy = isBuy,
+                        notionalUsd = orderUsd,
+                        priceUsd = priceUsd,
+                        strategyId = strategyId,
+                        reason = reason,
+                        exchangeOrderId = receipt.exchangeOrderId
+                    )
+                    // Daily notional cap is a buy budget — do not burn it on protective sells.
                     if (isBuy) repository.recordAutopilotNotional(orderUsd)
                     _tradeState.update { st -> st.copy(recentLiveReceipts = (listOf(receipt) + st.recentLiveReceipts).take(12)) }
                     txt

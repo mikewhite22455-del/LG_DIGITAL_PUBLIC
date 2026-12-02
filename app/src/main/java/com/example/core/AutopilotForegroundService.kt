@@ -131,16 +131,36 @@ class AutopilotForegroundService : Service() {
                         return@runCatching
                     }
 
+                    // Avoid colliding with the in-app live autopilot cycle.
+                    if (AutopilotConfigStore.isCycleLocked(applicationContext)) {
+                        updateNotification(
+                            if (isLive) "LIVE" else "PAPER",
+                            profileName,
+                            "Foreground cycle running — BG standing by."
+                        )
+                        return@runCatching
+                    }
+                    if (!AutopilotConfigStore.tryAcquireCycleLock(applicationContext, "bg_service", ttlMs = 100_000L)) {
+                        return@runCatching
+                    }
+
                     val cfg = AutopilotConfigStore.loadConfig(applicationContext)
                     val profile = RiskProfile.entries.firstOrNull { it.label == acct.riskProfile } ?: RiskProfile.MEDIUM
                     val paperHoldings = db.appDao().observeHoldings().first()
                     val openPaperOrders = PaperOpenOrderStore.loadOrders(applicationContext)
                     val route = LiveExecutionRoute.entries.firstOrNull { it.name == routeName } ?: LiveExecutionRoute.KRAKEN_DIRECT
+                    val liveExchange = when (route) {
+                        LiveExecutionRoute.KRAKEN_DIRECT -> ConnectedExchange.KRAKEN
+                        LiveExecutionRoute.COINBASE_DIRECT -> ConnectedExchange.COINBASE
+                        LiveExecutionRoute.KUCOIN_DIRECT -> ConnectedExchange.KUCOIN
+                        LiveExecutionRoute.BITSTAMP_DIRECT -> ConnectedExchange.BITSTAMP
+                    }
                     val creds = credStore.getCredentials()
                     val entryPrices = AutopilotConfigStore.loadEntryPrices(applicationContext)
 
                     data class ManagedHolding(val symbol: String, val quantity: Double, val avgEntryPrice: Double)
 
+                    var liveCashUsd = acct.usdBalance
                     // Live mode must protect the synced exchange book, not the paper vault.
                     val managedHoldings: List<ManagedHolding> = if (isLive) {
                         val seedSyms = (
@@ -159,15 +179,32 @@ class AutopilotForegroundService : Service() {
                             spotPricesUsd = seedPrices,
                             usdToCadRate = 1.38
                         ).getOrNull()?.takeIf { it.isSynced }
+                        if (liveSnap != null) {
+                            liveCashUsd = liveSnap.availableCashUsd
+                            val liveEq = liveSnap.totalEquityUsd
+                            if (liveEq > 0.0) {
+                                val peak = max(AutopilotConfigStore.loadLivePeakEquityUsd(applicationContext), liveEq)
+                                AutopilotConfigStore.saveLivePeakEquityUsd(applicationContext, peak)
+                                val liveDd = ((peak - liveEq) / peak) * 100.0
+                                if (liveDd >= acct.maxDrawdownPct) {
+                                    repo.updateAccountConfig(autopilotRunning = false)
+                                    updateNotification("LIVE", profileName, "Live drawdown ${"%.1f".format(Locale.US, liveDd)}% — autopilot stopped.")
+                                    AutopilotConfigStore.releaseCycleLock(applicationContext, "bg_service")
+                                    stopSelfSafely()
+                                    return@launch
+                                }
+                            }
+                        }
                         liveSnap?.holdings
                             ?.filter { it.quantity > 0.0 }
                             ?.map { lh ->
                                 val sym = lh.symbol.uppercase(Locale.US)
-                                val paperAvg = paperHoldings.firstOrNull { it.symbol.equals(sym, ignoreCase = true) }
-                                    ?.avgEntryPrice?.takeIf { it > 0.0 }
-                                val entry = paperAvg ?: entryPrices[sym]?.takeIf { it > 0.0 } ?: lh.priceUsd
-                                if (entryPrices[sym] == null && entry > 0.0) entryPrices[sym] = entry
-                                ManagedHolding(sym, lh.quantity, entry)
+                                val fromStore = entryPrices[sym]?.takeIf { it > 0.0 }
+                                val fromLog = repo.estimateLiveAvgEntry(sym)
+                                val entry = fromStore ?: fromLog
+                                if (entry != null && entryPrices[sym] == null) entryPrices[sym] = entry
+                                // Unknown basis -> mark for trailing-only; do not persist mark.
+                                ManagedHolding(sym, lh.quantity, entry ?: lh.priceUsd)
                             }
                             .orEmpty()
                     } else {
@@ -176,11 +213,11 @@ class AutopilotForegroundService : Service() {
                         }
                     }
 
-                    val heldSymbols = managedHoldings.map { it.symbol }.distinct()
+                    val heldSymbols = managedHoldings.map { it.symbol }.distinct().toMutableSet()
                     val watchSymbols = (heldSymbols + openPaperOrders.map { it.symbol } + listOf("BTC", "ETH", "SOL", "XRP")).distinct()
 
                     val tickers = apiClient.fetchKrakenBulkTickers(watchSymbols).getOrDefault(emptyList())
-                    val priceBySym = tickers.filter { it.priceUsd > 0.0 }.associate { it.symbol.uppercase(Locale.US) to it.priceUsd }
+                    val priceBySym = tickers.filter { it.priceUsd > 0.0 }.associate { it.symbol.uppercase(Locale.US) to it.priceUsd }.toMutableMap()
 
                     // 1. Evaluate Paper resting Limit / Stop-Limit / Take-Profit orders
                     if (openPaperOrders.isNotEmpty()) {
@@ -230,7 +267,8 @@ class AutopilotForegroundService : Service() {
                     val cooldowns = AutopilotConfigStore.loadCooldowns(applicationContext)
                     var actionsTaken = 0
 
-                    managedHoldings.forEach { h ->
+                    val remainingHeld = managedHoldings.toMutableList()
+                    remainingHeld.toList().forEach { h ->
                         val sym = h.symbol.uppercase(Locale.US)
                         val px = priceBySym[sym] ?: return@forEach
                         val prevPeak = peaks[sym] ?: max(h.avgEntryPrice, px)
@@ -249,31 +287,53 @@ class AutopilotForegroundService : Service() {
                             val isPartial = act == "TAKE_PROFIT_PARTIAL"
                             val sellUsd = if (isPartial) pos.marketValueUsd * 0.50 else pos.marketValueUsd
                             if (sellUsd >= 10.0) {
+                                val strategyId = "adaptive_bg_$act"
+                                val reason = pos.protectionReason ?: "Background $act"
                                 val resOk = if (isLive) {
                                     liveClient.executeLiveOrder(
                                         route = route,
-                                        connectedExchange = ConnectedExchange.KRAKEN,
+                                        connectedExchange = liveExchange,
                                         symbol = sym,
                                         isBuy = false,
                                         notionalUsd = sellUsd,
                                         priceUsd = px,
-                                        strategyId = "adaptive_bg_$act",
+                                        strategyId = strategyId,
                                         stored = creds
-                                    ).isSuccess
+                                    ).onSuccess { receipt ->
+                                        repo.recordLiveAutopilotFill(
+                                            symbol = sym,
+                                            isBuy = false,
+                                            notionalUsd = sellUsd,
+                                            priceUsd = px,
+                                            strategyId = strategyId,
+                                            reason = reason,
+                                            exchangeOrderId = receipt.exchangeOrderId
+                                        )
+                                    }.isSuccess
                                 } else {
                                     repo.executePaperSell(
                                         symbol = sym,
                                         notionalUsd = sellUsd,
                                         priceUsd = px,
-                                        strategyId = "adaptive_bg_$act",
-                                        reason = pos.protectionReason ?: "Background $act"
+                                        strategyId = strategyId,
+                                        reason = reason
                                     ).isSuccess
                                 }
                                 if (resOk) {
                                     actionsTaken++
+                                    liveCashUsd += sellUsd * 0.999
                                     if (isPartial) {
                                         tpTrimmed.add(sym)
+                                        val leftQty = (h.quantity * 0.50).coerceAtLeast(0.0)
+                                        remainingHeld.removeAll { it.symbol == sym }
+                                        if (leftQty * px >= 10.0) {
+                                            remainingHeld += ManagedHolding(sym, leftQty, h.avgEntryPrice)
+                                        } else {
+                                            heldSymbols.remove(sym)
+                                        }
                                     } else {
+                                        remainingHeld.removeAll { it.symbol == sym }
+                                        heldSymbols.remove(sym)
                                         peaks.remove(sym)
                                         entryPrices.remove(sym)
                                         tpTrimmed.remove(sym)
@@ -283,19 +343,19 @@ class AutopilotForegroundService : Service() {
                                         context = applicationContext,
                                         notificationId = ((sym + act).hashCode() and 0x7FFFFFFF).coerceAtLeast(5000),
                                         title = "BG Autopilot $act · $sym",
-                                        body = pos.protectionReason ?: "Executed protective exit for $sym at ${Formatters.formatUsd(px)}"
+                                        body = reason
                                     )
                                 }
                             }
                         }
                     }
 
-                    // 3. Opportunistic background BUY check if open slots & buying power exist
-                    val openCount = managedHoldings.count {
+                    // 3. Opportunistic background BUY into open live/paper slots
+                    val openCount = remainingHeld.count {
                         (it.quantity * (priceBySym[it.symbol] ?: it.avgEntryPrice)) >= 10.0
                     }
-                    if (openCount < cfg.maxConcurrentCoins && !isLive && acct.usdBalance >= 10.0) {
-                        val scan = apiClient.scanEntireExchangeMarket(ConnectedExchange.KRAKEN, 1.38).getOrNull()
+                    if (openCount < cfg.maxConcurrentCoins && liveCashUsd >= 10.0) {
+                        val scan = apiClient.scanEntireExchangeMarket(liveExchange, 1.38).getOrNull()
                         val topCand = scan?.candidates?.take(6).orEmpty()
                         for (tk in topCand) {
                             val sym = tk.symbol.uppercase(Locale.US)
@@ -319,28 +379,59 @@ class AutopilotForegroundService : Service() {
                             if (eval.consensusAction == SignalAction.BUY && eval.opportunity.profitScore >= 64.0) {
                                 val orderUsd = AdaptiveAutopilotEngine.computeVolatilityAdjustedOrderUsd(
                                     profile = profile,
-                                    cashRemainingUsd = acct.usdBalance,
+                                    cashRemainingUsd = liveCashUsd,
                                     dailyRemainingUsd = (profile.maxDailyNotionalUsd - repo.dailyNotionalUsedToday()).coerceAtLeast(0.0),
                                     atrPct = eval.atrPct,
                                     profitScore = eval.opportunity.profitScore,
                                     config = cfg
                                 )
                                 if (orderUsd >= 10.0) {
-                                    val buyRes = repo.executePaperBuy(
-                                        symbol = sym,
-                                        notionalUsd = orderUsd,
-                                        priceUsd = eval.opportunity.priceUsd,
-                                        strategyId = "adaptive_${eval.opportunity.recommendedStrategy.id}",
-                                        reason = "BG Autopilot Ensemble BUY: ${eval.opportunity.reason}"
-                                    )
-                                    if (buyRes.isSuccess) {
+                                    val px = eval.opportunity.priceUsd
+                                    val strategyId = "adaptive_${eval.opportunity.recommendedStrategy.id}"
+                                    val reason = "BG Autopilot Ensemble BUY: ${eval.opportunity.reason}"
+                                    val buyOk = if (isLive) {
+                                        liveClient.executeLiveOrder(
+                                            route = route,
+                                            connectedExchange = liveExchange,
+                                            symbol = sym,
+                                            isBuy = true,
+                                            notionalUsd = orderUsd,
+                                            priceUsd = px,
+                                            strategyId = strategyId,
+                                            stored = creds
+                                        ).onSuccess { receipt ->
+                                            repo.recordLiveAutopilotFill(
+                                                symbol = sym,
+                                                isBuy = true,
+                                                notionalUsd = orderUsd,
+                                                priceUsd = px,
+                                                strategyId = strategyId,
+                                                reason = reason,
+                                                exchangeOrderId = receipt.exchangeOrderId
+                                            )
+                                            repo.recordAutopilotNotional(orderUsd)
+                                        }.isSuccess
+                                    } else {
+                                        repo.executePaperBuy(
+                                            symbol = sym,
+                                            notionalUsd = orderUsd,
+                                            priceUsd = px,
+                                            strategyId = strategyId,
+                                            reason = reason
+                                        ).isSuccess
+                                    }
+                                    if (buyOk) {
                                         actionsTaken++
-                                        peaks[sym] = eval.opportunity.priceUsd
+                                        liveCashUsd = (liveCashUsd - orderUsd).coerceAtLeast(0.0)
+                                        peaks[sym] = px
+                                        entryPrices[sym] = px
+                                        heldSymbols.add(sym)
+                                        cooldowns[sym] = System.currentTimeMillis()
                                         AlertNotificationManager.postAlertNotification(
                                             context = applicationContext,
                                             notificationId = ((sym + System.currentTimeMillis()).hashCode() and 0x7FFFFFFF).coerceAtLeast(6000),
                                             title = "BG Autopilot BUY · $sym",
-                                            body = buyRes.getOrNull().orEmpty()
+                                            body = reason
                                         )
                                         break
                                     }
@@ -353,6 +444,7 @@ class AutopilotForegroundService : Service() {
                     AutopilotConfigStore.saveEntryPrices(applicationContext, entryPrices)
                     AutopilotConfigStore.saveTpTrimmedSymbols(applicationContext, tpTrimmed)
                     AutopilotConfigStore.saveCooldowns(applicationContext, cooldowns)
+                    AutopilotConfigStore.releaseCycleLock(applicationContext, "bg_service")
 
                     val detail = if (actionsTaken > 0) {
                         "Executed $actionsTaken BG order(s) · Watching ${heldSymbols.size} pos · TSL -${"%.1f".format(Locale.US, cfg.trailingStopPct)}%"
@@ -361,6 +453,8 @@ class AutopilotForegroundService : Service() {
                     }
                     _statusText.value = detail
                     updateNotification(if (isLive) "LIVE ($routeName)" else "PAPER", profileName, detail)
+                }.onFailure {
+                    AutopilotConfigStore.releaseCycleLock(applicationContext, "bg_service")
                 }
 
                 delay(90_000L)
