@@ -380,7 +380,7 @@ fun LgDigitalAppShell(
                 )
             }
             LgCircuitBackground(modifier = Modifier.fillMaxSize()) {
-                Box(Modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text("Opening desk…", color = LgColors.Turquoise)
                 }
             }
