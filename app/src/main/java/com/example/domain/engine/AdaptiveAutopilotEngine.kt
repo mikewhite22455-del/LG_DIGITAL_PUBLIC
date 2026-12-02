@@ -73,6 +73,7 @@ object AutopilotConfigStore {
     private const val PREFS_NAME = "lg_adaptive_autopilot_v2"
     private const val KEY_CONFIG = "config_json"
     private const val KEY_PEAKS = "peaks_json"
+    private const val KEY_ENTRIES = "entries_json"
     private const val KEY_COOLDOWNS = "cooldowns_json"
     private const val KEY_TP_TRIMMED = "tp_trimmed_json"
 
@@ -135,6 +136,32 @@ object AutopilotConfigStore {
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit()
             .putString(KEY_PEAKS, o.toString())
+            .apply()
+    }
+
+    /** Average entry / cost basis used for live protective SL/TP when the exchange snapshot has no avg fill. */
+    fun loadEntryPrices(context: Context): MutableMap<String, Double> {
+        val raw = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getString(KEY_ENTRIES, null) ?: return mutableMapOf()
+        val out = mutableMapOf<String, Double>()
+        runCatching {
+            val o = JSONObject(raw)
+            val keys = o.keys()
+            while (keys.hasNext()) {
+                val k = keys.next()
+                val v = o.optDouble(k, 0.0)
+                if (v > 0.0) out[k.uppercase(Locale.US)] = v
+            }
+        }
+        return out
+    }
+
+    fun saveEntryPrices(context: Context, entries: Map<String, Double>) {
+        val o = JSONObject()
+        entries.forEach { (k, v) -> if (v > 0.0) o.put(k.uppercase(Locale.US), v) }
+        context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putString(KEY_ENTRIES, o.toString())
             .apply()
     }
 

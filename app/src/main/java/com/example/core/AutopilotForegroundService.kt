@@ -133,9 +133,50 @@ class AutopilotForegroundService : Service() {
 
                     val cfg = AutopilotConfigStore.loadConfig(applicationContext)
                     val profile = RiskProfile.entries.firstOrNull { it.label == acct.riskProfile } ?: RiskProfile.MEDIUM
-                    val holdings = db.appDao().observeHoldings().first()
-                    val heldSymbols = holdings.filter { it.quantity > 0.0 }.map { it.symbol.uppercase(Locale.US) }.distinct()
+                    val paperHoldings = db.appDao().observeHoldings().first()
                     val openPaperOrders = PaperOpenOrderStore.loadOrders(applicationContext)
+                    val route = LiveExecutionRoute.entries.firstOrNull { it.name == routeName } ?: LiveExecutionRoute.KRAKEN_DIRECT
+                    val creds = credStore.getCredentials()
+                    val entryPrices = AutopilotConfigStore.loadEntryPrices(applicationContext)
+
+                    data class ManagedHolding(val symbol: String, val quantity: Double, val avgEntryPrice: Double)
+
+                    // Live mode must protect the synced exchange book, not the paper vault.
+                    val managedHoldings: List<ManagedHolding> = if (isLive) {
+                        val seedSyms = (
+                            paperHoldings.map { it.symbol } +
+                                openPaperOrders.map { it.symbol } +
+                                entryPrices.keys +
+                                listOf("BTC", "ETH", "SOL", "XRP")
+                            ).distinct()
+                        val seedPrices = apiClient.fetchKrakenBulkTickers(seedSyms)
+                            .getOrDefault(emptyList())
+                            .filter { it.priceUsd > 0.0 }
+                            .associate { it.symbol.uppercase(Locale.US) to it.priceUsd }
+                        val liveSnap = liveClient.fetchLiveAccountBalance(
+                            route = route,
+                            stored = creds,
+                            spotPricesUsd = seedPrices,
+                            usdToCadRate = 1.38
+                        ).getOrNull()?.takeIf { it.isSynced }
+                        liveSnap?.holdings
+                            ?.filter { it.quantity > 0.0 }
+                            ?.map { lh ->
+                                val sym = lh.symbol.uppercase(Locale.US)
+                                val paperAvg = paperHoldings.firstOrNull { it.symbol.equals(sym, ignoreCase = true) }
+                                    ?.avgEntryPrice?.takeIf { it > 0.0 }
+                                val entry = paperAvg ?: entryPrices[sym]?.takeIf { it > 0.0 } ?: lh.priceUsd
+                                if (entryPrices[sym] == null && entry > 0.0) entryPrices[sym] = entry
+                                ManagedHolding(sym, lh.quantity, entry)
+                            }
+                            .orEmpty()
+                    } else {
+                        paperHoldings.filter { it.quantity > 0.0 }.map {
+                            ManagedHolding(it.symbol.uppercase(Locale.US), it.quantity, it.avgEntryPrice)
+                        }
+                    }
+
+                    val heldSymbols = managedHoldings.map { it.symbol }.distinct()
                     val watchSymbols = (heldSymbols + openPaperOrders.map { it.symbol } + listOf("BTC", "ETH", "SOL", "XRP")).distinct()
 
                     val tickers = apiClient.fetchKrakenBulkTickers(watchSymbols).getOrDefault(emptyList())
@@ -188,10 +229,8 @@ class AutopilotForegroundService : Service() {
                     val tpTrimmed = AutopilotConfigStore.loadTpTrimmedSymbols(applicationContext)
                     val cooldowns = AutopilotConfigStore.loadCooldowns(applicationContext)
                     var actionsTaken = 0
-                    val route = LiveExecutionRoute.entries.firstOrNull { it.name == routeName } ?: LiveExecutionRoute.KRAKEN_DIRECT
-                    val creds = credStore.getCredentials()
 
-                    holdings.filter { it.quantity > 0.0 }.forEach { h ->
+                    managedHoldings.forEach { h ->
                         val sym = h.symbol.uppercase(Locale.US)
                         val px = priceBySym[sym] ?: return@forEach
                         val prevPeak = peaks[sym] ?: max(h.avgEntryPrice, px)
@@ -236,6 +275,7 @@ class AutopilotForegroundService : Service() {
                                         tpTrimmed.add(sym)
                                     } else {
                                         peaks.remove(sym)
+                                        entryPrices.remove(sym)
                                         tpTrimmed.remove(sym)
                                         cooldowns[sym] = System.currentTimeMillis()
                                     }
@@ -251,7 +291,9 @@ class AutopilotForegroundService : Service() {
                     }
 
                     // 3. Opportunistic background BUY check if open slots & buying power exist
-                    val openCount = holdings.count { (it.quantity * (priceBySym[it.symbol.uppercase(Locale.US)] ?: it.avgEntryPrice)) >= 10.0 }
+                    val openCount = managedHoldings.count {
+                        (it.quantity * (priceBySym[it.symbol] ?: it.avgEntryPrice)) >= 10.0
+                    }
                     if (openCount < cfg.maxConcurrentCoins && !isLive && acct.usdBalance >= 10.0) {
                         val scan = apiClient.scanEntireExchangeMarket(ConnectedExchange.KRAKEN, 1.38).getOrNull()
                         val topCand = scan?.candidates?.take(6).orEmpty()
@@ -308,6 +350,7 @@ class AutopilotForegroundService : Service() {
                     }
 
                     AutopilotConfigStore.savePeakPrices(applicationContext, peaks)
+                    AutopilotConfigStore.saveEntryPrices(applicationContext, entryPrices)
                     AutopilotConfigStore.saveTpTrimmedSymbols(applicationContext, tpTrimmed)
                     AutopilotConfigStore.saveCooldowns(applicationContext, cooldowns)
 

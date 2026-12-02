@@ -629,11 +629,55 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
             scanResult.onSuccess { res ->
                 val cfg = _tradeState.value.autopilotConfig
-                val heldSyms = activeHeldQtyMap(_tradeState.value).keys
+                val heldQty = activeHeldQtyMap(_tradeState.value)
+                val heldSyms = heldQty.keys
                 val candidateMap = LinkedHashMap<String, com.example.domain.models.ExchangeMarketTicker>()
                 res.candidates.take(14).forEach { candidateMap[it.symbol.uppercase()] = it }
                 res.candidates.drop(14).filter { it.symbol.uppercase() in heldSyms }
                     .forEach { candidateMap[it.symbol.uppercase()] = it }
+
+                // Guarantee every held coin is profit-scanned for BUY/SELL consensus, even if it
+                // was not in the exchange's top movers list.
+                val missingHeld = heldSyms.filter { !candidateMap.containsKey(it) }
+                if (missingHeld.isNotEmpty()) {
+                    apiClient.fetchKrakenBulkTickers(missingHeld).getOrNull()?.forEach { tk ->
+                        if (tk.priceUsd > 0.0) {
+                            candidateMap[tk.symbol.uppercase()] = com.example.domain.models.ExchangeMarketTicker(
+                                symbol = tk.symbol.uppercase(),
+                                quoteCurrency = "USD",
+                                exchangeName = currentTrade.connectedExchange.shortLabel,
+                                pairLabel = "${tk.symbol.uppercase()}/USD",
+                                priceUsd = tk.priceUsd,
+                                change24hPct = 0.0,
+                                volume24hUsd = 0.0,
+                                high24h = tk.priceUsd,
+                                low24h = tk.priceUsd,
+                                spreadBps = 10.0
+                            )
+                        }
+                    }
+                    missingHeld.forEach { heldSym ->
+                        if (!candidateMap.containsKey(heldSym)) {
+                            val px = currentPriceFor(heldSym)
+                                ?: _vaultState.value.holdings.firstOrNull { it.symbol.equals(heldSym, ignoreCase = true) }?.avgEntryPrice
+                                ?: 0.0
+                            if (px > 0.0) {
+                                candidateMap[heldSym] = com.example.domain.models.ExchangeMarketTicker(
+                                    symbol = heldSym,
+                                    quoteCurrency = "USD",
+                                    exchangeName = currentTrade.connectedExchange.shortLabel,
+                                    pairLabel = "$heldSym/USD",
+                                    priceUsd = px,
+                                    change24hPct = 0.0,
+                                    volume24hUsd = 0.0,
+                                    high24h = px,
+                                    low24h = px,
+                                    spreadBps = 10.0
+                                )
+                            }
+                        }
+                    }
+                }
 
                 val evaluatedAssets = candidateMap.values.map { ticker ->
                     async {
@@ -1953,22 +1997,33 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val tradeSnap = _tradeState.value
         val cfg = tradeSnap.autopilotConfig
         val peaks = AutopilotConfigStore.loadPeakPrices(ctx)
+        val entryPrices = AutopilotConfigStore.loadEntryPrices(ctx)
         val tpTrimmed = AutopilotConfigStore.loadTpTrimmedSymbols(ctx)
         val isLive = tradeSnap.executionMode == ExecutionMode.LIVE
         val liveSnap = tradeSnap.liveAccountSnapshot?.takeIf { it.isSynced }
         val positions = mutableListOf<AutopilotManagedPosition>()
         var peaksChanged = false
+        var entriesChanged = false
 
         if (isLive && liveSnap != null) {
             liveSnap.holdings.filter { it.quantity > 0.0 }.forEach { lh ->
                 val sym = lh.symbol.uppercase()
                 val px = extraPrices[sym] ?: currentPriceFor(sym) ?: lh.priceUsd
                 if (px > 0.0 && lh.quantity * px >= 5.0) {
-                    val prevPeak = peaks[sym] ?: px
+                    val paperAvg = _vaultState.value.holdings
+                        .firstOrNull { it.symbol.equals(sym, ignoreCase = true) }
+                        ?.avgEntryPrice
+                        ?.takeIf { it > 0.0 }
+                    val entryPx = paperAvg ?: entryPrices[sym]?.takeIf { it > 0.0 } ?: px
+                    if (entryPrices[sym] == null && entryPx > 0.0) {
+                        entryPrices[sym] = entryPx
+                        entriesChanged = true
+                    }
+                    val prevPeak = peaks[sym] ?: max(entryPx, px)
                     val evaluated = AdaptiveAutopilotEngine.evaluatePositionProtection(
                         symbol = sym,
                         quantity = lh.quantity,
-                        avgEntryPrice = lh.priceUsd.takeIf { it > 0.0 } ?: px,
+                        avgEntryPrice = entryPx,
                         currentPrice = px,
                         previousPeakPrice = prevPeak,
                         alreadyTpTrimmed = sym in tpTrimmed,
@@ -1986,6 +2041,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 val sym = h.symbol.uppercase()
                 val px = extraPrices[sym] ?: currentPriceFor(sym) ?: h.avgEntryPrice
                 if (px > 0.0 && h.quantity * px >= 5.0) {
+                    if (h.avgEntryPrice > 0.0 && entryPrices[sym] != h.avgEntryPrice) {
+                        entryPrices[sym] = h.avgEntryPrice
+                        entriesChanged = true
+                    }
                     val prevPeak = peaks[sym] ?: max(h.avgEntryPrice, px)
                     val evaluated = AdaptiveAutopilotEngine.evaluatePositionProtection(
                         symbol = sym,
@@ -2005,6 +2064,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
         if (peaksChanged) AutopilotConfigStore.savePeakPrices(ctx, peaks)
+        if (entriesChanged) AutopilotConfigStore.saveEntryPrices(ctx, entryPrices)
 
         val autoLogs = _vaultState.value.tradeLog.filter { it.strategyId.startsWith("adaptive_") }
         val buys = autoLogs.count { it.side.equals("BUY", ignoreCase = true) }
@@ -2111,10 +2171,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 var rotationSwaps = 0
 
                 val peaks = AutopilotConfigStore.loadPeakPrices(ctx)
+                val entryPrices = AutopilotConfigStore.loadEntryPrices(ctx)
                 val cooldowns = AutopilotConfigStore.loadCooldowns(ctx)
                 val tpTrimmed = AutopilotConfigStore.loadTpTrimmedSymbols(ctx)
                 val nowMs = System.currentTimeMillis()
                 val cooldownMs = cfg.cooldownMinutes * 60_000L
+                val remainingQtyBySym = initialHeldMap.toMutableMap()
 
                 // 1. PROTECTIVE EXITS FIRST (Hard Stop-Loss, Dynamic Trailing Stop-Loss, Take-Profit Lock)
                 val closedByProtection = mutableSetOf<String>()
@@ -2124,10 +2186,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         ?: _vaultState.value.holdings.firstOrNull { it.symbol.equals(sym, ignoreCase = true) }?.avgEntryPrice
                         ?: 0.0
                     if (px <= 0.0 || qty * px < 5.0) return@forEach
-                    val entryPx = if (isLive) {
-                        liveSnap?.holdings?.firstOrNull { it.symbol.equals(sym, ignoreCase = true) }?.priceUsd?.takeIf { it > 0.0 } ?: px
-                    } else {
-                        _vaultState.value.holdings.firstOrNull { it.symbol.equals(sym, ignoreCase = true) }?.avgEntryPrice?.takeIf { it > 0.0 } ?: px
+                    val paperAvg = _vaultState.value.holdings
+                        .firstOrNull { it.symbol.equals(sym, ignoreCase = true) }
+                        ?.avgEntryPrice
+                        ?.takeIf { it > 0.0 }
+                    val entryPx = paperAvg
+                        ?: entryPrices[sym]?.takeIf { it > 0.0 }
+                        ?: px
+                    if (entryPrices[sym] == null && entryPx > 0.0) {
+                        entryPrices[sym] = entryPx
                     }
                     val prevPeak = peaks[sym] ?: max(entryPx, px)
                     val pos = AdaptiveAutopilotEngine.evaluatePositionProtection(
@@ -2177,13 +2244,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                             val filled = resMsg.startsWith("Adaptive SELL") || resMsg.startsWith("LIVE Adaptive SELL")
                             if (filled) {
                                 protectionExits++
+                                val soldQty = (sellUsd / px).coerceAtMost(remainingQtyBySym[sym] ?: qty)
+                                remainingQtyBySym[sym] = ((remainingQtyBySym[sym] ?: qty) - soldQty).coerceAtLeast(0.0)
                                 if (!isLive) cashRemaining += sellUsd * 0.999
                                 postAutopilotFillNotification("Autopilot $action · $sym", resMsg)
                                 if (isPartial) {
                                     tpTrimmed.add(sym)
                                 } else {
                                     closedByProtection.add(sym)
+                                    remainingQtyBySym.remove(sym)
                                     peaks.remove(sym)
+                                    entryPrices.remove(sym)
                                     tpTrimmed.remove(sym)
                                     cooldowns[sym] = nowMs
                                 }
@@ -2192,11 +2263,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     }
                 }
                 AutopilotConfigStore.savePeakPrices(ctx, peaks)
+                AutopilotConfigStore.saveEntryPrices(ctx, entryPrices)
                 AutopilotConfigStore.saveTpTrimmedSymbols(ctx, tpTrimmed)
                 AutopilotConfigStore.saveCooldowns(ctx, cooldowns)
 
-                val remainingHeldSymbols = (initialHeldMap.keys - closedByProtection)
-                    .filter { sym -> (initialHeldMap[sym] ?: 0.0) * (liveHeldPrices[sym] ?: 0.0) >= 10.0 }
+                val remainingHeldSymbols = remainingQtyBySym
+                    .filter { (sym, qty) -> sym !in closedByProtection && qty * (liveHeldPrices[sym] ?: 0.0) >= 10.0 }
+                    .keys
                     .toSet()
 
                 // 2. FULL ENSEMBLE PROFIT SCAN across connected exchange + ALL remaining held coins
@@ -2287,14 +2360,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 for (opp in confirmedSells) {
                     val sym = opp.symbol.uppercase()
                     val price = opp.priceUsd.takeIf { it > 0.0 } ?: liveHeldPrices[sym] ?: currentPriceFor(sym) ?: continue
-                    val qty = initialHeldMap[sym] ?: 0.0
+                    val qty = remainingQtyBySym[sym] ?: 0.0
                     val orderUsd = qty * price
                     if (orderUsd < 10.0) continue
                     val result = placeAutopilotOrder(opp, isBuy = false, orderUsd = orderUsd, tradeSnap = tradeSnap, fiat = fiat, fx = fx, priceUsd = price)
                     notes += result
                     if (result.startsWith("Adaptive SELL") || result.startsWith("LIVE Adaptive SELL")) {
                         soldBySignal.add(sym)
+                        remainingQtyBySym.remove(sym)
                         peaks.remove(sym)
+                        entryPrices.remove(sym)
                         tpTrimmed.remove(sym)
                         cooldowns[sym] = nowMs
                         if (!isLive) cashRemaining += orderUsd * 0.999
@@ -2325,7 +2400,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         val weakestGainPct = weakestPos?.unrealizedPnlPct ?: 0.0
                         if (topBuy.profitScore >= weakestScore + 14.0 && weakestGainPct < 5.0 && passesAutopilotHtf(acct.htfConfirmation, topBuy)) {
                             val px = liveHeldPrices[weakestHeldSym] ?: currentPriceFor(weakestHeldSym) ?: 0.0
-                            val qty = initialHeldMap[weakestHeldSym] ?: 0.0
+                            val qty = remainingQtyBySym[weakestHeldSym] ?: 0.0
                             val rotSellUsd = qty * px
                             if (px > 0.0 && rotSellUsd >= 10.0) {
                                 val rotOpp = AdaptiveOpportunity(
@@ -2358,7 +2433,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                                 if (rotRes.startsWith("Adaptive SELL") || rotRes.startsWith("LIVE Adaptive SELL")) {
                                     rotationSwaps++
                                     stillHeld.remove(weakestHeldSym)
+                                    remainingQtyBySym.remove(weakestHeldSym)
                                     peaks.remove(weakestHeldSym)
+                                    entryPrices.remove(weakestHeldSym)
                                     tpTrimmed.remove(weakestHeldSym)
                                     cooldowns[weakestHeldSym] = nowMs
                                     if (!isLive) cashRemaining += rotSellUsd * 0.999
@@ -2406,9 +2483,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     notes += result
                     val filled = result.startsWith("LIVE Adaptive BUY") || result.startsWith("Adaptive BUY")
                     if (filled) {
-                        stillHeld.add(opp.symbol.uppercase())
-                        peaks[opp.symbol.uppercase()] = price
-                        tpTrimmed.remove(opp.symbol.uppercase())
+                        val sym = opp.symbol.uppercase()
+                        val priorQty = remainingQtyBySym[sym] ?: 0.0
+                        val boughtQty = if (price > 0.0) budget / price else 0.0
+                        val priorEntry = entryPrices[sym] ?: 0.0
+                        entryPrices[sym] = if (priorQty > 0.0 && priorEntry > 0.0 && boughtQty > 0.0) {
+                            ((priorQty * priorEntry) + (boughtQty * price)) / (priorQty + boughtQty)
+                        } else {
+                            price
+                        }
+                        remainingQtyBySym[sym] = priorQty + boughtQty
+                        stillHeld.add(sym)
+                        peaks[sym] = max(peaks[sym] ?: price, price)
+                        tpTrimmed.remove(sym)
                         cashRemaining = (cashRemaining - budget).coerceAtLeast(0.0)
                         dailyRemaining = (dailyRemaining - budget).coerceAtLeast(0.0)
                         postAutopilotFillNotification("Autopilot BUY ${opp.symbol}", result)
@@ -2416,6 +2503,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
 
                 AutopilotConfigStore.savePeakPrices(ctx, peaks)
+                AutopilotConfigStore.saveEntryPrices(ctx, entryPrices)
                 AutopilotConfigStore.saveTpTrimmedSymbols(ctx, tpTrimmed)
                 AutopilotConfigStore.saveCooldowns(ctx, cooldowns)
 
@@ -2500,7 +2588,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     val side = if (isBuy) "BUY" else "SELL"
                     val txt = "LIVE Adaptive $side [${receipt.route.shortBadge}]: ${Formatters.formatFiat(orderUsd, fiat, fx)} ${opp.symbol} · ID ${receipt.exchangeOrderId}"
                     repository.logMemory(if (isBuy) "LIVE_AUTOPILOT_BUY" else "LIVE_AUTOPILOT_SELL", opp.symbol, txt)
-                    repository.recordAutopilotNotional(orderUsd)
+                    // Daily notional cap is a buy/turnover budget — do not burn it on protective sells.
+                    if (isBuy) repository.recordAutopilotNotional(orderUsd)
                     _tradeState.update { st -> st.copy(recentLiveReceipts = (listOf(receipt) + st.recentLiveReceipts).take(12)) }
                     txt
                 },
