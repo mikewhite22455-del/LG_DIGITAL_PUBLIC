@@ -66,7 +66,11 @@ data class AutopilotTelemetrySummary(
     val managedPositions: List<AutopilotManagedPosition> = emptyList(),
     val consensusBySymbol: Map<String, Pair<Int, Int>> = emptyMap(), // sym -> (buyVotes, totalStrategies)
     val regimeBySymbol: Map<String, String> = emptyMap(),
-    val isCycleRunning: Boolean = false
+    val isCycleRunning: Boolean = false,
+    val drawdownLockActive: Boolean = false,
+    val manualEntriesHalted: Boolean = false,
+    val currentDrawdownPct: Double = 0.0,
+    val maxDrawdownPct: Double = 12.0
 )
 
 object AutopilotConfigStore {
@@ -77,6 +81,7 @@ object AutopilotConfigStore {
     private const val KEY_COOLDOWNS = "cooldowns_json"
     private const val KEY_TP_TRIMMED = "tp_trimmed_json"
     private const val KEY_LIVE_PEAK_EQUITY = "live_peak_equity_usd"
+    private const val KEY_MANUAL_ENTRIES_HALTED = "manual_entries_halted"
     private const val KEY_CYCLE_LOCK_UNTIL = "cycle_lock_until_ms"
     private const val KEY_CYCLE_LOCK_OWNER = "cycle_lock_owner"
 
@@ -177,6 +182,26 @@ object AutopilotConfigStore {
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit()
             .putFloat(KEY_LIVE_PEAK_EQUITY, peakUsd.toFloat())
+            .apply()
+    }
+
+    fun resetLivePeakEquityUsd(context: Context, newPeakUsd: Double) {
+        val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        if (newPeakUsd.isFinite() && newPeakUsd > 0.0) {
+            prefs.edit().putFloat(KEY_LIVE_PEAK_EQUITY, newPeakUsd.toFloat()).apply()
+        } else {
+            prefs.edit().remove(KEY_LIVE_PEAK_EQUITY).apply()
+        }
+    }
+
+    fun isManualEntriesHalted(context: Context): Boolean =
+        context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getBoolean(KEY_MANUAL_ENTRIES_HALTED, false)
+
+    fun setManualEntriesHalted(context: Context, halted: Boolean) {
+        context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean(KEY_MANUAL_ENTRIES_HALTED, halted)
             .apply()
     }
 

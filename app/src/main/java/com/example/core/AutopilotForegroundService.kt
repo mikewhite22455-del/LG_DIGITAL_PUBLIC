@@ -162,6 +162,7 @@ class AutopilotForegroundService : Service() {
 
                     var liveCashUsd = acct.usdBalance
                     var drawdownLocked = false
+                    val manualEntriesHalted = AutopilotConfigStore.isManualEntriesHalted(applicationContext)
                     // Live mode must protect the synced exchange book, not the paper vault.
                     val managedHoldings: List<ManagedHolding> = if (isLive) {
                         val seedSyms = (
@@ -206,6 +207,16 @@ class AutopilotForegroundService : Service() {
                             }
                             .orEmpty()
                     } else {
+                        val paperHoldVal = paperHoldings.sumOf { it.quantity * it.avgEntryPrice }
+                        val paperEq = acct.usdBalance + paperHoldVal
+                        val paperPeak = max(acct.peakEquityUsd, paperEq)
+                        if (paperPeak > 0.0) {
+                            val paperDd = ((paperPeak - paperEq) / paperPeak) * 100.0
+                            if (paperDd >= acct.maxDrawdownPct) {
+                                drawdownLocked = true
+                                updateNotification("PAPER", profileName, "Paper drawdown ${"%.1f".format(Locale.US, paperDd)}% — protective exits active; new buys paused.")
+                            }
+                        }
                         paperHoldings.filter { it.quantity > 0.0 }.map {
                             ManagedHolding(it.symbol.uppercase(Locale.US), it.quantity, it.avgEntryPrice)
                         }
@@ -352,7 +363,7 @@ class AutopilotForegroundService : Service() {
                     val openCount = remainingHeld.count {
                         (it.quantity * (priceBySym[it.symbol] ?: it.avgEntryPrice)) >= 10.0
                     }
-                    if (!drawdownLocked && openCount < cfg.maxConcurrentCoins && liveCashUsd >= 10.0) {
+                    if (!drawdownLocked && !manualEntriesHalted && openCount < cfg.maxConcurrentCoins && liveCashUsd >= 10.0) {
                         val scan = apiClient.scanEntireExchangeMarket(liveExchange, 1.38).getOrNull()
                         val topCand = scan?.candidates?.take(6).orEmpty()
                         for (tk in topCand) {
@@ -444,12 +455,11 @@ class AutopilotForegroundService : Service() {
                     AutopilotConfigStore.saveCooldowns(applicationContext, cooldowns)
                     AutopilotConfigStore.releaseCycleLock(applicationContext, "bg_service")
 
-                    val detail = if (drawdownLocked) {
-                        "Drawdown limit reached · ${heldSymbols.size} existing position(s) monitored; new buys paused."
-                    } else if (actionsTaken > 0) {
-                        "Executed $actionsTaken BG order(s) · Watching ${heldSymbols.size} pos · TSL -${"%.1f".format(Locale.US, cfg.trailingStopPct)}%"
-                    } else {
-                        "Active · ${heldSymbols.size}/${cfg.maxConcurrentCoins} pos protected · ${openPaperOrders.size} resting order(s)"
+                    val detail = when {
+                        drawdownLocked -> "Drawdown lock · ${heldSymbols.size} position(s) protected; new buys paused."
+                        manualEntriesHalted -> "Exit-Only · ${heldSymbols.size} position(s) protected; new buys paused."
+                        actionsTaken > 0 -> "Executed $actionsTaken BG order(s) · Watching ${heldSymbols.size} pos · TSL -${"%.1f".format(Locale.US, cfg.trailingStopPct)}%"
+                        else -> "Active · ${heldSymbols.size}/${cfg.maxConcurrentCoins} pos protected · ${openPaperOrders.size} resting order(s)"
                     }
                     _statusText.value = detail
                     updateNotification(if (isLive) "LIVE ($routeName)" else "PAPER", profileName, detail)

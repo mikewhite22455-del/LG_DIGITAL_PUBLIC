@@ -274,7 +274,9 @@ fun LgDigitalAppShell(
     val firebaseUser by authFlow.collectAsStateWithLifecycle(
         initialValue = if (firebaseReady) runCatching { Firebase.auth.currentUser }.getOrNull() else null
     )
-    val cloudSyncRepo = remember(context) { CloudSyncRepository(context) }
+    val cloudSyncRepo = remember(context, firebaseReady) {
+        if (firebaseReady) runCatching { CloudSyncRepository(context) }.getOrNull() else null
+    }
     val appScope = rememberCoroutineScope()
 
     LaunchedEffect(Unit) {
@@ -1287,7 +1289,8 @@ fun LgDigitalAppShell(
                                 memberSession = null
                                 MemberSessionPrefs.clear(context)
                             },
-                            onSaveCloudStrategy = firebaseUser?.let { activeUser ->
+                            onSaveCloudStrategy = if (firebaseUser != null && cloudSyncRepo != null) {
+                                val activeUser = firebaseUser!!
                                 { symbol, dcaUsd, cadenceDays, trailPct, tpPct ->
                                     appScope.launch {
                                         val ruleId = "${symbol.uppercase()}_${cadenceDays}d_${trailPct.toInt()}ts"
@@ -1306,7 +1309,7 @@ fun LgDigitalAppShell(
                                         )
                                     }
                                 }
-                            }
+                            } else null
                         )
                     }
                     composable<TradeRoute> {
@@ -1402,7 +1405,8 @@ fun LgDigitalAppShell(
                                 memberSession = null
                                 MemberSessionPrefs.clear(context)
                             },
-                            onSaveCloudStrategy = firebaseUser?.let { activeUser ->
+                            onSaveCloudStrategy = if (firebaseUser != null && cloudSyncRepo != null) {
+                                val activeUser = firebaseUser!!
                                 { symbol, dcaUsd, cadenceDays, trailPct, tpPct ->
                                     appScope.launch {
                                         val ruleId = "${symbol.uppercase()}_${cadenceDays}d_${trailPct.toInt()}ts"
@@ -1421,7 +1425,7 @@ fun LgDigitalAppShell(
                                         )
                                     }
                                 }
-                            },
+                            } else null,
                             onRefreshScreener = viewModel::refreshKrakenScreener,
                             onCreateWatchlist = { name, syms ->
                                 viewModel.createCustomWatchlist(name, syms, firebaseUser?.uid)

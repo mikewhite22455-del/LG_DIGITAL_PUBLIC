@@ -2069,6 +2069,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val sells = autoLogs.count { it.side.equals("SELL", ignoreCase = true) }
         val realized = autoLogs.filter { it.side.equals("SELL", ignoreCase = true) }.sumOf { it.pnlUsd }
 
+        val acct = _vaultState.value.account
+        val maxDdPct = acct.maxDrawdownPct.coerceAtLeast(1.0)
+        val currentDdPct = if (isLive) {
+            val liveEq = liveSnap?.totalEquityUsd ?: tradeSnap.liveEquityUsd
+            val peak = max(AutopilotConfigStore.loadLivePeakEquityUsd(ctx), liveEq)
+            if (peak > 0.0 && liveEq > 0.0) (((peak - liveEq) / peak) * 100.0).coerceAtLeast(0.0) else 0.0
+        } else {
+            _vaultState.value.currentDrawdownPct.coerceAtLeast(0.0)
+        }
+        val ddLocked = currentDdPct >= maxDdPct
+        val entriesHalted = AutopilotConfigStore.isManualEntriesHalted(ctx)
+
         _tradeState.update { st ->
             val prev = st.autopilotTelemetry
             st.copy(
@@ -2081,7 +2093,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     autopilotRealizedPnlUsd = realized,
                     protectionExitsCount = prev.protectionExitsCount + protectionExitsAdded,
                     rotationSwapsCount = prev.rotationSwapsCount + rotationSwapsAdded,
-                    managedPositions = positions.sortedByDescending { it.marketValueUsd }
+                    managedPositions = positions.sortedByDescending { it.marketValueUsd },
+                    drawdownLockActive = ddLocked,
+                    manualEntriesHalted = entriesHalted,
+                    currentDrawdownPct = currentDdPct,
+                    maxDrawdownPct = maxDdPct
                 )
             )
         }
@@ -2243,8 +2259,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 val notes = mutableListOf<String>()
                 var protectionExits = 0
                 var rotationSwaps = 0
+                val manualEntriesHalted = AutopilotConfigStore.isManualEntriesHalted(ctx)
+                val entriesBlocked = drawdownLocked || manualEntriesHalted
                 if (drawdownLocked) {
                     notes += "DRAWDOWN LOCK: protective exits remain active; new buys and profit rotation are paused."
+                } else if (manualEntriesHalted) {
+                    notes += "EXIT-ONLY MODE: new buys and profit rotation are paused; protective exits remain active."
                 }
 
                 val peaks = AutopilotConfigStore.loadPeakPrices(ctx)
@@ -2468,7 +2488,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 // 4. SMART PROFIT ROTATION: if slots full, rotate weakest laggard into a far stronger BUY breakout
                 val eligibleBuyCandidates = opps
                     .filter { opp ->
-                        if (drawdownLocked) return@filter false
+                        if (entriesBlocked) return@filter false
                         val sym = opp.symbol.uppercase()
                         val lastActionAt = cooldowns[sym] ?: 0L
                         val onCooldown = cooldownMs > 0L && (nowMs - lastActionAt) < cooldownMs
@@ -3929,6 +3949,100 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
             appendLine("Open Holdings: $holdingsLine")
         }.trim()
+    }
+
+    fun setManualEntriesHalted(halted: Boolean) {
+        val ctx = getApplication<Application>().applicationContext
+        AutopilotConfigStore.setManualEntriesHalted(ctx, halted)
+        val banner = if (halted) {
+            "Exit-Only Mode enabled: new buys & rotations paused while SL/TSL/TP exits remain active."
+        } else {
+            "New buys resumed: Autopilot may open entries when signals pass risk checks."
+        }
+        _tradeState.update { st ->
+            st.copy(
+                statusBanner = banner,
+                autopilotTelemetry = st.autopilotTelemetry.copy(
+                    manualEntriesHalted = halted,
+                    lastActionSummary = banner
+                )
+            )
+        }
+        viewModelScope.launch {
+            repository.logMemory(
+                if (halted) "ENTRIES_PAUSED" else "ENTRIES_RESUMED",
+                _tradeState.value.symbol,
+                banner
+            )
+        }
+    }
+
+    fun resetDrawdownPeak() {
+        val ctx = getApplication<Application>().applicationContext
+        val tradeSnap = _tradeState.value
+        val isLive = tradeSnap.executionMode == ExecutionMode.LIVE
+        viewModelScope.launch {
+            if (isLive) {
+                val liveEq = tradeSnap.liveAccountSnapshot?.totalEquityUsd?.takeIf { it > 0.0 }
+                    ?: tradeSnap.liveEquityUsd.takeIf { it > 0.0 }
+                    ?: 0.0
+                AutopilotConfigStore.resetLivePeakEquityUsd(ctx, liveEq)
+            } else {
+                val paperEq = _vaultState.value.totalPortfolioEquityUsd
+                    .takeIf { it > 0.0 }
+                    ?: _vaultState.value.account.usdBalance.coerceAtLeast(1.0)
+                repository.updateAccountConfig(peakEquityUsd = paperEq)
+            }
+            val msg = "Drawdown peak reset to current equity; drawdown lock cleared and buys may resume."
+            repository.logMemory("DRAWDOWN_PEAK_RESET", tradeSnap.symbol, msg)
+            _tradeState.update { st ->
+                st.copy(
+                    statusBanner = msg,
+                    autopilotTelemetry = st.autopilotTelemetry.copy(
+                        drawdownLockActive = false,
+                        currentDrawdownPct = 0.0,
+                        lastActionSummary = msg
+                    )
+                )
+            }
+            refreshAutopilotTelemetrySnapshot(lastSummaryOverride = msg)
+        }
+    }
+
+    fun deleteAllAccountAndLocalData(firebaseUserId: String?) {
+        val ctx = getApplication<Application>().applicationContext
+        viewModelScope.launch {
+            com.example.core.AutopilotForegroundService.stop(ctx)
+            runCatching { repository.updateAccountConfig(autopilotRunning = false) }
+            if (!firebaseUserId.isNullOrBlank()) {
+                runCatching {
+                    com.example.data.remote.CloudSyncRepository(ctx)
+                        .deleteAllUserCloudData(firebaseUserId)
+                }
+            }
+            runCatching { com.example.core.signOutGoogleAndFirebase(ctx) }
+            runCatching { credentialStore.clearAll() }
+            runCatching { repository.resetPaperPortfolio() }
+            runCatching { repository.resetArbitrageInventory() }
+            runCatching { AutopilotConfigStore.setManualEntriesHalted(ctx, false) }
+            runCatching { AutopilotConfigStore.resetLivePeakEquityUsd(ctx, 0.0) }
+            runCatching { AutopilotConfigStore.savePeakPrices(ctx, emptyMap()) }
+            runCatching { AutopilotConfigStore.saveEntryPrices(ctx, emptyMap()) }
+            runCatching { AutopilotConfigStore.saveCooldowns(ctx, emptyMap()) }
+            runCatching { AutopilotConfigStore.saveTpTrimmedSymbols(ctx, emptySet()) }
+            runCatching { com.example.core.WatchlistAndAlertStore.saveWatchlists(ctx, emptyList()) }
+            runCatching { com.example.core.WatchlistAndAlertStore.saveAlerts(ctx, emptyList()) }
+            _labsState.update {
+                it.copy(
+                    customWatchlists = emptyList(),
+                    priceRsiAlerts = emptyList(),
+                    alertBannerMessage = "All local & cloud account data deleted."
+                )
+            }
+            _exchangeConfigState.update {
+                it.copy(statusMessage = "All account data and exchange API keys permanently deleted.")
+            }
+        }
     }
 
     fun logSecurityEvent(eventType: String, summary: String) {
