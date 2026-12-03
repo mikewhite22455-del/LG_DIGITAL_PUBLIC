@@ -2200,7 +2200,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     return@launch
                 }
 
-                // LIVE drawdown uses exchange equity, not the paper vault.
+                // Drawdown limits pause new risk, but keep managing open positions.
+                var drawdownLocked = false
                 if (isLive) {
                     val liveEquity = liveSnap?.totalEquityUsd ?: 0.0
                     if (liveEquity > 0.0) {
@@ -2209,21 +2210,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         AutopilotConfigStore.saveLivePeakEquityUsd(ctx, peak)
                         val liveDd = if (peak > 0.0) ((peak - liveEquity) / peak) * 100.0 else 0.0
                         if (liveDd >= acct.maxDrawdownPct) {
-                            repository.updateAccountConfig(autopilotRunning = false)
-                            repository.logMemory("DRAWDOWN_LOCK", tradeSnap.symbol, "LIVE auto-stopped at ${"%.2f".format(liveDd)}% DD on exchange equity.")
-                            val msg = "Auto-stopped: Live equity drawdown exceeded ${acct.maxDrawdownPct}% guard limit."
-                            _tradeState.update { it.copy(statusBanner = msg) }
-                            refreshAutopilotTelemetrySnapshot(lastSummaryOverride = msg, incrementCycle = true)
-                            return@launch
+                            drawdownLocked = true
+                            repository.logMemory("DRAWDOWN_LOCK", tradeSnap.symbol, "LIVE drawdown limit reached at ${"%.2f".format(liveDd)}% DD; protective exits remain active and new buys are paused.")
                         }
                     }
                 } else if (_vaultState.value.currentDrawdownPct >= acct.maxDrawdownPct) {
-                    repository.updateAccountConfig(autopilotRunning = false)
-                    repository.logMemory("DRAWDOWN_LOCK", tradeSnap.symbol, "Auto-stopped at ${"%.2f".format(_vaultState.value.currentDrawdownPct)}% DD.")
-                    val msg = "Auto-stopped: Portfolio drawdown exceeded ${acct.maxDrawdownPct}% guard limit."
-                    _tradeState.update { it.copy(statusBanner = msg) }
-                    refreshAutopilotTelemetrySnapshot(lastSummaryOverride = msg, incrementCycle = true)
-                    return@launch
+                    drawdownLocked = true
+                    repository.logMemory("DRAWDOWN_LOCK", tradeSnap.symbol, "Portfolio drawdown limit reached at ${"%.2f".format(_vaultState.value.currentDrawdownPct)}% DD; protective exits remain active and new buys are paused.")
                 }
 
                 val profile = RiskProfile.entries.firstOrNull { it.label == acct.riskProfile } ?: RiskProfile.MEDIUM
@@ -2250,6 +2243,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 val notes = mutableListOf<String>()
                 var protectionExits = 0
                 var rotationSwaps = 0
+                if (drawdownLocked) {
+                    notes += "DRAWDOWN LOCK: protective exits remain active; new buys and profit rotation are paused."
+                }
 
                 val peaks = AutopilotConfigStore.loadPeakPrices(ctx)
                 val entryPrices = AutopilotConfigStore.loadEntryPrices(ctx)
@@ -2472,6 +2468,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 // 4. SMART PROFIT ROTATION: if slots full, rotate weakest laggard into a far stronger BUY breakout
                 val eligibleBuyCandidates = opps
                     .filter { opp ->
+                        if (drawdownLocked) return@filter false
                         val sym = opp.symbol.uppercase()
                         val lastActionAt = cooldowns[sym] ?: 0L
                         val onCooldown = cooldownMs > 0L && (nowMs - lastActionAt) < cooldownMs
