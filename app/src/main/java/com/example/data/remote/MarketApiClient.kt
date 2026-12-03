@@ -1294,6 +1294,36 @@ class MarketApiClient {
     }
 
     /**
+     * Fetches the live best bid/ask spread in basis points (100 bps = 1.00%) so Autopilot
+     * can skip thinly traded pairs with wide spreads before firing market entries.
+     */
+    suspend fun fetchLiveSpreadBps(symbol: String): Double? = withContext(Dispatchers.IO) {
+        val cleanSym = symbol.trim().uppercase()
+        if (cleanSym.isBlank()) return@withContext null
+        runCatching {
+            if (!com.example.core.KrakenPairRegistry.hasRegistered(cleanSym)) {
+                runCatching { fetchKrakenAllListedCoins() }
+            }
+            val pair = com.example.core.KrakenPairRegistry.resolvePair(cleanSym)
+            val root = JSONObject(fetchString("https://api.kraken.com/0/public/Ticker?pair=$pair"))
+            val errs = root.optJSONArray("error")
+            if (errs != null && errs.length() > 0) return@runCatching null
+            val resultObj = root.optJSONObject("result") ?: return@runCatching null
+            val dataKey = resultObj.keys().asSequence().firstOrNull() ?: return@runCatching null
+            val t = resultObj.optJSONObject(dataKey) ?: return@runCatching null
+            val ask = t.optJSONArray("a")?.optString(0)?.toDoubleOrNull() ?: 0.0
+            val bid = t.optJSONArray("b")?.optString(0)?.toDoubleOrNull() ?: 0.0
+            if (bid > 0.0 && ask >= bid) ((ask - bid) / bid) * 10_000.0 else null
+        }.getOrNull() ?: runCatching {
+            val body = fetchString("https://api.kucoin.com/api/v1/market/orderbook/level1?symbol=$cleanSym-USDT")
+            val data = JSONObject(body).optJSONObject("data") ?: return@runCatching null
+            val bid = data.optString("bestBid", "0").toDoubleOrNull() ?: 0.0
+            val ask = data.optString("bestAsk", "0").toDoubleOrNull() ?: 0.0
+            if (bid > 0.0 && ask >= bid) ((ask - bid) / bid) * 10_000.0 else null
+        }.getOrNull()
+    }
+
+    /**
      * Fetches live Kraken 24h tickers in batches (up to 100 active Kraken coins) for the
      * Research Market Screener, Price/RSI Alert evaluator, and Android Home Screen widgets.
      */

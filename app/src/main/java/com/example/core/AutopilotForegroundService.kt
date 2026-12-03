@@ -299,6 +299,14 @@ class AutopilotForegroundService : Service() {
                                 val strategyId = "adaptive_bg_$act"
                                 val reason = pos.protectionReason ?: "Background $act"
                                 val resOk = if (isLive) {
+                                    if (route == LiveExecutionRoute.KRAKEN_DIRECT) {
+                                        val stopIds = AutopilotConfigStore.loadNativeStopOrderIds(applicationContext)
+                                        val stopTxid = stopIds.remove(sym)
+                                        if (!stopTxid.isNullOrBlank()) {
+                                            runCatching { liveClient.cancelKrakenOrder(stopTxid, creds) }
+                                            AutopilotConfigStore.saveNativeStopOrderIds(applicationContext, stopIds)
+                                        }
+                                    }
                                     liveClient.executeLiveOrder(
                                         route = route,
                                         connectedExchange = liveExchange,
@@ -386,6 +394,10 @@ class AutopilotForegroundService : Service() {
                                 minConsensus = cfg.minConsensusStrategies
                             ) ?: continue
                             if (eval.consensusAction == SignalAction.BUY && eval.opportunity.profitScore >= 64.0) {
+                                if (cfg.maxSpreadBps > 0) {
+                                    val liveSpread = apiClient.fetchLiveSpreadBps(sym)
+                                    if (liveSpread != null && liveSpread > cfg.maxSpreadBps) continue
+                                }
                                 val orderUsd = AdaptiveAutopilotEngine.computeVolatilityAdjustedOrderUsd(
                                     profile = profile,
                                     cashRemainingUsd = liveCashUsd,
@@ -419,6 +431,22 @@ class AutopilotForegroundService : Service() {
                                                 exchangeOrderId = receipt.exchangeOrderId
                                             )
                                             repo.recordAutopilotNotional(orderUsd)
+                                            if (route == LiveExecutionRoute.KRAKEN_DIRECT && cfg.exchangeNativeStopLoss && px > 0.0) {
+                                                val stopPx = px * (1.0 - (cfg.hardStopLossPct / 100.0))
+                                                val stopQty = (orderUsd / px) * 0.996
+                                                if (stopPx > 0.0 && stopQty > 0.0) {
+                                                    liveClient.placeKrakenNativeStopLossOrder(
+                                                        symbol = sym,
+                                                        quantity = stopQty,
+                                                        stopPriceUsd = stopPx,
+                                                        stored = creds
+                                                    ).onSuccess { slReceipt ->
+                                                        val stopIds = AutopilotConfigStore.loadNativeStopOrderIds(applicationContext)
+                                                        stopIds[sym] = slReceipt.exchangeOrderId
+                                                        AutopilotConfigStore.saveNativeStopOrderIds(applicationContext, stopIds)
+                                                    }
+                                                }
+                                            }
                                         }.isSuccess
                                     } else {
                                         repo.executePaperBuy(

@@ -2575,6 +2575,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     }
                 }
                 for (opp in confirmedBuys) {
+                    if (cfg.maxSpreadBps > 0) {
+                        val liveSpreadBps = apiClient.fetchLiveSpreadBps(opp.symbol)
+                        if (liveSpreadBps != null && liveSpreadBps > cfg.maxSpreadBps) {
+                            val skipMsg = "Spread guard skipped BUY ${opp.symbol}: live spread ${liveSpreadBps.toInt()} bps > ${cfg.maxSpreadBps} bps max."
+                            notes += skipMsg
+                            repository.logMemory("SPREAD_GUARD_SKIP", opp.symbol, skipMsg)
+                            continue
+                        }
+                    }
                     val atrPct = atrBySymbol[opp.symbol.uppercase()] ?: 2.8
                     val budget = AdaptiveAutopilotEngine.computeVolatilityAdjustedOrderUsd(
                         profile = profile,
@@ -2684,12 +2693,23 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val reason = customReason
             ?: "[${opp.exchangeName} · ${fiat.code}] ${opp.recommendedStrategy.title} (Score ${opp.profitScore.toInt()}): ${opp.reason}"
         if (tradeSnap.executionMode == ExecutionMode.LIVE) {
+            val ctx = getApplication<Application>().applicationContext
             val creds = credentialStore.getCredentials()
+            val symUpper = opp.symbol.uppercase()
             val liveExchange = when (tradeSnap.liveExecutionRoute) {
                 LiveExecutionRoute.KRAKEN_DIRECT -> ConnectedExchange.KRAKEN
                 LiveExecutionRoute.COINBASE_DIRECT -> ConnectedExchange.COINBASE
                 LiveExecutionRoute.KUCOIN_DIRECT -> ConnectedExchange.KUCOIN
                 LiveExecutionRoute.BITSTAMP_DIRECT -> ConnectedExchange.BITSTAMP
+            }
+            // Cancel any tracked Kraken resting stop-loss before selling so exchange funds are unlocked.
+            if (!isBuy && tradeSnap.liveExecutionRoute == LiveExecutionRoute.KRAKEN_DIRECT) {
+                val stopOrders = AutopilotConfigStore.loadNativeStopOrderIds(ctx)
+                val existingStopTxid = stopOrders.remove(symUpper)
+                if (!existingStopTxid.isNullOrBlank()) {
+                    runCatching { liveTradingClient.cancelKrakenOrder(existingStopTxid, creds) }
+                    AutopilotConfigStore.saveNativeStopOrderIds(ctx, stopOrders)
+                }
             }
             return liveTradingClient.executeLiveOrder(
                 route = tradeSnap.liveExecutionRoute,
@@ -2703,7 +2723,36 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             ).fold(
                 onSuccess = { receipt ->
                     val side = if (isBuy) "BUY" else "SELL"
-                    val txt = "LIVE Adaptive $side [${receipt.route.shortBadge}]: ${Formatters.formatFiat(orderUsd, fiat, fx)} ${opp.symbol} · ID ${receipt.exchangeOrderId}"
+                    var stopSuffix = ""
+                    // Arm an exchange-native resting stop-loss on Kraken after a live BUY fills.
+                    val cfg = tradeSnap.autopilotConfig
+                    if (isBuy &&
+                        tradeSnap.liveExecutionRoute == LiveExecutionRoute.KRAKEN_DIRECT &&
+                        cfg.exchangeNativeStopLoss &&
+                        priceUsd > 0.0
+                    ) {
+                        val stopPrice = priceUsd * (1.0 - (cfg.hardStopLossPct / 100.0))
+                        val protectedQty = (orderUsd / priceUsd) * 0.996
+                        if (stopPrice > 0.0 && protectedQty > 0.0) {
+                            liveTradingClient.placeKrakenNativeStopLossOrder(
+                                symbol = opp.symbol,
+                                quantity = protectedQty,
+                                stopPriceUsd = stopPrice,
+                                stored = creds
+                            ).onSuccess { stopReceipt ->
+                                val stopOrders = AutopilotConfigStore.loadNativeStopOrderIds(ctx)
+                                stopOrders[symUpper] = stopReceipt.exchangeOrderId
+                                AutopilotConfigStore.saveNativeStopOrderIds(ctx, stopOrders)
+                                stopSuffix = " · Native SL @ ${Formatters.formatUsd(stopPrice)}"
+                                repository.logMemory(
+                                    "NATIVE_STOP_ARMED",
+                                    symUpper,
+                                    "Armed Kraken resting stop-loss ${stopReceipt.exchangeOrderId} @ ${Formatters.formatUsd(stopPrice)}."
+                                )
+                            }
+                        }
+                    }
+                    val txt = "LIVE Adaptive $side [${receipt.route.shortBadge}]: ${Formatters.formatFiat(orderUsd, fiat, fx)} ${opp.symbol} · ID ${receipt.exchangeOrderId}$stopSuffix"
                     repository.logMemory(if (isBuy) "LIVE_AUTOPILOT_BUY" else "LIVE_AUTOPILOT_SELL", opp.symbol, txt)
                     repository.recordLiveAutopilotFill(
                         symbol = opp.symbol,
@@ -4030,6 +4079,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             runCatching { AutopilotConfigStore.saveEntryPrices(ctx, emptyMap()) }
             runCatching { AutopilotConfigStore.saveCooldowns(ctx, emptyMap()) }
             runCatching { AutopilotConfigStore.saveTpTrimmedSymbols(ctx, emptySet()) }
+            runCatching { AutopilotConfigStore.saveNativeStopOrderIds(ctx, emptyMap()) }
             runCatching { com.example.core.WatchlistAndAlertStore.saveWatchlists(ctx, emptyList()) }
             runCatching { com.example.core.WatchlistAndAlertStore.saveAlerts(ctx, emptyList()) }
             _labsState.update {

@@ -538,6 +538,25 @@ fun AutopilotAdvancedControlsSection(
                     tagPrefix = "autopilot_cooldown"
                 )
 
+                AutopilotStepperRow(
+                    label = "Max Entry Spread Guard",
+                    valueText = if (config.maxSpreadBps <= 0) {
+                        "OFF"
+                    } else {
+                        "${config.maxSpreadBps} bps (${"%.2f".format(Locale.US, config.maxSpreadBps / 100.0)}%)"
+                    },
+                    onMinus = { onUpdateConfig(config.copy(maxSpreadBps = (config.maxSpreadBps - 25).coerceAtLeast(0))) },
+                    onPlus = { onUpdateConfig(config.copy(maxSpreadBps = (config.maxSpreadBps + 25).coerceAtMost(300))) },
+                    tagPrefix = "autopilot_spread_guard"
+                )
+
+                AutopilotSwitchRow(
+                    title = "Exchange-Native Stop-Loss (Live Kraken)",
+                    subtitle = "Arms resting stop-loss on Kraken after fills so positions stay protected offline",
+                    checked = config.exchangeNativeStopLoss,
+                    onCheckedChange = { onUpdateConfig(config.copy(exchangeNativeStopLoss = it)) },
+                    testTag = "autopilot_native_sl_switch"
+                )
                 AutopilotSwitchRow(
                     title = "50% Partial Take-Profit + Runner Trail",
                     subtitle = "Lock half at TP target and tighten trailing stop on the runner",

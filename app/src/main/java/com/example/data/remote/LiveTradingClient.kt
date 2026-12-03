@@ -1153,6 +1153,70 @@ class LiveTradingClient {
     }
 
     /**
+     * Places an exchange-native resting `stop-loss` SELL order directly on Kraken Pro so
+     * live Autopilot positions remain protected even if the phone loses battery or internet.
+     */
+    suspend fun placeKrakenNativeStopLossOrder(
+        symbol: String,
+        quantity: Double,
+        stopPriceUsd: Double,
+        stored: EncryptedExchangeCredentials = EncryptedExchangeCredentials()
+    ): Result<LiveOrderReceipt> = withContext(Dispatchers.IO) {
+        runCatching {
+            val cleanSymbol = symbol.trim().uppercase(Locale.US).filter { it.isLetterOrDigit() }
+            require(cleanSymbol.length in 2..10) { "Invalid asset symbol." }
+            require(quantity.isFinite() && quantity > 0.0) { "Stop-loss quantity must be positive." }
+            require(stopPriceUsd.isFinite() && stopPriceUsd > 0.0) { "Stop-loss trigger price must be positive." }
+
+            val apiKey = resolveSecret(stored.krakenApiKey, BuildConfig.KRAKEN_API_KEY)
+            val apiSecret = resolveSecret(stored.krakenApiSecret, BuildConfig.KRAKEN_API_SECRET)
+            require(apiKey.isNotBlank() && apiSecret.isNotBlank()) {
+                "Kraken Pro API keys not set."
+            }
+
+            val path = "/0/private/AddOrder"
+            val pair = KrakenPairRegistry.resolvePair(cleanSymbol)
+            val notionalUsd = quantity * stopPriceUsd
+            val volume = baseVolume(notionalUsd, stopPriceUsd, scale = 8, exactBaseQuantity = quantity)
+            val nonce = nextKrakenNonce()
+            val postData = "nonce=$nonce&ordertype=stop-loss&type=sell&volume=${urlEnc(volume)}&pair=${urlEnc(pair)}&price=${urlEnc(formatOrderPrice(stopPriceUsd))}"
+            val signature = signKrakenRequest(path, nonce, postData, apiSecret)
+
+            val request = Request.Builder()
+                .url("https://api.kraken.com$path")
+                .header("API-Key", apiKey)
+                .header("API-Sign", signature)
+                .header("User-Agent", "LGDigital-Android/2.0")
+                .post(postData.toRequestBody(formMediaType))
+                .build()
+
+            client.newCall(request).execute().use { resp ->
+                val body = resp.body?.string().orEmpty()
+                val json = runCatching { JSONObject(body) }.getOrNull()
+                val errors = json?.optJSONArray("error")
+                if (errors != null && errors.length() > 0) {
+                    throw IllegalStateException("Kraken Stop-Loss error: ${errors.optString(0)}")
+                }
+                if (!resp.isSuccessful) {
+                    throw IllegalStateException("Kraken Stop-Loss HTTP ${resp.code}")
+                }
+                val result = json?.optJSONObject("result")
+                val txid = result?.optJSONArray("txid")?.optString(0)?.ifBlank { "KRAKEN-SL" } ?: "KRAKEN-SL"
+                val descr = result?.optJSONObject("descr")?.optString("order").orEmpty()
+                    .ifBlank { "Kraken native stop-loss @ ${formatOrderPrice(stopPriceUsd)}" }
+                LiveOrderReceipt(
+                    route = LiveExecutionRoute.KRAKEN_DIRECT,
+                    exchangeOrderId = txid,
+                    symbol = cleanSymbol,
+                    side = "STOP-LOSS",
+                    notionalUsd = notionalUsd,
+                    statusText = descr
+                )
+            }
+        }
+    }
+
+    /**
      * Fetches active open orders from Kraken Pro via `POST /0/private/OpenOrders`.
      */
     suspend fun fetchKrakenOpenOrders(

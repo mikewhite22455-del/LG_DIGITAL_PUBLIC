@@ -22,7 +22,9 @@ data class AutopilotAdvancedConfig(
     val volatilitySizing: Boolean = true,
     val autoProfitRotation: Boolean = true,
     val minConsensusStrategies: Int = 3,
-    val cooldownMinutes: Int = 15
+    val cooldownMinutes: Int = 15,
+    val exchangeNativeStopLoss: Boolean = true,
+    val maxSpreadBps: Int = 120
 )
 
 data class AutopilotEvaluatedAsset(
@@ -82,6 +84,7 @@ object AutopilotConfigStore {
     private const val KEY_TP_TRIMMED = "tp_trimmed_json"
     private const val KEY_LIVE_PEAK_EQUITY = "live_peak_equity_usd"
     private const val KEY_MANUAL_ENTRIES_HALTED = "manual_entries_halted"
+    private const val KEY_NATIVE_STOP_ORDERS = "native_stop_orders_json"
     private const val KEY_CYCLE_LOCK_UNTIL = "cycle_lock_until_ms"
     private const val KEY_CYCLE_LOCK_OWNER = "cycle_lock_owner"
 
@@ -99,7 +102,9 @@ object AutopilotConfigStore {
                 volatilitySizing = o.optBoolean("volatilitySizing", true),
                 autoProfitRotation = o.optBoolean("autoProfitRotation", true),
                 minConsensusStrategies = o.optInt("minConsensusStrategies", 3).coerceIn(1, 8),
-                cooldownMinutes = o.optInt("cooldownMinutes", 15).coerceIn(0, 120)
+                cooldownMinutes = o.optInt("cooldownMinutes", 15).coerceIn(0, 120),
+                exchangeNativeStopLoss = o.optBoolean("exchangeNativeStopLoss", true),
+                maxSpreadBps = o.optInt("maxSpreadBps", 120).coerceIn(0, 300)
             )
         }.getOrDefault(AutopilotAdvancedConfig())
     }
@@ -115,6 +120,8 @@ object AutopilotConfigStore {
             put("autoProfitRotation", config.autoProfitRotation)
             put("minConsensusStrategies", config.minConsensusStrategies)
             put("cooldownMinutes", config.cooldownMinutes)
+            put("exchangeNativeStopLoss", config.exchangeNativeStopLoss)
+            put("maxSpreadBps", config.maxSpreadBps)
         }
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit()
@@ -270,6 +277,32 @@ object AutopilotConfigStore {
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit()
             .putString(KEY_TP_TRIMMED, symbols.joinToString(","))
+            .apply()
+    }
+
+    /** Tracks active exchange-native resting stop-loss order IDs (symbol -> exchange txid). */
+    fun loadNativeStopOrderIds(context: Context): MutableMap<String, String> {
+        val raw = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getString(KEY_NATIVE_STOP_ORDERS, null) ?: return mutableMapOf()
+        val out = mutableMapOf<String, String>()
+        runCatching {
+            val o = JSONObject(raw)
+            val keys = o.keys()
+            while (keys.hasNext()) {
+                val k = keys.next()
+                val v = o.optString(k, "").trim()
+                if (v.isNotBlank()) out[k.uppercase(Locale.US)] = v
+            }
+        }
+        return out
+    }
+
+    fun saveNativeStopOrderIds(context: Context, orderIds: Map<String, String>) {
+        val o = JSONObject()
+        orderIds.forEach { (k, v) -> if (v.isNotBlank()) o.put(k.uppercase(Locale.US), v.trim()) }
+        context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putString(KEY_NATIVE_STOP_ORDERS, o.toString())
             .apply()
     }
 }

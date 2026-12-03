@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -24,6 +26,7 @@ import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.HelpOutline
@@ -69,6 +72,7 @@ import com.example.R
 import com.example.core.BiometricAuthManager
 import com.example.core.BiometricCapability
 import com.example.core.Formatters
+import com.example.core.TradeCsvExporter
 import com.example.data.local.PayoutRuleEntity
 import com.example.ui.components.CoinAvatar
 import com.example.ui.components.CoinDropdownSelector
@@ -127,6 +131,20 @@ fun VaultScreen(
     var walletLabel by remember { mutableStateOf("") }
     var walletNetwork by remember { mutableStateOf("Ethereum") }
     var walletAddress by remember { mutableStateOf("") }
+
+    val csvExportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("text/csv")
+    ) { uri ->
+        if (uri != null) {
+            TradeCsvExporter.writeCsvToUri(context, uri, vaultState.tradeLog)
+                .onSuccess { summary ->
+                    statusBanner = "Exported ${summary.rowCount} trade(s) to CSV · Net Realized P&L ${Formatters.formatUsd(summary.netRealizedPnlUsd)}"
+                }
+                .onFailure { err ->
+                    statusBanner = "CSV export failed: ${err.localizedMessage ?: "Unable to write file"}"
+                }
+        }
+    }
 
     LazyColumn(
         modifier = Modifier
@@ -510,7 +528,28 @@ fun VaultScreen(
         }
 
         if (vaultState.tradeLog.isNotEmpty()) {
-            item { SectionHeader("Recent Trade & Payout Audit Log") }
+            item {
+                SectionHeader(
+                    title = "Recent Trade & Payout Audit Log",
+                    subtitle = "${vaultState.tradeLog.size} recorded fill(s)",
+                    trailing = {
+                        OutlinedButton(
+                            onClick = { csvExportLauncher.launch(TradeCsvExporter.defaultFileName()) },
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .testTag("vault_export_csv_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Download,
+                                contentDescription = "Export trade and P&L history to CSV",
+                                tint = LgColors.GoldBright,
+                                modifier = Modifier.size(16.dp).padding(end = 4.dp)
+                            )
+                            Text("Export CSV", color = LgColors.GoldBright)
+                        }
+                    }
+                )
+            }
             items(vaultState.tradeLog.take(10), key = { "tl_${it.id}" }) { tl ->
                 GlassPanelCard {
                     Row(
