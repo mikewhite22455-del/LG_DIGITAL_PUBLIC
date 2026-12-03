@@ -17,6 +17,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Gavel
 import androidx.compose.material.icons.filled.PrivacyTip
@@ -27,6 +28,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,6 +41,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -61,6 +64,7 @@ fun LegalAndDisclosureDialog(
     onDismiss: () -> Unit
 ) {
     var activeTab by remember(initialTab) { mutableStateOf(initialTab) }
+    val uriHandler = LocalUriHandler.current
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -224,6 +228,33 @@ fun LegalAndDisclosureDialog(
                         }
                     }
                     Spacer(modifier = Modifier.height(4.dp))
+                }
+
+                val webLegalUrl = when (activeTab) {
+                    LegalDisclosureTab.PRIVACY -> "https://lg-digital.ca/privacy"
+                    LegalDisclosureTab.TERMS_RISK -> "https://lg-digital.ca/terms"
+                    LegalDisclosureTab.PLAY_COMPLIANCE -> "https://lg-digital.ca/delete-account"
+                }
+                val webLegalLabel = when (activeTab) {
+                    LegalDisclosureTab.PRIVACY -> "Open Privacy Policy on lg-digital.ca"
+                    LegalDisclosureTab.TERMS_RISK -> "Open Terms & Risk on lg-digital.ca"
+                    LegalDisclosureTab.PLAY_COMPLIANCE -> "Open Data Deletion Portal on lg-digital.ca"
+                }
+                OutlinedButton(
+                    onClick = { runCatching { uriHandler.openUri(webLegalUrl) } },
+                    border = BorderStroke(1.dp, LgColors.Turquoise.copy(alpha = 0.6f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .testTag("legal_disclosure_open_web_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+                        contentDescription = null,
+                        tint = LgColors.Turquoise,
+                        modifier = Modifier.size(16.dp).padding(end = 6.dp)
+                    )
+                    Text(webLegalLabel, color = LgColors.Turquoise, fontWeight = FontWeight.SemiBold)
                 }
 
                 GoldMetallicButton(

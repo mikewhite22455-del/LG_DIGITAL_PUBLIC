@@ -282,7 +282,7 @@ test("compliance pages, SEO files, healthz, security headers, and Kraken Pro liv
     assert.equal(health.headers.get("referrer-policy"), "strict-origin-when-cross-origin");
     const healthBody = await health.json();
     assert.equal(healthBody.status, "ok");
-    assert.equal(healthBody.version, "2.4.0");
+    assert.equal(healthBody.version, "2.4.5");
 
     for (const route of ["/privacy", "/terms", "/delete-account", "/legal.js", "/robots.txt", "/sitemap.xml"]) {
       const res = await fetch(`${base}${route}`);

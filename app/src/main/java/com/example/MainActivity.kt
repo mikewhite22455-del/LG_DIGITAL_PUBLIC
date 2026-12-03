@@ -114,6 +114,8 @@ import androidx.navigation.compose.rememberNavController
 import com.example.core.BiometricAuthManager
 import com.example.core.BiometricCapability
 import com.example.core.Formatters
+import com.example.core.PlayBillingConnectionState
+import com.example.core.PlayBillingManager
 import com.example.core.attemptAutoSignIn
 import com.example.core.authStateFlow
 import com.example.core.configureAppCheck
@@ -295,6 +297,39 @@ fun LgDigitalAppShell(
     }
 
     var membershipProfile by remember { mutableStateOf(MembershipBillingPrefs.load(context)) }
+    val playBillingManager = remember(context) { PlayBillingManager(context) }
+    val playBillingState by playBillingManager.state.collectAsStateWithLifecycle()
+
+    DisposableEffect(playBillingManager, lifecycleOwner) {
+        playBillingManager.startConnectionAndSync()
+        val billingObserver = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                playBillingManager.refreshPurchases(userInitiated = false)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(billingObserver)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(billingObserver)
+            playBillingManager.destroy()
+        }
+    }
+
+    LaunchedEffect(
+        playBillingState.connectionState,
+        playBillingState.activeTier,
+        playBillingState.activeBillingCycle,
+        playBillingState.activeOrderId,
+        playBillingState.isAutoRenewing
+    ) {
+        if (playBillingState.connectionState == PlayBillingConnectionState.READY) {
+            membershipProfile = MembershipBillingPrefs.syncFromPlayBilling(
+                context = context,
+                existing = membershipProfile,
+                billingState = playBillingState
+            )
+        }
+    }
+
     // Classic large-coin Welcome is the only access gate for every cold start.
     var deskAccessGranted by remember { mutableStateOf(false) }
     var showWelcomeOverlay by remember { mutableStateOf(false) }
@@ -356,17 +391,14 @@ fun LgDigitalAppShell(
         if (showMembershipScreen) {
             MembershipBillingScreen(
                 currentProfile = membershipProfile,
-                usdToCadRate = tradeState.usdToCadRate,
-                onProfileSaved = { saved ->
-                    membershipProfile = saved
-                    val updatedSession = MemberSession(
-                        displayName = saved.fullName.ifBlank { memberSession?.displayName ?: "LG Member" },
-                        provider = saved.tier.title,
-                        handleOrEmail = saved.email
-                    )
-                    memberSession = updatedSession
-                    MemberSessionPrefs.save(context, updatedSession)
+                billingState = playBillingState,
+                onSubscribe = { tier, cycle ->
+                    activity?.let { host ->
+                        playBillingManager.launchSubscriptionPurchase(host, tier, cycle)
+                    }
                 },
+                onRestorePurchases = { playBillingManager.refreshPurchases(userInitiated = true) },
+                onRetryConnection = { playBillingManager.startConnectionAndSync() },
                 onClose = { showMembershipScreen = false }
             )
         }
@@ -414,17 +446,14 @@ fun LgDigitalAppShell(
     if (showMembershipScreen) {
         MembershipBillingScreen(
             currentProfile = membershipProfile,
-            usdToCadRate = tradeState.usdToCadRate,
-            onProfileSaved = { saved ->
-                membershipProfile = saved
-                val updatedSession = MemberSession(
-                    displayName = saved.fullName.ifBlank { memberSession?.displayName ?: "LG Member" },
-                    provider = saved.tier.title,
-                    handleOrEmail = saved.email
-                )
-                memberSession = updatedSession
-                MemberSessionPrefs.save(context, updatedSession)
+            billingState = playBillingState,
+            onSubscribe = { tier, cycle ->
+                activity?.let { host ->
+                    playBillingManager.launchSubscriptionPurchase(host, tier, cycle)
+                }
             },
+            onRestorePurchases = { playBillingManager.refreshPurchases(userInitiated = true) },
+            onRetryConnection = { playBillingManager.startConnectionAndSync() },
             onClose = { showMembershipScreen = false }
         )
         return

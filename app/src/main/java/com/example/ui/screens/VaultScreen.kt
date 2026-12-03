@@ -726,21 +726,21 @@ fun VaultScreen(
                         )
                         Text(
                             text = if (membershipProfile.isEnrolled) {
-                                "Plan: ${membershipProfile.tier.title} (${membershipProfile.billingCycle.label}) · ID ${membershipProfile.memberId}"
+                                "Google Play: ${membershipProfile.tier.title} (${membershipProfile.billingCycle.label}) · Ref ${membershipProfile.memberId}"
                             } else {
-                                "Membership status is not yet verified in this app."
+                                "Starter Desk (Free) · Upgrade or restore anytime via Google Play."
                             },
                             style = MaterialTheme.typography.labelSmall,
                             color = LgColors.InkSecondary
                         )
                     }
                     StatusPill(
-                        text = if (membershipProfile.isEnrolled) membershipProfile.tier.title.uppercase() else "NOT VERIFIED",
+                        text = if (membershipProfile.isEnrolled) membershipProfile.tier.title.uppercase() else "STARTER",
                         color = if (!membershipProfile.isEnrolled || membershipProfile.tier == MembershipTier.STARTER) LgColors.Turquoise else LgColors.GoldBright
                     )
                 }
                 GoldMetallicButton(
-                    text = if (membershipProfile.isEnrolled) "MANAGE MEMBERSHIP & BILLING" else "MEMBERSHIP & BILLING",
+                    text = if (membershipProfile.isEnrolled) "MANAGE GOOGLE PLAY PLAN" else "UPGRADE VIA GOOGLE PLAY",
                     onClick = onOpenMembershipBilling,
                     modifier = Modifier
                         .fillMaxWidth()
