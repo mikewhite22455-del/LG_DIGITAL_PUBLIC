@@ -22,6 +22,7 @@ const files = {
   "/app.js": ["app.js", "text/javascript; charset=utf-8"],
   "/legal.js": ["legal.js", "text/javascript; charset=utf-8"],
   "/walkthrough-player.js": ["walkthrough-player.js", "text/javascript; charset=utf-8"],
+  "/affiliates.js": ["affiliates.js", "text/javascript; charset=utf-8"],
   "/portfolio-chart.bundle.js": ["portfolio-chart.bundle.js", "text/javascript; charset=utf-8"],
   "/store.mjs": ["store.mjs", "text/javascript; charset=utf-8"],
   "/trading.mjs": ["trading.mjs", "text/javascript; charset=utf-8"],
@@ -46,6 +47,28 @@ const EXCHANGE_CATALOG = [
   { id: "cardano", name: "Cardano", symbol: "ADA", kucoinPair: "ADA-USDT", coinbasePair: "ADA-USD" },
   { id: "ripple", name: "XRP", symbol: "XRP", kucoinPair: "XRP-USDT", coinbasePair: "XRP-USD" },
 ];
+
+const AFFILIATE_CATALOG = [
+  { id: "kraken", name: "Kraken Pro", envKey: "KRAKEN_AFFILIATE_URL", officialUrl: "https://www.kraken.com/sign-up" },
+  { id: "coinbase", name: "Coinbase Advanced", envKey: "COINBASE_AFFILIATE_URL", officialUrl: "https://www.coinbase.com/signup" },
+  { id: "kucoin", name: "KuCoin Spot", envKey: "KUCOIN_AFFILIATE_URL", officialUrl: "https://www.kucoin.com/ucenter/signup" },
+  { id: "bitstamp", name: "Bitstamp", envKey: "BITSTAMP_AFFILIATE_URL", officialUrl: "https://www.bitstamp.net/onboarding/register/account-type" },
+  { id: "binance", name: "Binance Spot", envKey: "BINANCE_AFFILIATE_URL", officialUrl: "https://accounts.binance.com/register" },
+  { id: "gemini", name: "Gemini", envKey: "GEMINI_AFFILIATE_URL", officialUrl: "https://exchange.gemini.com/register" },
+];
+
+function getAffiliatePartners(env = {}) {
+  return AFFILIATE_CATALOG.map(item => {
+    const raw = String(env[item.envKey] || "").trim();
+    const validAffiliate = /^https:\/\//i.test(raw) && !/placeholder/i.test(raw);
+    return {
+      id: item.id,
+      name: item.name,
+      url: validAffiliate ? raw : item.officialUrl,
+      affiliateActive: validAffiliate,
+    };
+  });
+}
 
 function extractSparkline(rawPrices, currentPrice) {
   const valid = Array.isArray(rawPrices)
@@ -285,6 +308,11 @@ export function createApp({
     if (path === "/healthz") {
       res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
       res.end(JSON.stringify({ status: "ok", version: "2.4.5", domain: "lg-digital.ca" }));
+      return;
+    }
+    if (path === "/api/affiliates") {
+      res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+      res.end(JSON.stringify({ partners: getAffiliatePartners(env) }));
       return;
     }
     if (path === "/api/live/status") {

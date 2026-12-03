@@ -30,6 +30,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DeleteForever
@@ -71,6 +72,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -82,6 +84,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.core.ExchangeAffiliateCatalog
 import com.example.core.ParsedExchangeQrCredentials
 import com.example.core.QrExchangeTarget
 import com.example.data.local.EncryptedExchangeCredentialStore
@@ -695,6 +698,59 @@ fun ExchangeConfigurationScreen(
                                     )
                                 }
                             }
+                        }
+                    }
+
+                    // 6 Compatible Exchanges — Quick Account Signup Hub (Affiliate / Official Partner Links)
+                    item {
+                        val uriHandler = LocalUriHandler.current
+                        CyberFrameCard(title = "OPEN A COMPATIBLE EXCHANGE ACCOUNT") {
+                            Text(
+                                text = "Don't have an account on one of our 6 supported exchanges yet? Open one directly below, then create a trade-only API key (Withdrawals OFF) and scan it above.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = LgColors.InkSecondary
+                            )
+                            ExchangeAffiliateCatalog.partners.chunked(2).forEach { rowPartners ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    rowPartners.forEach { partner ->
+                                        OutlinedButton(
+                                            onClick = {
+                                                runCatching { uriHandler.openUri(partner.signupUrl) }
+                                            },
+                                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .heightIn(min = 48.dp)
+                                                .testTag("affiliate_open_${partner.exchangeId}")
+                                        ) {
+                                            ExchangeLogo(exchangeName = partner.displayName, size = 18.dp)
+                                            Spacer(modifier = Modifier.size(6.dp))
+                                            Text(
+                                                text = partner.displayName.substringBefore(" "),
+                                                color = LgColors.GoldBright,
+                                                fontWeight = FontWeight.Bold,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            Spacer(modifier = Modifier.size(4.dp))
+                                            Icon(
+                                                imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+                                                contentDescription = "Open ${partner.displayName} signup",
+                                                tint = LgColors.Turquoise,
+                                                modifier = Modifier.size(14.dp)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                            Text(
+                                text = ExchangeAffiliateCatalog.DISCLOSURE_TEXT,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = LgColors.InkMuted
+                            )
                         }
                     }
 
@@ -1416,6 +1472,34 @@ private fun ExchangeCredentialCard(
                         .testTag("${testTagPrefix}_clear_button")
                 ) {
                     Text("Clear", color = LgColors.Gold)
+                }
+            }
+            if (!isConfigured) {
+                val partner = remember(testTagPrefix) { ExchangeAffiliateCatalog.forExchange(testTagPrefix) }
+                if (partner != null) {
+                    val uriHandler = LocalUriHandler.current
+                    TextButton(
+                        onClick = { runCatching { uriHandler.openUri(partner.signupUrl) } },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .testTag("${testTagPrefix}_create_account_link")
+                    ) {
+                        Text(
+                            text = "Need a ${partner.displayName} account? Open Account",
+                            color = LgColors.Turquoise,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Spacer(modifier = Modifier.size(6.dp))
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+                            contentDescription = "Open ${partner.displayName} account",
+                            tint = LgColors.Turquoise,
+                            modifier = Modifier.size(15.dp)
+                        )
+                    }
                 }
             }
         }

@@ -250,6 +250,8 @@ test("compliance pages, SEO files, healthz, security headers, and Kraken Pro liv
     env: {
       KRAKEN_API_KEY: "krk-test-key",
       KRAKEN_API_SECRET: krakenSecretBase64,
+      KRAKEN_AFFILIATE_URL: "https://kraken.pxf.io/lg-digital-test",
+      BINANCE_AFFILIATE_URL: "javascript:alert(1)",
     },
     fetchLive: async (url, init) => {
       krakenRequests.push({ url: String(url), method: init.method, headers: init.headers, body: init.body });
@@ -284,10 +286,21 @@ test("compliance pages, SEO files, healthz, security headers, and Kraken Pro liv
     assert.equal(healthBody.status, "ok");
     assert.equal(healthBody.version, "2.4.5");
 
-    for (const route of ["/privacy", "/terms", "/delete-account", "/how-it-works", "/how-it-works.html", "/walkthrough-player.js", "/legal.js", "/robots.txt", "/sitemap.xml"]) {
+    for (const route of ["/privacy", "/terms", "/delete-account", "/how-it-works", "/how-it-works.html", "/walkthrough-player.js", "/affiliates.js", "/legal.js", "/robots.txt", "/sitemap.xml"]) {
       const res = await fetch(`${base}${route}`);
       assert.equal(res.status, 200, `Expected 200 for ${route}`);
     }
+
+    const affRes = await fetch(`${base}/api/affiliates`);
+    assert.equal(affRes.status, 200);
+    const affBody = await affRes.json();
+    assert.equal(affBody.partners.length, 6);
+    const krkAff = affBody.partners.find(p => p.id === "kraken");
+    assert.equal(krkAff.url, "https://kraken.pxf.io/lg-digital-test");
+    assert.equal(krkAff.affiliateActive, true);
+    const bnbAff = affBody.partners.find(p => p.id === "binance");
+    assert.equal(bnbAff.url, "https://accounts.binance.com/register");
+    assert.equal(bnbAff.affiliateActive, false);
 
     const st = await (await fetch(`${base}/api/live/status`)).json();
     assert.equal(st.venues.kraken.configured, true);
