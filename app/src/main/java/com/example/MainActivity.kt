@@ -495,7 +495,14 @@ fun LgDigitalAppShell(
             },
             onToggleAutoVerifyExchanges = viewModel::setAutoVerifyExchanges,
             onOpenExchangeConfig = { showExchangeConfig = true },
-            onClose = { showSecureSettings = false }
+            onClose = { showSecureSettings = false },
+            isSignedIn = firebaseUser != null,
+            onDeleteAllAccountAndData = {
+                val uid = firebaseUser?.uid
+                viewModel.deleteAllAccountAndLocalData(uid)
+                memberSession = null
+                MemberSessionPrefs.clear(context)
+            }
         )
         return
     }
@@ -1333,6 +1340,8 @@ fun LgDigitalAppShell(
                             onCloseAutopilotPositionNow = viewModel::closeAutopilotPositionNow,
                             tickers = loadedTradeTickers,
                             onToggleBackgroundAutopilot = viewModel::setBackgroundAutopilotEnabled,
+                            onTogglePauseNewBuys = viewModel::setManualEntriesHalted,
+                            onResetDrawdownPeak = viewModel::resetDrawdownPeak,
                             onSubmitAdvancedOrder = viewModel::submitAdvancedOrder,
                             onRefreshOpenOrders = viewModel::refreshOpenOrders,
                             onCancelOpenOrder = viewModel::cancelOpenOrder,

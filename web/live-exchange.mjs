@@ -1,15 +1,33 @@
 import crypto from "node:crypto";
 
 export const LIVE_SUPPORTED_ASSETS = [
-  { id: "bitcoin", symbol: "BTC", coinbasePair: "BTC-USD", kucoinPair: "BTC-USDT" },
-  { id: "ethereum", symbol: "ETH", coinbasePair: "ETH-USD", kucoinPair: "ETH-USDT" },
-  { id: "solana", symbol: "SOL", coinbasePair: "SOL-USD", kucoinPair: "SOL-USDT" },
-  { id: "kaspa", symbol: "KAS", coinbasePair: null, kucoinPair: "KAS-USDT" },
-  { id: "litecoin", symbol: "LTC", coinbasePair: "LTC-USD", kucoinPair: "LTC-USDT" },
-  { id: "dogecoin", symbol: "DOGE", coinbasePair: "DOGE-USD", kucoinPair: "DOGE-USDT" },
-  { id: "cardano", symbol: "ADA", coinbasePair: "ADA-USD", kucoinPair: "ADA-USDT" },
-  { id: "ripple", symbol: "XRP", coinbasePair: "XRP-USD", kucoinPair: "XRP-USDT" },
+  { id: "bitcoin", symbol: "BTC", coinbasePair: "BTC-USD", kucoinPair: "BTC-USDT", krakenPair: "XBTUSD" },
+  { id: "ethereum", symbol: "ETH", coinbasePair: "ETH-USD", kucoinPair: "ETH-USDT", krakenPair: "ETHUSD" },
+  { id: "solana", symbol: "SOL", coinbasePair: "SOL-USD", kucoinPair: "SOL-USDT", krakenPair: "SOLUSD" },
+  { id: "kaspa", symbol: "KAS", coinbasePair: null, kucoinPair: "KAS-USDT", krakenPair: "KASUSD" },
+  { id: "litecoin", symbol: "LTC", coinbasePair: "LTC-USD", kucoinPair: "LTC-USDT", krakenPair: "LTCUSD" },
+  { id: "dogecoin", symbol: "DOGE", coinbasePair: "DOGE-USD", kucoinPair: "DOGE-USDT", krakenPair: "XDGUSD" },
+  { id: "cardano", symbol: "ADA", coinbasePair: "ADA-USD", kucoinPair: "ADA-USDT", krakenPair: "ADAUSD" },
+  { id: "ripple", symbol: "XRP", coinbasePair: "XRP-USD", kucoinPair: "XRP-USDT", krakenPair: "XRPUSD" },
 ];
+
+const KRAKEN_ASSET_TO_ID = new Map([
+  ["XXBT", "bitcoin"],
+  ["XBT", "bitcoin"],
+  ["BTC", "bitcoin"],
+  ["XETH", "ethereum"],
+  ["ETH", "ethereum"],
+  ["SOL", "solana"],
+  ["KAS", "kaspa"],
+  ["XLTC", "litecoin"],
+  ["LTC", "litecoin"],
+  ["XXDG", "dogecoin"],
+  ["XDG", "dogecoin"],
+  ["DOGE", "dogecoin"],
+  ["ADA", "cardano"],
+  ["XXRP", "ripple"],
+  ["XRP", "ripple"],
+]);
 
 const SYMBOL_TO_ID = new Map(LIVE_SUPPORTED_ASSETS.map(a => [a.symbol, a.id]));
 const ID_TO_ASSET = new Map(LIVE_SUPPORTED_ASSETS.map(a => [a.id, a]));
@@ -20,6 +38,7 @@ export function isRealSecret(value) {
 }
 
 export function getLiveExchangeStatus(env = process.env) {
+  const krakenConfigured = isRealSecret(env.KRAKEN_API_KEY) && isRealSecret(env.KRAKEN_API_SECRET);
   const coinbaseConfigured = isRealSecret(env.COINBASE_API_KEY) && isRealSecret(env.COINBASE_API_SECRET);
   const kucoinConfigured =
     isRealSecret(env.KUCOIN_API_KEY) &&
@@ -27,6 +46,12 @@ export function getLiveExchangeStatus(env = process.env) {
     isRealSecret(env.KUCOIN_API_PASSPHRASE);
 
   return {
+    kraken: {
+      venue: "kraken",
+      label: "Kraken Pro",
+      configured: krakenConfigured,
+      requiredSecrets: ["KRAKEN_API_KEY", "KRAKEN_API_SECRET"],
+    },
     coinbase: {
       venue: "coinbase",
       label: "Coinbase Advanced",
@@ -118,20 +143,82 @@ function buildKuCoinHeaders(env, method, endpoint, bodyStr = "") {
   };
 }
 
+function buildKrakenHeaders(env, path, nonce, postData) {
+  const apiKey = String(env.KRAKEN_API_KEY || "").replace(/\s+/g, "");
+  const apiSecret = String(env.KRAKEN_API_SECRET || "").replace(/\s+/g, "");
+  const sha256Digest = crypto.createHash("sha256").update(String(nonce) + postData).digest();
+  const message = Buffer.concat([Buffer.from(path, "utf8"), sha256Digest]);
+  const secretBuffer = Buffer.from(apiSecret, "base64");
+  const sign = crypto.createHmac("sha512", secretBuffer).update(message).digest("base64");
+  return {
+    "API-Key": apiKey,
+    "API-Sign": sign,
+    "Content-Type": "application/x-www-form-urlencoded; charset=utf-8",
+    Accept: "application/json",
+    "User-Agent": "LGDigital-Web/2.4",
+  };
+}
+
 export async function fetchLiveExchangeAccount(venue, { env = process.env, fetchFn = fetch } = {}) {
   const cleanVenue = String(venue || "").toLowerCase();
   const status = getLiveExchangeStatus(env);
-  if (cleanVenue !== "coinbase" && cleanVenue !== "kucoin") {
-    const err = new Error("Unsupported live exchange venue. Choose coinbase or kucoin.");
+  if (cleanVenue !== "kraken" && cleanVenue !== "coinbase" && cleanVenue !== "kucoin") {
+    const err = new Error("Unsupported live exchange venue. Choose kraken, coinbase, or kucoin.");
     err.statusCode = 400;
     throw err;
   }
   if (!status[cleanVenue].configured) {
     const err = new Error(
-      `${status[cleanVenue].label} API credentials are not configured on the server. Add ${status[cleanVenue].requiredSecrets.join(", ")} in AI Studio Secrets.`
+      `${status[cleanVenue].label} API credentials are not configured on the server. Add ${status[cleanVenue].requiredSecrets.join(", ")} in environment secrets.`
     );
     err.statusCode = 400;
     throw err;
+  }
+
+  if (cleanVenue === "kraken") {
+    const endpoint = "/0/private/Balance";
+    const nonce = String(Date.now() * 1000);
+    const postData = new URLSearchParams({ nonce }).toString();
+    const res = await fetchFn(`https://api.kraken.com${endpoint}`, {
+      method: "POST",
+      headers: buildKrakenHeaders(env, endpoint, nonce, postData),
+      body: postData,
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!res.ok) {
+      const err = new Error(`Kraken Pro account sync failed (HTTP ${res.status}).`);
+      err.statusCode = 502;
+      throw err;
+    }
+    const payload = await res.json();
+    if (Array.isArray(payload?.error) && payload.error.length > 0) {
+      const err = new Error(`Kraken Pro API error: ${payload.error.join(", ")}`);
+      err.statusCode = 502;
+      throw err;
+    }
+    const balances = payload?.result && typeof payload.result === "object" ? payload.result : {};
+    let cash = 0;
+    const holdings = {};
+    for (const [rawCode, rawAmount] of Object.entries(balances)) {
+      const code = String(rawCode || "").toUpperCase();
+      const avail = Number(rawAmount);
+      if (!Number.isFinite(avail) || avail <= 0) continue;
+      if (code === "ZUSD" || code === "USD" || code === "USDC" || code === "USDT") {
+        cash += avail;
+      } else {
+        const coinId = KRAKEN_ASSET_TO_ID.get(code);
+        if (coinId) {
+          holdings[coinId] = (holdings[coinId] || 0) + Math.floor(avail * 100_000_000);
+        }
+      }
+    }
+    return {
+      venue: "kraken",
+      label: "Kraken Pro",
+      cash: Math.round(cash * 100) / 100,
+      holdings,
+      syncedAt: Date.now(),
+    };
   }
 
   if (cleanVenue === "kucoin") {
@@ -229,7 +316,7 @@ export async function executeLiveExchangeOrder(orderInput, { env = process.env, 
     err.statusCode = 400;
     throw err;
   }
-  if (venue !== "coinbase" && venue !== "kucoin") {
+  if (venue !== "kraken" && venue !== "coinbase" && venue !== "kucoin") {
     const err = new Error("Unsupported live exchange venue.");
     err.statusCode = 400;
     throw err;
@@ -265,7 +352,7 @@ export async function executeLiveExchangeOrder(orderInput, { env = process.env, 
   const status = getLiveExchangeStatus(env);
   if (!status[venue].configured) {
     const err = new Error(
-      `${status[venue].label} API credentials are not configured on the server. Add ${status[venue].requiredSecrets.join(", ")} in AI Studio Secrets.`
+      `${status[venue].label} API credentials are not configured on the server. Add ${status[venue].requiredSecrets.join(", ")} in environment secrets.`
     );
     err.statusCode = 400;
     throw err;
@@ -273,6 +360,48 @@ export async function executeLiveExchangeOrder(orderInput, { env = process.env, 
 
   const clientOrderId = `lgd-${Date.now()}-${crypto.randomBytes(4).toString("hex")}`;
   const baseQty = (amountUsd / price).toFixed(asset.symbol === "BTC" || asset.symbol === "ETH" ? 6 : 4);
+
+  if (venue === "kraken") {
+    const endpoint = "/0/private/AddOrder";
+    const nonce = String(Date.now() * 1000);
+    const params = new URLSearchParams({
+      nonce,
+      ordertype: "market",
+      type: side.toLowerCase(),
+      pair: asset.krakenPair,
+      volume: baseQty,
+    });
+    const postData = params.toString();
+    const res = await fetchFn(`https://api.kraken.com${endpoint}`, {
+      method: "POST",
+      headers: buildKrakenHeaders(env, endpoint, nonce, postData),
+      body: postData,
+      signal: AbortSignal.timeout(12_000),
+    });
+    if (!res.ok) {
+      const err = new Error(`Kraken Pro order request failed (HTTP ${res.status}).`);
+      err.statusCode = 502;
+      throw err;
+    }
+    const payload = await res.json();
+    if (Array.isArray(payload?.error) && payload.error.length > 0) {
+      const err = new Error(`Kraken Pro rejected order: ${payload.error.join(", ")}`);
+      err.statusCode = 502;
+      throw err;
+    }
+    const txids = Array.isArray(payload?.result?.txid) ? payload.result.txid : [];
+    return {
+      orderId: String(txids[0] || clientOrderId),
+      venue: "kraken",
+      venueLabel: "Kraken Pro",
+      pair: asset.krakenPair,
+      symbol: asset.symbol,
+      side,
+      amount: Math.round(amountUsd * 100) / 100,
+      price,
+      time: new Date().toISOString(),
+    };
+  }
 
   if (venue === "kucoin") {
     const endpoint = "/api/v1/orders";

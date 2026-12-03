@@ -1206,10 +1206,19 @@ function isLiveExchangeMode() {
   return state.simulationMode === "live_exchange";
 }
 
+function normalizeLiveVenue(raw) {
+  if (raw === "kraken") return "kraken";
+  if (raw === "kucoin") return "kucoin";
+  return "coinbase";
+}
+
 function getSelectedLiveVenueInfo() {
-  const venue = state.liveExchange.venue === "kucoin" ? "kucoin" : "coinbase";
+  const venue = normalizeLiveVenue(state.liveExchange.venue);
   const fromServer = state.liveExchange.status?.[venue];
   if (fromServer) return fromServer;
+  if (venue === "kraken") {
+    return { venue: "kraken", label: "Kraken Pro", configured: false, requiredSecrets: ["KRAKEN_API_KEY", "KRAKEN_API_SECRET"] };
+  }
   return venue === "kucoin"
     ? { venue: "kucoin", label: "KuCoin Spot", configured: false, requiredSecrets: ["KUCOIN_API_KEY", "KUCOIN_API_SECRET", "KUCOIN_API_PASSPHRASE"] }
     : { venue: "coinbase", label: "Coinbase Advanced", configured: false, requiredSecrets: ["COINBASE_API_KEY", "COINBASE_API_SECRET"] };
@@ -1226,6 +1235,7 @@ async function fetchLiveExchangeStatus() {
   } catch {
     // Static host or server unavailable — remain fail-closed (unconfigured)
     state.liveExchange.status = {
+      kraken: { venue: "kraken", label: "Kraken Pro", configured: false, requiredSecrets: ["KRAKEN_API_KEY", "KRAKEN_API_SECRET"] },
       coinbase: { venue: "coinbase", label: "Coinbase Advanced", configured: false, requiredSecrets: ["COINBASE_API_KEY", "COINBASE_API_SECRET"] },
       kucoin: { venue: "kucoin", label: "KuCoin Spot", configured: false, requiredSecrets: ["KUCOIN_API_KEY", "KUCOIN_API_SECRET", "KUCOIN_API_PASSPHRASE"] },
     };
@@ -1234,11 +1244,11 @@ async function fetchLiveExchangeStatus() {
 }
 
 async function syncLiveExchangeAccount({ silent = false } = {}) {
-  const venue = state.liveExchange.venue === "kucoin" ? "kucoin" : "coinbase";
+  const venue = normalizeLiveVenue(state.liveExchange.venue);
   const info = getSelectedLiveVenueInfo();
   if (!info.configured) {
     state.liveExchange.account = null;
-    state.liveExchange.error = `Add ${info.requiredSecrets.join(", ")} in AI Studio Secrets to enable ${info.label} live trading.`;
+    state.liveExchange.error = `Add ${info.requiredSecrets.join(", ")} in environment secrets to enable ${info.label} live trading.`;
     renderPaperDesk();
     if (!silent) showToast(`${info.label} server credentials are not configured.`);
     return false;
@@ -4016,7 +4026,7 @@ function bindEvents() {
   });
 
   $("live-venue-select")?.addEventListener("change", event => {
-    state.liveExchange.venue = event.target.value === "kucoin" ? "kucoin" : "coinbase";
+    state.liveExchange.venue = normalizeLiveVenue(event.target.value);
     state.liveExchange.account = null;
     state.liveExchange.syncedAt = 0;
     state.liveExchange.error = null;

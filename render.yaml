@@ -5,6 +5,7 @@ services:
     rootDir: web
     buildCommand: npm install && npm run build
     startCommand: npm start
+    healthCheckPath: /healthz
     envVars:
       - key: NODE_VERSION
         value: 22.16.0

@@ -242,3 +242,71 @@ test("live exchange routes enforce server secrets, explicit confirmation, safety
     assert.ok(seenRequests.some(r => r.headers["KC-API-SIGN"] && r.headers["KC-API-PASSPHRASE"]));
   });
 });
+
+test("compliance pages, SEO files, healthz, security headers, and Kraken Pro live signing work", async () => {
+  const krakenRequests = [];
+  const krakenSecretBase64 = Buffer.from("super-secret-kraken-test-key-bytes").toString("base64");
+  const app = createApp({
+    env: {
+      KRAKEN_API_KEY: "krk-test-key",
+      KRAKEN_API_SECRET: krakenSecretBase64,
+    },
+    fetchLive: async (url, init) => {
+      krakenRequests.push({ url: String(url), method: init.method, headers: init.headers, body: init.body });
+      if (String(url).includes("api.kraken.com/0/private/Balance")) {
+        return {
+          ok: true,
+          json: async () => ({
+            error: [],
+            result: { ZUSD: "3450.25", XXBT: "0.5", KAS: "2500" },
+          }),
+        };
+      }
+      if (String(url).includes("api.kraken.com/0/private/AddOrder")) {
+        return {
+          ok: true,
+          json: async () => ({
+            error: [],
+            result: { txid: ["O-KRK-999"] },
+          }),
+        };
+      }
+      return { ok: false, status: 404 };
+    },
+  });
+
+  await usingServer(app, async base => {
+    const health = await fetch(`${base}/healthz`);
+    assert.equal(health.status, 200);
+    assert.equal(health.headers.get("x-frame-options"), "DENY");
+    assert.equal(health.headers.get("referrer-policy"), "strict-origin-when-cross-origin");
+    const healthBody = await health.json();
+    assert.equal(healthBody.status, "ok");
+    assert.equal(healthBody.version, "2.4.0");
+
+    for (const route of ["/privacy", "/terms", "/delete-account", "/legal.js", "/robots.txt", "/sitemap.xml"]) {
+      const res = await fetch(`${base}${route}`);
+      assert.equal(res.status, 200, `Expected 200 for ${route}`);
+    }
+
+    const st = await (await fetch(`${base}/api/live/status`)).json();
+    assert.equal(st.venues.kraken.configured, true);
+
+    const krkAcc = await (await fetch(`${base}/api/live/account?venue=kraken`)).json();
+    assert.equal(krkAcc.cash, 3450.25);
+    assert.equal(krkAcc.holdings.bitcoin, 50_000_000);
+    assert.equal(krkAcc.holdings.kaspa, 250_000_000_000);
+
+    const krkOrd = await fetch(`${base}/api/live/order`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ venue: "kraken", side: "BUY", coinId: "kaspa", amountUsd: 60, price: 0.12, maxOrderUsd: 100, confirmed: true }),
+    });
+    assert.equal(krkOrd.status, 200);
+    const receipt = await krkOrd.json();
+    assert.equal(receipt.orderId, "O-KRK-999");
+    assert.equal(receipt.pair, "KASUSD");
+    assert.ok(krakenRequests.some(r => r.headers["API-Key"] === "krk-test-key" && r.headers["API-Sign"]));
+  });
+});
+

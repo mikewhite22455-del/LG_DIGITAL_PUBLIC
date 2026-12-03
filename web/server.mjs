@@ -11,7 +11,14 @@ const root = fileURLToPath(new URL(".", import.meta.url));
 const files = {
   "/": ["index.html", "text/html; charset=utf-8"],
   "/index.html": ["index.html", "text/html; charset=utf-8"],
+  "/privacy": ["privacy.html", "text/html; charset=utf-8"],
+  "/privacy.html": ["privacy.html", "text/html; charset=utf-8"],
+  "/terms": ["terms.html", "text/html; charset=utf-8"],
+  "/terms.html": ["terms.html", "text/html; charset=utf-8"],
+  "/delete-account": ["delete-account.html", "text/html; charset=utf-8"],
+  "/delete-account.html": ["delete-account.html", "text/html; charset=utf-8"],
   "/app.js": ["app.js", "text/javascript; charset=utf-8"],
+  "/legal.js": ["legal.js", "text/javascript; charset=utf-8"],
   "/portfolio-chart.bundle.js": ["portfolio-chart.bundle.js", "text/javascript; charset=utf-8"],
   "/store.mjs": ["store.mjs", "text/javascript; charset=utf-8"],
   "/trading.mjs": ["trading.mjs", "text/javascript; charset=utf-8"],
@@ -19,6 +26,8 @@ const files = {
   "/qr.mjs": ["qr.mjs", "text/javascript; charset=utf-8"],
   "/styles.css": ["styles.css", "text/css; charset=utf-8"],
   "/favicon.svg": ["favicon.svg", "image/svg+xml; charset=utf-8"],
+  "/robots.txt": ["robots.txt", "text/plain; charset=utf-8"],
+  "/sitemap.xml": ["sitemap.xml", "application/xml; charset=utf-8"],
 };
 const marketUrl = "https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=bitcoin,ethereum,solana,kaspa,litecoin,dogecoin,cardano,xrp&order=market_cap_desc&per_page=8&page=1&sparkline=true";
 const kucoinAllTickersUrl = "https://api.kucoin.com/api/v1/market/allTickers";
@@ -238,9 +247,12 @@ export function createApp({
 
   return http.createServer(async (req, res) => {
     res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("X-Frame-Options", "DENY");
+    res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+    res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
     res.setHeader(
       "Content-Security-Policy",
-      "default-src 'self'; connect-src 'self' https://api.coingecko.com https://api.kucoin.com https://api.exchange.coinbase.com https://api.coinbase.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'"
+      "default-src 'self'; connect-src 'self' https://api.coingecko.com https://api.kraken.com https://api.kucoin.com https://api.exchange.coinbase.com https://api.coinbase.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'"
     );
     if (req.method !== "GET" && req.method !== "POST") {
       res.writeHead(405, { Allow: "GET, POST" }).end();
@@ -267,6 +279,11 @@ export function createApp({
       return;
     }
 
+    if (path === "/healthz") {
+      res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+      res.end(JSON.stringify({ status: "ok", version: "2.4.0", domain: "lg-digital.ca" }));
+      return;
+    }
     if (path === "/api/live/status") {
       res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
       res.end(JSON.stringify({ venues: getLiveExchangeStatus(env) }));

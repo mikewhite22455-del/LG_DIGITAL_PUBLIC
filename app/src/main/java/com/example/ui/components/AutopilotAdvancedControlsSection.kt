@@ -1,5 +1,9 @@
 package com.example.ui.components
 
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -37,9 +41,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.core.AlertNotificationManager
 import com.example.core.Formatters
 import com.example.domain.engine.AutopilotAdvancedConfig
 import com.example.domain.engine.AutopilotTelemetrySummary
@@ -64,9 +70,29 @@ fun AutopilotAdvancedControlsSection(
     backgroundAutopilotEnabled: Boolean = false,
     backgroundServiceRunning: Boolean = false,
     backgroundServiceStatus: String = "Standby — enable for screen-off stops & auto-trading.",
-    onToggleBackgroundAutopilot: (Boolean) -> Unit = {}
+    onToggleBackgroundAutopilot: (Boolean) -> Unit = {},
+    onTogglePauseNewBuys: (Boolean) -> Unit = {},
+    onResetDrawdownPeak: () -> Unit = {}
 ) {
+    val context = LocalContext.current
     var showProtectionTuning by remember { mutableStateOf(false) }
+    var notifPermissionGranted by remember {
+        mutableStateOf(AlertNotificationManager.hasNotificationPermission(context))
+    }
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        notifPermissionGranted = granted || AlertNotificationManager.hasNotificationPermission(context)
+        onToggleBackgroundAutopilot(true)
+    }
+
+    fun requestToggleBackground(enable: Boolean) {
+        if (enable && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !AlertNotificationManager.hasNotificationPermission(context)) {
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            onToggleBackgroundAutopilot(enable)
+        }
+    }
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         // 1. Live Engine Telemetry & Instant Cycle Trigger
@@ -136,6 +162,51 @@ fun AutopilotAdvancedControlsSection(
                 )
             }
 
+            if (telemetry.drawdownLockActive || telemetry.manualEntriesHalted) {
+                val borderCol = if (telemetry.drawdownLockActive) LgColors.AmberWarn else LgColors.GoldBright
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(borderCol.copy(alpha = 0.12f))
+                        .border(1.dp, borderCol.copy(alpha = 0.7f), RoundedCornerShape(10.dp))
+                        .padding(10.dp)
+                        .testTag("autopilot_exit_only_banner"),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = if (telemetry.drawdownLockActive) {
+                            "EXIT-ONLY · DRAWDOWN LOCK (-${"%.1f".format(Locale.US, telemetry.currentDrawdownPct)}% ≥ ${"%.1f".format(Locale.US, telemetry.maxDrawdownPct)}%)"
+                        } else {
+                            "EXIT-ONLY · NEW BUYS PAUSED"
+                        },
+                        style = MaterialTheme.typography.labelMedium,
+                        color = borderCol,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "New buys & profit rotations are blocked, while Stop-Loss, Dynamic Trailing Stop, Take-Profit & SELL exits remain active for existing holdings.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = LgColors.InkPrimary
+                    )
+                    if (telemetry.drawdownLockActive) {
+                        Button(
+                            onClick = onResetDrawdownPeak,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = LgColors.Gold,
+                                contentColor = LgColors.ObsidianBg
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .testTag("reset_drawdown_peak_button")
+                        ) {
+                            Text("RESET DRAWDOWN PEAK & RESUME BUYS", fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
+
             Text(
                 text = telemetry.lastActionSummary,
                 style = MaterialTheme.typography.labelSmall,
@@ -179,7 +250,7 @@ fun AutopilotAdvancedControlsSection(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable { onToggleBackgroundAutopilot(!backgroundAutopilotEnabled) }
+                    .clickable { requestToggleBackground(!backgroundAutopilotEnabled) }
                     .padding(vertical = 2.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
@@ -201,19 +272,67 @@ fun AutopilotAdvancedControlsSection(
                         )
                     }
                     Text(
-                        text = backgroundServiceStatus,
+                        text = if (!notifPermissionGranted && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                            "$backgroundServiceStatus · Enable notifications for live status bar & 1-tap Pause."
+                        } else {
+                            backgroundServiceStatus
+                        },
                         style = MaterialTheme.typography.labelSmall,
                         color = LgColors.InkMuted
                     )
                 }
                 Switch(
                     checked = backgroundAutopilotEnabled,
-                    onCheckedChange = onToggleBackgroundAutopilot,
+                    onCheckedChange = { requestToggleBackground(it) },
                     colors = SwitchDefaults.colors(
                         checkedThumbColor = LgColors.ObsidianBg,
                         checkedTrackColor = LgColors.Turquoise
                     ),
                     modifier = Modifier.testTag("background_autopilot_service_switch")
+                )
+            }
+
+            HorizontalDivider(color = LgColors.Turquoise.copy(alpha = 0.25f))
+
+            // Separate Control: Stop opening new positions (Exit-Only) without stopping protective exits
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onTogglePauseNewBuys(!telemetry.manualEntriesHalted) }
+                    .padding(vertical = 2.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = "Pause New Buys (Exit-Only)",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = LgColors.InkPrimary,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        StatusPill(
+                            text = if (telemetry.manualEntriesHalted || telemetry.drawdownLockActive) "BUYS OFF" else "BUYS ON",
+                            color = if (telemetry.manualEntriesHalted || telemetry.drawdownLockActive) LgColors.AmberWarn else LgColors.Turquoise
+                        )
+                    }
+                    Text(
+                        text = "Blocks new entries & rotations while keeping Stop-Loss, Trailing Stop & Take-Profit active.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = LgColors.InkMuted
+                    )
+                }
+                Switch(
+                    checked = telemetry.manualEntriesHalted,
+                    onCheckedChange = onTogglePauseNewBuys,
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = LgColors.ObsidianBg,
+                        checkedTrackColor = LgColors.AmberWarn
+                    ),
+                    modifier = Modifier.testTag("autopilot_pause_new_buys_switch")
                 )
             }
         }

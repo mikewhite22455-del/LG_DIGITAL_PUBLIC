@@ -683,10 +683,17 @@ class MarketApiClient {
                 .filter { it.priceUsd > 0.0 && it.volume24hUsd >= 150_000.0 }
                 .sortedByDescending { t ->
                     val rangePct = if (t.low24h > 0.0) ((t.high24h - t.low24h) / t.low24h) * 100.0 else 0.0
-                    val liqBonus = kotlin.math.ln(t.volume24hUsd.coerceAtLeast(1.0)) * 2.2
-                    val momentumScore = t.change24hPct.coerceIn(-15.0, 35.0) * 1.4
-                    val rangeBonus = rangePct.coerceIn(0.0, 28.0) * 0.9
-                    val spreadPenalty = (t.spreadBps * 0.08).coerceAtMost(15.0)
+                    val liqBonus = kotlin.math.ln(t.volume24hUsd.coerceAtLeast(1.0)) * 2.4
+                    // Favor healthy trend setups (+2%..+14%) and liquid oversold bounces (-3%..-12%);
+                    // taper vertical spikes (>+18%) so the optimizer stops chasing exhausted tops.
+                    val momentumScore = when {
+                        t.change24hPct in 1.5..14.0 -> t.change24hPct * 1.15
+                        t.change24hPct > 14.0 -> 16.0 - ((t.change24hPct - 14.0).coerceAtMost(20.0) * 0.65)
+                        t.change24hPct in -12.0..-2.5 -> 6.0 + (kotlin.math.abs(t.change24hPct) * 0.35)
+                        else -> t.change24hPct.coerceIn(-15.0, 1.5) * 0.6
+                    }
+                    val rangeBonus = rangePct.coerceIn(1.0, 18.0) * 0.75
+                    val spreadPenalty = (t.spreadBps * 0.10).coerceAtMost(18.0)
                     momentumScore + rangeBonus + liqBonus - spreadPenalty
                 }
 
@@ -1314,6 +1321,7 @@ class MarketApiClient {
             val catalogMap = com.example.core.ExchangeCoinCatalogStore.snapshot.triExchangeCoins
                 .associateBy { it.symbol.uppercase() }
 
+            val cleanedSet = cleaned.toSet()
             pairToSymbol.keys.chunked(32).forEach { batchPairs ->
                 runCatching {
                     val query = batchPairs.joinToString(",")
@@ -1323,10 +1331,19 @@ class MarketApiClient {
                     while (keys.hasNext()) {
                         val respKey = keys.next()
                         val upperKey = respKey.uppercase()
+                        val parsedBase = normalizeKrakenBase(
+                            upperKey
+                                .removeSuffix("ZUSD")
+                                .removeSuffix("USDT")
+                                .removeSuffix("USDC")
+                                .removeSuffix("USD")
+                                .removeSuffix("ZCAD")
+                                .removeSuffix("CAD")
+                                .removeSuffix("ZEUR")
+                                .removeSuffix("EUR")
+                        )
                         val sym = pairToSymbol[upperKey]
-                            ?: pairToSymbol.entries.firstOrNull { (k, _) ->
-                                upperKey.startsWith(k.removeSuffix("USD")) || k.startsWith(upperKey.removeSuffix("ZUSD"))
-                            }?.value
+                            ?: parsedBase.takeIf { it in cleanedSet }
                             ?: continue
                         val t = resultObj.optJSONObject(respKey) ?: continue
                         val last = t.optJSONArray("c")?.optString(0)?.toDoubleOrNull() ?: continue

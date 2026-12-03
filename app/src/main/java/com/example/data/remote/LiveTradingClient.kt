@@ -22,9 +22,11 @@ import java.security.MessageDigest
 import java.util.Locale
 import java.util.UUID
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicLong
 import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
 import com.example.core.CoinAssets
+import com.example.core.KrakenPairRegistry
 
 /**
  * Direct signed spot trading API client for Android Command:
@@ -48,6 +50,24 @@ class LiveTradingClient {
 
     private val jsonMediaType = "application/json; charset=utf-8".toMediaType()
     private val formMediaType = "application/x-www-form-urlencoded; charset=utf-8".toMediaType()
+
+    companion object {
+        private val lastKrakenNonce = AtomicLong(0L)
+
+        /**
+         * Strictly monotonic microsecond-scaled Kraken nonce so rapid sequential
+         * private API calls (e.g. balance sync + protective exits) never collide with EAPI:Invalid nonce.
+         */
+        fun nextKrakenNonce(): String {
+            while (true) {
+                val prev = lastKrakenNonce.get()
+                val candidate = maxOf(System.currentTimeMillis() * 1000L, prev + 1L)
+                if (lastKrakenNonce.compareAndSet(prev, candidate)) {
+                    return candidate.toString()
+                }
+            }
+        }
+    }
 
     private fun isRealSecret(value: String): Boolean {
         val trimmed = value.trim()
@@ -210,7 +230,7 @@ class LiveTradingClient {
         require(apiKey.isNotBlank() && apiSecret.isNotBlank()) { "Enter Kraken API Key & Secret first." }
 
         val path = "/0/private/Balance"
-        val nonce = System.currentTimeMillis().toString()
+        val nonce = nextKrakenNonce()
         val postData = "nonce=$nonce"
         val signature = signKrakenRequest(path, nonce, postData, apiSecret)
 
@@ -470,7 +490,7 @@ class LiveTradingClient {
         }
 
         val path = "/0/private/Balance"
-        val nonce = System.currentTimeMillis().toString()
+        val nonce = nextKrakenNonce()
         val postData = "nonce=$nonce"
         val signature = signKrakenRequest(path, nonce, postData, apiSecret)
 
@@ -717,7 +737,8 @@ class LiveTradingClient {
         notionalUsd: Double,
         priceUsd: Double,
         strategyId: String,
-        stored: EncryptedExchangeCredentials = EncryptedExchangeCredentials()
+        stored: EncryptedExchangeCredentials = EncryptedExchangeCredentials(),
+        exactBaseQuantity: Double? = null
     ): Result<LiveOrderReceipt> = withContext(Dispatchers.IO) {
         runCatching {
             val cleanSymbol = symbol.trim().uppercase(Locale.US).filter { it.isLetterOrDigit() }
@@ -731,44 +752,73 @@ class LiveTradingClient {
                     isBuy = isBuy,
                     notionalUsd = notionalUsd,
                     priceUsd = priceUsd,
-                    stored = stored
+                    stored = stored,
+                    exactBaseQuantity = exactBaseQuantity
                 )
                 LiveExecutionRoute.COINBASE_DIRECT -> placeCoinbaseMarketOrder(
                     symbol = cleanSymbol,
                     isBuy = isBuy,
                     notionalUsd = notionalUsd,
                     priceUsd = priceUsd,
-                    stored = stored
+                    stored = stored,
+                    exactBaseQuantity = exactBaseQuantity
                 )
                 LiveExecutionRoute.KUCOIN_DIRECT -> placeKuCoinMarketOrder(
                     symbol = cleanSymbol,
                     isBuy = isBuy,
                     notionalUsd = notionalUsd,
                     priceUsd = priceUsd,
-                    stored = stored
+                    stored = stored,
+                    exactBaseQuantity = exactBaseQuantity
                 )
                 LiveExecutionRoute.BITSTAMP_DIRECT -> placeBitstampMarketOrder(
                     symbol = cleanSymbol,
                     isBuy = isBuy,
                     notionalUsd = notionalUsd,
                     priceUsd = priceUsd,
-                    stored = stored
+                    stored = stored,
+                    exactBaseQuantity = exactBaseQuantity
                 )
             }
         }
     }
 
-    private fun baseVolume(notionalUsd: Double, priceUsd: Double, scale: Int): String =
-        java.math.BigDecimal(notionalUsd / priceUsd)
-            .setScale(scale, java.math.RoundingMode.DOWN)
+    private fun adaptiveVolumeScale(priceUsd: Double, maxScale: Int): Int = when {
+        priceUsd < 0.05 -> minOf(2, maxScale)
+        priceUsd < 1.0 -> minOf(4, maxScale)
+        priceUsd < 100.0 -> minOf(6, maxScale)
+        else -> maxScale
+    }
+
+    private fun baseVolume(
+        notionalUsd: Double,
+        priceUsd: Double,
+        scale: Int,
+        exactBaseQuantity: Double? = null
+    ): String {
+        val rawQty = if (exactBaseQuantity != null && exactBaseQuantity.isFinite() && exactBaseQuantity > 0.0) {
+            exactBaseQuantity
+        } else {
+            notionalUsd / priceUsd
+        }
+        val effectiveScale = adaptiveVolumeScale(priceUsd, scale)
+        val formatted = java.math.BigDecimal.valueOf(rawQty)
+            .setScale(effectiveScale, java.math.RoundingMode.DOWN)
+            .stripTrailingZeros()
             .toPlainString()
+        require(formatted.toDoubleOrNull()?.let { it > 0.0 } == true) {
+            "Computed order volume is zero for $notionalUsd USD @ $priceUsd."
+        }
+        return formatted
+    }
 
     private fun placeKrakenSpotOrder(
         symbol: String,
         isBuy: Boolean,
         notionalUsd: Double,
         priceUsd: Double,
-        stored: EncryptedExchangeCredentials
+        stored: EncryptedExchangeCredentials,
+        exactBaseQuantity: Double? = null
     ): LiveOrderReceipt {
         val apiKey = resolveSecret(stored.krakenApiKey, BuildConfig.KRAKEN_API_KEY)
         val apiSecret = resolveSecret(stored.krakenApiSecret, BuildConfig.KRAKEN_API_SECRET)
@@ -777,10 +827,10 @@ class LiveTradingClient {
         }
 
         val path = "/0/private/AddOrder"
-        val pair = CoinAssets.find(symbol)?.krakenPair ?: "${symbol}USD"
+        val pair = KrakenPairRegistry.resolvePair(symbol)
         val side = if (isBuy) "buy" else "sell"
-        val volume = baseVolume(notionalUsd, priceUsd, scale = 8)
-        val nonce = System.currentTimeMillis().toString()
+        val volume = baseVolume(notionalUsd, priceUsd, scale = 8, exactBaseQuantity = if (!isBuy) exactBaseQuantity else null)
+        val nonce = nextKrakenNonce()
         val postData = "nonce=$nonce&ordertype=market&type=$side&volume=${urlEnc(volume)}&pair=${urlEnc(pair)}"
         val signature = signKrakenRequest(path, nonce, postData, apiSecret)
 
@@ -821,7 +871,8 @@ class LiveTradingClient {
         isBuy: Boolean,
         notionalUsd: Double,
         priceUsd: Double,
-        stored: EncryptedExchangeCredentials
+        stored: EncryptedExchangeCredentials,
+        exactBaseQuantity: Double? = null
     ): LiveOrderReceipt {
         val apiKey = resolveSecret(stored.coinbaseApiKey, BuildConfig.COINBASE_API_KEY)
         val apiSecret = resolveSecret(stored.coinbaseApiSecret, BuildConfig.COINBASE_API_SECRET)
@@ -836,7 +887,7 @@ class LiveTradingClient {
             if (isBuy) {
                 put("quote_size", String.format(Locale.US, "%.2f", notionalUsd))
             } else {
-                put("base_size", baseVolume(notionalUsd, priceUsd, scale = 8))
+                put("base_size", baseVolume(notionalUsd, priceUsd, scale = 8, exactBaseQuantity = exactBaseQuantity))
             }
         }
         val bodyJson = JSONObject().apply {
@@ -891,7 +942,8 @@ class LiveTradingClient {
         isBuy: Boolean,
         notionalUsd: Double,
         priceUsd: Double,
-        stored: EncryptedExchangeCredentials
+        stored: EncryptedExchangeCredentials,
+        exactBaseQuantity: Double? = null
     ): LiveOrderReceipt {
         val apiKey = resolveSecret(stored.kucoinApiKey, BuildConfig.KUCOIN_API_KEY)
         val apiSecret = resolveSecret(stored.kucoinApiSecret, BuildConfig.KUCOIN_API_SECRET)
@@ -910,7 +962,7 @@ class LiveTradingClient {
             if (isBuy) {
                 put("funds", String.format(Locale.US, "%.2f", notionalUsd))
             } else {
-                put("size", baseVolume(notionalUsd, priceUsd, scale = 6))
+                put("size", baseVolume(notionalUsd, priceUsd, scale = 6, exactBaseQuantity = exactBaseQuantity))
             }
         }.toString()
 
@@ -952,7 +1004,8 @@ class LiveTradingClient {
         isBuy: Boolean,
         notionalUsd: Double,
         priceUsd: Double,
-        stored: EncryptedExchangeCredentials
+        stored: EncryptedExchangeCredentials,
+        exactBaseQuantity: Double? = null
     ): LiveOrderReceipt {
         val apiKey = resolveSecret(stored.bitstampApiKey, BuildConfig.BITSTAMP_API_KEY)
         val apiSecret = resolveSecret(stored.bitstampApiSecret, BuildConfig.BITSTAMP_API_SECRET)
@@ -966,7 +1019,7 @@ class LiveTradingClient {
         val amount = if (isBuy) {
             String.format(Locale.US, "%.2f", notionalUsd)
         } else {
-            baseVolume(notionalUsd, priceUsd, scale = 8)
+            baseVolume(notionalUsd, priceUsd, scale = 8, exactBaseQuantity = exactBaseQuantity)
         }
         val bodyStr = "amount=${urlEnc(amount)}"
         val contentType = "application/x-www-form-urlencoded"
@@ -1036,10 +1089,10 @@ class LiveTradingClient {
             }
 
             val path = "/0/private/AddOrder"
-            val pair = CoinAssets.find(cleanSymbol)?.krakenPair ?: "${cleanSymbol}USD"
+            val pair = KrakenPairRegistry.resolvePair(cleanSymbol)
             val side = if (isBuy) "buy" else "sell"
             val volume = baseVolume(notionalUsd, refPrice, scale = 8)
-            val nonce = System.currentTimeMillis().toString()
+            val nonce = nextKrakenNonce()
 
             val postData = buildString {
                 append("nonce=").append(nonce)
@@ -1111,7 +1164,7 @@ class LiveTradingClient {
             if (apiKey.isBlank() || apiSecret.isBlank()) return@runCatching emptyList()
 
             val path = "/0/private/OpenOrders"
-            val nonce = System.currentTimeMillis().toString()
+            val nonce = nextKrakenNonce()
             val postData = "nonce=$nonce"
             val signature = signKrakenRequest(path, nonce, postData, apiSecret)
 
@@ -1202,7 +1255,7 @@ class LiveTradingClient {
             }
 
             val path = "/0/private/CancelOrder"
-            val nonce = System.currentTimeMillis().toString()
+            val nonce = nextKrakenNonce()
             val postData = "nonce=$nonce&txid=${urlEnc(cleanId)}"
             val signature = signKrakenRequest(path, nonce, postData, apiSecret)
 
@@ -1243,7 +1296,8 @@ class LiveTradingClient {
         return when {
             price >= 1000.0 -> String.format(Locale.US, "%.1f", price)
             price >= 1.0 -> String.format(Locale.US, "%.4f", price)
-            else -> String.format(Locale.US, "%.6f", price)
+            price >= 0.001 -> String.format(Locale.US, "%.6f", price)
+            else -> String.format(Locale.US, "%.8f", price)
         }
     }
 

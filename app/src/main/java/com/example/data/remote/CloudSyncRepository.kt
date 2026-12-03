@@ -290,4 +290,30 @@ class CloudSyncRepository(
             Result.failure(e)
         }
     }
+
+    /**
+     * Permanently deletes all user-owned Firestore documents (portfolios, alerts, strategies,
+     * watchlists, and user profile) and attempts to delete or sign out the Firebase Auth user.
+     */
+    suspend fun deleteAllUserCloudData(userId: String): Result<Unit> {
+        val uid = runCatching { requireUserId(userId) }.getOrElse { return Result.failure(it) }
+        return try {
+            val userDoc = db.collection("users").document(uid)
+            val subCollections = listOf("portfolios", "alerts", "strategies", "watchlists")
+            for (colName in subCollections) {
+                val snap = runCatching { userDoc.collection(colName).get().await() }.getOrNull()
+                snap?.documents?.forEach { doc ->
+                    runCatching { doc.reference.delete().await() }
+                }
+            }
+            runCatching { userDoc.delete().await() }
+            runCatching { auth.currentUser?.delete()?.await() }
+            runCatching { auth.signOut() }
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
 }

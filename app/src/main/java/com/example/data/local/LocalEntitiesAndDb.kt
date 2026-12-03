@@ -326,7 +326,8 @@ class TradingRepository(private val dao: AppDao) {
         maxDrawdownPct: Double? = null,
         htfConfirmation: Boolean? = null,
         selectedSymbol: String? = null,
-        selectedStrategyId: String? = null
+        selectedStrategyId: String? = null,
+        peakEquityUsd: Double? = null
     ) {
         val current = dao.getAccount() ?: PaperAccountEntity()
         dao.upsertAccount(
@@ -337,7 +338,8 @@ class TradingRepository(private val dao: AppDao) {
                 maxDrawdownPct = maxDrawdownPct ?: current.maxDrawdownPct,
                 htfConfirmation = htfConfirmation ?: current.htfConfirmation,
                 selectedSymbol = selectedSymbol ?: current.selectedSymbol,
-                selectedStrategyId = selectedStrategyId ?: current.selectedStrategyId
+                selectedStrategyId = selectedStrategyId ?: current.selectedStrategyId,
+                peakEquityUsd = peakEquityUsd ?: current.peakEquityUsd
             )
         )
     }

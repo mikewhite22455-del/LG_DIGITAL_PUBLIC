@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#040F14">
+  <meta name="description" content="LG Digital Privacy Policy and Google Play Data Safety disclosures for the LG Digital Android app and lg-digital.ca desktop trading desk.">
+  <link rel="canonical" href="https://lg-digital.ca/privacy">
+  <title>Privacy Policy &amp; Data Safety | LG Digital (lg-digital.ca)</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=DM+Mono:wght@400;500;700&family=DM+Sans:wght@400;500;600;700&family=Orbitron:wght@600;700;800&display=swap">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body class="legal-page">
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="/" class="brand" aria-label="LG Digital home">
+        <img src="/favicon.svg" alt="" width="36" height="36">
+        <span class="brand-text">
+          <strong>LG DIGITAL</strong>
+          <small>LG-DIGITAL.CA</small>
+        </span>
+      </a>
+      <nav class="main-nav" aria-label="Legal navigation">
+        <a href="/">Trading Desk</a>
+        <a href="/privacy" class="active-nav">Privacy Policy</a>
+        <a href="/terms">Terms &amp; Risk</a>
+        <a href="/delete-account">Delete Account</a>
+      </nav>
+      <div class="nav-actions">
+        <a href="/" class="btn btn-teal btn-sm">Back to Desk</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="legal-main">
+    <div class="container legal-container">
+      <section class="legal-hero">
+        <p class="eyebrow">GOOGLE PLAY DATA SAFETY &amp; PIPEDA / GDPR DISCLOSURE</p>
+        <h1>Privacy Policy</h1>
+        <p class="legal-meta">Applies to the <strong>LG Digital Android App</strong> (<code>com.aistudio.lgdigital.kxrmqp</code>) and <strong>lg-digital.ca</strong> · Version 2.4.0 · Effective December 2026</p>
+      </section>
+
+      <div class="legal-callout">
+        <strong>Non-Custodial First Principle</strong>
+        <p>LG Digital never takes custody of your cryptocurrency, fiat funds, or private wallet seed phrases. Exchange API keys configured in the Android app remain encrypted locally on your device using Android Keystore AES-256-GCM and are never uploaded to LG Digital servers or Firebase Firestore.</p>
+      </div>
+
+      <article class="panel legal-card">
+        <h2>1. Data Stored Locally on Your Device</h2>
+        <p>By default, LG Digital operates locally on your device or browser:</p>
+        <ul>
+          <li><strong>Exchange API Credentials (Android):</strong> Kraken Pro, Coinbase Advanced, and KuCoin API keys are encrypted at rest with hardware-backed Android Keystore <code>AES-256-GCM</code> and used solely to sign direct HTTPS requests from your device to your chosen exchange. We strongly recommend read + trade-only API keys with withdrawals permanently disabled.</li>
+          <li><strong>Paper Trading &amp; Analytics State:</strong> Simulated balances, paper orders, open order queues, price/volatility alerts, custom sub-portfolio profiles, strategy leaderboards, and DCA rules are stored locally in Android Room / DataStore or your browser's local storage.</li>
+        </ul>
+      </article>
+
+      <article class="panel legal-card">
+        <h2>2. Optional Cloud Sync &amp; Google Sign-In</h2>
+        <p>Cloud synchronization is strictly optional. If you choose to sign in with Google via Jetpack Credential Manager:</p>
+        <ul>
+          <li><strong>Authentication Data:</strong> Your Firebase User ID (UID), email address, and display name are processed by Google Firebase Authentication to identify your account.</li>
+          <li><strong>Synced Workspace Data:</strong> Paper portfolio snapshots, custom watchlists, price alerts, and strategy rules are stored in Google Cloud Firestore scoped strictly to your authenticated UID (<code>users/{uid}/...</code>) with zero-trust owner-only security rules.</li>
+          <li><strong>Never Synced:</strong> Live exchange API secrets are <em>never</em> written to Firestore or transmitted to LG Digital cloud databases.</li>
+        </ul>
+      </article>
+
+      <article class="panel legal-card">
+        <h2>3. Least-Privilege Android Permissions</h2>
+        <div class="table-wrap">
+          <table class="legal-table">
+            <thead>
+              <tr>
+                <th>Permission</th>
+                <th>Purpose</th>
+                <th>Data Shared Off-Device?</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>INTERNET</code></td>
+                <td>Fetch live spot market feeds (Kraken, Coinbase, KuCoin, CoinGecko), optional AI analysis, and user-initiated exchange API calls.</td>
+                <td>Direct HTTPS to selected exchange/market providers only.</td>
+              </tr>
+              <tr>
+                <td><code>CAMERA</code> (Optional)</td>
+                <td>Scan exchange API key QR codes directly into the local encrypted keystore.</td>
+                <td>No. Processed 100% on-device via ML Kit; images are never saved or uploaded.</td>
+              </tr>
+              <tr>
+                <td><code>POST_NOTIFICATIONS</code> (Android 13+, Optional)</td>
+                <td>Deliver user-armed price/volatility alerts and the persistent Background Autopilot status notification with 1-tap Pause.</td>
+                <td>No. Generated locally on your device.</td>
+              </tr>
+              <tr>
+                <td><code>FOREGROUND_SERVICE_DATA_SYNC</code> (User-Controlled)</td>
+                <td>Runs Background Adaptive Autopilot market scans only while explicitly enabled by the user, displaying an ongoing notification with instant Pause.</td>
+                <td>No telemetry sold or shared with third-party advertisers.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </article>
+
+      <article class="panel legal-card">
+        <h2>4. Hardware Store &amp; Membership Orders</h2>
+        <p>When you place an ASIC hardware or Pro/Elite membership order on <code>lg-digital.ca</code>, we collect only the name, receipt email, optional shipping address (Canada/USA hardware dispatch), and order reference (<code>LGD-...</code>) required to fulfill your order, issue invoices, and provide support. Card payments are processed directly by Stripe; LG Digital never sees or stores your payment card number.</p>
+      </article>
+
+      <article class="panel legal-card">
+        <h2>5. Zero Ad Trackers &amp; Data Selling</h2>
+        <p>LG Digital does <strong>not</strong> sell, rent, or broker user personal data. We do not embed third-party advertising SDKs, cross-app ad tracking beacons, or behavioral ad networks.</p>
+      </article>
+
+      <article class="panel legal-card">
+        <h2>6. Your Rights &amp; Account Deletion</h2>
+        <p>You can permanently delete all local data, encrypted exchange keys, Firebase Cloud Sync records, and your LG Digital account at any time directly inside the Android app (<strong>Secure Settings → Account &amp; Data Deletion</strong>) or via our web deletion portal.</p>
+        <div class="legal-actions">
+          <a href="/delete-account" class="btn btn-gold btn-sm">Account &amp; Data Deletion Portal</a>
+          <a href="mailto:support@lg-digital.ca?subject=Privacy%20Inquiry%20%E2%80%94%20LG%20Digital" class="btn btn-outline btn-sm">Contact Privacy Desk</a>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-bottom">
+        <span>&copy; LG Digital · lg-digital.ca · Version 2.4.0</span>
+        <span class="legal-footer-links">
+          <a href="/">Home</a>
+          <a href="/privacy">Privacy Policy</a>
+          <a href="/terms">Terms &amp; Risk</a>
+          <a href="/delete-account">Delete Account</a>
+        </span>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

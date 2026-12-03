@@ -133,6 +133,8 @@ fun TradeScreen(
     onCloseAutopilotPositionNow: (String) -> Unit = {},
     tickers: List<com.example.domain.models.MarketTicker> = emptyList(),
     onToggleBackgroundAutopilot: (Boolean) -> Unit = {},
+    onTogglePauseNewBuys: (Boolean) -> Unit = {},
+    onResetDrawdownPeak: () -> Unit = {},
     onSubmitAdvancedOrder: (Boolean, com.example.domain.engine.OrderTicketType, Double, Double, Double) -> Unit = { isBuy, _, notional, _, _ ->
         onSubmitPaperOrder(isBuy, notional)
     },
@@ -354,6 +356,8 @@ fun TradeScreen(
                         onCloseAutopilotPositionNow = onCloseAutopilotPositionNow,
                         onInspectCoin = onSelectSymbol,
                         onToggleBackgroundAutopilot = onToggleBackgroundAutopilot,
+                        onTogglePauseNewBuys = onTogglePauseNewBuys,
+                        onResetDrawdownPeak = onResetDrawdownPeak,
                         modifier = Modifier.weight(1f)
                     )
                     MarketSnapshotCard(
@@ -396,7 +400,9 @@ fun TradeScreen(
                         onExecuteAdaptiveOpportunityNow = onExecuteAdaptiveOpportunityNow,
                         onCloseAutopilotPositionNow = onCloseAutopilotPositionNow,
                         onInspectCoin = onSelectSymbol,
-                        onToggleBackgroundAutopilot = onToggleBackgroundAutopilot
+                        onToggleBackgroundAutopilot = onToggleBackgroundAutopilot,
+                        onTogglePauseNewBuys = onTogglePauseNewBuys,
+                        onResetDrawdownPeak = onResetDrawdownPeak
                     )
                     MarketSnapshotCard(
                         state = state,
@@ -808,6 +814,8 @@ private fun AdaptiveTraderCard(
     onCloseAutopilotPositionNow: (String) -> Unit,
     onInspectCoin: (String) -> Unit,
     onToggleBackgroundAutopilot: (Boolean) -> Unit = {},
+    onTogglePauseNewBuys: (Boolean) -> Unit = {},
+    onResetDrawdownPeak: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val running = vaultState.account.autopilotRunning
@@ -931,9 +939,21 @@ private fun AdaptiveTraderCard(
                     style = MaterialTheme.typography.bodyMedium,
                     color = LgColors.InkSecondary
                 )
+                val statusLabel = when {
+                    !running -> "STOPPED"
+                    tradeState.autopilotTelemetry.drawdownLockActive -> "EXIT-ONLY · DD LOCK"
+                    tradeState.autopilotTelemetry.manualEntriesHalted -> "EXIT-ONLY · NO BUYS"
+                    else -> "ARMED · FULL AUTO"
+                }
+                val statusColor = when {
+                    !running -> LgColors.Gold
+                    tradeState.autopilotTelemetry.drawdownLockActive -> LgColors.AmberWarn
+                    tradeState.autopilotTelemetry.manualEntriesHalted -> LgColors.GoldBright
+                    else -> LgColors.Turquoise
+                }
                 StatusPill(
-                    text = if (running) "ARMED" else "PAUSED",
-                    color = if (running) LgColors.Turquoise else LgColors.Gold
+                    text = statusLabel,
+                    color = statusColor
                 )
             }
             Text(
@@ -1112,7 +1132,9 @@ private fun AdaptiveTraderCard(
             backgroundAutopilotEnabled = tradeState.backgroundAutopilotEnabled,
             backgroundServiceRunning = tradeState.backgroundServiceRunning,
             backgroundServiceStatus = tradeState.backgroundServiceStatus,
-            onToggleBackgroundAutopilot = onToggleBackgroundAutopilot
+            onToggleBackgroundAutopilot = onToggleBackgroundAutopilot,
+            onTogglePauseNewBuys = onTogglePauseNewBuys,
+            onResetDrawdownPeak = onResetDrawdownPeak
         )
 
         // Risk Level LOW / MEDIUM / HIGH pills
@@ -1195,7 +1217,14 @@ private fun AdaptiveTraderCard(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("Auto Stop Drawdown", style = MaterialTheme.typography.bodyMedium, color = LgColors.InkPrimary)
+            Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                Text("Drawdown Buy-Lock Limit", style = MaterialTheme.typography.bodyMedium, color = LgColors.InkPrimary)
+                Text(
+                    text = "Halts new buys at limit; protective exits keep running",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = LgColors.InkMuted
+                )
+            }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -1236,9 +1265,9 @@ private fun AdaptiveTraderCard(
             Switch(checked = htfConfirm, onCheckedChange = onToggleHtf)
         }
 
-        // Primary Gold START / PAUSE CTA + Save Guard
+        // Primary Gold START / FULL MANUAL STOP CTA + Save Guard
         GoldMetallicButton(
-            text = if (running) "PAUSE AUTOPILOT" else "START AUTOPILOT",
+            text = if (running) "FULL STOP AUTOPILOT (EXITS OFF)" else "START AUTOPILOT",
             onClick = { onToggleAutopilot(!running) },
             modifier = Modifier
                 .fillMaxWidth()
@@ -1246,7 +1275,11 @@ private fun AdaptiveTraderCard(
         )
         Text(
             text = if (running) {
-                "Autopilot v2 armed: 11-strategy ensemble + TSL/TP/SL protection + ATR sizing + profit rotation across up to ${tradeState.autopilotConfig.maxConcurrentCoins} coins."
+                if (tradeState.autopilotTelemetry.drawdownLockActive || tradeState.autopilotTelemetry.manualEntriesHalted) {
+                    "Exit-Only Mode active: new buys are blocked while protective exits (SL/TSL/TP/SELL) keep running. Tap FULL STOP above to turn off exits too."
+                } else {
+                    "Autopilot v2 armed: 11-strategy ensemble + TSL/TP/SL protection + ATR sizing + profit rotation across up to ${tradeState.autopilotConfig.maxConcurrentCoins} coins. Use Pause New Buys for exit-only, or FULL STOP to halt everything."
+                }
             } else {
                 "Tap START AUTOPILOT to scan & auto-trade immediately, or use RUN PROFIT SCAN & AUTO-TRADE NOW for an instant single cycle."
             },

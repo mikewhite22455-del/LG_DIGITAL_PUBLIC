@@ -23,11 +23,17 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.Fingerprint
+import androidx.compose.material.icons.filled.Gavel
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -37,6 +43,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -79,11 +86,15 @@ fun SecureSettingsScreen(
     onToggleAutoLockBackground: (Boolean) -> Unit,
     onToggleAutoVerifyExchanges: (Boolean) -> Unit,
     onOpenExchangeConfig: () -> Unit,
-    onClose: () -> Unit
+    onClose: () -> Unit,
+    isSignedIn: Boolean = false,
+    onDeleteAllAccountAndData: () -> Unit = {}
 ) {
     BackHandler { onClose() }
 
     var showLegalDisclosureDialog by remember { mutableStateOf(false) }
+    var legalInitialTab by remember { mutableStateOf(LegalDisclosureTab.PRIVACY) }
+    var showDeleteAccountDialog by remember { mutableStateOf(false) }
 
     LgCircuitBackground(modifier = Modifier.fillMaxSize()) {
         Column(
@@ -325,7 +336,10 @@ fun SecureSettingsScreen(
                             )
 
                             OutlinedButton(
-                                onClick = { showLegalDisclosureDialog = true },
+                                onClick = {
+                                    legalInitialTab = LegalDisclosureTab.PRIVACY
+                                    showLegalDisclosureDialog = true
+                                },
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .heightIn(min = 48.dp)
@@ -339,8 +353,77 @@ fun SecureSettingsScreen(
                                 )
                                 Spacer(modifier = Modifier.size(8.dp))
                                 Text(
-                                    text = "PRIVACY POLICY & RISK DISCLOSURE",
+                                    text = "PRIVACY POLICY & DATA SAFETY",
                                     color = LgColors.GoldBright,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+
+                            OutlinedButton(
+                                onClick = {
+                                    legalInitialTab = LegalDisclosureTab.TERMS_RISK
+                                    showLegalDisclosureDialog = true
+                                },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 48.dp)
+                                    .testTag("secure_settings_terms_risk_button")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Gavel,
+                                    contentDescription = null,
+                                    tint = LgColors.Turquoise,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.size(8.dp))
+                                Text(
+                                    text = "TERMS & NON-CUSTODIAL RISK DISCLOSURE",
+                                    color = LgColors.Turquoise,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+
+                            HorizontalDivider(color = LgColors.Crimson.copy(alpha = 0.35f))
+
+                            Text(
+                                text = "ACCOUNT & DATA DELETION",
+                                style = TabLabelTextStyle,
+                                color = LgColors.Crimson
+                            )
+                            Text(
+                                text = if (isSignedIn) {
+                                    "Permanently delete your Google-linked cloud sync data, encrypted exchange API keys, paper ledger, alerts, watchlists, and custom profiles."
+                                } else {
+                                    "Permanently wipe all on-device encrypted exchange API keys, paper ledger, open orders, alerts, watchlists, and custom profiles."
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = LgColors.InkSecondary
+                            )
+                            Button(
+                                onClick = { showDeleteAccountDialog = true },
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = LgColors.Crimson.copy(alpha = 0.2f),
+                                    contentColor = LgColors.Crimson
+                                ),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 48.dp)
+                                    .border(1.dp, LgColors.Crimson.copy(alpha = 0.7f), RoundedCornerShape(24.dp))
+                                    .testTag("secure_settings_delete_account_button")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.DeleteForever,
+                                    contentDescription = "Delete account and all data",
+                                    tint = LgColors.Crimson,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.size(8.dp))
+                                Text(
+                                    text = if (isSignedIn) "DELETE ACCOUNT & ALL DATA" else "WIPE ALL LOCAL DATA & KEYS",
                                     fontWeight = FontWeight.Bold,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
@@ -357,8 +440,73 @@ fun SecureSettingsScreen(
 
     if (showLegalDisclosureDialog) {
         LegalAndDisclosureDialog(
-            initialTab = LegalDisclosureTab.PRIVACY,
+            initialTab = legalInitialTab,
             onDismiss = { showLegalDisclosureDialog = false }
+        )
+    }
+
+    if (showDeleteAccountDialog) {
+        AlertDialog(
+            onDismissRequest = { showDeleteAccountDialog = false },
+            containerColor = LgColors.PanelSlate,
+            titleContentColor = LgColors.Crimson,
+            textContentColor = LgColors.InkPrimary,
+            icon = {
+                Icon(
+                    imageVector = Icons.Filled.Warning,
+                    contentDescription = null,
+                    tint = LgColors.Crimson
+                )
+            },
+            title = {
+                Text(
+                    text = if (isSignedIn) "Delete Account & Cloud Data?" else "Wipe All On-Device Data?",
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "This action permanently erases:",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        text = "• All AES-256-GCM encrypted Exchange API keys\n• Paper portfolio ledger, trade history & open paper orders\n• Custom watchlists, Price/RSI alerts & sub-portfolio profiles" +
+                            if (isSignedIn) "\n• Your Firebase Cloud Sync profile, synced strategies & alerts (and signs you out)" else "",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = LgColors.InkSecondary
+                    )
+                    Text(
+                        text = "Your real exchange funds on Kraken, Coinbase, KuCoin, or Bitstamp are never affected.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = LgColors.Turquoise
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showDeleteAccountDialog = false
+                        onDeleteAllAccountAndData()
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = LgColors.Crimson,
+                        contentColor = LgColors.ObsidianBg
+                    ),
+                    modifier = Modifier.testTag("confirm_delete_account_button")
+                ) {
+                    Text("PERMANENTLY DELETE", fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { showDeleteAccountDialog = false },
+                    modifier = Modifier.testTag("cancel_delete_account_button")
+                ) {
+                    Text("Cancel", color = LgColors.Gold)
+                }
+            }
         )
     }
 }

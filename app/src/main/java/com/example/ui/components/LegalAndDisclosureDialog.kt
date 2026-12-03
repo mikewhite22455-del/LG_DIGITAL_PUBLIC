@@ -218,7 +218,7 @@ fun LegalAndDisclosureDialog(
                             )
                             DisclosureSection(
                                 heading = "Least-Privilege Permissions",
-                                body = "LG Digital requests only Internet, Network State, Biometric authentication, and optional Camera permission for QR API-key scanning. Zero storage, SMS, contacts, call-log, or background location permissions are requested.",
+                                body = "LG Digital requests only Internet, Network State, Biometric authentication, optional Camera permission for QR API-key scanning, optional Android Notifications for Price/RSI alerts, and a user-controlled dataSync Foreground Service (with 1-tap Pause) when Background Autopilot is enabled. Zero storage, SMS, contacts, call-log, or location permissions are requested.",
                                 accent = LgColors.Turquoise
                             )
                         }

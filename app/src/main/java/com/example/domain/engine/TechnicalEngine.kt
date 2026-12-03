@@ -15,7 +15,10 @@ import com.example.domain.models.SimulatedSignalMarker
 import com.example.domain.models.StrategySignal
 import com.example.domain.models.StrategyType
 import com.example.domain.models.TechnicalIndicatorType
+import com.example.core.Formatters
 import java.util.Calendar
+import java.util.Locale
+import java.util.TimeZone
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -51,6 +54,93 @@ object TechnicalEngine {
             result[i] = ema
         }
         return result
+    }
+
+    data class MacdSeries(
+        val macd: List<Double?>,
+        val signal: List<Double?>,
+        val histogram: List<Double?>
+    )
+
+    /**
+     * Computes standard MACD (fast EMA - slow EMA) and Signal EMA seeded strictly
+     * on valid non-null MACD bars starting at index (slowPeriod - 1), avoiding
+     * warmup-zero distortion of the signal line.
+     */
+    fun macdSeries(
+        closes: List<Double>,
+        fastPeriod: Int = 12,
+        slowPeriod: Int = 26,
+        signalPeriod: Int = 9
+    ): MacdSeries {
+        val n = closes.size
+        val fast = emaSeries(closes, fastPeriod)
+        val slow = emaSeries(closes, slowPeriod)
+        val macd = MutableList<Double?>(n) { null }
+        val signal = MutableList<Double?>(n) { null }
+        val hist = MutableList<Double?>(n) { null }
+
+        val validStart = max(fastPeriod, slowPeriod) - 1
+        if (n <= validStart || signalPeriod <= 0) {
+            return MacdSeries(macd, signal, hist)
+        }
+
+        val validMacd = mutableListOf<Double>()
+        for (i in validStart until n) {
+            val f = fast[i]
+            val s = slow[i]
+            if (f != null && s != null) {
+                val m = f - s
+                macd[i] = m
+                validMacd.add(m)
+            }
+        }
+
+        if (validMacd.size >= signalPeriod) {
+            val k = 2.0 / (signalPeriod + 1)
+            var sigEma = validMacd.take(signalPeriod).average()
+            val firstSigIdx = validStart + signalPeriod - 1
+            if (firstSigIdx < n) {
+                signal[firstSigIdx] = sigEma
+                hist[firstSigIdx] = (macd[firstSigIdx] ?: sigEma) - sigEma
+                for (j in signalPeriod until validMacd.size) {
+                    sigEma = (validMacd[j] - sigEma) * k + sigEma
+                    val idx = validStart + j
+                    if (idx < n) {
+                        signal[idx] = sigEma
+                        hist[idx] = (macd[idx] ?: sigEma) - sigEma
+                    }
+                }
+            }
+        }
+        return MacdSeries(macd, signal, hist)
+    }
+
+    private fun formatDelta(value: Double, refPrice: Double): String {
+        val decimals = when {
+            refPrice < 0.01 -> 6
+            refPrice < 1.0 -> 4
+            else -> 3
+        }
+        return "%.${decimals}f".format(Locale.US, value)
+    }
+
+    /**
+     * Reusable per-candle-series indicator cache so multi-bar backtests and
+     * 11-strategy ensemble scans compute each indicator series once (O(N))
+     * instead of recomputing per bar (O(N^2)).
+     */
+    class StrategyIndicatorCache(val candles: List<Candle>) {
+        val closes: List<Double> by lazy { candles.map { it.close } }
+        val sma9: List<Double?> by lazy { smaSeries(closes, 9) }
+        val sma21: List<Double?> by lazy { smaSeries(closes, 21) }
+        val ema12: List<Double?> by lazy { emaSeries(closes, 12) }
+        val ema26: List<Double?> by lazy { emaSeries(closes, 26) }
+        val macd: MacdSeries by lazy { macdSeries(closes, 12, 26, 9) }
+        val rsi14: List<Double?> by lazy { rsiSeries(closes, 14) }
+        val bb20: List<BollingerBand> by lazy { bollingerSeries(closes, 20, 2.0) }
+        val atr14: List<Double?> by lazy { atrSeries(candles, 14) }
+        val supertrend10x3: List<SupertrendPoint> by lazy { supertrendSeries(candles, 10, 3.0) }
     }
 
     fun rsiSeries(closes: List<Double>, period: Int = 14): List<Double?> {
@@ -148,7 +238,11 @@ object TechnicalEngine {
         return out
     }
 
-    fun evaluateStrategy(candles: List<Candle>, strategy: StrategyType): StrategySignal {
+    fun evaluateStrategy(
+        candles: List<Candle>,
+        strategy: StrategyType,
+        cache: StrategyIndicatorCache? = null
+    ): StrategySignal {
         if (candles.size < 30) {
             val price = candles.lastOrNull()?.close ?: 0.0
             return StrategySignal(
@@ -159,19 +253,24 @@ object TechnicalEngine {
                 entryPrice = price
             )
         }
-        return evaluateAtIndex(candles, candles.lastIndex, strategy)
+        val activeCache = cache ?: StrategyIndicatorCache(candles)
+        return evaluateAtIndex(candles, candles.lastIndex, strategy, activeCache)
     }
 
-    private fun evaluateAtIndex(candles: List<Candle>, idx: Int, strategy: StrategyType): StrategySignal {
-        val closes = candles.subList(0, idx + 1).map { it.close }
+    private fun evaluateAtIndex(
+        candles: List<Candle>,
+        idx: Int,
+        strategy: StrategyType,
+        cache: StrategyIndicatorCache
+    ): StrategySignal {
         val last = candles[idx]
         val prev = candles[idx - 1]
         val price = last.close
 
         return when (strategy) {
             StrategyType.TREND_CROSS -> {
-                val sma9 = smaSeries(closes, 9)
-                val sma21 = smaSeries(closes, 21)
+                val sma9 = cache.sma9
+                val sma21 = cache.sma21
                 val fNow = sma9[idx] ?: price
                 val sNow = sma21[idx] ?: price
                 val fPrev = sma9[idx - 1] ?: fNow
@@ -186,13 +285,13 @@ object TechnicalEngine {
                 }
                 StrategySignal(
                     strategy, action, min(0.95, 0.52 + abs(spreadPct) * 0.08),
-                    "SMA9 ($${"%.2f".format(fNow)}) vs SMA21 ($${"%.2f".format(sNow)}), spread ${"%.2f".format(spreadPct)}%",
+                    "SMA9 (${Formatters.formatUsd(fNow)}) vs SMA21 (${Formatters.formatUsd(sNow)}), spread ${"%.2f".format(Locale.US, spreadPct)}%",
                     price, mapOf("SMA9" to fNow, "SMA21" to sNow)
                 )
             }
 
             StrategyType.RSI_REVERSAL -> {
-                val rsi = rsiSeries(closes, 14)[idx] ?: 50.0
+                val rsi = cache.rsi14[idx] ?: 50.0
                 val action = when {
                     rsi <= 32.0 -> SignalAction.BUY
                     rsi >= 68.0 -> SignalAction.SELL
@@ -201,7 +300,7 @@ object TechnicalEngine {
                 val conf = if (action == SignalAction.HOLD) 0.4 else min(0.94, 0.65 + abs(50.0 - rsi) * 0.01)
                 StrategySignal(
                     strategy, action, conf,
-                    "RSI(14) = ${"%.1f".format(rsi)} (oversold <= 32, overbought >= 68)",
+                    "RSI(14) = ${"%.1f".format(Locale.US, rsi)} (oversold <= 32, overbought >= 68)",
                     price, mapOf("RSI14" to rsi)
                 )
             }
@@ -217,14 +316,14 @@ object TechnicalEngine {
                 }
                 StrategySignal(
                     strategy, action, if (action == SignalAction.HOLD) 0.45 else 0.82,
-                    "Close vs 20-bar channel [${"%.2f".format(low20)} – ${"%.2f".format(high20)}]",
+                    "Close vs 20-bar channel [${Formatters.formatUsd(low20)} – ${Formatters.formatUsd(high20)}]",
                     price, mapOf("High20" to high20, "Low20" to low20)
                 )
             }
 
             StrategyType.EMA_CROSS -> {
-                val ema12 = emaSeries(closes, 12)
-                val ema26 = emaSeries(closes, 26)
+                val ema12 = cache.ema12
+                val ema26 = cache.ema26
                 val fNow = ema12[idx] ?: price
                 val sNow = ema26[idx] ?: price
                 val fPrev = ema12[idx - 1] ?: fNow
@@ -239,41 +338,41 @@ object TechnicalEngine {
                 }
                 StrategySignal(
                     strategy, action, min(0.92, 0.55 + abs(diffPct) * 0.07),
-                    "EMA12 vs EMA26 delta ${"%.2f".format(diffPct)}%",
+                    "EMA12 vs EMA26 delta ${"%.2f".format(Locale.US, diffPct)}%",
                     price, mapOf("EMA12" to fNow, "EMA26" to sNow)
                 )
             }
 
             StrategyType.MACD_CROSS -> {
-                val ema12 = emaSeries(closes, 12)
-                val ema26 = emaSeries(closes, 26)
-                val macdLine = closes.indices.map { i ->
-                    val a = ema12[i]
-                    val b = ema26[i]
-                    if (a != null && b != null) a - b else 0.0
+                val macdData = cache.macd
+                val mNow = macdData.macd[idx]
+                val sNow = macdData.signal[idx]
+                val mPrev = macdData.macd.getOrNull(idx - 1)
+                val sPrev = macdData.signal.getOrNull(idx - 1)
+                if (mNow == null || sNow == null || mPrev == null || sPrev == null) {
+                    return StrategySignal(
+                        strategy, SignalAction.HOLD, 0.40,
+                        "MACD(12,26,9) warming up (requires 35 bars)",
+                        price, emptyMap()
+                    )
                 }
-                val signalLine = emaSeries(macdLine, 9)
-                val mNow = macdLine[idx]
-                val sNow = signalLine[idx] ?: mNow
-                val mPrev = macdLine[idx - 1]
-                val sPrev = signalLine[idx - 1] ?: mPrev
                 val hist = mNow - sNow
                 val action = when {
                     mPrev <= sPrev && mNow > sNow -> SignalAction.BUY
                     mPrev >= sPrev && mNow < sNow -> SignalAction.SELL
-                    hist > 0 && mNow > 0 -> SignalAction.BUY
-                    hist < 0 && mNow < 0 -> SignalAction.SELL
+                    hist > 0.0 && mNow > 0.0 -> SignalAction.BUY
+                    hist < 0.0 && mNow < 0.0 -> SignalAction.SELL
                     else -> SignalAction.HOLD
                 }
                 StrategySignal(
                     strategy, action, if (action == SignalAction.HOLD) 0.45 else 0.78,
-                    "MACD ${"%.3f".format(mNow)} vs Signal ${"%.3f".format(sNow)} (Hist ${"%.3f".format(hist)})",
+                    "MACD ${formatDelta(mNow, price)} vs Signal ${formatDelta(sNow, price)} (Hist ${formatDelta(hist, price)})",
                     price, mapOf("MACD" to mNow, "Signal" to sNow, "Hist" to hist)
                 )
             }
 
             StrategyType.BOLLINGER_REVERSION -> {
-                val bb = bollingerSeries(closes, 20, 2.0)[idx]
+                val bb = cache.bb20[idx]
                 val upper = bb.upper ?: price
                 val lower = bb.lower ?: price
                 val mid = bb.mid ?: price
@@ -284,7 +383,7 @@ object TechnicalEngine {
                 }
                 StrategySignal(
                     strategy, action, if (action == SignalAction.HOLD) 0.42 else 0.80,
-                    "Price vs Bollinger [${"%.2f".format(lower)} / ${"%.2f".format(mid)} / ${"%.2f".format(upper)}]",
+                    "Price vs Bollinger [${Formatters.formatUsd(lower)} / ${Formatters.formatUsd(mid)} / ${Formatters.formatUsd(upper)}]",
                     price, mapOf("Upper" to upper, "Mid" to mid, "Lower" to lower)
                 )
             }
@@ -302,15 +401,19 @@ object TechnicalEngine {
                 }
                 StrategySignal(
                     strategy, action, if (action == SignalAction.HOLD) 0.45 else min(0.95, 0.7 + volRatio * 0.08),
-                    "20-bar level with ${"%.2f".format(volRatio)}x volume (threshold 1.50x)",
+                    "20-bar level with ${"%.2f".format(Locale.US, volRatio)}x volume (threshold 1.50x)",
                     price, mapOf("VolRatio" to volRatio, "High20" to high20, "Low20" to low20)
                 )
             }
 
             StrategyType.VWAP_TREND -> {
                 val window = candles.subList(max(0, idx - 19), idx + 1)
-                val totalVol = window.sumOf { it.volume }.coerceAtLeast(1e-9)
-                val vwap = window.sumOf { ((it.high + it.low + it.close) / 3.0) * it.volume } / totalVol
+                val rawVol = window.sumOf { it.volume }
+                val vwap = if (rawVol > 1e-9) {
+                    window.sumOf { ((it.high + it.low + it.close) / 3.0) * it.volume } / rawVol
+                } else {
+                    window.map { (it.high + it.low + it.close) / 3.0 }.average()
+                }
                 val devPct = ((price - vwap) / max(vwap, 1e-9)) * 100.0
                 val action = when {
                     prev.close <= vwap && price > vwap -> SignalAction.BUY
@@ -321,13 +424,13 @@ object TechnicalEngine {
                 }
                 StrategySignal(
                     strategy, action, min(0.89, 0.54 + abs(devPct) * 0.08),
-                    "Rolling 20-bar VWAP $${"%.2f".format(vwap)} (dev ${"%.2f".format(devPct)}%)",
+                    "Rolling 20-bar VWAP ${Formatters.formatUsd(vwap)} (dev ${"%.2f".format(Locale.US, devPct)}%)",
                     price, mapOf("VWAP20" to vwap, "DevPct" to devPct)
                 )
             }
 
             StrategyType.ATR_BREAKOUT -> {
-                val atr = atrSeries(candles.subList(0, idx + 1), 14)[idx] ?: (price * 0.015)
+                val atr = cache.atr14[idx] ?: (price * 0.015)
                 val upperTrig = prev.close + 0.8 * atr
                 val lowerTrig = prev.close - 0.8 * atr
                 val action = when {
@@ -337,15 +440,22 @@ object TechnicalEngine {
                 }
                 StrategySignal(
                     strategy, action, if (action == SignalAction.HOLD) 0.45 else 0.79,
-                    "ATR(14) = $${"%.2f".format(atr)}, trigger +/- 0.8× ATR",
+                    "ATR(14) = ${Formatters.formatUsd(atr)}, trigger +/- 0.8× ATR",
                     price, mapOf("ATR14" to atr, "UpperTrig" to upperTrig, "LowerTrig" to lowerTrig)
                 )
             }
 
             StrategyType.SUPERTREND -> {
-                val stSeries = supertrendSeries(candles.subList(0, idx + 1), 10, 3.0)
+                val stSeries = cache.supertrend10x3
                 val stNow = stSeries[idx]
                 val stPrev = stSeries[idx - 1]
+                if (stNow.value == null) {
+                    return StrategySignal(
+                        strategy, SignalAction.HOLD, 0.40,
+                        "Supertrend(10,3.0) warming up",
+                        price, emptyMap()
+                    )
+                }
                 val action = when {
                     !stPrev.bullish && stNow.bullish -> SignalAction.BUY
                     stPrev.bullish && !stNow.bullish -> SignalAction.SELL
@@ -354,8 +464,8 @@ object TechnicalEngine {
                 }
                 StrategySignal(
                     strategy, action, if (stPrev.bullish != stNow.bullish) 0.88 else 0.68,
-                    "Supertrend(10,3.0) is ${if (stNow.bullish) "BULLISH" else "BEARISH"} @ $${"%.2f".format(stNow.value ?: price)}",
-                    price, mapOf("Supertrend" to (stNow.value ?: price))
+                    "Supertrend(10,3.0) is ${if (stNow.bullish) "BULLISH" else "BEARISH"} @ ${Formatters.formatUsd(stNow.value)}",
+                    price, mapOf("Supertrend" to stNow.value)
                 )
             }
 
@@ -372,7 +482,7 @@ object TechnicalEngine {
                 }
                 StrategySignal(
                     strategy, action, if (action == SignalAction.HOLD) 0.42 else 0.76,
-                    "Grid channel position ${(pos * 100).toInt()}% inside [$${"%.2f".format(lo)} – $${"%.2f".format(hi)}]",
+                    "Grid channel position ${(pos * 100).toInt()}% inside [${Formatters.formatUsd(lo)} – ${Formatters.formatUsd(hi)}]",
                     price, mapOf("GridPosPct" to pos * 100.0, "ChannelLow" to lo, "ChannelHigh" to hi)
                 )
             }
@@ -385,7 +495,8 @@ object TechnicalEngine {
         strategy: StrategyType,
         timeframe: ChartTimeframe,
         feeBps: Double = 10.0,
-        slippageBps: Double = 5.0
+        slippageBps: Double = 5.0,
+        cache: StrategyIndicatorCache? = null
     ): BacktestResult {
         if (candles.size < 40) {
             return BacktestResult(
@@ -405,9 +516,11 @@ object TechnicalEngine {
             )
         }
 
-        val startIdx = 28
+        val activeCache = cache ?: StrategyIndicatorCache(candles)
+        // Warmup >= 34 ensures MACD (26+9-1) and 30-bar grid are fully initialized
+        val startIdx = min(34, max(28, candles.size - 6))
         val splitIdx = startIdx + ((candles.size - startIdx) * 0.7).toInt()
-        val roundTripCost = ((feeBps + slippageBps) * 2.0) / 10000.0
+        val oneWayCost = ((feeBps + slippageBps).coerceAtLeast(0.0)) / 10000.0
 
         var equity = 10000.0
         var peakEquity = equity
@@ -415,40 +528,52 @@ object TechnicalEngine {
         var trainEquityAtSplit = equity
         var inPosition = false
         var entryPrice = 0.0
+        var entryIdx = -1
         var wins = 0
         var tradesCount = 0
         val curve = mutableListOf(equity)
         val trades = mutableListOf<BacktestTrade>()
 
         for (i in startIdx until candles.size) {
+            val close = candles[i].close.coerceAtLeast(1e-9)
             if (i == splitIdx) {
-                trainEquityAtSplit = equity
+                trainEquityAtSplit = if (inPosition && entryPrice > 0.0) {
+                    equity * (close / entryPrice) * (1.0 - oneWayCost)
+                } else {
+                    equity
+                }
             }
-            val sig = evaluateAtIndex(candles, i, strategy)
-            val close = candles[i].close
+            val sig = evaluateAtIndex(candles, i, strategy, activeCache)
             val phase = if (i < splitIdx) "Train (70%)" else "Validation (30%)"
 
-            if (!inPosition && sig.action == SignalAction.BUY) {
+            if (!inPosition && sig.action == SignalAction.BUY && i < candles.lastIndex) {
                 inPosition = true
                 entryPrice = close
+                entryIdx = i
             } else if (inPosition && (sig.action == SignalAction.SELL || i == candles.lastIndex)) {
-                val rawRet = (close - entryPrice) / max(entryPrice, 1e-9)
-                val netRet = rawRet - roundTripCost
-                equity *= (1.0 + netRet)
-                tradesCount++
-                if (netRet > 0.0) wins++
-                trades += BacktestTrade(
-                    timestampSec = candles[i].timestampSec,
-                    side = SignalAction.SELL,
-                    price = close,
-                    returnPct = netRet * 100.0,
-                    phase = phase
-                )
+                val rawFactor = close / max(entryPrice, 1e-9)
+                val netFactor = rawFactor * (1.0 - oneWayCost) * (1.0 - oneWayCost)
+                val netRet = netFactor - 1.0
+                equity *= netFactor
+                val isNaturalExit = sig.action == SignalAction.SELL
+                val heldEnoughBars = (i - entryIdx) >= 2
+                if (isNaturalExit || heldEnoughBars) {
+                    tradesCount++
+                    if (netRet > 0.0) wins++
+                    trades += BacktestTrade(
+                        timestampSec = candles[i].timestampSec,
+                        side = SignalAction.SELL,
+                        price = close,
+                        returnPct = netRet * 100.0,
+                        phase = phase
+                    )
+                }
                 inPosition = false
+                entryIdx = -1
             }
 
-            val markEquity = if (inPosition) {
-                equity * (1.0 + ((close - entryPrice) / max(entryPrice, 1e-9)))
+            val markEquity = if (inPosition && entryPrice > 0.0) {
+                equity * (close / entryPrice) * (1.0 - oneWayCost)
             } else {
                 equity
             }
@@ -458,9 +583,10 @@ object TechnicalEngine {
             curve += markEquity
         }
 
-        val totalReturn = ((equity - 10000.0) / 10000.0) * 100.0
+        val finalEquity = curve.lastOrNull() ?: equity
+        val totalReturn = ((finalEquity - 10000.0) / 10000.0) * 100.0
         val trainReturn = ((trainEquityAtSplit - 10000.0) / 10000.0) * 100.0
-        val valReturn = ((equity - trainEquityAtSplit) / max(trainEquityAtSplit, 1e-9)) * 100.0
+        val valReturn = ((finalEquity - trainEquityAtSplit) / max(trainEquityAtSplit, 1e-9)) * 100.0
         val winRate = if (tradesCount > 0) (wins.toDouble() / tradesCount) * 100.0 else 0.0
 
         return BacktestResult(
@@ -525,14 +651,9 @@ object TechnicalEngine {
         val smaSlow = smaSeries(closes, safeSmaSlow)
         val emaCrossFast = emaSeries(closes, safeEmaFast)
         val emaCrossSlow = emaSeries(closes, safeEmaSlow)
-        val macdFastSeries = emaSeries(closes, safeMacdFast)
-        val macdSlowSeries = emaSeries(closes, safeMacdSlow)
-        val macdLine = closes.indices.map { i ->
-            val f = macdFastSeries[i]
-            val s = macdSlowSeries[i]
-            if (f != null && s != null) f - s else 0.0
-        }
-        val macdSig = emaSeries(macdLine, safeMacdSignal)
+        val macdData = macdSeries(closes, safeMacdFast, safeMacdSlow, safeMacdSignal)
+        val macdLine = macdData.macd
+        val macdSig = macdData.signal
         val bb = bollingerSeries(closes, safeBbPeriod, config.bbStdDev.coerceIn(1.0, 3.5))
 
         val requiredWarmup = buildList {
@@ -586,10 +707,10 @@ object TechnicalEngine {
             val esPrev = emaCrossSlow.getOrNull(i - 1)
 
             val mNow = macdLine[i]
-            val sNow = macdSig[i] ?: mNow
-            val mPrev = macdLine[i - 1]
-            val sPrev = macdSig[i - 1] ?: mPrev
-            val macdHist = mNow - sNow
+            val sNow = macdSig[i]
+            val mPrev = macdLine.getOrNull(i - 1)
+            val sPrev = macdSig.getOrNull(i - 1)
+            val macdHist = if (mNow != null && sNow != null) mNow - sNow else 0.0
             val band = bb[i]
 
             val rsiAction = if (TechnicalIndicatorType.RSI in activeIndicators && rsiVal != null) {
@@ -626,7 +747,10 @@ object TechnicalEngine {
                 }
             } else SignalAction.HOLD
 
-            val macdAction = if (TechnicalIndicatorType.MACD in activeIndicators) {
+            val macdAction = if (
+                TechnicalIndicatorType.MACD in activeIndicators &&
+                mNow != null && sNow != null && mPrev != null && sPrev != null
+            ) {
                 when {
                     useStateMode && mNow > sNow -> SignalAction.BUY
                     useStateMode && mNow < sNow -> SignalAction.SELL
@@ -880,7 +1004,10 @@ object TechnicalEngine {
         }.sortedByDescending { it.strengthScore }
     }
 
-    fun isInsideStopSchedule(windowStr: String, calendar: Calendar = Calendar.getInstance()): Boolean {
+    fun isInsideStopSchedule(
+        windowStr: String,
+        calendar: Calendar = Calendar.getInstance(TimeZone.getTimeZone("UTC"))
+    ): Boolean {
         val parts = windowStr.trim().split("-")
         if (parts.size != 2) return false
         fun toMinutes(hhmm: String): Int? {

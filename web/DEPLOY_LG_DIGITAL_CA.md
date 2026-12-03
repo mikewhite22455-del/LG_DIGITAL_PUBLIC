@@ -35,3 +35,21 @@ export const STRIPE_PAYMENT_LINKS = {
 };
 ```
 When set, card checkouts for memberships route directly to Stripe Checkout (supporting Visa, Mastercard, Apple Pay, and Google Pay). Hardware and multi-item orders generate an official `LGD-` order reference invoice and dispatch directly to `support@lg-digital.ca`.
+
+---
+
+## Google Play Console Public Compliance URLs
+Once deployed to `https://lg-digital.ca`, paste these live URLs directly into Google Play Console:
+- **Privacy Policy URL**: `https://lg-digital.ca/privacy`
+- **Account & Data Deletion URL**: `https://lg-digital.ca/delete-account`
+- **Terms & Risk Disclosure URL**: `https://lg-digital.ca/terms`
+- **Health Check Endpoint**: `https://lg-digital.ca/healthz`
+
+---
+
+## Optional Server-Side Live Exchange Environment Variables
+Add only trade + read-only API keys (never withdrawal permissions) in Render Environment Variables if you want server-signed Live Exchange Mode on the desktop owner desk:
+- **Kraken Pro**: `KRAKEN_API_KEY`, `KRAKEN_API_SECRET`
+- **Coinbase Advanced**: `COINBASE_API_KEY`, `COINBASE_API_SECRET`
+- **KuCoin Spot**: `KUCOIN_API_KEY`, `KUCOIN_API_SECRET`, `KUCOIN_API_PASSPHRASE`
+
