@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=DM+Mono:wght@400;500;700&family=DM+Sans:wght@400;500;600;700&family=Orbitron:wght@600;700;800&display=swap">
   <link rel="stylesheet" href="/styles.css">
   <script type="module" src="/app.js"></script>
+  <script type="module" src="/walkthrough-player.js"></script>
 </head>
 <body>
   <canvas id="circuit-bg" class="circuit-bg" aria-hidden="true"></canvas>
@@ -39,6 +40,7 @@
 
       <nav class="main-nav" aria-label="Primary navigation">
         <a href="#features">App Features</a>
+        <a href="#videos">Video Guides</a>
         <a href="#live-desk">Trading Desk</a>
         <a href="#memberships">Memberships</a>
         <a href="#miner-store">Miner Store</a>
@@ -70,9 +72,11 @@
 
     <nav id="mobile-drawer" class="mobile-drawer" aria-label="Mobile navigation" hidden>
       <a href="#features">App Features</a>
+      <a href="#videos">Short Video Guides</a>
       <a href="#live-desk">Trading Desk &amp; Analytics</a>
       <a href="#memberships">Memberships</a>
       <a href="#miner-store">ASIC Miner Store</a>
+      <a href="/how-it-works">Full Quick Start Page</a>
       <a href="#faq">FAQ</a>
     </nav>
   </header>
@@ -85,25 +89,25 @@
           <p class="hero-kicker"><span class="kicker-dot" aria-hidden="true"></span>ANDROID APP &amp; DESKTOP OWNER DESK · V2.4.5</p>
           <h1>Trade smarter.<br><span class="text-gradient">Master your risk.</span></h1>
           <p class="hero-lead">
-            <strong>LG Digital v2.4.5</strong> unifies the Android + desktop owner desk with hardened live autopilot (exchange equity drawdown, real fill cost basis, 5-coin profit rotation), Coinbase &amp; KuCoin spot telemetry, RSI (14), Bollinger Bands &amp; SMA/EMA overlays, Max Drawdown &amp; Sharpe/Sortino ratios, cloud sync, CSV/P&amp;L reports, and verified Canadian ASIC mining hardware.
+            <strong>LG Digital v2.4.5</strong> makes crypto automation clear, safe, and non-custodial. Start risk-free in Paper Mode, connect any of <strong>6 compatible exchanges</strong> (Kraken Pro, Coinbase Advanced, KuCoin, Bitstamp, Binance Spot, Gemini) with hardware-encrypted trade-only keys, and protect every trade with Exit-Only Drawdown Lock, Stop-Loss guards, and live analytics.
           </p>
           <div class="hero-actions">
-            <a href="#live-desk" class="btn btn-teal btn-lg">Open Interactive Desk</a>
-            <a href="#miner-store" class="btn btn-gold btn-lg">Shop ASIC Miners</a>
+            <a href="#videos" class="btn btn-teal btn-lg">Watch Short Guides</a>
+            <a href="#live-desk" class="btn btn-gold btn-lg">Open Interactive Desk</a>
             <a href="#memberships" class="btn btn-ghost btn-lg">View Memberships</a>
           </div>
           <div class="hero-metrics">
             <div class="hero-stat">
-              <strong>RSI (14)</strong>
-              <span>Live Overbought / Oversold Overlay</span>
+              <strong>6 Exchanges</strong>
+              <span>Kraken · Coinbase · KuCoin · Bitstamp · Binance · Gemini</span>
             </div>
             <div class="hero-stat">
-              <strong>30D Heatmap</strong>
-              <span>Daily σ Volatility Risk Profile</span>
+              <strong>Paper First</strong>
+              <span>Risk-Free Sandbox Mode Built In</span>
             </div>
             <div class="hero-stat">
-              <strong>CB + KC APIs</strong>
-              <span>Live Dual-Venue Spread Radar</span>
+              <strong>AES-256 Vault</strong>
+              <span>Trade-Only Keys Stay on Your Phone</span>
             </div>
             <div class="hero-stat">
               <strong>CA / US Ship</strong>
@@ -204,6 +208,97 @@
             <h3>Verified ASIC Miner Store</h3>
             <p>Live kWh profitability calculator tied directly to spot coin prices for Bitmain, IceRiver, and silent home miners — with BTC/USDC QR checkout and insured CA/US delivery.</p>
           </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Short Video Walkthroughs & 6-Exchange Quick Start -->
+    <section id="videos" class="section">
+      <div class="container">
+        <div class="section-header">
+          <p class="eyebrow">LEARN IN 3 MINUTES · SHORT VIDEO WALKTHROUGHS</p>
+          <h2>See how easy LG Digital is to use</h2>
+          <p class="section-sub">Click any short guide below to walk through Paper Mode, 6-exchange trade-only API setup, Exit-Only Drawdown safety guards, and 1-tap CSV exports in plain English.</p>
+        </div>
+
+        <div class="exchange-pills-row" aria-label="Six compatible crypto exchanges">
+          <span class="exchange-compat-label">COMPATIBLE WITH 6 SPOT EXCHANGES:</span>
+          <span class="exchange-compat-pill">Kraken Pro</span>
+          <span class="exchange-compat-pill">Coinbase Advanced</span>
+          <span class="exchange-compat-pill">KuCoin Spot</span>
+          <span class="exchange-compat-pill">Bitstamp</span>
+          <span class="exchange-compat-pill">Binance Spot</span>
+          <span class="exchange-compat-pill">Gemini</span>
+        </div>
+
+        <div class="video-hub-grid">
+          <article class="video-card">
+            <button type="button" class="video-thumb tone-teal" data-walkthrough-id="paper-start" aria-label="Play Start Risk-Free in Paper Mode guide">
+              <span class="video-badge">01 · BEGINNER</span>
+              <span class="video-duration">0:45</span>
+              <span class="video-play-circle" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+              </span>
+              <span class="video-thumb-caption">PAPER MODE · ZERO API KEYS</span>
+            </button>
+            <div class="video-card-body">
+              <h3>Start Risk-Free in Paper Mode</h3>
+              <p>Explore live 6-exchange markets and place simulated USD/CAD trades before connecting a single exchange key.</p>
+              <button type="button" class="btn btn-teal btn-sm" data-walkthrough-id="paper-start">Watch 45s Guide</button>
+            </div>
+          </article>
+
+          <article class="video-card">
+            <button type="button" class="video-thumb tone-gold" data-walkthrough-id="connect-exchanges" aria-label="Play Connect Any of 6 Exchanges Safely guide">
+              <span class="video-badge">02 · 6 EXCHANGES</span>
+              <span class="video-duration">1:00</span>
+              <span class="video-play-circle" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+              </span>
+              <span class="video-thumb-caption">QR SCAN · WITHDRAWALS OFF</span>
+            </button>
+            <div class="video-card-body">
+              <h3>Connect Any of 6 Exchanges Safely</h3>
+              <p>Generate trade-only API keys on Kraken, Coinbase, KuCoin, Bitstamp, Binance Spot, or Gemini and scan into your AES-256 vault.</p>
+              <button type="button" class="btn btn-gold btn-sm" data-walkthrough-id="connect-exchanges">Watch 60s Guide</button>
+            </div>
+          </article>
+
+          <article class="video-card">
+            <button type="button" class="video-thumb tone-teal" data-walkthrough-id="autopilot-guards" aria-label="Play Arm Autopilot and Safety Guards guide">
+              <span class="video-badge">03 · RISK CONTROLS</span>
+              <span class="video-duration">1:00</span>
+              <span class="video-play-circle" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+              </span>
+              <span class="video-thumb-caption">EXIT-ONLY LOCK · STOP-LOSS</span>
+            </button>
+            <div class="video-card-body">
+              <h3>Arm Autopilot &amp; Safety Guards</h3>
+              <p>See how Conservative caps, Exit-Only Drawdown Lock, Live Spread Guard, and Kraken Native Stop-Loss protect open trades.</p>
+              <button type="button" class="btn btn-teal btn-sm" data-walkthrough-id="autopilot-guards">Watch 60s Guide</button>
+            </div>
+          </article>
+
+          <article class="video-card">
+            <button type="button" class="video-thumb tone-gold" data-walkthrough-id="csv-cloud-sync" aria-label="Play Export CSV Ledger and Cloud Sync guide">
+              <span class="video-badge">04 · LEDGER &amp; SYNC</span>
+              <span class="video-duration">0:30</span>
+              <span class="video-play-circle" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+              </span>
+              <span class="video-thumb-caption">1-TAP CSV · GOOGLE SYNC</span>
+            </button>
+            <div class="video-card-body">
+              <h3>Export CSV Ledger &amp; Cloud Sync</h3>
+              <p>Export clean CSV tax/audit reports with zero storage permissions and optionally back up your watchlists with Google Sign-In.</p>
+              <button type="button" class="btn btn-gold btn-sm" data-walkthrough-id="csv-cloud-sync">Watch 30s Guide</button>
+            </div>
+          </article>
+        </div>
+
+        <div class="video-hub-cta">
+          <a href="/how-it-works" class="btn btn-outline btn-sm">Open Full Quick Start &amp; 6-Exchange API Setup Guide &rarr;</a>
         </div>
       </div>
     </section>
@@ -940,8 +1035,12 @@
 
         <div class="footer-col">
           <h4>Account &amp; Support</h4>
+          <a href="/how-it-works">Short Video Guides</a>
           <a href="#memberships">Pro &amp; Elite Plans</a>
           <a href="#faq">FAQ</a>
+          <a href="/privacy">Privacy Policy</a>
+          <a href="/terms">Terms &amp; Risk</a>
+          <a href="/delete-account">Delete Account</a>
           <a href="mailto:support@lg-digital.ca">Order Desk Email</a>
         </div>
       </div>

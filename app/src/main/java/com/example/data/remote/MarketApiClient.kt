@@ -642,11 +642,15 @@ class MarketApiClient {
                 ConnectedExchange.KUCOIN -> listOf("KuCoin" to { scanKuCoinFullExchange() })
                 ConnectedExchange.BITSTAMP -> listOf("Bitstamp" to { scanBitstampFullExchange() })
                 ConnectedExchange.COINBASE -> listOf("Coinbase" to { scanCoinbaseFullExchange() })
+                ConnectedExchange.BINANCE -> listOf("Binance" to { scanBinanceFullExchange() })
+                ConnectedExchange.GEMINI -> listOf("Gemini" to { scanGeminiFullExchange() })
                 ConnectedExchange.ALL_CONNECTED -> listOf(
                     "Kraken" to { scanKrakenFullExchange(usdToCadRate) },
                     "Coinbase" to { scanCoinbaseFullExchange() },
                     "KuCoin" to { scanKuCoinFullExchange() },
-                    "Bitstamp" to { scanBitstampFullExchange() }
+                    "Bitstamp" to { scanBitstampFullExchange() },
+                    "Binance" to { scanBinanceFullExchange() },
+                    "Gemini" to { scanGeminiFullExchange() }
                 )
             }
 
@@ -841,6 +845,75 @@ class MarketApiClient {
         return arr.length() to out
     }
 
+    private fun scanBinanceFullExchange(): Pair<Int, List<ExchangeMarketTicker>> {
+        val arr = JSONArray(fetchString("https://api.binance.com/api/v3/ticker/24hr"))
+        val excluded = setOf("USDT", "USDC", "FDUSD", "TUSD", "BUSD", "DAI", "USDP", "EUR", "AEUR", "USD1")
+        val out = mutableListOf<ExchangeMarketTicker>()
+        for (i in 0 until arr.length()) {
+            val obj = arr.getJSONObject(i)
+            val pair = obj.optString("symbol")
+            if (!pair.endsWith("USDT")) continue
+            val base = pair.removeSuffix("USDT").uppercase()
+            if (base.isBlank() || base in excluded) continue
+
+            val price = obj.optString("lastPrice", "0").toDoubleOrNull() ?: 0.0
+            val volUsd = obj.optString("quoteVolume", "0").toDoubleOrNull() ?: 0.0
+            if (price <= 0.0 || volUsd < 250_000.0) continue
+
+            val changePct = obj.optString("priceChangePercent", "0").toDoubleOrNull() ?: 0.0
+            val high = obj.optString("highPrice", "0").toDoubleOrNull() ?: price
+            val low = obj.optString("lowPrice", "0").toDoubleOrNull() ?: price
+            val bid = obj.optString("bidPrice", "0").toDoubleOrNull() ?: price
+            val ask = obj.optString("askPrice", "0").toDoubleOrNull() ?: price
+            val spreadBps = if (bid > 0.0 && ask >= bid) ((ask - bid) / bid) * 10_000.0 else 10.0
+
+            out += ExchangeMarketTicker(
+                symbol = base,
+                quoteCurrency = "USDT",
+                exchangeName = "Binance",
+                pairLabel = "$base/USDT",
+                priceUsd = price,
+                change24hPct = changePct,
+                volume24hUsd = volUsd,
+                high24h = high,
+                low24h = low,
+                spreadBps = spreadBps
+            )
+        }
+        return arr.length() to out
+    }
+
+    private fun scanGeminiFullExchange(): Pair<Int, List<ExchangeMarketTicker>> {
+        val arr = JSONArray(fetchString("https://api.gemini.com/v1/pricefeed"))
+        val excluded = setOf("GUSD", "USDT", "USDC", "DAI", "PYUSD", "EUR", "GBP")
+        val out = mutableListOf<ExchangeMarketTicker>()
+        for (i in 0 until arr.length()) {
+            val obj = arr.getJSONObject(i)
+            val pair = obj.optString("pair").uppercase()
+            if (!pair.endsWith("USD") || pair.endsWith("GUSD") || pair.endsWith("USDT")) continue
+            val base = pair.removeSuffix("USD")
+            if (base.isBlank() || base in excluded) continue
+
+            val price = obj.optString("price", "0").toDoubleOrNull() ?: 0.0
+            if (price <= 0.0) continue
+            val changePct = obj.optString("percentChange24h", "0").toDoubleOrNull()?.times(100.0) ?: 0.0
+
+            out += ExchangeMarketTicker(
+                symbol = base,
+                quoteCurrency = "USD",
+                exchangeName = "Gemini",
+                pairLabel = "$base/USD",
+                priceUsd = price,
+                change24hPct = changePct,
+                volume24hUsd = 500_000.0,
+                high24h = price * (1.0 + (kotlin.math.abs(changePct) / 100.0).coerceAtMost(0.15)),
+                low24h = price * (1.0 - (kotlin.math.abs(changePct) / 100.0).coerceAtMost(0.15)),
+                spreadBps = 22.0
+            )
+        }
+        return arr.length() to out
+    }
+
     private suspend fun scanCoinbaseFullExchange(): Pair<Int, List<ExchangeMarketTicker>> = coroutineScope {
         val productsArr = JSONArray(fetchString("https://api.exchange.coinbase.com/products"))
         val excluded = setOf("USDT", "USDC", "DAI", "PYUSD", "EURC", "GUSD", "PAX")
@@ -911,6 +984,8 @@ class MarketApiClient {
                                 "coinbase" -> fetchCoinbasePrimaryPairs(symbols, isConfigured)
                                 "kucoin" -> fetchKuCoinPrimaryPairs(symbols, isConfigured)
                                 "bitstamp" -> fetchBitstampPrimaryPairs(symbols, isConfigured)
+                                "binance" -> fetchBinancePrimaryPairs(symbols, isConfigured)
+                                "gemini" -> fetchGeminiPrimaryPairs(symbols, isConfigured)
                                 else -> emptyList()
                             }
                         }.getOrDefault(emptyList())
@@ -1091,6 +1166,75 @@ class MarketApiClient {
         return out
     }
 
+    private fun fetchBinancePrimaryPairs(
+        symbols: List<String>,
+        isApiConfigured: Boolean
+    ): List<com.example.viewmodel.ConfiguredExchangePriceRow> {
+        val arr = JSONArray(fetchString("https://api.binance.com/api/v3/ticker/24hr"))
+        val targetPairs = symbols.associate { "${it.uppercase()}USDT" to it.uppercase() }
+        val now = System.currentTimeMillis()
+        val out = mutableListOf<com.example.viewmodel.ConfiguredExchangePriceRow>()
+        for (i in 0 until arr.length()) {
+            val obj = arr.getJSONObject(i)
+            val pair = obj.optString("symbol")
+            val sym = targetPairs[pair] ?: continue
+            val last = obj.optString("lastPrice", "0").toDoubleOrNull() ?: 0.0
+            if (last <= 0.0) continue
+            val changePct = obj.optString("priceChangePercent", "0").toDoubleOrNull() ?: 0.0
+            val high = obj.optString("highPrice", "0").toDoubleOrNull() ?: last
+            val low = obj.optString("lowPrice", "0").toDoubleOrNull() ?: last
+            val quoteVol = obj.optString("quoteVolume", "0").toDoubleOrNull() ?: 0.0
+            out += com.example.viewmodel.ConfiguredExchangePriceRow(
+                id = "binance_$sym",
+                exchangeId = "binance",
+                exchangeName = "Binance Spot",
+                symbol = sym,
+                pairLabel = "$sym/USDT",
+                priceUsd = last,
+                change24hPct = changePct,
+                high24h = high,
+                low24h = low,
+                volume24hUsd = quoteVol,
+                isApiConfigured = isApiConfigured,
+                fetchedAtMs = now
+            )
+        }
+        return out
+    }
+
+    private fun fetchGeminiPrimaryPairs(
+        symbols: List<String>,
+        isApiConfigured: Boolean
+    ): List<com.example.viewmodel.ConfiguredExchangePriceRow> {
+        val arr = JSONArray(fetchString("https://api.gemini.com/v1/pricefeed"))
+        val targetPairs = symbols.associate { "${it.uppercase()}USD" to it.uppercase() }
+        val now = System.currentTimeMillis()
+        val out = mutableListOf<com.example.viewmodel.ConfiguredExchangePriceRow>()
+        for (i in 0 until arr.length()) {
+            val obj = arr.getJSONObject(i)
+            val pair = obj.optString("pair").uppercase()
+            val sym = targetPairs[pair] ?: continue
+            val last = obj.optString("price", "0").toDoubleOrNull() ?: 0.0
+            if (last <= 0.0) continue
+            val changePct = obj.optString("percentChange24h", "0").toDoubleOrNull()?.times(100.0) ?: 0.0
+            out += com.example.viewmodel.ConfiguredExchangePriceRow(
+                id = "gemini_$sym",
+                exchangeId = "gemini",
+                exchangeName = "Gemini",
+                symbol = sym,
+                pairLabel = "$sym/USD",
+                priceUsd = last,
+                change24hPct = changePct,
+                high24h = last,
+                low24h = last,
+                volume24hUsd = 0.0,
+                isApiConfigured = isApiConfigured,
+                fetchedAtMs = now
+            )
+        }
+        return out
+    }
+
     /**
      * Fetches EVERY tradable cryptocurrency offered live by the specified exchanges
      * (Kraken AssetPairs, Coinbase Products, KuCoin Symbols, Bitstamp Trading Pairs)
@@ -1102,9 +1246,9 @@ class MarketApiClient {
         runCatching {
             val targets = exchangeIds
                 .map { it.trim().lowercase() }
-                .filter { it in setOf("kraken", "coinbase", "kucoin", "bitstamp") }
+                .filter { it in setOf("kraken", "coinbase", "kucoin", "bitstamp", "binance", "gemini") }
                 .distinct()
-                .ifEmpty { listOf("kraken", "coinbase", "kucoin") }
+                .ifEmpty { listOf("kraken", "coinbase", "kucoin", "bitstamp", "binance", "gemini") }
 
             val (perExchangeResults, coinbaseNames, kuCoinNames) = coroutineScope {
                 val exchangeDeferred = targets.map { exId ->
@@ -1115,6 +1259,8 @@ class MarketApiClient {
                                 "coinbase" -> fetchCoinbaseAllListedCoins()
                                 "kucoin" -> fetchKuCoinAllListedCoins()
                                 "bitstamp" -> fetchBitstampAllListedCoins()
+                                "binance" -> fetchBinanceAllListedCoins()
+                                "gemini" -> fetchGeminiAllListedCoins()
                                 else -> emptyList()
                             }
                         }.getOrDefault(emptyList())
@@ -1468,6 +1614,53 @@ class MarketApiClient {
             }
         }
         return pairByCoin.map { (sym, pair) -> Triple(sym, pair, "Bitstamp") }
+    }
+
+    private fun fetchBinanceAllListedCoins(): List<Triple<String, String, String>> {
+        val arr = JSONArray(fetchString("https://api.binance.com/api/v3/ticker/24hr"))
+        val fiatOrStable = setOf("USDT", "USDC", "FDUSD", "BUSD", "TUSD", "USDP", "EUR", "GBP", "TRY", "BRL", "JPY")
+        val pairByCoin = LinkedHashMap<String, String>()
+        for (i in 0 until arr.length()) {
+            val obj = arr.optJSONObject(i) ?: continue
+            val symbol = obj.optString("symbol").uppercase()
+            val last = obj.optString("lastPrice", "0").toDoubleOrNull() ?: 0.0
+            val quoteVol = obj.optString("quoteVolume", "0").toDoubleOrNull() ?: 0.0
+            if (last <= 0.0 || quoteVol < 25_000.0) continue
+            val (base, quote) = when {
+                symbol.endsWith("USDT") -> symbol.removeSuffix("USDT") to "USDT"
+                symbol.endsWith("USDC") -> symbol.removeSuffix("USDC") to "USDC"
+                else -> continue
+            }
+            if (base.isBlank() || base in fiatOrStable || base.endsWith("UP") || base.endsWith("DOWN")) continue
+            val existing = pairByCoin[base]
+            if (existing == null || (!existing.endsWith("/USDT") && quote == "USDT")) {
+                pairByCoin[base] = "$base/$quote"
+            }
+        }
+        return pairByCoin.map { (sym, pair) -> Triple(sym, pair, "Binance") }
+    }
+
+    private fun fetchGeminiAllListedCoins(): List<Triple<String, String, String>> {
+        val arr = JSONArray(fetchString("https://api.gemini.com/v1/pricefeed"))
+        val fiatOrStable = setOf("USD", "GUSD", "USDC", "USDT", "EUR", "GBP", "SGD")
+        val pairByCoin = LinkedHashMap<String, String>()
+        for (i in 0 until arr.length()) {
+            val obj = arr.optJSONObject(i) ?: continue
+            val pair = obj.optString("pair").uppercase()
+            val last = obj.optString("price", "0").toDoubleOrNull() ?: 0.0
+            if (last <= 0.0) continue
+            val (base, quote) = when {
+                pair.endsWith("USDT") -> pair.removeSuffix("USDT") to "USDT"
+                pair.endsWith("USD") -> pair.removeSuffix("USD") to "USD"
+                else -> continue
+            }
+            if (base.isBlank() || base in fiatOrStable) continue
+            val existing = pairByCoin[base]
+            if (existing == null || (!existing.endsWith("/USD") && quote == "USD")) {
+                pairByCoin[base] = "$base/$quote"
+            }
+        }
+        return pairByCoin.map { (sym, pair) -> Triple(sym, pair, "Gemini") }
     }
 
     private fun normalizeKrakenBase(rawBase: String): String = when (rawBase.uppercase()) {

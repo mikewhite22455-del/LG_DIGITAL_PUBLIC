@@ -330,7 +330,16 @@ fun VaultScreen(
                             ExchangeLogo("KuCoin", size = 18.dp)
                             Text("KuCoin", style = MaterialTheme.typography.labelLarge, color = LgColors.InkPrimary)
                         }
-                        Text("Read-Only Public Order Books & Feeds", style = MaterialTheme.typography.labelSmall, color = LgColors.InkSecondary)
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            ExchangeLogo("Binance", size = 18.dp)
+                            Text("Binance", style = MaterialTheme.typography.labelLarge, color = LgColors.InkPrimary)
+                            ExchangeLogo("Gemini", size = 18.dp)
+                            Text("Gemini", style = MaterialTheme.typography.labelLarge, color = LgColors.InkPrimary)
+                        }
+                        Text("6 Live Spot Venues · Read-Only Feeds & Optional Trade-Only Keys", style = MaterialTheme.typography.labelSmall, color = LgColors.InkSecondary)
                     }
                     StatusPill("Active", LgColors.Turquoise)
                 }
@@ -832,12 +841,12 @@ fun HelpWalkthroughContent(
     val uriHandler = LocalUriHandler.current
     val steps = remember {
         listOf(
-            "1. Get started" to "Sign in, choose Paper or Live, and start on Home.",
-            "2. Find a coin" to "Search by name or symbol and save the coins you want to follow.",
-            "3. Build a strategy" to "Set the rules on Trade, then review saved Autopilot strategies in Trading Advisor.",
-            "4. LG Adaptive Trader" to "Autopilot follows your strategy. Adaptive Trader chooses and adapts its own mix.",
-            "5. Track activity" to "Home shows the overview. Account shows positions, activity, and receipts.",
-            "6. Your account" to "Membership, connections, and Help & Contact stay together on Account."
+            "1. Practice Risk-Free First" to "LG Digital starts in Paper Mode with simulated USD/CAD funds. Test trades, strategies, and charts with zero real money or API keys.",
+            "2. Search 6 Live Exchanges" to "Tap any coin picker to browse live markets across Kraken Pro, Coinbase Advanced, KuCoin, Bitstamp, Binance Spot, and Gemini.",
+            "3. Connect Trade-Only Keys" to "Ready for live trading? Create an API key on your exchange with Withdrawals OFF, then scan its QR code or paste it into our AES-256 hardware vault.",
+            "4. Built-In Safety Guards" to "Set your max order size, Stop-Loss / Take-Profit, and Exit-Only Drawdown Lock (pauses new buys during dips while keeping protective exits active).",
+            "5. Ask the AI Copilot" to "Tap the sparkle icon on any tab to ask plain-English questions about a coin, chart trend, or risk setting before you trade.",
+            "6. Export & Sync Anytime" to "View trade receipts in Account, export clean CSV ledgers with one tap, or sign in with Google to back up your settings."
         )
     }
 
@@ -861,13 +870,13 @@ fun HelpWalkthroughContent(
                 )
                 Column(modifier = Modifier.weight(1f)) {
                     Text("LG Digital Desk Support", style = MaterialTheme.typography.titleMedium, color = LgColors.InkPrimary)
-                    Text("Public Read-Only Exchange Connectors · Universal Miner & Coin Desk", style = MaterialTheme.typography.bodyMedium, color = LgColors.InkSecondary)
+                    Text("6 Compatible Spot Exchanges · Plain-English Guides & Support", style = MaterialTheme.typography.bodyMedium, color = LgColors.InkSecondary)
                 }
             }
             SocialMediaLinksBar(compact = true)
         }
 
-        CyberFrameCard(title = "DIGITAL WALKTHROUGH") {
+        CyberFrameCard(title = "QUICK START GUIDE") {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -900,15 +909,22 @@ fun HelpWalkthroughContent(
                             FilterChip(
                                 selected = walkthroughStep == idx,
                                 onClick = { walkthroughStep = idx },
-                                label = { Text((idx + 1).toString()) },
+                                label = { Text("Step ${idx + 1}") },
                                 modifier = Modifier.weight(1f)
                             )
                         }
                     }
                 }
             }
+            GoldMetallicButton(
+                text = "OPEN FULL STEP-BY-STEP GUIDE",
+                onClick = onOpenFullWalkthrough,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("walkthrough_open_full_guide_button")
+            )
             OutlinedButton(
-                onClick = { runCatching { uriHandler.openUri("https://lg-digital.ca/how-it-works.html") } },
+                onClick = { runCatching { uriHandler.openUri("https://lg-digital.ca/how-it-works") } },
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 48.dp)
@@ -920,7 +936,7 @@ fun HelpWalkthroughContent(
                     tint = LgColors.GoldBright,
                     modifier = Modifier.padding(end = 6.dp).size(18.dp)
                 )
-                Text("Open lg-digital.ca walkthrough", color = LgColors.GoldBright)
+                Text("Watch Short Video Guides on lg-digital.ca", color = LgColors.GoldBright)
             }
         }
 

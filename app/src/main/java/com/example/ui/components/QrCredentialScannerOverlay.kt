@@ -878,7 +878,9 @@ private fun DetectedCredentialConfirmationCard(
                     QrExchangeTarget.KRAKEN,
                     QrExchangeTarget.COINBASE,
                     QrExchangeTarget.KUCOIN,
-                    QrExchangeTarget.BITSTAMP
+                    QrExchangeTarget.BITSTAMP,
+                    QrExchangeTarget.BINANCE,
+                    QrExchangeTarget.GEMINI
                 ).forEach { target ->
                     val active = credentials.exchangeId == target.id
                     Surface(

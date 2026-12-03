@@ -176,7 +176,7 @@ fun LegalAndDisclosureDialog(
                             )
                             DisclosureSection(
                                 heading = "Network & Exchange Connectivity",
-                                body = "LG Digital connects over encrypted HTTPS to public market feeds (Kraken, Coinbase, KuCoin, Bitstamp, DexScreener, Fear & Greed) and, only when you configure your own keys, submits authenticated requests directly to your chosen exchange.",
+                                body = "LG Digital connects over encrypted HTTPS to public market feeds (Kraken, Coinbase, KuCoin, Bitstamp, Binance, Gemini, DexScreener, Fear & Greed) and, only when you configure your own keys, submits authenticated requests directly to your chosen exchange.",
                                 accent = LgColors.GoldBright
                             )
                             DisclosureSection(

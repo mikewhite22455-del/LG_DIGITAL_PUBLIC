@@ -17,8 +17,11 @@ const files = {
   "/terms.html": ["terms.html", "text/html; charset=utf-8"],
   "/delete-account": ["delete-account.html", "text/html; charset=utf-8"],
   "/delete-account.html": ["delete-account.html", "text/html; charset=utf-8"],
+  "/how-it-works": ["how-it-works.html", "text/html; charset=utf-8"],
+  "/how-it-works.html": ["how-it-works.html", "text/html; charset=utf-8"],
   "/app.js": ["app.js", "text/javascript; charset=utf-8"],
   "/legal.js": ["legal.js", "text/javascript; charset=utf-8"],
+  "/walkthrough-player.js": ["walkthrough-player.js", "text/javascript; charset=utf-8"],
   "/portfolio-chart.bundle.js": ["portfolio-chart.bundle.js", "text/javascript; charset=utf-8"],
   "/store.mjs": ["store.mjs", "text/javascript; charset=utf-8"],
   "/trading.mjs": ["trading.mjs", "text/javascript; charset=utf-8"],
@@ -252,7 +255,7 @@ export function createApp({
     res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
     res.setHeader(
       "Content-Security-Policy",
-      "default-src 'self'; connect-src 'self' https://api.coingecko.com https://api.kraken.com https://api.kucoin.com https://api.exchange.coinbase.com https://api.coinbase.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'"
+      "default-src 'self'; connect-src 'self' https://api.coingecko.com https://api.kraken.com https://api.kucoin.com https://api.exchange.coinbase.com https://api.coinbase.com https://api.binance.com https://api.gemini.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; img-src 'self' data:; frame-src https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com; media-src 'self' https:; base-uri 'none'; frame-ancestors 'none'"
     );
     if (req.method !== "GET" && req.method !== "POST") {
       res.writeHead(405, { Allow: "GET, POST" }).end();

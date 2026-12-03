@@ -106,6 +106,10 @@ class LiveTradingClient {
             resolveSecret(stored.kucoinPassphrase, BuildConfig.KUCOIN_API_PASSPHRASE).isNotBlank()
         val bitstampReady = resolveSecret(stored.bitstampApiKey, BuildConfig.BITSTAMP_API_KEY).isNotBlank() &&
             resolveSecret(stored.bitstampApiSecret, BuildConfig.BITSTAMP_API_SECRET).isNotBlank()
+        val binanceReady = resolveSecret(stored.binanceApiKey, BuildConfig.BINANCE_API_KEY).isNotBlank() &&
+            resolveSecret(stored.binanceApiSecret, BuildConfig.BINANCE_API_SECRET).isNotBlank()
+        val geminiReady = resolveSecret(stored.geminiApiKey, BuildConfig.GEMINI_API_KEY).isNotBlank() &&
+            resolveSecret(stored.geminiApiSecret, BuildConfig.GEMINI_API_SECRET).isNotBlank()
 
         return listOf(
             LiveConnectorStatus(
@@ -143,13 +147,31 @@ class LiveTradingClient {
                 } else {
                     "Configure Bitstamp keys in Exchange Configuration"
                 }
+            ),
+            LiveConnectorStatus(
+                route = LiveExecutionRoute.BINANCE_DIRECT,
+                isConfigured = binanceReady,
+                detail = if (binanceReady) {
+                    if (stored.hasBinance) "Binance Spot API active (Encrypted DataStore)" else "Binance Spot API active (Secrets)"
+                } else {
+                    "Configure Binance Spot keys in Exchange Configuration"
+                }
+            ),
+            LiveConnectorStatus(
+                route = LiveExecutionRoute.GEMINI_DIRECT,
+                isConfigured = geminiReady,
+                detail = if (geminiReady) {
+                    if (stored.hasGemini) "Gemini API active (Encrypted DataStore)" else "Gemini API active (Secrets)"
+                } else {
+                    "Configure Gemini keys in Exchange Configuration"
+                }
             )
         )
     }
 
     /**
-     * Performs a real read-only signed balance/account check against Kraken Pro, Coinbase, KuCoin, or Bitstamp
-     * to verify saved encrypted credentials without placing any order.
+     * Performs a real read-only signed balance/account check against Kraken Pro, Coinbase, KuCoin,
+     * Bitstamp, Binance Spot, or Gemini to verify saved encrypted credentials without placing any order.
      */
     suspend fun testExchangeConnection(
         exchangeId: String,
@@ -161,6 +183,8 @@ class LiveTradingClient {
                 "coinbase" -> testCoinbaseConnection(stored)
                 "kucoin" -> testKuCoinConnection(stored)
                 "bitstamp" -> testBitstampConnection(stored)
+                "binance" -> testBinanceConnection(stored)
+                "gemini" -> testGeminiConnection(stored)
                 else -> throw IllegalArgumentException("Unsupported exchange: $exchangeId")
             }
         }
@@ -185,6 +209,10 @@ class LiveTradingClient {
                 resolveSecret(stored.kucoinPassphrase, BuildConfig.KUCOIN_API_PASSPHRASE).isNotBlank()
             "bitstamp" -> resolveSecret(stored.bitstampApiKey, BuildConfig.BITSTAMP_API_KEY).isNotBlank() &&
                 resolveSecret(stored.bitstampApiSecret, BuildConfig.BITSTAMP_API_SECRET).isNotBlank()
+            "binance" -> resolveSecret(stored.binanceApiKey, BuildConfig.BINANCE_API_KEY).isNotBlank() &&
+                resolveSecret(stored.binanceApiSecret, BuildConfig.BINANCE_API_SECRET).isNotBlank()
+            "gemini" -> resolveSecret(stored.geminiApiKey, BuildConfig.GEMINI_API_KEY).isNotBlank() &&
+                resolveSecret(stored.geminiApiSecret, BuildConfig.GEMINI_API_SECRET).isNotBlank()
             else -> false
         }
 
@@ -364,6 +392,73 @@ class LiveTradingClient {
         }
     }
 
+    private fun testBinanceConnection(stored: EncryptedExchangeCredentials): String {
+        val apiKey = resolveSecret(stored.binanceApiKey, BuildConfig.BINANCE_API_KEY)
+        val apiSecret = resolveSecret(stored.binanceApiSecret, BuildConfig.BINANCE_API_SECRET)
+        require(apiKey.isNotBlank() && apiSecret.isNotBlank()) { "Enter Binance API Key & Secret first." }
+
+        val query = "timestamp=${System.currentTimeMillis()}&recvWindow=10000"
+        val signature = hmacSha256Hex(query, apiSecret)
+        val request = Request.Builder()
+            .url("https://api.binance.com/api/v3/account?$query&signature=$signature")
+            .header("X-MBX-APIKEY", apiKey)
+            .header("User-Agent", "LGDigital-Android/2.4")
+            .get()
+            .build()
+
+        client.newCall(request).execute().use { resp ->
+            val raw = resp.body?.string().orEmpty()
+            val json = runCatching { JSONObject(raw) }.getOrNull()
+            if (!resp.isSuccessful) {
+                throw IllegalStateException("Binance auth failed: ${json?.optString("msg") ?: "HTTP ${resp.code}"}")
+            }
+            val balances = json?.optJSONArray("balances")
+            var nonZero = 0
+            if (balances != null) {
+                for (i in 0 until balances.length()) {
+                    val b = balances.optJSONObject(i) ?: continue
+                    val free = b.optString("free").toDoubleOrNull() ?: 0.0
+                    val locked = b.optString("locked").toDoubleOrNull() ?: 0.0
+                    if (free + locked > 0.0) nonZero++
+                }
+            }
+            return "Binance Spot Verified · $nonZero active balances"
+        }
+    }
+
+    private fun testGeminiConnection(stored: EncryptedExchangeCredentials): String {
+        val apiKey = resolveSecret(stored.geminiApiKey, BuildConfig.GEMINI_API_KEY)
+        val apiSecret = resolveSecret(stored.geminiApiSecret, BuildConfig.GEMINI_API_SECRET)
+        require(apiKey.isNotBlank() && apiSecret.isNotBlank()) { "Enter Gemini API Key & Secret first." }
+
+        val payloadJson = JSONObject()
+            .put("request", "/v1/balances")
+            .put("nonce", nextKrakenNonce())
+            .toString()
+        val payloadB64 = Base64.encodeToString(payloadJson.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
+        val signature = hmacSha384Hex(payloadB64, apiSecret)
+
+        val request = Request.Builder()
+            .url("https://api.gemini.com/v1/balances")
+            .header("Content-Type", "text/plain")
+            .header("X-GEMINI-APIKEY", apiKey)
+            .header("X-GEMINI-PAYLOAD", payloadB64)
+            .header("X-GEMINI-SIGNATURE", signature)
+            .header("Cache-Control", "no-cache")
+            .post("".toRequestBody(null))
+            .build()
+
+        client.newCall(request).execute().use { resp ->
+            val raw = resp.body?.string().orEmpty()
+            if (!resp.isSuccessful) {
+                val msg = runCatching { JSONObject(raw).optString("message") }.getOrNull() ?: "HTTP ${resp.code}"
+                throw IllegalStateException("Gemini auth failed: $msg")
+            }
+            val arr = runCatching { JSONArray(raw) }.getOrNull()
+            return "Gemini Verified · ${arr?.length() ?: 0} currency balances active"
+        }
+    }
+
     /**
      * Fetches real live spot balances & total USD valuation from the selected exchange API.
      * Never returns synthetic or paper balances: when credentials are absent, returns an
@@ -382,6 +477,8 @@ class LiveTradingClient {
                 LiveExecutionRoute.COINBASE_DIRECT -> fetchCoinbaseLiveBalance(stored, spotPricesUsd, safeFx)
                 LiveExecutionRoute.KUCOIN_DIRECT -> fetchKuCoinLiveBalance(stored, spotPricesUsd, safeFx)
                 LiveExecutionRoute.BITSTAMP_DIRECT -> fetchBitstampLiveBalance(stored, spotPricesUsd, safeFx)
+                LiveExecutionRoute.BINANCE_DIRECT -> fetchBinanceLiveBalance(stored, spotPricesUsd, safeFx)
+                LiveExecutionRoute.GEMINI_DIRECT -> fetchGeminiLiveBalance(stored, spotPricesUsd, safeFx)
             }
         }
     }
@@ -725,6 +822,121 @@ class LiveTradingClient {
         }
     }
 
+    private fun fetchBinanceLiveBalance(
+        stored: EncryptedExchangeCredentials,
+        spotPricesUsd: Map<String, Double>,
+        usdToCadRate: Double
+    ): LiveAccountSnapshot {
+        val apiKey = resolveSecret(stored.binanceApiKey, BuildConfig.BINANCE_API_KEY)
+        val apiSecret = resolveSecret(stored.binanceApiSecret, BuildConfig.BINANCE_API_SECRET)
+        if (apiKey.isBlank() || apiSecret.isBlank()) {
+            return LiveAccountSnapshot(
+                route = LiveExecutionRoute.BINANCE_DIRECT,
+                isConfigured = false,
+                statusMessage = "Connect Binance Spot API keys to sync live balance."
+            )
+        }
+        val query = "timestamp=${System.currentTimeMillis()}&recvWindow=10000"
+        val signature = hmacSha256Hex(query, apiSecret)
+        val request = Request.Builder()
+            .url("https://api.binance.com/api/v3/account?$query&signature=$signature")
+            .header("X-MBX-APIKEY", apiKey)
+            .header("User-Agent", "LGDigital-Android/2.4")
+            .get()
+            .build()
+
+        client.newCall(request).execute().use { resp ->
+            val raw = resp.body?.string().orEmpty()
+            val json = runCatching { JSONObject(raw) }.getOrNull()
+            if (!resp.isSuccessful) {
+                throw IllegalStateException("Binance balance error: ${json?.optString("msg") ?: "HTTP ${resp.code}"}")
+            }
+            val arr = json?.optJSONArray("balances") ?: JSONArray()
+            val availMap = mutableMapOf<String, Double>()
+            val totalMap = mutableMapOf<String, Double>()
+            for (i in 0 until arr.length()) {
+                val item = arr.optJSONObject(i) ?: continue
+                val asset = normalizeExchangeAsset(item.optString("asset"))
+                if (asset.isBlank()) continue
+                val free = item.optString("free").toDoubleOrNull() ?: 0.0
+                val locked = item.optString("locked").toDoubleOrNull() ?: 0.0
+                val total = free + locked
+                if (total > 0.0) {
+                    availMap[asset] = (availMap[asset] ?: 0.0) + free
+                    totalMap[asset] = (totalMap[asset] ?: 0.0) + total
+                }
+            }
+            return buildLiveSnapshotFromBalances(
+                route = LiveExecutionRoute.BINANCE_DIRECT,
+                availableByAsset = availMap,
+                totalByAsset = totalMap,
+                spotPricesUsd = spotPricesUsd,
+                usdToCadRate = usdToCadRate
+            )
+        }
+    }
+
+    private fun fetchGeminiLiveBalance(
+        stored: EncryptedExchangeCredentials,
+        spotPricesUsd: Map<String, Double>,
+        usdToCadRate: Double
+    ): LiveAccountSnapshot {
+        val apiKey = resolveSecret(stored.geminiApiKey, BuildConfig.GEMINI_API_KEY)
+        val apiSecret = resolveSecret(stored.geminiApiSecret, BuildConfig.GEMINI_API_SECRET)
+        if (apiKey.isBlank() || apiSecret.isBlank()) {
+            return LiveAccountSnapshot(
+                route = LiveExecutionRoute.GEMINI_DIRECT,
+                isConfigured = false,
+                statusMessage = "Connect Gemini API keys to sync live balance."
+            )
+        }
+        val payloadJson = JSONObject()
+            .put("request", "/v1/balances")
+            .put("nonce", nextKrakenNonce())
+            .toString()
+        val payloadB64 = Base64.encodeToString(payloadJson.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
+        val signature = hmacSha384Hex(payloadB64, apiSecret)
+
+        val request = Request.Builder()
+            .url("https://api.gemini.com/v1/balances")
+            .header("Content-Type", "text/plain")
+            .header("X-GEMINI-APIKEY", apiKey)
+            .header("X-GEMINI-PAYLOAD", payloadB64)
+            .header("X-GEMINI-SIGNATURE", signature)
+            .header("Cache-Control", "no-cache")
+            .post("".toRequestBody(null))
+            .build()
+
+        client.newCall(request).execute().use { resp ->
+            val raw = resp.body?.string().orEmpty()
+            if (!resp.isSuccessful) {
+                val msg = runCatching { JSONObject(raw).optString("message") }.getOrNull() ?: "HTTP ${resp.code}"
+                throw IllegalStateException("Gemini balance error: $msg")
+            }
+            val arr = runCatching { JSONArray(raw) }.getOrNull() ?: JSONArray()
+            val availMap = mutableMapOf<String, Double>()
+            val totalMap = mutableMapOf<String, Double>()
+            for (i in 0 until arr.length()) {
+                val item = arr.optJSONObject(i) ?: continue
+                val asset = normalizeExchangeAsset(item.optString("currency"))
+                if (asset.isBlank()) continue
+                val avail = item.optString("available").toDoubleOrNull() ?: 0.0
+                val total = item.optString("amount").toDoubleOrNull() ?: avail
+                if (avail > 0.0 || total > 0.0) {
+                    availMap[asset] = (availMap[asset] ?: 0.0) + avail
+                    totalMap[asset] = (totalMap[asset] ?: 0.0) + total
+                }
+            }
+            return buildLiveSnapshotFromBalances(
+                route = LiveExecutionRoute.GEMINI_DIRECT,
+                availableByAsset = availMap,
+                totalByAsset = totalMap,
+                spotPricesUsd = spotPricesUsd,
+                usdToCadRate = usdToCadRate
+            )
+        }
+    }
+
     /**
      * Executes a REAL live spot order directly against the selected exchange API.
      * Never fabricates fills — returns genuine order ID or exact API error.
@@ -772,6 +984,22 @@ class LiveTradingClient {
                     exactBaseQuantity = exactBaseQuantity
                 )
                 LiveExecutionRoute.BITSTAMP_DIRECT -> placeBitstampMarketOrder(
+                    symbol = cleanSymbol,
+                    isBuy = isBuy,
+                    notionalUsd = notionalUsd,
+                    priceUsd = priceUsd,
+                    stored = stored,
+                    exactBaseQuantity = exactBaseQuantity
+                )
+                LiveExecutionRoute.BINANCE_DIRECT -> placeBinanceMarketOrder(
+                    symbol = cleanSymbol,
+                    isBuy = isBuy,
+                    notionalUsd = notionalUsd,
+                    priceUsd = priceUsd,
+                    stored = stored,
+                    exactBaseQuantity = exactBaseQuantity
+                )
+                LiveExecutionRoute.GEMINI_DIRECT -> placeGeminiSpotOrder(
                     symbol = cleanSymbol,
                     isBuy = isBuy,
                     notionalUsd = notionalUsd,
@@ -1054,6 +1282,124 @@ class LiveTradingClient {
                 side = side.uppercase(Locale.US),
                 notionalUsd = notionalUsd,
                 statusText = "Bitstamp market $side accepted (${pair.uppercase(Locale.US)})"
+            )
+        }
+    }
+
+    private fun placeBinanceMarketOrder(
+        symbol: String,
+        isBuy: Boolean,
+        notionalUsd: Double,
+        priceUsd: Double,
+        stored: EncryptedExchangeCredentials,
+        exactBaseQuantity: Double? = null
+    ): LiveOrderReceipt {
+        val apiKey = resolveSecret(stored.binanceApiKey, BuildConfig.BINANCE_API_KEY)
+        val apiSecret = resolveSecret(stored.binanceApiSecret, BuildConfig.BINANCE_API_SECRET)
+        require(apiKey.isNotBlank() && apiSecret.isNotBlank()) {
+            "Binance Spot API keys not set. Open Exchange Configuration to save them securely."
+        }
+        val pair = "${symbol.uppercase(Locale.US)}USDT"
+        val side = if (isBuy) "BUY" else "SELL"
+        val sizeParam = if (isBuy) {
+            "quoteOrderQty=${String.format(Locale.US, "%.2f", notionalUsd)}"
+        } else {
+            val scale = adaptiveVolumeScale(priceUsd, maxScale = 6)
+            val qty = exactBaseQuantity?.takeIf { it.isFinite() && it > 0.0 }
+                ?.let { formatExactVolume(it, scale) }
+                ?: baseVolume(notionalUsd, priceUsd, scale = scale)
+            "quantity=$qty"
+        }
+        val query = "symbol=$pair&side=$side&type=MARKET&$sizeParam&timestamp=${System.currentTimeMillis()}&recvWindow=10000"
+        val signature = hmacSha256Hex(query, apiSecret)
+
+        val request = Request.Builder()
+            .url("https://api.binance.com/api/v3/order")
+            .header("X-MBX-APIKEY", apiKey)
+            .header("User-Agent", "LGDigital-Android/2.4")
+            .post("$query&signature=$signature".toRequestBody(formMediaType))
+            .build()
+
+        client.newCall(request).execute().use { resp ->
+            val raw = resp.body?.string().orEmpty()
+            val json = runCatching { JSONObject(raw) }.getOrNull()
+            if (!resp.isSuccessful) {
+                throw IllegalStateException("Binance rejected order: ${json?.optString("msg") ?: "HTTP ${resp.code}"}")
+            }
+            val orderId = json?.optString("orderId")?.ifBlank { "BNB-OK" } ?: "BNB-OK"
+            return LiveOrderReceipt(
+                route = LiveExecutionRoute.BINANCE_DIRECT,
+                exchangeOrderId = orderId,
+                symbol = symbol,
+                side = side,
+                notionalUsd = notionalUsd,
+                statusText = "Binance Spot market $side accepted ($pair)"
+            )
+        }
+    }
+
+    private fun placeGeminiSpotOrder(
+        symbol: String,
+        isBuy: Boolean,
+        notionalUsd: Double,
+        priceUsd: Double,
+        stored: EncryptedExchangeCredentials,
+        exactBaseQuantity: Double? = null
+    ): LiveOrderReceipt {
+        val apiKey = resolveSecret(stored.geminiApiKey, BuildConfig.GEMINI_API_KEY)
+        val apiSecret = resolveSecret(stored.geminiApiSecret, BuildConfig.GEMINI_API_SECRET)
+        require(apiKey.isNotBlank() && apiSecret.isNotBlank()) {
+            "Gemini API keys not set. Open Exchange Configuration to save them securely."
+        }
+        val pair = "${symbol.lowercase(Locale.US)}usd"
+        val side = if (isBuy) "buy" else "sell"
+        val scale = adaptiveVolumeScale(priceUsd, maxScale = 6)
+        val qty = if (!isBuy && exactBaseQuantity != null && exactBaseQuantity.isFinite() && exactBaseQuantity > 0.0) {
+            formatExactVolume(exactBaseQuantity, scale)
+        } else {
+            baseVolume(notionalUsd, priceUsd, scale = scale)
+        }
+        // Gemini requires exchange limit orders with immediate-or-cancel collar for market-like fills.
+        val collaredPrice = if (isBuy) priceUsd * 1.015 else priceUsd * 0.985
+        val payloadJson = JSONObject()
+            .put("request", "/v1/order/new")
+            .put("nonce", nextKrakenNonce())
+            .put("client_order_id", "lgd-${UUID.randomUUID().toString().take(12)}")
+            .put("symbol", pair)
+            .put("amount", qty)
+            .put("price", formatOrderPrice(collaredPrice))
+            .put("side", side)
+            .put("type", "exchange limit")
+            .put("options", JSONArray().put("immediate-or-cancel"))
+            .toString()
+
+        val payloadB64 = Base64.encodeToString(payloadJson.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
+        val signature = hmacSha384Hex(payloadB64, apiSecret)
+
+        val request = Request.Builder()
+            .url("https://api.gemini.com/v1/order/new")
+            .header("Content-Type", "text/plain")
+            .header("X-GEMINI-APIKEY", apiKey)
+            .header("X-GEMINI-PAYLOAD", payloadB64)
+            .header("X-GEMINI-SIGNATURE", signature)
+            .header("Cache-Control", "no-cache")
+            .post("".toRequestBody(null))
+            .build()
+
+        client.newCall(request).execute().use { resp ->
+            val raw = resp.body?.string().orEmpty()
+            val json = runCatching { JSONObject(raw) }.getOrNull()
+            if (!resp.isSuccessful) {
+                throw IllegalStateException("Gemini rejected order: ${json?.optString("message") ?: "HTTP ${resp.code}"}")
+            }
+            val orderId = json?.optString("order_id")?.ifBlank { "GEM-OK" } ?: "GEM-OK"
+            return LiveOrderReceipt(
+                route = LiveExecutionRoute.GEMINI_DIRECT,
+                exchangeOrderId = orderId,
+                symbol = symbol,
+                side = side.uppercase(Locale.US),
+                notionalUsd = notionalUsd,
+                statusText = "Gemini IOC $side accepted (${pair.uppercase(Locale.US)})"
             )
         }
     }
@@ -1356,6 +1702,14 @@ class LiveTradingClient {
         return normalizeExchangeAsset(clean).ifBlank { pair.take(4) }
     }
 
+    private fun formatExactVolume(qty: Double, scale: Int): String {
+        val safe = qty.coerceAtLeast(0.0)
+        return java.math.BigDecimal.valueOf(safe)
+            .setScale(scale.coerceIn(0, 8), java.math.RoundingMode.DOWN)
+            .stripTrailingZeros()
+            .toPlainString()
+    }
+
     private fun formatOrderPrice(price: Double): String {
         return when {
             price >= 1000.0 -> String.format(Locale.US, "%.1f", price)
@@ -1386,6 +1740,13 @@ class LiveTradingClient {
     private fun hmacSha256Hex(data: String, secret: String): String {
         val mac = Mac.getInstance("HmacSHA256").apply {
             init(SecretKeySpec(secret.toByteArray(Charsets.UTF_8), "HmacSHA256"))
+        }
+        return mac.doFinal(data.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
+    }
+
+    private fun hmacSha384Hex(data: String, secret: String): String {
+        val mac = Mac.getInstance("HmacSHA384").apply {
+            init(SecretKeySpec(secret.toByteArray(Charsets.UTF_8), "HmacSHA384"))
         }
         return mac.doFinal(data.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
     }

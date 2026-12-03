@@ -1601,6 +1601,7 @@ fun ExchangeLogo(
         norm.contains("crypto.com") || norm.contains("cryptocom") -> "https://www.google.com/s2/favicons?domain=crypto.com&sz=128"
         norm.contains("coingecko") -> "https://www.google.com/s2/favicons?domain=coingecko.com&sz=128"
         norm.contains("binance") -> "https://www.google.com/s2/favicons?domain=binance.com&sz=128"
+        norm.contains("gemini") -> "https://www.google.com/s2/favicons?domain=gemini.com&sz=128"
         norm.contains("okx") -> "https://www.google.com/s2/favicons?domain=okx.com&sz=128"
         norm.contains("bybit") -> "https://www.google.com/s2/favicons?domain=bybit.com&sz=128"
         else -> null
@@ -1614,6 +1615,7 @@ fun ExchangeLogo(
         norm.contains("crypto.com") || norm.contains("cryptocom") -> Color(0xFF1199FA)
         norm.contains("coingecko") -> Color(0xFF8DC63F)
         norm.contains("binance") -> Color(0xFFF3BA2F)
+        norm.contains("gemini") -> Color(0xFF00DCFA)
         else -> LgColors.Gold
     }
 
@@ -1662,6 +1664,7 @@ private fun ExchangeLogoFallback(
         norm.contains("crypto.com") || norm.contains("cryptocom") -> Triple(Color(0xFF0B2B5C), Color(0xFF38BDF8), "CR")
         norm.contains("coingecko") -> Triple(Color(0xFF2F5E17), Color(0xFFA3E635), "CG")
         norm.contains("binance") -> Triple(Color(0xFF5A4206), Color(0xFFF3BA2F), "BN")
+        norm.contains("gemini") -> Triple(Color(0xFF063C4D), Color(0xFF00DCFA), "GM")
         else -> Triple(Color(0xFF0C3542), LgColors.GoldBright, "ALL")
     }
     Box(

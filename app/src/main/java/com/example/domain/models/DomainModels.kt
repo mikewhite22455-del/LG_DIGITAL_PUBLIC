@@ -280,7 +280,9 @@ enum class ConnectedExchange(
     KRAKEN("kraken", "Kraken Pro", "Kraken"),
     COINBASE("coinbase", "Coinbase Advanced", "Coinbase"),
     KUCOIN("kucoin", "KuCoin Spot", "KuCoin"),
-    BITSTAMP("bitstamp", "Bitstamp Spot", "Bitstamp")
+    BITSTAMP("bitstamp", "Bitstamp Spot", "Bitstamp"),
+    BINANCE("binance", "Binance Spot", "Binance"),
+    GEMINI("gemini", "Gemini ActiveTrader", "Gemini")
 }
 
 enum class ExecutionMode(val label: String) {
@@ -317,6 +319,18 @@ enum class LiveExecutionRoute(
         label = "Bitstamp Direct API",
         shortBadge = "BITSTAMP",
         description = "Direct v2 HMAC-SHA256 signed spot orders on Bitstamp"
+    ),
+    BINANCE_DIRECT(
+        id = "binance_direct",
+        label = "Binance Spot Direct API",
+        shortBadge = "BINANCE",
+        description = "Direct HMAC-SHA256 signed spot orders on Binance"
+    ),
+    GEMINI_DIRECT(
+        id = "gemini_direct",
+        label = "Gemini Direct API",
+        shortBadge = "GEMINI",
+        description = "Direct HMAC-SHA384 signed spot orders on Gemini"
     )
 }
 

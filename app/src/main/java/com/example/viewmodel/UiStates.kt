@@ -89,7 +89,7 @@ data class TradeUiState(
     val connectedExchange: ConnectedExchange = ConnectedExchange.ALL_CONNECTED,
     val isScanningExchange: Boolean = false,
     val totalExchangeMarketsScanned: Int = 0,
-    val venuesScannedLabel: String = "Kraken · KuCoin · Bitstamp",
+    val venuesScannedLabel: String = "Kraken · Coinbase · KuCoin · Bitstamp · Binance · Gemini",
     val adaptiveOpportunities: List<AdaptiveOpportunity> = emptyList(),
     val exchangeScanSummary: String? = null,
     val lastExchangeScanMs: Long = 0L,

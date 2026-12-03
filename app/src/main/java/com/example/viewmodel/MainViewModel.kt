@@ -199,6 +199,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 if (creds.hasCoinbase) add("coinbase")
                 if (creds.hasKuCoin) add("kucoin")
                 if (creds.hasBitstamp) add("bitstamp")
+                if (creds.hasBinance) add("binance")
+                if (creds.hasGemini) add("gemini")
             }
 
             val effectiveFilter = overrideExchange ?: when {
@@ -207,6 +209,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     "coinbase" -> ConnectedExchange.COINBASE
                     "kucoin" -> ConnectedExchange.KUCOIN
                     "bitstamp" -> ConnectedExchange.BITSTAMP
+                    "binance" -> ConnectedExchange.BINANCE
+                    "gemini" -> ConnectedExchange.GEMINI
                     else -> ConnectedExchange.ALL_CONNECTED
                 }
                 else -> ConnectedExchange.ALL_CONNECTED
@@ -217,8 +221,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 ConnectedExchange.COINBASE -> listOf("coinbase")
                 ConnectedExchange.KUCOIN -> listOf("kucoin")
                 ConnectedExchange.BITSTAMP -> listOf("bitstamp")
+                ConnectedExchange.BINANCE -> listOf("binance")
+                ConnectedExchange.GEMINI -> listOf("gemini")
                 ConnectedExchange.ALL_CONNECTED -> attachedIds.ifEmpty {
-                    listOf("kraken", "coinbase", "kucoin")
+                    listOf("kraken", "coinbase", "kucoin", "bitstamp", "binance", "gemini")
                 }
             }
 
@@ -232,7 +238,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     if (attachedIds.isNotEmpty()) {
                         attachedIds.joinToString(" + ") { it.replaceFirstChar { c -> c.uppercase() } }
                     } else {
-                        "Kraken · Coinbase · KuCoin"
+                        "All 6 Exchanges"
                     }
                 }
                 else -> effectiveFilter.shortLabel
@@ -329,6 +335,34 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun saveBinanceCredentials(apiKey: String, apiSecret: String) {
+        viewModelScope.launch {
+            credentialStore.saveBinanceCredentials(apiKey, apiSecret)
+            repository.logMemory("VAULT_API_SAVED", "BINANCE", "Binance Spot API credentials encrypted (AES-256-GCM) in local DataStore.")
+            _exchangeConfigState.update {
+                it.copy(statusMessage = "Binance Spot credentials encrypted. Verifying live API connectivity...")
+            }
+            testExchangeConnection("binance")
+            if (_tradeState.value.executionMode == ExecutionMode.LIVE) {
+                refreshLiveAccountBalance(silent = false)
+            }
+        }
+    }
+
+    fun saveGeminiCredentials(apiKey: String, apiSecret: String) {
+        viewModelScope.launch {
+            credentialStore.saveGeminiCredentials(apiKey, apiSecret)
+            repository.logMemory("VAULT_API_SAVED", "GEMINI", "Gemini Spot API credentials encrypted (AES-256-GCM) in local DataStore.")
+            _exchangeConfigState.update {
+                it.copy(statusMessage = "Gemini credentials encrypted. Verifying live API connectivity...")
+            }
+            testExchangeConnection("gemini")
+            if (_tradeState.value.executionMode == ExecutionMode.LIVE) {
+                refreshLiveAccountBalance(silent = false)
+            }
+        }
+    }
+
     fun saveLgServerToken(token: String) {
         viewModelScope.launch {
             credentialStore.saveLgServerToken(token)
@@ -415,7 +449,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun verifyAllExchangeConnections() {
         viewModelScope.launch {
-            val exchangeIds = listOf("kraken", "coinbase", "kucoin", "bitstamp")
+            val exchangeIds = listOf("kraken", "coinbase", "kucoin", "bitstamp", "binance", "gemini")
             _exchangeConfigState.update { st ->
                 val checkingMap = st.connectionStatuses.toMutableMap()
                 exchangeIds.forEach { id ->
@@ -481,7 +515,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         "kraken" to ExchangeConnectionStatus("kraken", ExchangeHealthState.NOT_CONFIGURED, detail = "Awaiting encrypted API keys"),
                         "coinbase" to ExchangeConnectionStatus("coinbase", ExchangeHealthState.NOT_CONFIGURED, detail = "Awaiting encrypted API keys"),
                         "kucoin" to ExchangeConnectionStatus("kucoin", ExchangeHealthState.NOT_CONFIGURED, detail = "Awaiting encrypted API keys"),
-                        "bitstamp" to ExchangeConnectionStatus("bitstamp", ExchangeHealthState.NOT_CONFIGURED, detail = "Awaiting encrypted API keys")
+                        "bitstamp" to ExchangeConnectionStatus("bitstamp", ExchangeHealthState.NOT_CONFIGURED, detail = "Awaiting encrypted API keys"),
+                        "binance" to ExchangeConnectionStatus("binance", ExchangeHealthState.NOT_CONFIGURED, detail = "Awaiting encrypted API keys"),
+                        "gemini" to ExchangeConnectionStatus("gemini", ExchangeHealthState.NOT_CONFIGURED, detail = "Awaiting encrypted API keys")
                     ),
                     statusMessage = "All local encrypted exchange keys wiped."
                 )
@@ -538,8 +574,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 if (creds.hasCoinbase || isRealSecretValue(com.example.BuildConfig.COINBASE_API_KEY, com.example.BuildConfig.COINBASE_API_SECRET)) add("coinbase")
                 if (creds.hasKuCoin || isRealSecretValue(com.example.BuildConfig.KUCOIN_API_KEY, com.example.BuildConfig.KUCOIN_API_SECRET, com.example.BuildConfig.KUCOIN_API_PASSPHRASE)) add("kucoin")
                 if (creds.hasBitstamp || isRealSecretValue(com.example.BuildConfig.BITSTAMP_API_KEY, com.example.BuildConfig.BITSTAMP_API_SECRET)) add("bitstamp")
+                if (creds.hasBinance || isRealSecretValue(com.example.BuildConfig.BINANCE_API_KEY, com.example.BuildConfig.BINANCE_API_SECRET)) add("binance")
+                if (creds.hasGemini || isRealSecretValue(com.example.BuildConfig.GEMINI_API_KEY, com.example.BuildConfig.GEMINI_API_SECRET)) add("gemini")
             }
-            val targetExchanges = if (configured.isNotEmpty()) configured else listOf("kraken", "coinbase", "kucoin")
+            val targetExchanges = if (configured.isNotEmpty()) configured else listOf("kraken", "coinbase", "kucoin", "binance", "gemini")
             apiClient.fetchPrimaryPairsForExchanges(
                 exchangeIds = targetExchanges,
                 configuredExchangeIds = configured.toSet()
@@ -2701,6 +2739,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 LiveExecutionRoute.COINBASE_DIRECT -> ConnectedExchange.COINBASE
                 LiveExecutionRoute.KUCOIN_DIRECT -> ConnectedExchange.KUCOIN
                 LiveExecutionRoute.BITSTAMP_DIRECT -> ConnectedExchange.BITSTAMP
+                LiveExecutionRoute.BINANCE_DIRECT -> ConnectedExchange.BINANCE
+                LiveExecutionRoute.GEMINI_DIRECT -> ConnectedExchange.GEMINI
             }
             // Cancel any tracked Kraken resting stop-loss before selling so exchange funds are unlocked.
             if (!isBuy && tradeSnap.liveExecutionRoute == LiveExecutionRoute.KRAKEN_DIRECT) {

@@ -25,6 +25,7 @@
       </a>
       <nav class="main-nav" aria-label="Legal navigation">
         <a href="/">Trading Desk</a>
+        <a href="/how-it-works">Video Guides</a>
         <a href="/privacy" class="active-nav">Privacy Policy</a>
         <a href="/terms">Terms &amp; Risk</a>
         <a href="/delete-account">Delete Account</a>
@@ -52,7 +53,7 @@
         <h2>1. Data Stored Locally on Your Device</h2>
         <p>By default, LG Digital operates locally on your device or browser:</p>
         <ul>
-          <li><strong>Exchange API Credentials (Android):</strong> Kraken Pro, Coinbase Advanced, and KuCoin API keys are encrypted at rest with hardware-backed Android Keystore <code>AES-256-GCM</code> and used solely to sign direct HTTPS requests from your device to your chosen exchange. We strongly recommend read + trade-only API keys with withdrawals permanently disabled.</li>
+          <li><strong>Exchange API Credentials (Android):</strong> Kraken Pro, Coinbase Advanced, KuCoin, Bitstamp, Binance Spot, and Gemini API keys are encrypted at rest with hardware-backed Android Keystore <code>AES-256-GCM</code> and used solely to sign direct HTTPS requests from your device to your chosen exchange. We strongly recommend read + trade-only API keys with withdrawals permanently disabled.</li>
           <li><strong>Paper Trading, CSV Export &amp; Analytics State:</strong> Simulated balances, paper orders, open order queues, price/volatility alerts, custom sub-portfolio profiles, strategy leaderboards, and DCA rules are stored locally in Android Room / DataStore or your browser's local storage. Trade &amp; P&amp;L CSV exports use Android's zero-permission Storage Access Framework (CreateDocument) so LG Digital never requests broad storage permissions.</li>
         </ul>
       </article>
@@ -81,7 +82,7 @@
             <tbody>
               <tr>
                 <td><code>INTERNET</code></td>
-                <td>Fetch live spot market feeds (Kraken, Coinbase, KuCoin, CoinGecko), optional AI analysis, and user-initiated exchange API calls.</td>
+                <td>Fetch live spot market feeds (Kraken, Coinbase, KuCoin, Bitstamp, Binance, Gemini, CoinGecko), optional AI analysis, and user-initiated exchange API calls.</td>
                 <td>Direct HTTPS to selected exchange/market providers only.</td>
               </tr>
               <tr>

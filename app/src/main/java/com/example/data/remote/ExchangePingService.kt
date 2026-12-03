@@ -42,6 +42,8 @@ class ExchangePingService(
         "coinbase" -> "Coinbase"
         "kucoin" -> "KuCoin"
         "bitstamp" -> "Bitstamp"
+        "binance" -> "Binance Spot"
+        "gemini" -> "Gemini"
         else -> id.uppercase(Locale.US)
     }
 
@@ -50,6 +52,8 @@ class ExchangePingService(
         "coinbase" -> "https://api.coinbase.com/api/v3/brokerage/time"
         "kucoin" -> "https://api.kucoin.com/api/v1/timestamp"
         "bitstamp" -> "https://www.bitstamp.net/api/v2/ticker/btcusd/"
+        "binance" -> "https://api.binance.com/api/v3/ping"
+        "gemini" -> "https://api.gemini.com/v1/pubticker/btcusd"
         else -> "https://api.kraken.com/0/public/SystemStatus"
     }
 
@@ -61,6 +65,8 @@ class ExchangePingService(
         "coinbase" -> "GET /api/v3/brokerage/accounts"
         "kucoin" -> "GET /api/v1/accounts?type=trade"
         "bitstamp" -> "POST /api/v2/account_balances/"
+        "binance" -> "GET /api/v3/account"
+        "gemini" -> "POST /v1/balances"
         else -> ""
     }
 
@@ -89,6 +95,16 @@ class ExchangePingService(
         "bitstamp" -> when {
             creds.hasBitstamp -> "Encrypted DataStore"
             isRealBuildSecret(BuildConfig.BITSTAMP_API_KEY) && isRealBuildSecret(BuildConfig.BITSTAMP_API_SECRET) -> "App Secrets"
+            else -> "Not Stored"
+        }
+        "binance" -> when {
+            creds.hasBinance -> "Encrypted DataStore"
+            isRealBuildSecret(BuildConfig.BINANCE_API_KEY) && isRealBuildSecret(BuildConfig.BINANCE_API_SECRET) -> "App Secrets"
+            else -> "Not Stored"
+        }
+        "gemini" -> when {
+            creds.hasGemini -> "Encrypted DataStore"
+            isRealBuildSecret(BuildConfig.GEMINI_API_KEY) && isRealBuildSecret(BuildConfig.GEMINI_API_SECRET) -> "App Secrets"
             else -> "Not Stored"
         }
         else -> "Not Stored"
@@ -149,7 +165,7 @@ class ExchangePingService(
         pingBatch(listOf("kraken", "coinbase"), "Kraken & Coinbase")
 
     suspend fun pingAllExchanges(): ExchangePingBatchReport =
-        pingBatch(listOf("kraken", "coinbase", "kucoin", "bitstamp"), "All Exchanges")
+        pingBatch(listOf("kraken", "coinbase", "kucoin", "bitstamp", "binance", "gemini"), "All Exchanges")
 
     private suspend fun pingBatch(ids: List<String>, label: String): ExchangePingBatchReport = coroutineScope {
         val reports = ids.map { id -> async { pingExchange(id) } }.awaitAll()

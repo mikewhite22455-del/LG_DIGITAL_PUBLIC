@@ -12,6 +12,8 @@ enum class QrExchangeTarget(val id: String, val displayName: String) {
     COINBASE("coinbase", "Coinbase"),
     KUCOIN("kucoin", "KuCoin"),
     BITSTAMP("bitstamp", "Bitstamp"),
+    BINANCE("binance", "Binance Spot"),
+    GEMINI("gemini", "Gemini"),
     LG_SERVER("lg_server", "LG Token");
 
     companion object {
@@ -20,6 +22,8 @@ enum class QrExchangeTarget(val id: String, val displayName: String) {
             "coinbase", "cb", "coinbasepro", "coinbase_advanced" -> COINBASE
             "kucoin", "kucoin_spot" -> KUCOIN
             "bitstamp" -> BITSTAMP
+            "binance", "binance_spot", "binanceus" -> BINANCE
+            "gemini", "gemini_active" -> GEMINI
             "lg_server", "lg", "lgserver" -> LG_SERVER
             else -> AUTO
         }
@@ -237,6 +241,8 @@ object ExchangeQrCredentialParser {
                     scheme.contains("coinbase") || scheme == "cb" || hostPart.contains("coinbase") -> "coinbase"
                     scheme.contains("kucoin") || hostPart.contains("kucoin") -> "kucoin"
                     scheme.contains("bitstamp") || hostPart.contains("bitstamp") -> "bitstamp"
+                    scheme.contains("binance") || hostPart.contains("binance") -> "binance"
+                    scheme.contains("gemini") || hostPart.contains("gemini") -> "gemini"
                     else -> ""
                 }
             }
@@ -299,8 +305,8 @@ object ExchangeQrCredentialParser {
         }
 
         val explicitHint = firstMatch(map, "exchange", "venue")
-        val apiKey = firstMatch(map, "apikey", "key", "krakenapikey", "coinbaseapikey", "kucoinapikey", "bitstampapikey")
-        val apiSecret = firstMatch(map, "apisecret", "secret", "privatekey", "krakenapisecret", "coinbaseapisecret", "kucoinapisecret", "bitstampapisecret")
+        val apiKey = firstMatch(map, "apikey", "key", "krakenapikey", "coinbaseapikey", "kucoinapikey", "bitstampapikey", "binanceapikey", "geminiapikey")
+        val apiSecret = firstMatch(map, "apisecret", "secret", "privatekey", "krakenapisecret", "coinbaseapisecret", "kucoinapisecret", "bitstampapisecret", "binanceapisecret", "geminiapisecret")
         val passphrase = firstMatch(map, "passphrase", "apipassphrase", "kucoinpassphrase")
 
         if (apiKey.isEmpty() && apiSecret.isEmpty()) return null
@@ -310,6 +316,8 @@ object ExchangeQrCredentialParser {
             map.keys.any { it.startsWith("coinbase") } -> "coinbase"
             map.keys.any { it.startsWith("kucoin") } -> "kucoin"
             map.keys.any { it.startsWith("bitstamp") } -> "bitstamp"
+            map.keys.any { it.startsWith("binance") } -> "binance"
+            map.keys.any { it.startsWith("gemini") } -> "gemini"
             else -> explicitHint
         }
 

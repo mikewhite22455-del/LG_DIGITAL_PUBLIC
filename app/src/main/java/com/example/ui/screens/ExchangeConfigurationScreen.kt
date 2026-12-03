@@ -116,6 +116,8 @@ fun ExchangeConfigurationScreen(
     onSaveCoinbase: (apiKey: String, apiSecret: String) -> Unit,
     onSaveKuCoin: (apiKey: String, apiSecret: String, passphrase: String) -> Unit,
     onSaveBitstamp: (apiKey: String, apiSecret: String) -> Unit,
+    onSaveBinance: (apiKey: String, apiSecret: String) -> Unit = { _, _ -> },
+    onSaveGemini: (apiKey: String, apiSecret: String) -> Unit = { _, _ -> },
     onSaveLgServerToken: (token: String) -> Unit = {},
     onTestConnection: (exchangeId: String) -> Unit,
     onPingKrakenAndCoinbase: () -> Unit,
@@ -158,6 +160,12 @@ fun ExchangeConfigurationScreen(
 
     var bitstampKey by remember(credentials.bitstampApiKey) { mutableStateOf(credentials.bitstampApiKey) }
     var bitstampSecret by remember(credentials.bitstampApiSecret) { mutableStateOf(credentials.bitstampApiSecret) }
+
+    var binanceKey by remember(credentials.binanceApiKey) { mutableStateOf(credentials.binanceApiKey) }
+    var binanceSecret by remember(credentials.binanceApiSecret) { mutableStateOf(credentials.binanceApiSecret) }
+
+    var geminiKey by remember(credentials.geminiApiKey) { mutableStateOf(credentials.geminiApiKey) }
+    var geminiSecret by remember(credentials.geminiApiSecret) { mutableStateOf(credentials.geminiApiSecret) }
 
     var lgServerToken by remember(credentials.lgServerToken) { mutableStateOf(credentials.lgServerToken) }
 
@@ -212,6 +220,26 @@ fun ExchangeConfigurationScreen(
                     )
                 }
             }
+            "binance" -> {
+                if (parsed.apiKey.isNotBlank()) binanceKey = parsed.apiKey
+                if (parsed.apiSecret.isNotBlank()) binanceSecret = parsed.apiSecret
+                if (saveImmediately) {
+                    onSaveBinance(
+                        parsed.apiKey.ifBlank { binanceKey },
+                        parsed.apiSecret.ifBlank { binanceSecret }
+                    )
+                }
+            }
+            "gemini" -> {
+                if (parsed.apiKey.isNotBlank()) geminiKey = parsed.apiKey
+                if (parsed.apiSecret.isNotBlank()) geminiSecret = parsed.apiSecret
+                if (saveImmediately) {
+                    onSaveGemini(
+                        parsed.apiKey.ifBlank { geminiKey },
+                        parsed.apiSecret.ifBlank { geminiSecret }
+                    )
+                }
+            }
             "lg_server" -> {
                 if (parsed.lgServerToken.isNotBlank()) lgServerToken = parsed.lgServerToken
                 if (saveImmediately) {
@@ -235,7 +263,7 @@ fun ExchangeConfigurationScreen(
             title = { Text("Wipe All Encrypted API Keys?", fontWeight = FontWeight.Bold) },
             text = {
                 Text(
-                    "This removes all saved Kraken, Coinbase, KuCoin, Bitstamp, and LG Server credentials from your local AES-256-GCM encrypted DataStore.",
+                    "This removes all saved Kraken, Coinbase, KuCoin, Bitstamp, Binance, Gemini, and LG Server credentials from your local AES-256-GCM encrypted DataStore.",
                     style = MaterialTheme.typography.bodyMedium
                 )
             },
@@ -269,8 +297,10 @@ fun ExchangeConfigurationScreen(
     val coinbaseStatus = connectionStatuses["coinbase"] ?: defaultStatus("coinbase", credentials.hasCoinbase)
     val kucoinStatus = connectionStatuses["kucoin"] ?: defaultStatus("kucoin", credentials.hasKuCoin)
     val bitstampStatus = connectionStatuses["bitstamp"] ?: defaultStatus("bitstamp", credentials.hasBitstamp)
+    val binanceStatus = connectionStatuses["binance"] ?: defaultStatus("binance", credentials.hasBinance)
+    val geminiStatus = connectionStatuses["gemini"] ?: defaultStatus("gemini", credentials.hasGemini)
 
-    val liveOnlineCount = listOf(krakenStatus, coinbaseStatus, kucoinStatus, bitstampStatus)
+    val liveOnlineCount = listOf(krakenStatus, coinbaseStatus, kucoinStatus, bitstampStatus, binanceStatus, geminiStatus)
         .count { it.state == ExchangeHealthState.CONNECTED }
 
     LgCircuitBackground(modifier = Modifier.fillMaxSize()) {
@@ -395,7 +425,7 @@ fun ExchangeConfigurationScreen(
                                     )
                                     Column {
                                         Text(
-                                            text = "$liveOnlineCount / 4 EXCHANGES LIVE VERIFIED",
+                                            text = "$liveOnlineCount / 6 EXCHANGES LIVE VERIFIED",
                                             style = TabLabelTextStyle,
                                             color = if (liveOnlineCount > 0) LgColors.Turquoise else LgColors.GoldBright
                                         )
@@ -493,6 +523,29 @@ fun ExchangeConfigurationScreen(
                                     modifier = Modifier
                                         .weight(1f)
                                         .testTag("live_status_tile_bitstamp")
+                                )
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                LiveExchangeStatusTile(
+                                    label = "Binance Spot",
+                                    status = binanceStatus,
+                                    nowMs = nowMs,
+                                    onClick = { onTestConnection("binance") },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .testTag("live_status_tile_binance")
+                                )
+                                LiveExchangeStatusTile(
+                                    label = "Gemini",
+                                    status = geminiStatus,
+                                    nowMs = nowMs,
+                                    onClick = { onTestConnection("gemini") },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .testTag("live_status_tile_gemini")
                                 )
                             }
 
@@ -614,7 +667,7 @@ fun ExchangeConfigurationScreen(
                                     )
                                 }
                                 Text(
-                                    text = "Every API key, secret, and passphrase is encrypted locally with an AndroidKeyStore AES-256-GCM key before saving to Jetpack DataStore. Scan a QR code directly from Kraken Pro, Coinbase Advanced, KuCoin, or Bitstamp portals — or paste manually.",
+                                    text = "Every API key, secret, and passphrase is encrypted locally with an AndroidKeyStore AES-256-GCM key before saving to Jetpack DataStore. Always create TRADE-ONLY keys (disable Withdrawals) on Kraken Pro, Coinbase Advanced, KuCoin, Bitstamp, Binance Spot, or Gemini — then scan a QR code or paste below.",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = LgColors.InkSecondary
                                 )
@@ -821,6 +874,78 @@ fun ExchangeConfigurationScreen(
                                 onValueChange = { bitstampSecret = it },
                                 label = "Bitstamp API Secret",
                                 testTag = "bitstamp_api_secret_input"
+                            )
+                        }
+                    }
+
+                    // 5. BINANCE SPOT
+                    item {
+                        ExchangeCredentialCard(
+                            title = "BINANCE SPOT API",
+                            venueName = "Binance",
+                            subtitle = "HMAC-SHA256 Spot Trading · Trade-Only Key + Secret (Withdrawals OFF)",
+                            isConfigured = credentials.hasBinance,
+                            maskedPreview = EncryptedExchangeCredentialStore.maskSecret(credentials.binanceApiKey),
+                            liveStatus = binanceStatus,
+                            nowMs = nowMs,
+                            isTesting = testingExchangeId == "binance" || binanceStatus.state == ExchangeHealthState.CHECKING,
+                            testTagPrefix = "binance",
+                            onScanQr = { activeQrScannerTarget = QrExchangeTarget.BINANCE },
+                            onSave = { onSaveBinance(binanceKey, binanceSecret) },
+                            onTest = { onTestConnection("binance") },
+                            onClear = {
+                                binanceKey = ""
+                                binanceSecret = ""
+                                onClearExchange("binance")
+                            }
+                        ) {
+                            SecretCredentialField(
+                                value = binanceKey,
+                                onValueChange = { binanceKey = it },
+                                label = "Binance API Key",
+                                testTag = "binance_api_key_input"
+                            )
+                            SecretCredentialField(
+                                value = binanceSecret,
+                                onValueChange = { binanceSecret = it },
+                                label = "Binance API Secret",
+                                testTag = "binance_api_secret_input"
+                            )
+                        }
+                    }
+
+                    // 6. GEMINI SPOT
+                    item {
+                        ExchangeCredentialCard(
+                            title = "GEMINI SPOT API",
+                            venueName = "Gemini",
+                            subtitle = "HMAC-SHA384 Spot Trading · Trader Scope Key + Secret (No Fund Transfer)",
+                            isConfigured = credentials.hasGemini,
+                            maskedPreview = EncryptedExchangeCredentialStore.maskSecret(credentials.geminiApiKey),
+                            liveStatus = geminiStatus,
+                            nowMs = nowMs,
+                            isTesting = testingExchangeId == "gemini" || geminiStatus.state == ExchangeHealthState.CHECKING,
+                            testTagPrefix = "gemini",
+                            onScanQr = { activeQrScannerTarget = QrExchangeTarget.GEMINI },
+                            onSave = { onSaveGemini(geminiKey, geminiSecret) },
+                            onTest = { onTestConnection("gemini") },
+                            onClear = {
+                                geminiKey = ""
+                                geminiSecret = ""
+                                onClearExchange("gemini")
+                            }
+                        ) {
+                            SecretCredentialField(
+                                value = geminiKey,
+                                onValueChange = { geminiKey = it },
+                                label = "Gemini API Key",
+                                testTag = "gemini_api_key_input"
+                            )
+                            SecretCredentialField(
+                                value = geminiSecret,
+                                onValueChange = { geminiSecret = it },
+                                label = "Gemini API Secret",
+                                testTag = "gemini_api_secret_input"
                             )
                         }
                     }

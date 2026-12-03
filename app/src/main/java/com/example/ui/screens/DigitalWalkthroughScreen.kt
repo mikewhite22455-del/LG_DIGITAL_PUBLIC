@@ -31,6 +31,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Analytics
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CandlestickChart
@@ -38,6 +39,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Key
+import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material3.Button
@@ -65,6 +67,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -106,110 +109,112 @@ fun DigitalWalkthroughScreen(
 ) {
     BackHandler { onClose() }
 
+    val uriHandler = LocalUriHandler.current
+
     val steps = remember {
         listOf(
             WalkthroughStepData(
                 number = 1,
-                badge = "COMMAND CENTER",
-                title = "Live Markets & Full-Exchange Coin Picker",
-                subtitle = "Every coin offered by Kraken, Coinbase, KuCoin, and Bitstamp in one instant searchable dropdown.",
+                badge = "START HERE · RISK-FREE",
+                title = "Live Markets & 6-Exchange Coin Picker",
+                subtitle = "Browse live prices across Kraken, Coinbase, KuCoin, Bitstamp, Binance Spot, and Gemini — no API keys required.",
                 icon = Icons.Filled.Home,
                 accent = LgColors.Turquoise,
                 bullets = listOf(
-                    "Monitor live spot prices, 24h volatility, Fear & Greed sentiment, and CoinDesk news in real time.",
-                    "Tap any coin dropdown selector to search 350–800+ live tradable pairs across your attached exchanges.",
-                    "Filter pairs by exchange (Kraken, Coinbase, KuCoin, Bitstamp) or jump directly to charts, arbitrage, or AI analysis."
+                    "Start in Paper Mode automatically: practice trades and test strategies with simulated USD or CAD funds.",
+                    "Tap any coin selector to search hundreds of live tradable pairs across all 6 compatible exchanges.",
+                    "Filter by a single exchange or scan all 6 together, then jump straight into charts, arbitrage, or AI analysis."
                 ),
-                proTip = "Pull fresh exchange pair catalogs anytime from the coin picker sheet—new exchange listings appear automatically.",
+                proTip = "New to crypto automation? Spend 5 minutes in Paper Mode first—every chart, alert, and safety guard works identically to Live Mode.",
                 actionLabel = "RETURN TO HOME COMMAND CENTER"
             ),
             WalkthroughStepData(
                 number = 2,
-                badge = "BIOMETRIC VAULT",
-                title = "Hardware Lock & AES-256-GCM Settings",
-                subtitle = "Zero plaintext keys on disk—every secret is encrypted with AndroidKeyStore hardware keys.",
+                badge = "HARDWARE PRIVACY",
+                title = "Biometric Lock & On-Device Vault",
+                subtitle = "Your API keys stay strictly on your phone inside AndroidKeyStore AES-256-GCM encryption—never uploaded to any server.",
                 icon = Icons.Filled.Fingerprint,
                 accent = LgColors.GoldBright,
                 bullets = listOf(
-                    "Enable Biometric Dashboard Lock in Secure Settings to require Fingerprint, Face Unlock, or device PIN.",
-                    "API tokens stay locked by default and automatically re-lock and clear memory whenever you leave the app.",
-                    "Cloud backup is disabled so your encrypted credentials stay strictly on your own phone."
+                    "Turn on Biometric Lock in Secure Settings to guard your dashboard with Fingerprint, Face Unlock, or PIN.",
+                    "Auto-Lock clears decrypted keys from memory whenever you switch away from the app.",
+                    "Android cloud backup is disabled for the key vault so secrets remain tied to your hardware."
                 ),
-                proTip = "Keep Auto-Lock on Background (15s) turned ON before enabling live exchange execution.",
+                proTip = "Keep Auto-Lock on Background (15s) switched ON before you ever arm Live Mode.",
                 actionLabel = "OPEN SECURE SETTINGS"
             ),
             WalkthroughStepData(
                 number = 3,
-                badge = "EXCHANGE API KEYS",
-                title = "Connect Kraken, Coinbase, KuCoin & Bitstamp",
-                subtitle = "Link your own non-custodial exchange API keys manually or with the on-device QR scanner.",
+                badge = "6 COMPATIBLE EXCHANGES",
+                title = "Connect Kraken, Coinbase, KuCoin, Bitstamp, Binance & Gemini",
+                subtitle = "Link your own exchange account in under 60 seconds using a trade-only API key—manually or via QR scan.",
                 icon = Icons.Filled.Key,
                 accent = LgColors.Turquoise,
                 bullets = listOf(
-                    "Create trade-only API keys inside your exchange account—NEVER enable Withdrawal permissions.",
-                    "Use the built-in CameraX + ML Kit QR scanner to import keys locally with zero image uploads.",
-                    "Tap Verify All Connections to confirm live latency and authentication status before trading."
+                    "Always create TRADE-ONLY keys inside your exchange portal and leave Withdrawals / Fund Transfers OFF.",
+                    "Scan the exchange QR code locally with CameraX + ML Kit (zero photos uploaded) or paste your key and secret.",
+                    "Tap Verify All to test live latency and confirm signed authentication before placing your first live order."
                 ),
-                proTip = "Paper Mode works immediately with zero API keys so you can test strategies risk-free first.",
+                proTip = "You can connect one exchange or all six—and wipe any key with a single tap whenever you want.",
                 actionLabel = "OPEN EXCHANGE CONFIGURATION"
             ),
             WalkthroughStepData(
                 number = 4,
-                badge = "TRADE & AUTOPILOT",
-                title = "Android Command Trade Desk (Paper & Live)",
-                subtitle = "Execute spot orders, run indicator backtests, and configure Adaptive USD/CAD Autopilot with hard risk caps.",
+                badge = "AUTOPILOT & SAFETY GUARDS",
+                title = "Plain-English Risk Controls (Paper & Live)",
+                subtitle = "Every automated trade is wrapped in clear safety rails so you stay in control even during sharp market swings.",
                 icon = Icons.Filled.CandlestickChart,
                 accent = LgColors.GoldBright,
                 bullets = listOf(
-                    "Switch cleanly between Order Desk, Backtest Lab, and Quant Strategies from the top menu or workspace bar.",
-                    "Test every strategy in Paper Mode first with simulated fills, equity tracking, and drawdown protection.",
-                    "When ready for Live Mode, confirm your risk profile cap (Conservative / Medium / Aggressive) before arming."
+                    "Exit-Only Drawdown Lock: if your account dips past your limit, new buys pause automatically while Stop-Loss and Take-Profit exits stay active.",
+                    "Live Spread Guard & Order Caps: blocks buys during wide bid/ask spikes and enforces your max dollar cap per order.",
+                    "Kraken Native Stop-Loss: optionally places a protective stop-loss order right on Kraken's order book after a buy fills."
                 ),
-                proTip = "Always start live testing with Conservative sizing ($25 max per order) to verify exchange fills.",
+                proTip = "Start live trading on Conservative sizing ($25 max per order) to see real fills before scaling up.",
                 actionLabel = "OPEN TRADE DESK"
             ),
             WalkthroughStepData(
                 number = 5,
                 badge = "AI QUANT COPILOT",
-                title = "AI Trading Advisor & Live Market Briefings",
-                subtitle = "Ask natural-language questions about any coin, risk setup, indicator signal, or portfolio rebalance.",
+                title = "Ask Plain-English Questions Anytime",
+                subtitle = "Unsure what a chart indicator or risk setting means? Ask the built-in AI Trading Advisor in everyday language.",
                 icon = Icons.Filled.AutoAwesome,
                 accent = LgColors.Turquoise,
                 bullets = listOf(
-                    "Tap the floating AI sparkle button from any tab for quick market briefings without leaving your screen.",
-                    "Ask for technical levels, volatility checks, stop-loss placement ideas, or strategy comparisons.",
-                    "All AI insights are informational analysis tools—you always stay in final control of every trade."
+                    "Tap the floating AI sparkle button from any screen for quick briefings without losing your place.",
+                    "Ask for support/resistance levels, volatility checks, stop-loss ideas, or a walkthrough of your active risk guards.",
+                    "AI insights are educational analysis tools—you always have final control over every trade."
                 ),
-                proTip = "From any coin row on Home, tap the AI Copilot icon to pre-load live price context automatically.",
+                proTip = "Tap the AI icon beside any coin on Home to automatically load its live price context into your question.",
                 actionLabel = "OPEN AI TRADING ADVISOR"
             ),
             WalkthroughStepData(
                 number = 6,
-                badge = "QUANT LABS SUITE",
-                title = "Arbitrage, Breakouts, DEX, Miner & Math Labs",
-                subtitle = "Six specialized institutional analytics tools built directly into your mobile terminal.",
+                badge = "LABS & CSV LEDGER",
+                title = "Arbitrage, Breakouts, DEX, Alerts & CSV Export",
+                subtitle = "Extra market tools plus one-tap CSV trade history exports and optional Google Sign-In cloud sync.",
                 icon = Icons.Filled.Analytics,
                 accent = LgColors.GoldBright,
                 bullets = listOf(
-                    "Arbitrage & Breakouts: Scan cross-exchange price spreads and momentum breakouts in real time.",
-                    "DEX & Research: Search on-chain liquidity pairs and token metrics using the full coin picker.",
-                    "Universal Miner & Sports Math: Estimate external PoW rig profitability (zero phone mining) and run De-Vig / Kelly math calculators (no real-money wagering)."
+                    "Arbitrage & Breakouts: spot price gaps across exchanges and momentum movers in real time.",
+                    "Price & RSI Alerts: get Android notifications when a coin crosses your price or RSI target.",
+                    "Zero-Permission CSV Export & Miner/Math Labs: export your trade ledger cleanly, estimate external rig math (zero phone mining), and run probability calculators (no wagering)."
                 ),
-                proTip = "Use the top-right dropdown menu to jump straight into any Quant Labs tool in a single tap.",
+                proTip = "Use the top-right menu on any screen to jump straight to any tool or watch our short video guides online.",
                 actionLabel = "OPEN QUANT LABS"
             ),
             WalkthroughStepData(
                 number = 7,
                 badge = "PRE-LIVE READINESS",
-                title = "Non-Custodial Safety & Pre-Live Checklist",
-                subtitle = "Complete these four safety checks before arming live orders on your phone.",
+                title = "4-Point Safety Checklist & Video Guides",
+                subtitle = "Run through these quick checks before switching from Paper Mode to Live Mode.",
                 icon = Icons.Filled.VerifiedUser,
                 accent = LgColors.Turquoise,
                 bullets = listOf(
-                    "LG Digital never custodies your funds—orders execute directly via your encrypted exchange credentials.",
-                    "Review Privacy Policy, Terms & Risk Disclosure anytime from Secure Settings or below."
+                    "LG Digital is 100% non-custodial: your funds stay on your own exchange account at all times.",
+                    "Want a quick visual tour? Watch our 30–60 second walkthrough guides on lg-digital.ca/how-it-works."
                 ),
-                proTip = "You can re-open this Digital Walkthrough anytime from Home, Vault, or the top-right menu.",
+                proTip = "Re-open this guide anytime from Home, Vault, or the top-right menu.",
                 actionLabel = "FINISH WALKTHROUGH"
             )
         )
@@ -572,6 +577,42 @@ fun DigitalWalkthroughScreen(
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
+                                    }
+
+                                    // Direct link to short video guides on lg-digital.ca
+                                    if (step.number == 1 || step.number == 3 || step.number == steps.size) {
+                                        OutlinedButton(
+                                            onClick = {
+                                                runCatching { uriHandler.openUri("https://lg-digital.ca/how-it-works") }
+                                            },
+                                            border = BorderStroke(1.dp, LgColors.Gold.copy(alpha = 0.7f)),
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .heightIn(min = 48.dp)
+                                                .testTag("walkthrough_watch_video_guides_${step.number}")
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Filled.PlayCircle,
+                                                contentDescription = null,
+                                                tint = LgColors.GoldBright,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                            Spacer(modifier = Modifier.size(6.dp))
+                                            Text(
+                                                text = "WATCH SHORT VIDEO GUIDES (LG-DIGITAL.CA)",
+                                                color = LgColors.GoldBright,
+                                                fontWeight = FontWeight.Bold,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            Spacer(modifier = Modifier.size(4.dp))
+                                            Icon(
+                                                imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+                                                contentDescription = null,
+                                                tint = LgColors.GoldBright,
+                                                modifier = Modifier.size(14.dp)
+                                            )
+                                        }
                                     }
                                 }
                             }

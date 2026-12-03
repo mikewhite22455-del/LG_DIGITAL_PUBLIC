@@ -37,12 +37,18 @@ data class EncryptedExchangeCredentials(
     val kucoinPassphrase: String = "",
     val bitstampApiKey: String = "",
     val bitstampApiSecret: String = "",
+    val binanceApiKey: String = "",
+    val binanceApiSecret: String = "",
+    val geminiApiKey: String = "",
+    val geminiApiSecret: String = "",
     val lgServerToken: String = ""
 ) {
     val hasKraken: Boolean get() = krakenApiKey.isNotBlank() && krakenApiSecret.isNotBlank()
     val hasCoinbase: Boolean get() = coinbaseApiKey.isNotBlank() && coinbaseApiSecret.isNotBlank()
     val hasKuCoin: Boolean get() = kucoinApiKey.isNotBlank() && kucoinApiSecret.isNotBlank() && kucoinPassphrase.isNotBlank()
     val hasBitstamp: Boolean get() = bitstampApiKey.isNotBlank() && bitstampApiSecret.isNotBlank()
+    val hasBinance: Boolean get() = binanceApiKey.isNotBlank() && binanceApiSecret.isNotBlank()
+    val hasGemini: Boolean get() = geminiApiKey.isNotBlank() && geminiApiSecret.isNotBlank()
     val hasLgServerToken: Boolean get() = lgServerToken.isNotBlank()
 }
 
@@ -65,6 +71,10 @@ class EncryptedExchangeCredentialStore(private val context: Context) {
         val KUCOIN_PASSPHRASE = stringPreferencesKey("enc_kucoin_passphrase")
         val BITSTAMP_KEY = stringPreferencesKey("enc_bitstamp_key")
         val BITSTAMP_SECRET = stringPreferencesKey("enc_bitstamp_secret")
+        val BINANCE_KEY = stringPreferencesKey("enc_binance_key")
+        val BINANCE_SECRET = stringPreferencesKey("enc_binance_secret")
+        val GEMINI_KEY = stringPreferencesKey("enc_gemini_key")
+        val GEMINI_SECRET = stringPreferencesKey("enc_gemini_secret")
         val LG_SERVER_TOKEN = stringPreferencesKey("enc_lg_server_token")
     }
 
@@ -83,6 +93,10 @@ class EncryptedExchangeCredentialStore(private val context: Context) {
                 kucoinPassphrase = sanitizeHeaderCredential(decryptOrEmpty(prefs[Keys.KUCOIN_PASSPHRASE])),
                 bitstampApiKey = sanitizeHeaderCredential(decryptOrEmpty(prefs[Keys.BITSTAMP_KEY])),
                 bitstampApiSecret = sanitizeHeaderCredential(decryptOrEmpty(prefs[Keys.BITSTAMP_SECRET])),
+                binanceApiKey = sanitizeHeaderCredential(decryptOrEmpty(prefs[Keys.BINANCE_KEY])),
+                binanceApiSecret = sanitizeHeaderCredential(decryptOrEmpty(prefs[Keys.BINANCE_SECRET])),
+                geminiApiKey = sanitizeHeaderCredential(decryptOrEmpty(prefs[Keys.GEMINI_KEY])),
+                geminiApiSecret = sanitizeHeaderCredential(decryptOrEmpty(prefs[Keys.GEMINI_SECRET])),
                 lgServerToken = sanitizeHeaderCredential(decryptOrEmpty(prefs[Keys.LG_SERVER_TOKEN]))
             )
         }
@@ -120,6 +134,20 @@ class EncryptedExchangeCredentialStore(private val context: Context) {
         }
     }
 
+    suspend fun saveBinanceCredentials(apiKey: String, apiSecret: String) = withContext(Dispatchers.IO) {
+        context.exchangeVaultDataStore.edit { prefs ->
+            putOrRemoveEncrypted(prefs, Keys.BINANCE_KEY, sanitizeHeaderCredential(apiKey))
+            putOrRemoveEncrypted(prefs, Keys.BINANCE_SECRET, sanitizeHeaderCredential(apiSecret))
+        }
+    }
+
+    suspend fun saveGeminiCredentials(apiKey: String, apiSecret: String) = withContext(Dispatchers.IO) {
+        context.exchangeVaultDataStore.edit { prefs ->
+            putOrRemoveEncrypted(prefs, Keys.GEMINI_KEY, sanitizeHeaderCredential(apiKey))
+            putOrRemoveEncrypted(prefs, Keys.GEMINI_SECRET, sanitizeHeaderCredential(apiSecret))
+        }
+    }
+
     suspend fun saveLgServerToken(token: String) = withContext(Dispatchers.IO) {
         context.exchangeVaultDataStore.edit { prefs ->
             putOrRemoveEncrypted(prefs, Keys.LG_SERVER_TOKEN, sanitizeHeaderCredential(token))
@@ -145,6 +173,14 @@ class EncryptedExchangeCredentialStore(private val context: Context) {
                 "bitstamp" -> {
                     prefs.remove(Keys.BITSTAMP_KEY)
                     prefs.remove(Keys.BITSTAMP_SECRET)
+                }
+                "binance" -> {
+                    prefs.remove(Keys.BINANCE_KEY)
+                    prefs.remove(Keys.BINANCE_SECRET)
+                }
+                "gemini" -> {
+                    prefs.remove(Keys.GEMINI_KEY)
+                    prefs.remove(Keys.GEMINI_SECRET)
                 }
                 "lg_server" -> prefs.remove(Keys.LG_SERVER_TOKEN)
             }

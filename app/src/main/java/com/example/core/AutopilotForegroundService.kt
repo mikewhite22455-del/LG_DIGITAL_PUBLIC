@@ -154,6 +154,8 @@ class AutopilotForegroundService : Service() {
                         LiveExecutionRoute.COINBASE_DIRECT -> ConnectedExchange.COINBASE
                         LiveExecutionRoute.KUCOIN_DIRECT -> ConnectedExchange.KUCOIN
                         LiveExecutionRoute.BITSTAMP_DIRECT -> ConnectedExchange.BITSTAMP
+                        LiveExecutionRoute.BINANCE_DIRECT -> ConnectedExchange.BINANCE
+                        LiveExecutionRoute.GEMINI_DIRECT -> ConnectedExchange.GEMINI
                     }
                     val creds = credStore.getCredentials()
                     val entryPrices = AutopilotConfigStore.loadEntryPrices(applicationContext)

@@ -41,7 +41,9 @@ private val MobileDirectRoutes = listOf(
     LiveExecutionRoute.KRAKEN_DIRECT,
     LiveExecutionRoute.COINBASE_DIRECT,
     LiveExecutionRoute.KUCOIN_DIRECT,
-    LiveExecutionRoute.BITSTAMP_DIRECT
+    LiveExecutionRoute.BITSTAMP_DIRECT,
+    LiveExecutionRoute.BINANCE_DIRECT,
+    LiveExecutionRoute.GEMINI_DIRECT
 )
 
 @Composable
