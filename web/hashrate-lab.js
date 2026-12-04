@@ -136,6 +136,21 @@ function renderOrder() {
     spreadEl.textContent = `${spread >= 0 ? "+" : ""}${fmtBtc(spread)} BTC`;
     spreadEl.className = spread >= 0 ? "profit-pos" : "profit-neg";
   }
+  const marginPct =
+    eco.totalCost > 0 ? (spread / eco.totalCost) * 100 : 0;
+  const band = $("hl-order-band");
+  if (band) {
+    if (marginPct >= 5) {
+      band.className = "hl-band good";
+      band.textContent = `Est. margin ~${marginPct.toFixed(1)}% after fees — uncommon; still subject to pool luck.`;
+    } else if (marginPct >= 0) {
+      band.className = "hl-band warn";
+      band.textContent = `Est. margin ~${marginPct.toFixed(1)}% — typical thin/break-even zone after the 3% buyer fee.`;
+    } else {
+      band.className = "hl-band bad";
+      band.textContent = `Est. margin ${marginPct.toFixed(1)}% — likely a loss unless pool luck / coin price helps.`;
+    }
+  }
   updateHud(profit, {
     spent: eco.projectedSpend,
     payout: expectedRevenue,
@@ -168,6 +183,20 @@ function renderProfit() {
   setText("hl-profit-buyer-fee", `${fmtBtc(result.buyerFee)} BTC`);
   setText("hl-profit-total-cost", `${fmtBtc(result.totalCost)} BTC`);
   setText("hl-profit-net", `${fmtBtc(result.netReceived)} BTC`);
+  const band = $("hl-profit-band");
+  if (band) {
+    const usd = result.profit * btcUsd;
+    if (result.profit > 0.00005) {
+      band.className = "hl-band good";
+      band.textContent = `Net +${fmtBtc(result.profit)} BTC (≈ $${usd.toFixed(2)}) — solid for a small order; still not large yield.`;
+    } else if (result.profit >= 0) {
+      band.className = "hl-band warn";
+      band.textContent = `Net +${fmtBtc(result.profit)} BTC (≈ $${usd.toFixed(2)}) — matches the thin-profit reality after fees.`;
+    } else {
+      band.className = "hl-band bad";
+      band.textContent = `Net ${fmtBtc(result.profit)} BTC (≈ $${usd.toFixed(2)}) — loss after the full fee stack.`;
+    }
+  }
   updateHud(result, {
     spent,
     payout,
