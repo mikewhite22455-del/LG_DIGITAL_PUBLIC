@@ -505,7 +505,9 @@ object AdaptiveAutopilotEngine {
     }
 
     /**
-     * Computes ATR volatility-adjusted + conviction-weighted USD buy size bounded by risk caps.
+     * Computes ATR volatility-adjusted + conviction-weighted USD buy size.
+     * Hard limit is available cash (and any remaining daily budget); risk-profile
+     * notional caps are intentionally uncapped so buys are never blocked by a daily ceiling.
      */
     fun computeVolatilityAdjustedOrderUsd(
         profile: RiskProfile,
@@ -515,13 +517,23 @@ object AdaptiveAutopilotEngine {
         profitScore: Double,
         config: AutopilotAdvancedConfig
     ): Double {
-        val hardCap = minOf(profile.maxOrderUsd, cashRemainingUsd, dailyRemainingUsd)
+        val orderCap = if (RiskProfile.isUnlimited(profile.maxOrderUsd)) {
+            cashRemainingUsd
+        } else {
+            profile.maxOrderUsd
+        }
+        val dailyCap = if (RiskProfile.isUnlimited(profile.maxDailyNotionalUsd)) {
+            cashRemainingUsd
+        } else {
+            dailyRemainingUsd
+        }
+        val hardCap = minOf(orderCap, cashRemainingUsd, dailyCap)
         if (hardCap < 10.0) return 0.0
         if (!config.volatilitySizing) return hardCap
 
         // Baseline target volatility ~2.8% ATR; scale down on wild coins, scale up cleanly on high-conviction steady trends
         val volScale = (2.8 / atrPct.coerceIn(1.0, 10.0)).coerceIn(0.45, 1.15)
         val convictionScale = (0.65 + ((profitScore - 50.0).coerceIn(0.0, 49.0) / 49.0) * 0.45).coerceIn(0.65, 1.10)
-        return (profile.maxOrderUsd * volScale * convictionScale).coerceIn(10.0, hardCap)
+        return (hardCap * volScale * convictionScale).coerceIn(10.0, hardCap)
     }
 }

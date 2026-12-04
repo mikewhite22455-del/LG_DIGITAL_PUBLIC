@@ -1382,7 +1382,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             if (state.executionMode == ExecutionMode.LIVE) {
                 val acct = _vaultState.value.account
                 val profile = RiskProfile.entries.firstOrNull { it.label == acct.riskProfile } ?: RiskProfile.MEDIUM
-                if (notionalUsd > profile.maxOrderUsd) {
+                if (!RiskProfile.isUnlimited(profile.maxOrderUsd) && notionalUsd > profile.maxOrderUsd) {
                     _tradeState.update {
                         it.copy(
                             statusBanner = "LIVE SAFETY BLOCK: Order $${"%.2f".format(notionalUsd)} exceeds ${profile.label} risk cap ($${profile.maxOrderUsd.toInt()})."
@@ -1575,7 +1575,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             if (state.executionMode == ExecutionMode.LIVE) {
                 val acct = _vaultState.value.account
                 val profile = RiskProfile.entries.firstOrNull { it.label == acct.riskProfile } ?: RiskProfile.MEDIUM
-                if (notionalUsd > profile.maxOrderUsd) {
+                if (!RiskProfile.isUnlimited(profile.maxOrderUsd) && notionalUsd > profile.maxOrderUsd) {
                     _tradeState.update {
                         it.copy(statusBanner = "LIVE SAFETY BLOCK: ${orderType.label} order $${"%.2f".format(notionalUsd)} exceeds ${profile.label} cap ($${profile.maxOrderUsd.toInt()}).")
                     }
@@ -1894,7 +1894,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 (qty * price).coerceAtLeast(0.0)
             } else {
                 val cash = if (isLive) tradeSnap.liveAvailableCashUsd else acct.usdBalance
-                minOf(profile.maxOrderUsd, cash)
+                if (RiskProfile.isUnlimited(profile.maxOrderUsd)) cash else minOf(profile.maxOrderUsd, cash)
             }
             if (orderUsd < 10.0) {
                 _tradeState.update {
@@ -2275,8 +2275,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
                 val profile = RiskProfile.entries.firstOrNull { it.label == acct.riskProfile } ?: RiskProfile.MEDIUM
 
+                // Daily notional caps are disabled — buys are limited only by available cash.
                 val dailyUsed = repository.dailyNotionalUsedToday()
-                val dailyCapHit = dailyUsed >= profile.maxDailyNotionalUsd
+                val dailyCapEnabled = !RiskProfile.isUnlimited(profile.maxDailyNotionalUsd)
+                val dailyCapHit = dailyCapEnabled && dailyUsed >= profile.maxDailyNotionalUsd
 
                 // 0. Load live prices for EVERY held coin (even outside top-24 discovery!)
                 val initialHeldMap = activeHeldQtyMap(tradeSnap)
@@ -2293,7 +2295,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
 
                 var cashRemaining = if (isLive) (liveSnap?.availableCashUsd ?: 0.0) else acct.usdBalance
-                var dailyRemaining = if (dailyCapHit) 0.0 else (profile.maxDailyNotionalUsd - dailyUsed).coerceAtLeast(0.0)
+                var dailyRemaining = when {
+                    !dailyCapEnabled -> cashRemaining
+                    dailyCapHit -> 0.0
+                    else -> (profile.maxDailyNotionalUsd - dailyUsed).coerceAtLeast(0.0)
+                }
                 val notes = mutableListOf<String>()
                 var protectionExits = 0
                 var rotationSwaps = 0
@@ -3686,7 +3692,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
                 // 1. Execute LIVE SELL legs first to unlock USD cash on Kraken
                 for (sell in sells) {
-                    val notional = minOf(kotlin.math.abs(sell.deltaUsd), risk.maxOrderUsd)
+                    val notional = if (RiskProfile.isUnlimited(risk.maxOrderUsd)) {
+                        kotlin.math.abs(sell.deltaUsd)
+                    } else {
+                        minOf(kotlin.math.abs(sell.deltaUsd), risk.maxOrderUsd)
+                    }
                     if (notional < 10.0) continue
                     val res = liveTradingClient.executeLiveOrder(
                         route = LiveExecutionRoute.KRAKEN_DIRECT,
@@ -3714,7 +3724,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
                 // 2. Execute LIVE BUY legs second using unlocked + existing USD cash
                 for (buy in buys) {
-                    val requested = minOf(kotlin.math.abs(buy.deltaUsd), risk.maxOrderUsd)
+                    val requested = if (RiskProfile.isUnlimited(risk.maxOrderUsd)) {
+                        kotlin.math.abs(buy.deltaUsd)
+                    } else {
+                        minOf(kotlin.math.abs(buy.deltaUsd), risk.maxOrderUsd)
+                    }
                     val spend = minOf(requested, cashAvailable * 0.994)
                     if (spend < 10.0) continue
                     val res = liveTradingClient.executeLiveOrder(
@@ -3740,7 +3754,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 val statusMsg = buildString {
                     append("LIVE Kraken Rebalance done: submitted $filledCount order(s)")
                     if (failedCount > 0) append(" ($failedCount rejected/skipped)")
-                    append(" · Risk cap $${risk.maxOrderUsd.toInt()}/leg.")
+                    if (RiskProfile.isUnlimited(risk.maxOrderUsd)) {
+                        append(" · No per-order notional cap.")
+                    } else {
+                        append(" · Risk cap $${risk.maxOrderUsd.toInt()}/leg.")
+                    }
                 }
                 repository.logMemory("LIVE_KRAKEN_REBALANCE", "KRAKEN", statusMsg)
                 _tradeState.update { st ->

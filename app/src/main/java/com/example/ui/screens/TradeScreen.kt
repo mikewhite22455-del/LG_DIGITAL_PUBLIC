@@ -189,7 +189,12 @@ fun TradeScreen(
     ) {
         orderAmountText = if (state.executionMode == ExecutionMode.LIVE) {
             val liveCash = state.liveAvailableCashUsd
-            val maxLiveOrder = if (liveCash > 0.0) minOf(liveCash, selectedRisk.maxOrderUsd) else minOf(25.0, selectedRisk.maxOrderUsd)
+            val maxLiveOrder = when {
+                liveCash > 0.0 && RiskProfile.isUnlimited(selectedRisk.maxOrderUsd) -> liveCash
+                liveCash > 0.0 -> minOf(liveCash, selectedRisk.maxOrderUsd)
+                RiskProfile.isUnlimited(selectedRisk.maxOrderUsd) -> 25.0
+                else -> minOf(25.0, selectedRisk.maxOrderUsd)
+            }
             val suggested = if (liveCash >= 10.0) {
                 (maxLiveOrder * 0.5).coerceAtLeast(10.0).coerceAtMost(maxLiveOrder)
             } else {
@@ -222,7 +227,11 @@ fun TradeScreen(
                         style = MaterialTheme.typography.bodyMedium
                     )
                     Text(
-                        text = "Active Risk Cap: ${selectedRisk.label} (max $${selectedRisk.maxOrderUsd.toInt()} per live order).",
+                        text = if (RiskProfile.isUnlimited(selectedRisk.maxOrderUsd)) {
+                            "Active Risk: ${selectedRisk.label} · no per-order notional cap (cash-limited only)."
+                        } else {
+                            "Active Risk Cap: ${selectedRisk.label} (max $${selectedRisk.maxOrderUsd.toInt()} per live order)."
+                        },
                         style = MaterialTheme.typography.bodySmall,
                         color = LgColors.Turquoise
                     )
@@ -484,10 +493,13 @@ fun TradeScreen(
                     val paperHolding = vaultState.holdings.firstOrNull { it.symbol == state.symbol }
                     val liveHolding = state.liveAccountSnapshot?.holdings?.firstOrNull { it.symbol == state.symbol }
                     val activeCashUsd = if (isLive) state.liveAvailableCashUsd else vaultState.account.usdBalance
-                    val effectiveMaxLiveOrderUsd = if (state.liveAvailableCashUsd > 0.0) {
-                        minOf(state.liveAvailableCashUsd, selectedRisk.maxOrderUsd)
-                    } else {
-                        selectedRisk.maxOrderUsd
+                    val effectiveMaxLiveOrderUsd = when {
+                        state.liveAvailableCashUsd > 0.0 && RiskProfile.isUnlimited(selectedRisk.maxOrderUsd) ->
+                            state.liveAvailableCashUsd
+                        state.liveAvailableCashUsd > 0.0 ->
+                            minOf(state.liveAvailableCashUsd, selectedRisk.maxOrderUsd)
+                        RiskProfile.isUnlimited(selectedRisk.maxOrderUsd) -> 25.0
+                        else -> selectedRisk.maxOrderUsd
                     }
 
                     CyberFrameCard(
@@ -515,7 +527,11 @@ fun TradeScreen(
                                 )
                                 if (isLive) {
                                     Text(
-                                        text = "Live Equity ${Formatters.formatFiat(state.liveEquityUsd, fiat, fx)} · Cap ${Formatters.formatFiat(selectedRisk.maxOrderUsd, fiat, fx)}/order",
+                                        text = if (RiskProfile.isUnlimited(selectedRisk.maxOrderUsd)) {
+                                            "Live Equity ${Formatters.formatFiat(state.liveEquityUsd, fiat, fx)} · No order cap"
+                                        } else {
+                                            "Live Equity ${Formatters.formatFiat(state.liveEquityUsd, fiat, fx)} · Cap ${Formatters.formatFiat(selectedRisk.maxOrderUsd, fiat, fx)}/order"
+                                        },
                                         style = MaterialTheme.typography.labelSmall,
                                         color = LgColors.InkMuted
                                     )
@@ -555,7 +571,11 @@ fun TradeScreen(
                                     valStr to "$pctLabel ($${cleanAmt.toInt()})"
                                 }
                             } else {
-                                val cap = selectedRisk.maxOrderUsd.toInt()
+                                val cap = if (RiskProfile.isUnlimited(selectedRisk.maxOrderUsd)) {
+                                    500
+                                } else {
+                                    selectedRisk.maxOrderUsd.toInt()
+                                }
                                 listOf(15, 25, 50, cap.coerceAtLeast(100))
                                     .map { it.coerceAtMost(cap).coerceAtLeast(10) }
                                     .distinct()
@@ -909,15 +929,16 @@ private fun AdaptiveTraderCard(
         val isLiveMode = tradeState.executionMode == ExecutionMode.LIVE
         val activeEquityUsd = if (isLiveMode) tradeState.liveEquityUsd else vaultState.totalPortfolioEquityUsd
         val activeCashUsd = if (isLiveMode) tradeState.liveAvailableCashUsd else vaultState.account.usdBalance
-        val activeTradingBudgetUsd = if (isLiveMode) {
-            minOf(selectedRisk.maxDailyNotionalUsd, activeCashUsd)
+        val activeTradingBudgetUsd = if (RiskProfile.isUnlimited(selectedRisk.maxDailyNotionalUsd)) {
+            activeCashUsd
         } else {
             minOf(selectedRisk.maxDailyNotionalUsd, activeCashUsd)
         }
-        val activeMaxOrderUsd = if (isLiveMode && activeCashUsd > 0.0) {
-            minOf(selectedRisk.maxOrderUsd, activeCashUsd)
-        } else {
-            selectedRisk.maxOrderUsd
+        val activeMaxOrderUsd = when {
+            RiskProfile.isUnlimited(selectedRisk.maxOrderUsd) && activeCashUsd > 0.0 -> activeCashUsd
+            RiskProfile.isUnlimited(selectedRisk.maxOrderUsd) -> activeCashUsd.coerceAtLeast(25.0)
+            isLiveMode && activeCashUsd > 0.0 -> minOf(selectedRisk.maxOrderUsd, activeCashUsd)
+            else -> selectedRisk.maxOrderUsd
         }
 
         Column(
@@ -1321,7 +1342,11 @@ private fun AdaptiveTraderCard(
             MetricTile(
                 label = if (isLiveMode) "Daily Cap" else "Paper Drawdown",
                 value = if (isLiveMode) {
-                    Formatters.formatFiat(selectedRisk.maxDailyNotionalUsd, fiat, fx)
+                    if (RiskProfile.isUnlimited(selectedRisk.maxDailyNotionalUsd)) {
+                        "None"
+                    } else {
+                        Formatters.formatFiat(selectedRisk.maxDailyNotionalUsd, fiat, fx)
+                    }
                 } else {
                     "-${"%.2f".format(vaultState.currentDrawdownPct)}%"
                 },

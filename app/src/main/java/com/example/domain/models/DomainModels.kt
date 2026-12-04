@@ -257,9 +257,17 @@ enum class RiskProfile(
     val defaultStopLossPct: Double,
     val description: String
 ) {
-    LOW("LOW", 125.0, 450.0, 2.5, "Conservative sizing, strict drawdown lock"),
-    MEDIUM("MEDIUM", 350.0, 1200.0, 4.0, "Balanced adaptive momentum allocation"),
-    HIGH("HIGH", 750.0, 3000.0, 6.5, "Aggressive trend & breakout capture")
+    // Order/daily notional caps removed — sizing is limited only by available cash/equity.
+    LOW("LOW", UNLIMITED_NOTIONAL_USD, UNLIMITED_NOTIONAL_USD, 2.5, "Conservative stop distance, no notional cap"),
+    MEDIUM("MEDIUM", UNLIMITED_NOTIONAL_USD, UNLIMITED_NOTIONAL_USD, 4.0, "Balanced adaptive momentum, no notional cap"),
+    HIGH("HIGH", UNLIMITED_NOTIONAL_USD, UNLIMITED_NOTIONAL_USD, 6.5, "Aggressive trend capture, no notional cap");
+
+    companion object {
+        /** Sentinel: treat as uncapped; autopilot/live sizing uses available cash only. */
+        const val UNLIMITED_NOTIONAL_USD = 1_000_000_000.0
+
+        fun isUnlimited(notionalUsd: Double): Boolean = notionalUsd >= UNLIMITED_NOTIONAL_USD / 2.0
+    }
 }
 
 enum class BaseFiatCurrency(

@@ -203,7 +203,11 @@ fun LiveServerAndExecutionCard(
 
         // 2. Native Android Direct Exchange Execution Routes
         Text(
-            text = "LIVE EXCHANGE · ${state.liveExecutionRoute.shortBadge} (CAP $${selectedRisk.maxOrderUsd.toInt()}/ORDER)",
+            text = if (RiskProfile.isUnlimited(selectedRisk.maxOrderUsd)) {
+                "LIVE EXCHANGE · ${state.liveExecutionRoute.shortBadge} (NO ORDER CAP)"
+            } else {
+                "LIVE EXCHANGE · ${state.liveExecutionRoute.shortBadge} (CAP $${selectedRisk.maxOrderUsd.toInt()}/ORDER)"
+            },
             style = MaterialTheme.typography.labelSmall,
             color = LgColors.Gold
         )

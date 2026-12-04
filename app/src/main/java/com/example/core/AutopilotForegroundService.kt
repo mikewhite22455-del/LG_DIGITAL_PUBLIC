@@ -400,10 +400,15 @@ class AutopilotForegroundService : Service() {
                                     val liveSpread = apiClient.fetchLiveSpreadBps(sym)
                                     if (liveSpread != null && liveSpread > cfg.maxSpreadBps) continue
                                 }
+                                val dailyRemainingUsd = if (RiskProfile.isUnlimited(profile.maxDailyNotionalUsd)) {
+                                    liveCashUsd
+                                } else {
+                                    (profile.maxDailyNotionalUsd - repo.dailyNotionalUsedToday()).coerceAtLeast(0.0)
+                                }
                                 val orderUsd = AdaptiveAutopilotEngine.computeVolatilityAdjustedOrderUsd(
                                     profile = profile,
                                     cashRemainingUsd = liveCashUsd,
-                                    dailyRemainingUsd = (profile.maxDailyNotionalUsd - repo.dailyNotionalUsedToday()).coerceAtLeast(0.0),
+                                    dailyRemainingUsd = dailyRemainingUsd,
                                     atrPct = eval.atrPct,
                                     profitScore = eval.opportunity.profitScore,
                                     config = cfg
