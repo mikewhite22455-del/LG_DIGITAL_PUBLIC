@@ -65,6 +65,7 @@ import com.example.ui.components.ExchangeLogo
 import com.example.ui.components.GlassPanelCard
 import com.example.ui.components.GoldMetallicButton
 import com.example.ui.components.MetricTile
+import com.example.ui.components.MiningPairingCard
 import com.example.ui.components.StatusPill
 import com.example.ui.components.circuitTextFieldBackdrop
 import com.example.ui.theme.LgColors
@@ -320,6 +321,8 @@ fun LabsScreen(
                     }
 
                     LabsTool.MINING -> {
+                        item { MiningPairingCard() }
+
                         // Universal Multi-Coin / Multi-Rig Miner Status Card
                         item {
                             CyberFrameCard(title = "UNIVERSAL MINER HUB") {
