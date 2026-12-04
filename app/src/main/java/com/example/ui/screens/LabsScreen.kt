@@ -404,6 +404,39 @@ fun LabsScreen(
                             }
                         }
 
+                        // NiceHash Hashrate Buyer Lab (paired with web Mining Monitor)
+                        item {
+                            CyberFrameCard(title = "NICEHASH HASHRATE BUYER LAB") {
+                                Text(
+                                    text = "Calculate & compare marketplace bids vs pool revenue, simulate order economics, and check real P&L after NiceHash fees — then buy hashrate on NiceHash.",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = LgColors.InkSecondary
+                                )
+                                Text(
+                                    text = "Buying hashrate profits are usually thin after buyer, create, pool, and withdraw fees. Educational rankings only — orders are placed on NiceHash, not inside LG Digital.",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = LgColors.InkMuted
+                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Button(
+                                        onClick = {
+                                            runCatching { uriHandler.openUri("https://lg-digital.ca/hashrate-lab") }
+                                        },
+                                        modifier = Modifier.weight(1f)
+                                    ) { Text("Open Hashrate Lab") }
+                                    OutlinedButton(
+                                        onClick = {
+                                            runCatching { uriHandler.openUri("https://www.nicehash.com/my/marketplace") }
+                                        },
+                                        modifier = Modifier.weight(1f)
+                                    ) { Text("Buy on NiceHash") }
+                                }
+                            }
+                        }
+
                         // Mining Pools & ASIC Colocation Hosting Partners
                         item {
                             CyberFrameCard(title = "MINING POOLS & ASIC HOSTING PARTNERS") {
