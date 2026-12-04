@@ -250,6 +250,9 @@ data class ResearchProjection(
     val regimeLabel: String
 )
 
+/** Sentinel: treat as uncapped; autopilot/live sizing uses available cash only. */
+const val UNLIMITED_NOTIONAL_USD = 1_000_000_000.0
+
 enum class RiskProfile(
     val label: String,
     val maxOrderUsd: Double,
@@ -263,9 +266,6 @@ enum class RiskProfile(
     HIGH("HIGH", UNLIMITED_NOTIONAL_USD, UNLIMITED_NOTIONAL_USD, 6.5, "Aggressive trend capture, no notional cap");
 
     companion object {
-        /** Sentinel: treat as uncapped; autopilot/live sizing uses available cash only. */
-        const val UNLIMITED_NOTIONAL_USD = 1_000_000_000.0
-
         fun isUnlimited(notionalUsd: Double): Boolean = notionalUsd >= UNLIMITED_NOTIONAL_USD / 2.0
     }
 }
