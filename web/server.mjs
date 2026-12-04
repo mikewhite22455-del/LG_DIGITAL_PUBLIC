@@ -7,6 +7,7 @@ import {
   getLiveExchangeStatus,
 } from "./live-exchange.mjs";
 import { createGrowthStore } from "./growth-store.mjs";
+import { scanNiceHashProfitOptimizer } from "./nicehash-public.mjs";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
 const files = {
@@ -42,6 +43,7 @@ const files = {
   "/tools.js": ["tools.js", "text/javascript; charset=utf-8"],
   "/hashrate-lab.js": ["hashrate-lab.js", "text/javascript; charset=utf-8"],
   "/hashrate-lab.mjs": ["hashrate-lab.mjs", "text/javascript; charset=utf-8"],
+  "/nicehash-public.mjs": ["nicehash-public.mjs", "text/javascript; charset=utf-8"],
   "/lead-funnel.js": ["lead-funnel.js", "text/javascript; charset=utf-8"],
   "/analytics.js": ["analytics.js", "text/javascript; charset=utf-8"],
   "/owner.js": ["owner.js", "text/javascript; charset=utf-8"],
@@ -345,6 +347,7 @@ export function createApp({
   fetchCoinbase = fetch,
   fetchLive = fetch,
   fetchWebhook = fetch,
+  fetchNiceHash = fetch,
   env = process.env,
   now = Date.now,
   growthPersist = true,
@@ -354,6 +357,8 @@ export function createApp({
   let pending;
   let cachedExchanges;
   let pendingExchanges;
+  let cachedNiceHash;
+  let pendingNiceHash;
   const growth = createGrowthStore({
     dataFile: growthDataFile,
     persist: growthPersist,
@@ -617,6 +622,32 @@ export function createApp({
         console.error("Exchange API request failed:", error.message);
         res.writeHead(502, { "Content-Type": "application/json", "Cache-Control": "no-store" });
         res.end(JSON.stringify({ error: "KuCoin and Coinbase APIs are currently unavailable." }));
+      }
+      return;
+    }
+    if (path === "/api/nicehash/optimizer") {
+      try {
+        if (cachedNiceHash && now() - cachedNiceHash.scannedAtMs < 60_000) {
+          res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+          res.end(JSON.stringify(cachedNiceHash.payload));
+          return;
+        }
+        if (!pendingNiceHash) {
+          pendingNiceHash = (async () => {
+            const payload = await scanNiceHashProfitOptimizer(fetchNiceHash, { limit: 10 });
+            cachedNiceHash = { scannedAtMs: now(), payload };
+            return payload;
+          })().finally(() => { pendingNiceHash = undefined; });
+        }
+        const payload = await pendingNiceHash;
+        res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+        res.end(JSON.stringify(payload));
+      } catch (error) {
+        console.error("NiceHash optimizer scan failed:", error.message);
+        res.writeHead(502, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+        res.end(JSON.stringify({
+          error: "NiceHash public API is unavailable. Try Scan All again shortly.",
+        }));
       }
       return;
     }

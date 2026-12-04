@@ -46,6 +46,18 @@
     .hl-chart-frame svg { width: 100%; height: auto; display: block; }
     .hl-legend { display: flex; gap: 1rem; flex-wrap: wrap; font-family: var(--font-mono); font-size: 0.75rem; color: var(--ink-dim); margin-top: 0.5rem; }
     .hl-dot { display: inline-block; width: 0.55rem; height: 0.55rem; border-radius: 50%; margin-right: 0.35rem; }
+    .hl-opt-tabs { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1rem 0 0.75rem; }
+    .hl-opt-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.55rem; }
+    .hl-opt-item {
+      display: flex; justify-content: space-between; gap: 0.75rem; align-items: center;
+      border: 1px solid var(--border); border-radius: var(--radius-sm);
+      background: var(--panel-elev); padding: 0.75rem 0.9rem;
+    }
+    .hl-opt-item.top { border-color: rgba(229, 184, 75, 0.55); background: rgba(229, 184, 75, 0.08); }
+    .hl-opt-item .rank { font-family: var(--font-mono); color: var(--gold); min-width: 2rem; }
+    .hl-opt-meta { font-family: var(--font-mono); font-size: 0.75rem; color: var(--ink-dim); margin-top: 0.2rem; }
+    .hl-opt-score { text-align: right; font-family: var(--font-mono); }
+    .hl-opt-score strong { display: block; color: var(--teal); font-size: 1rem; }
   </style>
   <script type="module" src="/hashrate-lab.js"></script>
   <script type="module" src="/lead-funnel.js"></script>
@@ -85,12 +97,34 @@
           Educational sample numbers — not a live NiceHash connection.
         </p>
         <div class="tools-jump-row">
-          <a href="#hl-board" class="btn btn-teal btn-sm">01 · Price vs hashrate board</a>
-          <a href="#hl-compare" class="btn btn-gold btn-sm">02 · Side-by-side compare</a>
-          <a href="#hl-order" class="btn btn-outline btn-sm">03 · Order economics</a>
+          <a href="#hl-optimizer" class="btn btn-teal btn-sm">00 · Profit Optimizer Top 10</a>
+          <a href="#hl-board" class="btn btn-gold btn-sm">01 · Price vs hashrate board</a>
+          <a href="#hl-compare" class="btn btn-outline btn-sm">02 · Side-by-side compare</a>
+          <a href="#hl-order" class="btn btn-ghost btn-sm">03 · Order economics</a>
           <a href="#hl-charts" class="btn btn-ghost btn-sm">04 · Earnings chart</a>
           <a href="#hl-profit" class="btn btn-ghost btn-sm">05 · P&amp;L calculator</a>
         </div>
+      </section>
+
+      <section id="hl-optimizer" class="panel tool-panel" aria-labelledby="hl-optimizer-heading">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">00 · NICEHASH PROFIT OPTIMIZER · AUTOPILOT-STYLE SCAN</p>
+            <h2 id="hl-optimizer-heading">Top 10 profit-optimized NiceHash deals</h2>
+          </div>
+          <button type="button" id="hl-scan-all" class="btn btn-gold btn-sm">Scan All</button>
+        </div>
+        <p class="tool-note">
+          Mirrors LG Digital’s Exchange Profit Optimizer: scan NiceHash public APIs
+          (<a href="https://www.nicehash.com/software-developers" target="_blank" rel="noopener noreferrer">software-developers</a>)
+          and rank the best seller payouts and buyer marketplace edges. Live when the API answers; otherwise shows a clear error — no fake prices.
+        </p>
+        <p id="hl-optimizer-status" class="tool-note tool-note-tight">Tap Scan All to analyze live NiceHash algorithms.</p>
+        <div class="hl-opt-tabs" role="tablist" aria-label="Optimizer side">
+          <button type="button" class="btn btn-teal btn-sm hl-opt-tab active" data-opt-tab="seller">Seller Top 10 · mine &amp; get paid</button>
+          <button type="button" class="btn btn-outline btn-sm hl-opt-tab" data-opt-tab="buyer">Buyer Top 10 · buy hashrate edge</button>
+        </div>
+        <ol id="hl-optimizer-list" class="hl-opt-list" aria-live="polite"></ol>
       </section>
 
       <section id="hl-board" class="panel tool-panel" aria-labelledby="hl-board-heading">

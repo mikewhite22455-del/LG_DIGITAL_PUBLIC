@@ -233,6 +233,88 @@ function updateHud(result, meta) {
   setText("hl-hud-create-fee", fmtBtc(ORDER_CREATE_FEE));
 }
 
+let optimizerPayload = null;
+let optimizerTab = "seller";
+let scanning = false;
+
+function renderOptimizerList() {
+  const list = $("hl-optimizer-list");
+  if (!list) return;
+  if (!optimizerPayload) {
+    list.innerHTML = "";
+    return;
+  }
+  const rows =
+    optimizerTab === "buyer"
+      ? optimizerPayload.buyerTop10 || []
+      : optimizerPayload.sellerTop10 || [];
+  if (!rows.length) {
+    list.innerHTML = `<li class="tool-note">No ranked opportunities in this scan.</li>`;
+    return;
+  }
+  list.innerHTML = rows
+    .map((row, idx) => {
+      if (optimizerTab === "buyer") {
+        const edge =
+          row.edgePct == null
+            ? "No pool hint"
+            : `${row.edgePct >= 0 ? "+" : ""}${row.edgePct.toFixed(1)}% edge`;
+        return `<li class="hl-opt-item ${idx === 0 ? "top" : ""}">
+          <div>
+            <div><span class="rank">#${row.rank}</span> <strong>${row.title || row.algorithm}</strong> · ${row.ticker}</div>
+            <div class="hl-opt-meta">Min bid ${fmtBtc(row.minPrice, 8)} BTC/${row.unit}/day · ${edge} · lim ${row.maxLimit}</div>
+          </div>
+          <div class="hl-opt-score"><strong>${row.profitScore}</strong><span>score</span></div>
+        </li>`;
+      }
+      return `<li class="hl-opt-item ${idx === 0 ? "top" : ""}">
+        <div>
+          <div><span class="rank">#${row.rank}</span> <strong>${row.title || row.algorithm}</strong></div>
+          <div class="hl-opt-meta">Paying ${fmtBtc(row.paying, 10)} · speed ${Number(row.speed).toExponential(2)}${row.rigs != null ? ` · ${row.rigs} rigs` : ""}${row.orders != null ? ` · ${row.orders} orders` : ""}</div>
+        </div>
+        <div class="hl-opt-score"><strong>${row.profitScore}</strong><span>score</span></div>
+      </li>`;
+    })
+    .join("");
+}
+
+async function scanNiceHashOptimizer() {
+  const btn = $("hl-scan-all");
+  const status = $("hl-optimizer-status");
+  if (scanning) return;
+  scanning = true;
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "Scanning...";
+  }
+  setText("hl-optimizer-status", "Scanning NiceHash public algorithms…");
+  try {
+    const res = await fetch("/api/nicehash/optimizer", { headers: { Accept: "application/json" } });
+    const body = await res.json();
+    if (!res.ok) throw new Error(body.error || "Scan failed");
+    optimizerPayload = body;
+    const scanned = body.marketsScanned || {};
+    setText(
+      "hl-optimizer-status",
+      `Scanned ${scanned.sellerAlgorithms || 0} seller algos · ${scanned.buyerAlgorithms || 0} buyer markets · ${new Date(body.scannedAt).toLocaleTimeString()}`,
+    );
+    renderOptimizerList();
+  } catch (error) {
+    optimizerPayload = null;
+    renderOptimizerList();
+    setText(
+      "hl-optimizer-status",
+      error.message || "NiceHash public API unavailable. Try again shortly.",
+    );
+  } finally {
+    scanning = false;
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = "Scan All";
+    }
+  }
+}
+
 function bind() {
   fillCoinSelects();
   renderBoard();
@@ -273,6 +355,23 @@ function bind() {
     const hud = $("hl-hud");
     if (hud) hud.hidden = true;
   });
+  $("hl-scan-all")?.addEventListener("click", () => {
+    scanNiceHashOptimizer();
+  });
+  document.querySelectorAll(".hl-opt-tab").forEach((tab) => {
+    tab.addEventListener("click", () => {
+      optimizerTab = tab.getAttribute("data-opt-tab") || "seller";
+      document.querySelectorAll(".hl-opt-tab").forEach((el) => {
+        el.classList.toggle("active", el === tab);
+        el.classList.toggle("btn-teal", el === tab);
+        el.classList.toggle("btn-outline", el !== tab);
+      });
+      renderOptimizerList();
+    });
+  });
+
+  // Auto-scan once on load so the Top 10 is waiting like autopilot results.
+  scanNiceHashOptimizer();
 }
 
 if (document.readyState === "loading") {
