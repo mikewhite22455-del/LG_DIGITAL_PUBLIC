@@ -2,6 +2,8 @@
 
 Private-first browser paper-trading edition. It shows live market prices and simulates orders locally in the browser; it never connects to exchanges or places real orders.
 
+Public free tools live under `web/` including `/tools` and the NiceHash-style **Hashrate Buyer Lab** at `/hashrate-lab` (calculate & compare marketplace edge, order economics, and P&L).
+
 Run locally with Node.js 20 or newer:
 
 ```sh

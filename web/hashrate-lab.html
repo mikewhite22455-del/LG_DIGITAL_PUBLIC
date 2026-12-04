@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#040F14">
+  <meta name="description" content="Free NiceHash-style hashrate buyer lab by LG Digital: calculate & compare algorithm prices vs pool revenue, simulate orders, chart hashrate-to-earnings, and compute real P&L with buyer fees.">
+  <link rel="canonical" href="https://lg-digital.ca/hashrate-lab">
+  <meta property="og:title" content="Hashrate Buyer Lab — Calculate & Compare | LG Digital">
+  <meta property="og:description" content="Price vs hashrate edge board, side-by-side algo compare, order economics, earnings charts, and live P&L — sample marketplace data, 100% in-browser.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://lg-digital.ca/hashrate-lab">
+  <title>Hashrate Buyer Lab — NiceHash-Style Calculate &amp; Compare | LG Digital</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=DM+Mono:wght@400;500;700&family=DM+Sans:wght@400;500;600;700&family=Orbitron:wght@600;700;800&display=swap">
+  <link rel="stylesheet" href="/styles.css">
+  <style>
+    .hl-table-wrap { overflow-x: auto; margin-top: 1rem; }
+    .hl-table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+    .hl-table th, .hl-table td { padding: 0.75rem 0.85rem; border-top: 1px solid var(--border); text-align: left; vertical-align: top; }
+    .hl-table th { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-dim); }
+    .hl-table .mono { font-family: var(--font-mono); font-size: 0.82rem; }
+    .hl-table .ink-dim { color: var(--ink-dim); }
+    .hl-compare-grid { display: grid; gap: 1rem; grid-template-columns: 1fr; margin-top: 1.25rem; }
+    @media (min-width: 900px) {
+      .hl-compare-grid { grid-template-columns: 1fr auto 1fr; align-items: stretch; }
+    }
+    .hl-side-card { background: var(--panel-elev); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 1rem; }
+    .hl-vs { display: flex; align-items: center; justify-content: center; font-family: var(--font-mono); color: var(--gold); }
+    .hl-stat-row { display: flex; justify-content: space-between; gap: 0.75rem; font-family: var(--font-mono); font-size: 0.78rem; margin-top: 0.45rem; }
+    .hl-stat-row span:first-child { color: var(--ink-dim); }
+    .hl-hud {
+      position: fixed; right: 1rem; bottom: 1rem; z-index: 40;
+      width: min(22rem, calc(100vw - 2rem));
+      background: rgba(9, 27, 36, 0.96); border: 1px solid var(--border-bright);
+      border-radius: var(--radius); padding: 0.9rem 1rem; backdrop-filter: blur(10px);
+      box-shadow: 0 12px 40px rgba(0,0,0,0.45);
+    }
+    .hl-hud-top { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
+    .hl-chart-frame {
+      margin-top: 1rem; border: 1px solid var(--border); border-radius: var(--radius-sm);
+      background: var(--panel-elev); padding: 0.75rem; overflow: hidden;
+    }
+    .hl-chart-frame svg { width: 100%; height: auto; display: block; }
+    .hl-legend { display: flex; gap: 1rem; flex-wrap: wrap; font-family: var(--font-mono); font-size: 0.75rem; color: var(--ink-dim); margin-top: 0.5rem; }
+    .hl-dot { display: inline-block; width: 0.55rem; height: 0.55rem; border-radius: 50%; margin-right: 0.35rem; }
+  </style>
+  <script type="module" src="/hashrate-lab.js"></script>
+  <script type="module" src="/lead-funnel.js"></script>
+  <script type="module" src="/analytics.js"></script>
+</head>
+<body class="legal-page">
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="/" class="brand" aria-label="LG Digital home">
+        <img src="/favicon.svg" alt="" width="36" height="36">
+        <span class="brand-text">
+          <strong>LG DIGITAL</strong>
+          <small>LG-DIGITAL.CA</small>
+        </span>
+      </a>
+      <nav class="main-nav" aria-label="Hashrate lab navigation">
+        <a href="/">Trading Desk</a>
+        <a href="/tools">Free Calculators</a>
+        <a href="/hashrate-lab" class="active-nav">Hashrate Lab</a>
+        <a href="/partners">Partners</a>
+        <a href="/links">Links Hub</a>
+      </nav>
+      <div class="nav-actions">
+        <a href="/tools" class="btn btn-outline btn-sm">All tools</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="legal-main">
+    <div class="container tools-container">
+      <section class="panel tools-hero">
+        <p class="eyebrow">FREE PUBLIC UTILITY · NICEHASH-STYLE MARKETPLACE MATH · SAMPLE DATA</p>
+        <h1>Hashrate Buyer Lab — Calculate &amp; Compare</h1>
+        <p class="legal-meta">
+          Judge whether buying hashrate is worth it: market price vs expected pool revenue, side-by-side algorithm budgets,
+          order duration economics, hashrate→earnings charts, and real P&amp;L after NiceHash-style buyer fees.
+          Educational sample numbers — not a live NiceHash connection.
+        </p>
+        <div class="tools-jump-row">
+          <a href="#hl-board" class="btn btn-teal btn-sm">01 · Price vs hashrate board</a>
+          <a href="#hl-compare" class="btn btn-gold btn-sm">02 · Side-by-side compare</a>
+          <a href="#hl-order" class="btn btn-outline btn-sm">03 · Order economics</a>
+          <a href="#hl-charts" class="btn btn-ghost btn-sm">04 · Earnings chart</a>
+          <a href="#hl-profit" class="btn btn-ghost btn-sm">05 · P&amp;L calculator</a>
+        </div>
+      </section>
+
+      <section id="hl-board" class="panel tool-panel" aria-labelledby="hl-board-heading">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">01 · EASY MINING MARKET BOARD</p>
+            <h2 id="hl-board-heading">Current sample prices vs pool revenue</h2>
+          </div>
+          <span class="venue-pill">Edge = revenue − bid</span>
+        </div>
+        <p class="tool-note">
+          Gross edge before pool luck. “Worth a look” means sample edge above ~3% before your pool fee and variance.
+        </p>
+        <div class="hl-table-wrap">
+          <table class="hl-table">
+            <thead>
+              <tr>
+                <th>Coin / algo</th>
+                <th>Market price</th>
+                <th>Pool revenue</th>
+                <th>Edge</th>
+                <th>Avail. hash</th>
+                <th>Verdict</th>
+              </tr>
+            </thead>
+            <tbody id="hl-board-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="hl-compare" class="panel tool-panel" aria-labelledby="hl-compare-heading">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">02 · CALCULATE &amp; COMPARE</p>
+            <h2 id="hl-compare-heading">Same hashrate budget, two markets</h2>
+          </div>
+        </div>
+        <label class="tool-field">
+          <span>Hash units to compare</span>
+          <input id="hl-units" type="range" min="1" max="80" value="10">
+          <small id="hl-units-label" class="tool-note">10 units / day</small>
+        </label>
+        <div class="hl-compare-grid">
+          <div class="hl-side-card">
+            <label class="tool-field">
+              <span>Left market</span>
+              <select id="hl-left-coin"></select>
+            </label>
+            <div class="hl-stat-row"><span>Using</span><strong id="hl-left-using">—</strong></div>
+            <div class="hl-stat-row"><span>Day cost + 3%</span><strong id="hl-left-cost">—</strong></div>
+            <div class="hl-stat-row"><span>Day revenue</span><strong id="hl-left-revenue" class="profit-pos">—</strong></div>
+            <div class="hl-stat-row"><span>Net / day</span><strong id="hl-left-net">—</strong></div>
+            <div class="hl-stat-row"><span>Gross edge</span><strong id="hl-left-edge">—</strong></div>
+          </div>
+          <div class="hl-vs">VS</div>
+          <div class="hl-side-card">
+            <label class="tool-field">
+              <span>Right market</span>
+              <select id="hl-right-coin"></select>
+            </label>
+            <div class="hl-stat-row"><span>Using</span><strong id="hl-right-using">—</strong></div>
+            <div class="hl-stat-row"><span>Day cost + 3%</span><strong id="hl-right-cost">—</strong></div>
+            <div class="hl-stat-row"><span>Day revenue</span><strong id="hl-right-revenue" class="profit-pos">—</strong></div>
+            <div class="hl-stat-row"><span>Net / day</span><strong id="hl-right-net">—</strong></div>
+            <div class="hl-stat-row"><span>Gross edge</span><strong id="hl-right-edge">—</strong></div>
+          </div>
+        </div>
+        <p id="hl-compare-summary" class="tool-note" style="margin-top:1rem"></p>
+      </section>
+
+      <section id="hl-order" class="panel tool-panel" aria-labelledby="hl-order-heading">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">03 · ORDER ECONOMICS</p>
+            <h2 id="hl-order-heading">Price · limit · amount → duration &amp; spend</h2>
+          </div>
+        </div>
+        <div class="tool-grid">
+          <div class="tool-form-card">
+            <label class="tool-field">
+              <span>Algorithm / coin</span>
+              <select id="hl-order-coin"></select>
+            </label>
+            <label class="tool-field">
+              <span>Price vs market</span>
+              <input id="hl-price-mul" type="range" min="0.85" max="1.2" step="0.01" value="1">
+              <small id="hl-price-mul-label" class="tool-note"></small>
+            </label>
+            <label class="tool-field">
+              <span>Speed limit</span>
+              <input id="hl-limit" type="range" min="1" max="80" step="0.5" value="12">
+              <small id="hl-limit-label" class="tool-note"></small>
+            </label>
+            <label class="tool-field">
+              <span>Order amount (BTC)</span>
+              <input id="hl-amount" type="range" min="0.0005" max="0.02" step="0.0001" value="0.0025">
+              <small id="hl-amount-label" class="tool-note"></small>
+            </label>
+          </div>
+          <div class="tool-result-card">
+            <div class="profit-box">
+              <small>Est. duration</small>
+              <strong id="hl-order-duration">—</strong>
+            </div>
+            <div class="profit-box">
+              <small>Projected spend</small>
+              <strong id="hl-order-spend">—</strong>
+              <small id="hl-order-fee"></small>
+            </div>
+            <div class="profit-box">
+              <small>Theoretical spread</small>
+              <strong id="hl-order-spread">—</strong>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="hl-charts" class="panel tool-panel" aria-labelledby="hl-charts-heading">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">04 · HASHRATE → EARNINGS</p>
+            <h2 id="hl-charts-heading">Scale curve across available hashrate</h2>
+          </div>
+          <label class="tool-field" style="min-width:12rem">
+            <span>Coin</span>
+            <select id="hl-chart-coin"></select>
+          </label>
+        </div>
+        <div class="hl-chart-frame">
+          <svg id="hl-chart-svg" viewBox="0 0 640 220" role="img" aria-label="Earnings versus cost chart"></svg>
+        </div>
+        <div class="hl-legend">
+          <span><i class="hl-dot" style="background:#1CE8D0"></i>Pool earnings</span>
+          <span><i class="hl-dot" style="background:#E5B84B"></i>Buy cost + 3% fee</span>
+        </div>
+      </section>
+
+      <section id="hl-profit" class="panel tool-panel" aria-labelledby="hl-profit-heading">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">05 · REAL P&amp;L</p>
+            <h2 id="hl-profit-heading">Spent hashrate vs actual pool payout</h2>
+          </div>
+        </div>
+        <div class="tool-grid">
+          <div class="tool-form-card">
+            <label class="tool-field"><span>Order cost spent (BTC)</span><input id="hl-profit-spent" type="number" step="0.00001" value="0.0016"></label>
+            <label class="tool-field"><span>Pool payout (BTC equiv.)</span><input id="hl-profit-payout" type="number" step="0.00001" value="0.001685"></label>
+            <label class="tool-field"><span>Pool fee rate</span><input id="hl-profit-poolfee" type="number" step="0.001" min="0" max="0.05" value="0.01"></label>
+            <label class="tool-field"><span>Other fees</span><input id="hl-profit-other" type="number" step="0.000001" value="0.000005"></label>
+            <label class="tool-field"><span>BTC price (USD)</span><input id="hl-profit-btc-usd" type="number" step="100" value="100000"></label>
+            <p class="tool-note">Includes 3% buyer fee on spent BTC + 0.00001 BTC create fee.</p>
+          </div>
+          <div class="tool-result-card">
+            <div class="profit-box">
+              <small>Final result</small>
+              <strong id="hl-profit-result">—</strong>
+              <small id="hl-profit-usd"></small>
+            </div>
+            <div class="hl-stat-row"><span>Buyer fee</span><strong id="hl-profit-buyer-fee">—</strong></div>
+            <div class="hl-stat-row"><span>Total cost</span><strong id="hl-profit-total-cost">—</strong></div>
+            <div class="hl-stat-row"><span>Net received</span><strong id="hl-profit-net">—</strong></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" style="margin-top:1rem">
+        <div data-lead-funnel="compact"></div>
+      </section>
+    </div>
+  </main>
+
+  <aside id="hl-hud" class="hl-hud" hidden>
+    <div class="hl-hud-top">
+      <small id="hl-hud-source" class="eyebrow">Live P&amp;L</small>
+      <button type="button" id="hl-hud-close" class="btn btn-ghost btn-sm" aria-label="Hide live P&amp;L">Hide</button>
+    </div>
+    <div class="tool-note tool-note-tight" id="hl-hud-ticker">—</div>
+    <strong id="hl-hud-profit" style="font-size:1.4rem">—</strong>
+    <div class="hl-stat-row"><span>Spent</span><strong id="hl-hud-spent">—</strong></div>
+    <div class="hl-stat-row"><span>Payout</span><strong id="hl-hud-payout">—</strong></div>
+    <div class="hl-stat-row"><span>Create fee</span><strong id="hl-hud-create-fee">—</strong></div>
+  </aside>
+</body>
+</html>
