@@ -12,6 +12,27 @@ import {
 const fmtBtc = (n, digits = 6) =>
   Number.isFinite(n) ? n.toFixed(digits) : "—";
 
+const NH_BUY_URL = "https://www.nicehash.com/my/marketplace";
+const NH_MARKET_BASE = "https://www.nicehash.com/marketplace";
+
+function nicehashAlgoSlug(algorithm) {
+  return String(algorithm || "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "");
+}
+
+function nicehashBuyUrl(algorithm) {
+  const slug = nicehashAlgoSlug(algorithm);
+  if (!slug) return NH_BUY_URL;
+  return `${NH_MARKET_BASE}/${slug}`;
+}
+
+function buyLinkHtml(algorithm, label = "Buy") {
+  const href = nicehashBuyUrl(algorithm);
+  return `<a class="hl-buy-link" href="${href}" target="_blank" rel="noopener noreferrer" data-track-cta="nicehash_buy_row" data-track-cat="hashrate_lab"><img src="/assets/nicehash-mark-yellow.svg" alt="" width="14" height="14">${label}</a>`;
+}
+
 function $(id) {
   return document.getElementById(id);
 }
@@ -38,6 +59,7 @@ function renderBoard() {
       <td class="mono ${row.edgePct >= 0 ? "profit-pos" : "profit-neg"}">${row.edgePct >= 0 ? "+" : ""}${row.edgePct.toFixed(1)}%</td>
       <td class="mono">~${row.available} ${row.unit}</td>
       <td><span class="venue-pill">${row.worthIt ? "Worth a look" : "Thin / skip"}</span></td>
+      <td>${buyLinkHtml(row.algorithm, "Buy")}</td>
     </tr>`,
     )
     .join("");
@@ -96,8 +118,16 @@ function paintSide(prefix, coin, calc) {
   setText(`${prefix}-edge`, `${calc.edgePct >= 0 ? "+" : ""}${calc.edgePct.toFixed(1)}%`);
 }
 
+function syncOrderBuyLink(coin) {
+  const link = $("hl-order-buy");
+  if (!link || !coin) return;
+  link.href = nicehashBuyUrl(coin.algorithm);
+  link.textContent = `Place ${coin.ticker} buy on NiceHash →`;
+}
+
 function renderOrder() {
   const coin = coinById($("hl-order-coin").value);
+  syncOrderBuyLink(coin);
   const mul = Number($("hl-price-mul").value);
   const limit = Number($("hl-limit").value);
   const amount = Number($("hl-amount").value);
@@ -283,6 +313,7 @@ function renderOptimizerList() {
   }
   list.innerHTML = rows
     .map((row, idx) => {
+      const buy = buyLinkHtml(row.algorithm, optimizerTab === "buyer" ? "Buy now" : "Open market");
       if (optimizerTab === "buyer") {
         const edge =
           row.edgePct == null
@@ -293,7 +324,10 @@ function renderOptimizerList() {
             <div><span class="rank">#${row.rank}</span> <strong>${row.title || row.algorithm}</strong> · ${row.ticker}</div>
             <div class="hl-opt-meta">Min bid ${fmtBtc(row.minPrice, 8)} BTC/${row.unit}/day · ${edge} · lim ${row.maxLimit}</div>
           </div>
-          <div class="hl-opt-score"><strong>${row.profitScore}</strong><span>score</span></div>
+          <div class="hl-opt-actions">
+            <div class="hl-opt-score"><strong>${row.profitScore}</strong><span>score</span></div>
+            ${buy}
+          </div>
         </li>`;
       }
       return `<li class="hl-opt-item ${idx === 0 ? "top" : ""}">
@@ -301,7 +335,10 @@ function renderOptimizerList() {
           <div><span class="rank">#${row.rank}</span> <strong>${row.title || row.algorithm}</strong></div>
           <div class="hl-opt-meta">Paying ${fmtBtc(row.paying, 10)} · speed ${Number(row.speed).toExponential(2)}${row.rigs != null ? ` · ${row.rigs} rigs` : ""}${row.orders != null ? ` · ${row.orders} orders` : ""}</div>
         </div>
-        <div class="hl-opt-score"><strong>${row.profitScore}</strong><span>score</span></div>
+        <div class="hl-opt-actions">
+          <div class="hl-opt-score"><strong>${row.profitScore}</strong><span>score</span></div>
+          ${buy}
+        </div>
       </li>`;
     })
     .join("");

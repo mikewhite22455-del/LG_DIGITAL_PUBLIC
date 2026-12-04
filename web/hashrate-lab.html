@@ -88,6 +88,74 @@
     .hl-band.good { border-color: rgba(28,232,208,0.35); color: var(--teal); background: rgba(28,232,208,0.08); }
     .hl-band.warn { border-color: rgba(229,184,75,0.35); color: var(--gold); background: rgba(229,184,75,0.08); }
     .hl-band.bad { border-color: rgba(255,90,110,0.35); color: var(--crimson); background: rgba(255,90,110,0.08); }
+    .hl-hero {
+      position: relative; isolation: isolate; overflow: hidden;
+      display: grid; gap: 1.5rem; align-items: center;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+      padding: 2rem; border: 3px solid rgba(66, 217, 213, 0.55);
+      background:
+        radial-gradient(ellipse at 90% 25%, rgba(18, 72, 79, 0.5), transparent 65%),
+        linear-gradient(135deg, #0b202a, #06131b 68%);
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.28);
+    }
+    .hl-hero::before {
+      content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0.42;
+      background:
+        linear-gradient(100deg, #06131bf7, #06131bd9 50%, #06131b55),
+        url("/assets/lg-turquoise-circuit-background-v1.webp") center / cover;
+    }
+    .hl-hero-copy { min-width: 0; }
+    .hl-brand-row {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 0.85rem 1.1rem; margin-bottom: 1rem;
+    }
+    .hl-nh-logo {
+      display: inline-flex; align-items: center; gap: 0.55rem;
+      padding: 0.35rem 0.7rem 0.35rem 0.4rem;
+      border-radius: 999px; border: 1px solid rgba(251, 194, 65, 0.45);
+      background: rgba(20, 20, 20, 0.72); text-decoration: none; color: inherit;
+    }
+    .hl-nh-logo img { display: block; width: 132px; height: auto; }
+    .hl-nh-mark { width: 28px; height: 28px; border-radius: 7px; }
+    .hl-hero-art {
+      position: relative; margin: 0; width: 100%; max-width: 320px; justify-self: end;
+      aspect-ratio: 1.15; display: grid; place-items: center;
+    }
+    .hl-hero-art img {
+      width: 88%; max-width: 260px; border-radius: 50%;
+      border: 2px solid rgba(66, 217, 213, 0.35);
+      box-shadow: 0 0 40px rgba(28, 232, 208, 0.18);
+    }
+    .hl-hero-art figcaption {
+      position: absolute; bottom: 2%; left: 2%; right: 2%;
+      padding: 0.7rem 0.85rem; text-align: center;
+      border: 1px solid #4a666a; border-radius: 10px;
+      background: #06131bec; box-shadow: 0 12px 30px rgba(0,0,0,0.35);
+      backdrop-filter: blur(12px); font-size: 0.78rem; color: var(--ink-muted);
+    }
+    .hl-buy-row { display: flex; flex-wrap: wrap; gap: 0.65rem; margin-top: 1.1rem; }
+    .hl-opt-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 0.45rem; }
+    .hl-buy-link {
+      display: inline-flex; align-items: center; gap: 0.35rem;
+      font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.04em;
+      text-transform: uppercase; color: #f0ce83; text-decoration: none;
+      border: 1px solid rgba(251, 194, 65, 0.45); border-radius: 999px;
+      padding: 0.35rem 0.7rem; background: rgba(36, 34, 25, 0.9); white-space: nowrap;
+    }
+    .hl-buy-link:hover { border-color: #fbc241; color: #fbc241; }
+    .hl-buy-link img { width: 14px; height: 14px; border-radius: 3px; }
+    .hl-partner-strip {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem;
+      margin-top: 1rem; padding: 0.9rem 1rem;
+      border: 1px solid rgba(251, 194, 65, 0.28); border-radius: var(--radius-sm);
+      background: linear-gradient(120deg, rgba(20,20,20,0.72), rgba(9,27,36,0.85));
+    }
+    .hl-partner-strip p { margin: 0; color: var(--ink-muted); font-size: 0.88rem; max-width: 36rem; }
+    @media (max-width: 860px) {
+      .hl-hero { grid-template-columns: 1fr; padding: 1.25rem; }
+      .hl-hero-art { justify-self: center; max-width: 280px; }
+      .hl-opt-item { flex-direction: column; align-items: flex-start; }
+      .hl-opt-actions { align-items: flex-start; width: 100%; flex-direction: row; justify-content: space-between; }
+    }
   </style>
   <script type="module" src="/hashrate-lab.js"></script>
   <script type="module" src="/lead-funnel.js"></script>
@@ -118,22 +186,83 @@
 
   <main class="legal-main">
     <div class="container tools-container">
-      <section class="panel tools-hero">
-        <p class="eyebrow">FREE PUBLIC UTILITY · NICEHASH-STYLE MARKETPLACE MATH · SAMPLE DATA</p>
-        <h1>Hashrate Buyer Lab — Calculate &amp; Compare</h1>
-        <p class="legal-meta">
-          Buying hashrate profits are usually thin. This lab shows live Top 10 scans, price vs revenue, order math,
-          and real P&amp;L after the full fee stack — so you can see when an edge is real and when fees/luck wipe it out.
-        </p>
-        <div class="tools-jump-row">
-          <a href="#hl-reality" class="btn btn-gold btn-sm">Profit reality</a>
-          <a href="#hl-optimizer" class="btn btn-teal btn-sm">00 · Profit Optimizer Top 10</a>
-          <a href="#hl-board" class="btn btn-outline btn-sm">01 · Price vs hashrate board</a>
-          <a href="#hl-compare" class="btn btn-ghost btn-sm">02 · Side-by-side compare</a>
-          <a href="#hl-order" class="btn btn-ghost btn-sm">03 · Order economics</a>
-          <a href="#hl-charts" class="btn btn-ghost btn-sm">04 · Earnings chart</a>
-          <a href="#hl-profit" class="btn btn-ghost btn-sm">05 · P&amp;L calculator</a>
+      <section class="panel tools-hero hl-hero" aria-labelledby="hl-hero-title">
+        <div class="hl-hero-copy">
+          <div class="hl-brand-row">
+            <a
+              class="hl-nh-logo"
+              href="https://www.nicehash.com/my/marketplace"
+              target="_blank"
+              rel="noopener noreferrer"
+              data-track-cta="nicehash_logo_hero"
+              data-track-cat="hashrate_lab"
+              aria-label="NiceHash — open marketplace to buy hashrate"
+            >
+              <img src="/assets/nicehash-logo.svg" alt="NiceHash" width="132" height="29">
+            </a>
+            <span class="eyebrow" style="margin:0">FREE PUBLIC UTILITY · LIVE MARKETPLACE MATH</span>
+          </div>
+          <h1 id="hl-hero-title">Hashrate Buyer Lab — Calculate &amp; Compare</h1>
+          <p class="legal-meta">
+            Buying hashrate profits are usually thin. This lab shows live Top 10 scans, price vs revenue, order math,
+            and real P&amp;L after the full fee stack — then one tap opens NiceHash to place the buy.
+          </p>
+          <div class="hl-buy-row">
+            <a
+              href="https://www.nicehash.com/my/marketplace"
+              class="btn btn-gold btn-sm"
+              target="_blank"
+              rel="noopener noreferrer"
+              data-track-cta="nicehash_buy_hero"
+              data-track-cat="hashrate_lab"
+            >Buy hashrate on NiceHash →</a>
+            <a
+              href="https://www.nicehash.com/marketplace"
+              class="btn btn-outline btn-sm"
+              target="_blank"
+              rel="noopener noreferrer"
+              data-track-cta="nicehash_market_hero"
+              data-track-cat="hashrate_lab"
+            >View marketplace</a>
+            <a href="#hl-optimizer" class="btn btn-teal btn-sm">00 · Profit Optimizer Top 10</a>
+          </div>
+          <div class="tools-jump-row">
+            <a href="#hl-reality" class="btn btn-ghost btn-sm">Profit reality</a>
+            <a href="#hl-board" class="btn btn-ghost btn-sm">01 · Price vs hashrate board</a>
+            <a href="#hl-compare" class="btn btn-ghost btn-sm">02 · Side-by-side compare</a>
+            <a href="#hl-order" class="btn btn-ghost btn-sm">03 · Order economics</a>
+            <a href="#hl-charts" class="btn btn-ghost btn-sm">04 · Earnings chart</a>
+            <a href="#hl-profit" class="btn btn-ghost btn-sm">05 · P&amp;L calculator</a>
+          </div>
         </div>
+        <figure class="hl-hero-art">
+          <img
+            src="/assets/mining-circuit-circle.jpg"
+            alt="LG Digital turquoise mining circuit artwork"
+            width="260"
+            height="260"
+            loading="eager"
+          >
+          <figcaption>Same oceanic-gold mining desk visual language as the LG Digital ASIC store.</figcaption>
+        </figure>
+      </section>
+
+      <section class="hl-partner-strip" aria-label="Open NiceHash buy flow">
+        <div style="display:flex;align-items:center;gap:0.75rem;min-width:0">
+          <img class="hl-nh-mark" src="/assets/nicehash-mark-yellow.svg" alt="" width="28" height="28">
+          <p>
+            Ready to buy? Open NiceHash marketplace, fund BTC, save your pool, then place price · limit · amount.
+            This lab stays educational — orders are placed on NiceHash.
+          </p>
+        </div>
+        <a
+          href="https://www.nicehash.com/my/marketplace"
+          class="btn btn-gold btn-sm"
+          target="_blank"
+          rel="noopener noreferrer"
+          data-track-cta="nicehash_buy_strip"
+          data-track-cat="hashrate_lab"
+        >Buy on NiceHash</a>
       </section>
 
       <section id="hl-reality" class="panel tool-panel" aria-labelledby="hl-reality-heading">
@@ -219,12 +348,33 @@
             <p class="eyebrow">00 · NICEHASH PROFIT OPTIMIZER · AUTOPILOT-STYLE SCAN</p>
             <h2 id="hl-optimizer-heading">Top 10 profit-optimized NiceHash deals</h2>
           </div>
-          <button type="button" id="hl-scan-all" class="btn btn-gold btn-sm">Scan All</button>
+          <div style="display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center">
+            <a
+              class="hl-nh-logo"
+              href="https://www.nicehash.com/"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="NiceHash home"
+              style="padding:0.25rem 0.55rem 0.25rem 0.3rem"
+            >
+              <img src="/assets/nicehash-logo.svg" alt="NiceHash" width="110" height="24">
+            </a>
+            <a
+              href="https://www.nicehash.com/my/marketplace"
+              class="btn btn-outline btn-sm"
+              target="_blank"
+              rel="noopener noreferrer"
+              data-track-cta="nicehash_buy_optimizer"
+              data-track-cat="hashrate_lab"
+            >Buy on NiceHash</a>
+            <button type="button" id="hl-scan-all" class="btn btn-gold btn-sm">Scan All</button>
+          </div>
         </div>
         <p class="tool-note">
           Mirrors LG Digital’s Exchange Profit Optimizer: scan NiceHash public APIs
           (<a href="https://www.nicehash.com/software-developers" target="_blank" rel="noopener noreferrer">software-developers</a>)
           and rank the best seller payouts and buyer marketplace edges. Live when the API answers; otherwise shows a clear error — no fake prices.
+          Each row links straight into NiceHash so you can trigger a buy from this page.
         </p>
         <p id="hl-optimizer-status" class="tool-note tool-note-tight">Tap Scan All to analyze live NiceHash algorithms.</p>
         <div class="hl-opt-tabs" role="tablist" aria-label="Optimizer side">
@@ -255,6 +405,7 @@
                 <th>Edge</th>
                 <th>Avail. hash</th>
                 <th>Verdict</th>
+                <th>Buy</th>
               </tr>
             </thead>
             <tbody id="hl-board-body"></tbody>
@@ -346,6 +497,16 @@
               <strong id="hl-order-spread">—</strong>
             </div>
             <p id="hl-order-band" class="hl-band warn" role="status">Margins are usually thin after the 3% buyer fee.</p>
+            <a
+              id="hl-order-buy"
+              class="btn btn-gold btn-sm"
+              href="https://www.nicehash.com/my/marketplace"
+              target="_blank"
+              rel="noopener noreferrer"
+              style="margin-top:0.85rem;display:inline-flex"
+              data-track-cta="nicehash_buy_order"
+              data-track-cat="hashrate_lab"
+            >Place this buy on NiceHash →</a>
           </div>
         </div>
         <p class="tool-note" style="margin-top:1rem">
