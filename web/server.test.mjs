@@ -252,6 +252,25 @@ test("compliance pages, SEO files, healthz, security headers, and Kraken Pro liv
       KRAKEN_API_SECRET: krakenSecretBase64,
       KRAKEN_AFFILIATE_URL: "https://kraken.pxf.io/lg-digital-test",
       BINANCE_AFFILIATE_URL: "javascript:alert(1)",
+      KOINLY_AFFILIATE_URL: "https://koinly.io/?via=lgdigital",
+      LEDGER_AFFILIATE_URL: "https://shop.ledger.com/?r=lgdigital",
+      TREZOR_AFFILIATE_URL: "http://insecure.example.com/trezor",
+      F2POOL_AFFILIATE_URL: "https://www.f2pool.com/user/signup?ref=lgdigital",
+      BRAIINS_AFFILIATE_URL: "BRAIINS_AFFILIATE_URL_PLACEHOLDER",
+      LUXOR_AFFILIATE_URL: "https://luxor.tech/?ref=lgdigital",
+      COMPASS_MINING_AFFILIATE_URL: "https://compassmining.io/?ref=lgdigital",
+      DCENTRAL_AFFILIATE_URL: "https://d-central.tech/?ref=lgdigital",
+      NDAX_AFFILIATE_URL: "https://refer.ndax.io/lgdigital",
+      COLDCARD_AFFILIATE_URL: "https://store.coinkite.com/promo/LGDIGITAL",
+      YUBIKEY_AFFILIATE_URL: "javascript:alert(1)",
+      TRADINGVIEW_AFFILIATE_URL: "https://www.tradingview.com/?aff_id=lgdigital",
+      CONCIERGE_PRO_SETUP_URL: "https://cal.com/lg-digital/pro-setup",
+      CONCIERGE_ASIC_URL: "javascript:void(0)",
+      FOUNDER_STRIPE_URL: "https://buy.stripe.com/lg-digital-founder-lifetime",
+      PLAY_STORE_URL: "https://play.google.com/store/apps/details?id=com.aistudio.lgdigital.kxrmqp",
+      VIDEO_PAPER_URL: "https://youtube.com/shorts/abc123xyz",
+      SOCIAL_YOUTUBE_URL: "https://www.youtube.com/@lgdigitalca",
+      ENTERPRISE_CALL_URL: "https://cal.com/lg-digital/enterprise-discovery",
     },
     fetchLive: async (url, init) => {
       krakenRequests.push({ url: String(url), method: init.method, headers: init.headers, body: init.body });
@@ -286,7 +305,7 @@ test("compliance pages, SEO files, healthz, security headers, and Kraken Pro liv
     assert.equal(healthBody.status, "ok");
     assert.equal(healthBody.version, "2.4.5");
 
-    for (const route of ["/privacy", "/terms", "/delete-account", "/how-it-works", "/how-it-works.html", "/walkthrough-player.js", "/affiliates.js", "/legal.js", "/robots.txt", "/sitemap.xml"]) {
+    for (const route of ["/privacy", "/terms", "/delete-account", "/how-it-works", "/how-it-works.html", "/links", "/links.html", "/links.js", "/enterprise", "/enterprise.html", "/enterprise.js", "/partners", "/partners.html", "/partners.js", "/owner", "/owner.html", "/owner.js", "/lead-funnel.js", "/analytics.js", "/walkthrough-player.js", "/affiliates.js", "/legal.js", "/robots.txt", "/sitemap.xml"]) {
       const res = await fetch(`${base}${route}`);
       assert.equal(res.status, 200, `Expected 200 for ${route}`);
     }
@@ -301,6 +320,82 @@ test("compliance pages, SEO files, healthz, security headers, and Kraken Pro liv
     const bnbAff = affBody.partners.find(p => p.id === "binance");
     assert.equal(bnbAff.url, "https://accounts.binance.com/register");
     assert.equal(bnbAff.affiliateActive, false);
+
+    assert.equal(affBody.taxPartners.length, 3);
+    const koinlyAff = affBody.taxPartners.find(p => p.id === "koinly");
+    assert.equal(koinlyAff.url, "https://koinly.io/?via=lgdigital");
+    assert.equal(koinlyAff.affiliateActive, true);
+    const cointrackerAff = affBody.taxPartners.find(p => p.id === "cointracker");
+    assert.equal(cointrackerAff.affiliateActive, false);
+
+    assert.equal(affBody.walletPartners.length, 2);
+    const ledgerAff = affBody.walletPartners.find(p => p.id === "ledger");
+    assert.equal(ledgerAff.url, "https://shop.ledger.com/?r=lgdigital");
+    assert.equal(ledgerAff.affiliateActive, true);
+    const trezorAff = affBody.walletPartners.find(p => p.id === "trezor");
+    assert.equal(trezorAff.url, "https://trezor.io/");
+    assert.equal(trezorAff.affiliateActive, false);
+
+    assert.equal(affBody.miningPoolPartners.length, 5);
+    const f2poolAff = affBody.miningPoolPartners.find(p => p.id === "f2pool");
+    assert.equal(f2poolAff.url, "https://www.f2pool.com/user/signup?ref=lgdigital");
+    assert.equal(f2poolAff.affiliateActive, true);
+    const braiinsAff = affBody.miningPoolPartners.find(p => p.id === "braiins");
+    assert.equal(braiinsAff.url, "https://braiins.com/pool");
+    assert.equal(braiinsAff.affiliateActive, false);
+    const luxorAff = affBody.miningPoolPartners.find(p => p.id === "luxor");
+    assert.equal(luxorAff.url, "https://luxor.tech/?ref=lgdigital");
+    assert.equal(luxorAff.affiliateActive, true);
+
+    assert.equal(affBody.asicHostingPartners.length, 3);
+    const compassAff = affBody.asicHostingPartners.find(p => p.id === "compass_mining");
+    assert.equal(compassAff.url, "https://compassmining.io/?ref=lgdigital");
+    assert.equal(compassAff.affiliateActive, true);
+    const simpleAff = affBody.asicHostingPartners.find(p => p.id === "simple_mining");
+    assert.equal(simpleAff.url, "https://simplemining.io/");
+    assert.equal(simpleAff.affiliateActive, false);
+    const dcentralAff = affBody.asicHostingPartners.find(p => p.id === "dcentral");
+    assert.equal(dcentralAff.url, "https://d-central.tech/?ref=lgdigital");
+    assert.equal(dcentralAff.affiliateActive, true);
+
+    assert.equal(affBody.canadianOnRamps.length, 3);
+    const ndaxAff = affBody.canadianOnRamps.find(p => p.id === "ndax");
+    assert.equal(ndaxAff.url, "https://refer.ndax.io/lgdigital");
+    assert.equal(ndaxAff.affiliateActive, true);
+    const bullAff = affBody.canadianOnRamps.find(p => p.id === "bull_bitcoin");
+    assert.equal(bullAff.url, "https://www.bullbitcoin.com/");
+    assert.equal(bullAff.affiliateActive, false);
+
+    assert.equal(affBody.opsecPartners.length, 4);
+    const coldcardAff = affBody.opsecPartners.find(p => p.id === "coldcard");
+    assert.equal(coldcardAff.url, "https://store.coinkite.com/promo/LGDIGITAL");
+    assert.equal(coldcardAff.affiliateActive, true);
+    const yubikeyAff = affBody.opsecPartners.find(p => p.id === "yubikey");
+    assert.equal(yubikeyAff.url, "https://www.yubico.com/");
+    assert.equal(yubikeyAff.affiliateActive, false);
+
+    assert.equal(affBody.chartingPartners.length, 1);
+    assert.equal(affBody.chartingPartners[0].url, "https://www.tradingview.com/?aff_id=lgdigital");
+    assert.equal(affBody.chartingPartners[0].affiliateActive, true);
+
+    assert.equal(affBody.conciergeSessions.length, 3);
+    const proCall = affBody.conciergeSessions.find(s => s.id === "concierge_pro_setup");
+    assert.equal(proCall.url, "https://cal.com/lg-digital/pro-setup");
+    assert.equal(proCall.affiliateActive, true);
+    const asicCall = affBody.conciergeSessions.find(s => s.id === "concierge_asic_blueprint");
+    assert.equal(asicCall.url, "");
+    assert.equal(asicCall.affiliateActive, false);
+    assert.equal(affBody.founderPassUrl, "https://buy.stripe.com/lg-digital-founder-lifetime");
+    assert.equal(affBody.playStoreUrl, "https://play.google.com/store/apps/details?id=com.aistudio.lgdigital.kxrmqp");
+    assert.equal(affBody.walkthroughVideos.length, 4);
+    const paperVid = affBody.walkthroughVideos.find(v => v.id === "paper-start");
+    assert.equal(paperVid.url, "https://youtube.com/shorts/abc123xyz");
+    assert.equal(paperVid.affiliateActive, true);
+    assert.equal(affBody.socialLinks.length, 5);
+    const ytLink = affBody.socialLinks.find(s => s.id === "youtube");
+    assert.equal(ytLink.url, "https://www.youtube.com/@lgdigitalca");
+    assert.equal(ytLink.affiliateActive, true);
+    assert.equal(affBody.enterpriseCallUrl, "https://cal.com/lg-digital/enterprise-discovery");
 
     const st = await (await fetch(`${base}/api/live/status`)).json();
     assert.equal(st.venues.kraken.configured, true);
@@ -323,3 +418,257 @@ test("compliance pages, SEO files, healthz, security headers, and Kraken Pro liv
   });
 });
 
+test("lead capture funnel, click/UTM analytics, SSRF webhook guard, CSV formula safety, and owner auth work end-to-end", async () => {
+  const webhookCalls = [];
+  const app = createApp({
+    growthPersist: false,
+    env: {
+      LEAD_WEBHOOK_URL: "https://hooks.example.com/lg-leads",
+    },
+    fetchWebhook: async (url, init) => {
+      webhookCalls.push({ url: String(url), body: JSON.parse(init.body) });
+      return { ok: true, status: 200 };
+    },
+  });
+
+  await usingServer(app, async base => {
+    // 1. Unauthenticated owner routes must return 401
+    assert.equal((await fetch(`${base}/api/owner/summary`)).status, 401);
+    assert.equal((await fetch(`${base}/api/owner/leads.csv`)).status, 401);
+
+    // 2. First-run auth status starts in setup mode when OWNER_ADMIN_KEY is unset
+    const status0 = await (await fetch(`${base}/api/owner/auth/status`)).json();
+    assert.equal(status0.mode, "setup");
+    assert.equal(status0.configured, false);
+
+    // 3. Reject invalid lead email & invalid analytics event
+    const badLead = await fetch(`${base}/api/leads`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: "not-an-email" }),
+    });
+    assert.equal(badLead.status, 400);
+
+    const badEvent = await fetch(`${base}/api/analytics/event`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ type: "arbitrary_evil_type" }),
+    });
+    assert.equal(badEvent.status, 400);
+
+    // 4. Record click/UTM analytics and capture valid lead (including CSV formula attempt in name)
+    const ev1 = await fetch(`${base}/api/analytics/event`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        type: "page_view",
+        target: "/links",
+        page: "/links",
+        utmSource: "youtube",
+        utmCampaign: "paper_short",
+      }),
+    });
+    assert.equal(ev1.status, 200);
+
+    const ev2 = await fetch(`${base}/api/analytics/event`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        type: "affiliate_click",
+        category: "exchange",
+        target: "kraken",
+        page: "/links",
+        utmSource: "youtube",
+        utmCampaign: "paper_short",
+      }),
+    });
+    assert.equal(ev2.status, 200);
+
+    const leadRes = await fetch(`${base}/api/leads`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        email: "Trader@Example.com",
+        name: "=CMD|' /C calc'!A0",
+        focus: "live_api",
+        source: "homepage_checklist",
+        utmSource: "youtube",
+        utmCampaign: "paper_short",
+      }),
+    });
+    assert.equal(leadRes.status, 200);
+    const leadBody = await leadRes.json();
+    assert.equal(leadBody.ok, true);
+    assert.equal(leadBody.duplicate, false);
+    assert.equal(leadBody.webhookDelivered, true);
+    assert.equal(webhookCalls.length, 1);
+    assert.equal(webhookCalls[0].body.lead.email, "trader@example.com");
+
+    // Duplicate email does not re-fire webhook
+    const dupRes = await fetch(`${base}/api/leads`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: "trader@example.com", focus: "asic_mining" }),
+    });
+    assert.equal((await dupRes.json()).duplicate, true);
+    assert.equal(webhookCalls.length, 1);
+
+    // 5. Claim owner passcode once; second claim must fail with 409
+    const claimRes = await fetch(`${base}/api/owner/auth/setup`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ passcode: "SuperSecureOwnerPass2026!" }),
+    });
+    assert.equal(claimRes.status, 200);
+    const { token } = await claimRes.json();
+    assert.ok(token && token.length >= 32);
+
+    const secondClaim = await fetch(`${base}/api/owner/auth/setup`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ passcode: "AnotherPasscode2026!" }),
+    });
+    assert.equal(secondClaim.status, 409);
+
+    // 6. Access summary and formula-safe CSV with Bearer token
+    const summaryRes = await fetch(`${base}/api/owner/summary`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    assert.equal(summaryRes.status, 200);
+    const summary = await summaryRes.json();
+    assert.equal(summary.kpis.totalLeads, 1);
+    assert.equal(summary.kpis.affiliateClicks, 1);
+    assert.equal(summary.kpis.pageViews, 1);
+    assert.equal(summary.webhookConfigured, true);
+
+    const csvRes = await fetch(`${base}/api/owner/leads.csv`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    assert.equal(csvRes.status, 200);
+    const csvText = await csvRes.text();
+    assert.match(csvText, /trader@example\.com/);
+    assert.match(csvText, /'=CMD/);
+
+    // 7. Logout revokes Bearer token
+    await fetch(`${base}/api/owner/auth/logout`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    assert.equal(
+      (await fetch(`${base}/api/owner/summary`, { headers: { Authorization: `Bearer ${token}` } })).status,
+      401
+    );
+  });
+
+  // 8. Verify private/loopback webhook URL is blocked (SSRF protection)
+  let blockedWebhookCalled = false;
+  const ssrfApp = createApp({
+    growthPersist: false,
+    env: {
+      OWNER_ADMIN_KEY: "EnvManagedSecretKey2026!",
+      LEAD_WEBHOOK_URL: "https://127.0.0.1:9999/internal",
+    },
+    fetchWebhook: async () => {
+      blockedWebhookCalled = true;
+      return { ok: true };
+    },
+  });
+  await usingServer(ssrfApp, async base => {
+    const res = await fetch(`${base}/api/leads`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: "safe@example.com" }),
+    });
+    assert.equal(res.status, 200);
+    assert.equal(blockedWebhookCalled, false);
+    const envStatus = await (await fetch(`${base}/api/owner/auth/status`)).json();
+    assert.equal(envStatus.mode, "env");
+  });
+});
+
+test("exchange broker tags attach Kraken userref, KuCoin KC-API-PARTNER headers, and Coinbase client_order_id prefix while rejecting placeholders", async () => {
+  const seen = [];
+  const krakenSecretBase64 = Buffer.from("kraken-broker-test-secret-bytes").toString("base64");
+  const app = createApp({
+    env: {
+      KRAKEN_API_KEY: "krk-key",
+      KRAKEN_API_SECRET: krakenSecretBase64,
+      KRAKEN_BROKER_ID: "777001",
+      COINBASE_API_KEY: "cb-key",
+      COINBASE_API_SECRET: "cb-secret",
+      COINBASE_BROKER_ID: "LGDIGITAL",
+      KUCOIN_API_KEY: "kc-key",
+      KUCOIN_API_SECRET: "kc-secret",
+      KUCOIN_API_PASSPHRASE: "kc-pass",
+      KUCOIN_BROKER_PARTNER: "LGDIGITAL_BROKER",
+      KUCOIN_BROKER_KEY: "kc-partner-secret-xyz",
+    },
+    fetchLive: async (url, init) => {
+      seen.push({ url: String(url), headers: init.headers, body: init.body });
+      if (String(url).includes("api.kraken.com")) {
+        return { ok: true, json: async () => ({ error: [], result: { txid: ["O-KRK-BRK"] } }) };
+      }
+      if (String(url).includes("api.kucoin.com")) {
+        return { ok: true, json: async () => ({ code: "200000", data: { orderId: "kc-ord-brk" } }) };
+      }
+      if (String(url).includes("api.coinbase.com")) {
+        return { ok: true, json: async () => ({ success: true, success_response: { order_id: "cb-ord-brk" } }) };
+      }
+      return { ok: false, status: 404 };
+    },
+  });
+
+  await usingServer(app, async base => {
+    const status = await (await fetch(`${base}/api/live/status`)).json();
+    assert.equal(status.venues.kraken.brokerTagActive, true);
+    assert.equal(status.venues.coinbase.brokerTagActive, true);
+    assert.equal(status.venues.kucoin.brokerTagActive, true);
+
+    const krkRes = await (await fetch(`${base}/api/live/order`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ venue: "kraken", side: "BUY", coinId: "bitcoin", amountUsd: 50, price: 95000, maxOrderUsd: 100, confirmed: true }),
+    })).json();
+    assert.equal(krkRes.brokerTagApplied, true);
+    const krkReq = seen.find(r => r.url.includes("api.kraken.com"));
+    assert.match(krkReq.body, /(?:^|&)userref=777001(?:&|$)/);
+    assert.match(krkReq.headers["User-Agent"], /Broker\/777001/);
+
+    const kcRes = await (await fetch(`${base}/api/live/order`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ venue: "kucoin", side: "BUY", coinId: "kaspa", amountUsd: 40, price: 0.15, maxOrderUsd: 100, confirmed: true }),
+    })).json();
+    assert.equal(kcRes.brokerTagApplied, true);
+    const kcReq = seen.find(r => r.url.includes("api.kucoin.com"));
+    assert.equal(kcReq.headers["KC-API-PARTNER"], "LGDIGITAL_BROKER");
+    assert.equal(kcReq.headers["KC-API-PARTNER-VERIFY"], "true");
+    assert.ok(kcReq.headers["KC-API-PARTNER-SIGN"] && kcReq.headers["KC-API-PARTNER-SIGN"].length > 20);
+    assert.match(JSON.parse(kcReq.body).clientOid, /^LGDIGITAL_BROKER-/);
+
+    const cbRes = await (await fetch(`${base}/api/live/order`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ venue: "coinbase", side: "BUY", coinId: "ethereum", amountUsd: 60, price: 3200, maxOrderUsd: 100, confirmed: true }),
+    })).json();
+    assert.equal(cbRes.brokerTagApplied, true);
+    const cbReq = seen.find(r => r.url.includes("api.coinbase.com"));
+    assert.match(JSON.parse(cbReq.body).client_order_id, /^LGDIGITAL-/);
+    assert.match(cbReq.headers["User-Agent"], /Broker\/LGDIGITAL/);
+  });
+
+  // Invalid / placeholder broker tags must remain inactive
+  const appInvalid = createApp({
+    env: {
+      KRAKEN_BROKER_ID: "KRAKEN_BROKER_ID_PLACEHOLDER",
+      COINBASE_BROKER_ID: "bad\r\ninjection",
+      KUCOIN_BROKER_PARTNER: "x",
+    },
+  });
+  await usingServer(appInvalid, async base => {
+    const status = await (await fetch(`${base}/api/live/status`)).json();
+    assert.equal(status.venues.kraken.brokerTagActive, false);
+    assert.equal(status.venues.coinbase.brokerTagActive, false);
+    assert.equal(status.venues.kucoin.brokerTagActive, false);
+  });
+});

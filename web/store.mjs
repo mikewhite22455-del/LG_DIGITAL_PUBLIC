@@ -13,6 +13,7 @@ export const STRIPE_PAYMENT_LINKS = {
   pro_annual: "",
   elite_monthly: "",
   elite_annual: "",
+  founder_lifetime: "",
 };
 
 /**
@@ -90,6 +91,72 @@ export const MEMBERSHIP_TIERS = [
       "Push, Email & Webhook Price Trigger Routing",
       "Multi-Rig Universal ASIC/GPU Miner Portfolio Tools",
       "VIP Telegram Signals & Commercial Member Support",
+    ],
+  },
+];
+
+export const FOUNDER_LIFETIME_PASS = {
+  id: "founder_lifetime",
+  name: "Lifetime Founder Pass",
+  badge: "LIMITED EARLY-ADOPTER · ONE-TIME",
+  priceUsd: 299,
+  compareAnnualUsd: 767.90,
+  tagline: "Pay once, own full Elite Desk access forever across Android & web — zero recurring monthly or annual renewals.",
+  features: [
+    "All Elite Desk features unlocked permanently (saves $767+/yr vs Elite Annual)",
+    "Includes every future exchange adapter, scanner upgrade & AI Copilot release",
+    "Verified Founder Pass badge + priority access to new desktop & mobile tools",
+    "One-time checkout via BTC, USDC, CAD/USD Invoice, or Stripe Payment Link",
+  ],
+};
+
+export const CONCIERGE_SESSIONS = [
+  {
+    id: "concierge_quickstart",
+    name: "API & App Quick-Start Call",
+    badge: "30 MIN · 1-ON-1 VIDEO",
+    durationLabel: "30-minute live screen-share",
+    priceUsd: 49,
+    highlighted: false,
+    tagline: "Go from zero to paper-tested, trade-only API setup on your preferred exchange in half an hour.",
+    ctaLabel: "Book Quick-Start ($49)",
+    features: [
+      "Guided Android app & Paper Mode walkthrough",
+      "Create trade-only API keys (Withdrawals OFF) on any of our 6 exchanges",
+      "Verify live balance sync, Spread Guard & Stop-Loss defaults",
+      "Written post-call setup summary sent to your email",
+    ],
+  },
+  {
+    id: "concierge_pro_setup",
+    name: "Pro Desk, Risk & Tax Calibration",
+    badge: "MOST POPULAR · 60 MIN",
+    durationLabel: "60-minute deep-dive session",
+    priceUsd: 99,
+    highlighted: true,
+    tagline: "Complete multi-exchange setup, custom risk guards, cold-wallet tracking, and CSV tax workflow.",
+    ctaLabel: "Book Pro Calibration ($99)",
+    features: [
+      "Everything in Quick-Start across up to 3 connected exchanges",
+      "Calibrate Exit-Only Drawdown Lock, DCA cadence & Price Alerts",
+      "Configure Watch-Only Cold Wallets (Ledger/Trezor public addresses)",
+      "1-tap CSV export walkthrough for Koinly / CoinTracker CRA & IRS filing",
+    ],
+  },
+  {
+    id: "concierge_asic_blueprint",
+    name: "ASIC Rig, Pool & Hosting Blueprint",
+    badge: "60 MIN · MINING OPERATOR",
+    durationLabel: "60-minute hardware & pool session",
+    priceUsd: 149,
+    highlighted: false,
+    tagline: "Hands-on ASIC procurement, 240V home or colocation hosting ROI audit, and mining pool setup.",
+    ctaLabel: "Book ASIC Blueprint ($149)",
+    features: [
+      "Live kWh electricity & ROI break-even review (BTC, Kaspa, LTC+DOGE)",
+      "Home 240V PDU/breaker checklist vs. Compass/Simple Mining colocation",
+      "Step-by-step pool setup (F2Pool, ViaBTC, Braiins OS+)",
+      "Direct priority quote credit on any LG Digital ASIC Miner Store order",
     ],
   },
 ];

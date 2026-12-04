@@ -542,6 +542,25 @@ export function initWalkthroughPlayer() {
     else stopTimer();
     renderControls();
   });
+
+  // Hydrate optional real YouTube Shorts / Vimeo / MP4 URLs from Render env vars via /api/affiliates
+  fetch("/api/affiliates", { headers: { accept: "application/json" } })
+    .then(res => (res.ok ? res.json() : null))
+    .then(data => {
+      if (!Array.isArray(data?.walkthroughVideos)) return;
+      for (const remote of data.walkthroughVideos) {
+        if (!remote?.id || !remote?.affiliateActive || typeof remote.url !== "string") continue;
+        if (!/^https:\/\//i.test(remote.url)) continue;
+        const target = WALKTHROUGH_VIDEOS.find(v => v.id === remote.id);
+        if (target) target.videoUrl = remote.url;
+      }
+      if (activeGuide && !modal.hidden) {
+        renderActive();
+      }
+    })
+    .catch(() => {
+      // Keep interactive animated walkthroughs as seamless fallback
+    });
 }
 
 if (document.readyState === "loading") {

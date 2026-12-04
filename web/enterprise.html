@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#040F14">
+  <meta name="description" content="LG Digital White-Label & Team Licensing — Deploy a branded non-custodial 6-exchange Android + web crypto trading desk and ASIC storefront for your trading group, mining operation, or community.">
+  <title>White-Label &amp; Team Licensing | LG Digital (lg-digital.ca/enterprise)</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=DM+Mono:wght@400;500;700&family=DM+Sans:wght@400;500;600;700&family=Orbitron:wght@600;700;800&display=swap">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/enterprise.js"></script>
+  <script type="module" src="/analytics.js"></script>
+</head>
+<body class="legal-page">
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="/" class="brand" aria-label="LG Digital home">
+        <img src="/favicon.svg" alt="" width="34" height="34">
+        <span class="brand-text">
+          <strong>LG DIGITAL</strong>
+          <small>WHITE-LABEL &amp; TEAMS</small>
+        </span>
+      </a>
+      <nav class="main-nav" aria-label="Enterprise navigation">
+        <a href="/">Home</a>
+        <a href="#tiers">Licensing Tiers</a>
+        <a href="#quote-builder">Quote Builder</a>
+        <a href="/how-it-works">How It Works</a>
+        <a href="/links">Links</a>
+      </nav>
+      <div class="nav-actions">
+        <div class="currency-switch" role="group" aria-label="Display currency">
+          <button type="button" class="curr-btn active" data-ent-currency="USD">USD</button>
+          <button type="button" class="curr-btn" data-ent-currency="CAD">CAD</button>
+        </div>
+        <a href="#quote-builder" class="btn btn-gold btn-sm">Request Quote</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="legal-main">
+    <div class="container enterprise-container">
+      <!-- Hero -->
+      <section class="panel legal-card enterprise-hero">
+        <p class="eyebrow">B2B COMMERCIAL LICENSING · NON-CUSTODIAL ARCHITECTURE</p>
+        <h1>Launch Your Own Branded Crypto Trading Desk &amp; Android App</h1>
+        <p class="enterprise-lead">
+          License the complete <strong>LG Digital v2.4.5</strong> stack — Android Jetpack Compose app, interactive desktop web desk, 6-exchange trade-only API engine (Kraken Pro, Coinbase, KuCoin, Bitstamp, Binance Spot, Gemini), Exit-Only Drawdown Lock, and optional ASIC Miner Storefront — tailored for <strong>trading communities, mining farms, educators, and boutique desks</strong>.
+        </p>
+        <div class="enterprise-pills">
+          <span>100% Non-Custodial (Zero Client Custody)</span>
+          <span>Keep 100% of Your Affiliate Links</span>
+          <span>Android + Custom Domain Web Desk</span>
+          <span>Fast 7–14 Day Branded Delivery</span>
+        </div>
+        <div class="legal-actions">
+          <a href="#quote-builder" class="btn btn-gold">Build Instant Licensing Quote</a>
+          <a id="ent-hero-call-btn" href="mailto:support@lg-digital.ca?subject=LG%20Digital%20White-Label%20%2F%20Team%20Licensing%20Inquiry" class="btn btn-teal">Schedule Discovery Call</a>
+        </div>
+      </section>
+
+      <!-- 3 Commercial Licensing Tiers -->
+      <section id="tiers" aria-label="Commercial licensing tiers">
+        <div class="section-header">
+          <p class="eyebrow">TRANSPARENT COMMERCIAL PACKAGES</p>
+          <h2>Team &amp; White-Label Licensing Tiers</h2>
+          <p class="section-sub">Choose bulk Pro/Elite team seats, a fully rebranded white-label app under your own domain &amp; Google Play listing, or a perpetual enterprise deployment.</p>
+        </div>
+
+        <div id="ent-tier-grid" class="membership-grid"></div>
+      </section>
+
+      <!-- Interactive Quote Builder -->
+      <section id="quote-builder" class="panel legal-card enterprise-builder" aria-label="Interactive licensing quote estimator">
+        <div class="enterprise-builder-head">
+          <div>
+            <p class="eyebrow">INTERACTIVE QUOTE ESTIMATOR</p>
+            <h2>Configure Your Team or White-Label Deployment</h2>
+            <p class="section-sub">Estimate pricing live in USD or CAD, then copy or email your structured licensing brief directly to <code>support@lg-digital.ca</code>.</p>
+          </div>
+        </div>
+
+        <div class="enterprise-form-grid">
+          <form id="ent-quote-form" class="enterprise-form">
+            <div class="ent-field">
+              <label for="ent-plan">Licensing Model</label>
+              <select id="ent-plan">
+                <option value="team">Team &amp; Community Desk ($499/mo · 25 seats included)</option>
+                <option value="whitelabel" selected>White-Label Branded App + Web ($2,500 setup + $799/mo)</option>
+                <option value="perpetual">Perpetual Enterprise Source License ($7,500+ one-time)</option>
+              </select>
+            </div>
+
+            <div class="ent-field">
+              <label for="ent-seats">Estimated Active Seats / Members: <strong id="ent-seats-label">50 seats</strong></label>
+              <input id="ent-seats" type="range" min="10" max="250" step="5" value="50">
+            </div>
+
+            <fieldset class="ent-addons">
+              <legend>Optional Modules</legend>
+              <label class="ent-check">
+                <input type="checkbox" id="addon-affiliates" checked>
+                <span><strong>Your Own 16 Partner Affiliate Links Baked In</strong> (Included Free)</span>
+              </label>
+              <label class="ent-check">
+                <input type="checkbox" id="addon-miner-store">
+                <span><strong>Branded ASIC Miner Storefront + Live kWh Calculator</strong> (+$450 setup)</span>
+              </label>
+              <label class="ent-check">
+                <input type="checkbox" id="addon-exchange">
+                <span><strong>Custom Exchange / Webhook Adapter Integration</strong> (+$950 setup)</span>
+              </label>
+              <label class="ent-check">
+                <input type="checkbox" id="addon-onboarding">
+                <span><strong>Live Team Onboarding &amp; Admin Handoff Workshop (2 hrs)</strong> (+$350 one-time)</span>
+              </label>
+            </fieldset>
+
+            <div class="ent-row">
+              <div class="ent-field">
+                <label for="ent-org">Organization / Brand Name</label>
+                <input id="ent-org" type="text" placeholder="e.g. NorthStar Trading Collective">
+              </div>
+              <div class="ent-field">
+                <label for="ent-email">Work Email</label>
+                <input id="ent-email" type="email" placeholder="founder@yourbrand.com">
+              </div>
+            </div>
+
+            <div class="ent-field">
+              <label for="ent-notes">Target Launch Timeline &amp; Notes</label>
+              <textarea id="ent-notes" rows="3" placeholder="Tell us your community size, preferred exchanges, or custom branding goals..."></textarea>
+            </div>
+          </form>
+
+          <aside class="enterprise-summary" aria-label="Estimated licensing summary">
+            <p class="eyebrow">LIVE ESTIMATE</p>
+            <h3 id="ent-sum-title">White-Label Branded App + Web</h3>
+            <div class="ent-price-box">
+              <div>
+                <span class="ent-price-label">Estimated Setup / One-Time</span>
+                <strong id="ent-sum-setup" class="ent-price-val">$2,500</strong>
+              </div>
+              <div>
+                <span class="ent-price-label">Estimated Monthly License</span>
+                <strong id="ent-sum-monthly" class="ent-price-val teal">$799 / mo</strong>
+              </div>
+            </div>
+
+            <ul id="ent-sum-lines" class="ent-sum-lines"></ul>
+
+            <div class="ent-summary-actions">
+              <a id="ent-mailto-btn" href="mailto:support@lg-digital.ca" class="btn btn-gold btn-block">Email Licensing Brief to LG Digital &rarr;</a>
+              <button type="button" id="ent-copy-btn" class="btn btn-teal btn-block">Copy Structured Quote Brief</button>
+              <a id="ent-call-btn" href="/#concierge" class="btn btn-outline btn-block btn-sm">Or Book Paid Strategy / Architecture Call</a>
+            </div>
+            <p id="ent-copy-status" class="ent-copy-status" role="status" aria-live="polite"></p>
+          </aside>
+        </div>
+      </section>
+
+      <!-- Non-Custodial Regulatory & Security Advantage -->
+      <article class="panel legal-card">
+        <h2>Why Operators License LG Digital's Non-Custodial Architecture</h2>
+        <div class="glossary-grid">
+          <div class="glossary-item">
+            <strong>Zero Custody Risk</strong>
+            <p>End users connect their own exchange accounts via trade-only API keys (Withdrawals OFF). Neither LG Digital nor your white-label brand ever holds client funds.</p>
+          </div>
+          <div class="glossary-item">
+            <strong>Keep 100% of Partner Revenue</strong>
+            <p>White-label deployments route all 6 exchanges, crypto tax software, hardware wallets, and mining pools straight through your own affiliate IDs via environment variables.</p>
+          </div>
+          <div class="glossary-item">
+            <strong>AndroidKeyStore AES-256-GCM</strong>
+            <p>All user API secrets stay encrypted locally on the user's Android device with optional Biometric Lock, Paper Mode sandbox, and Exit-Only Drawdown protection.</p>
+          </div>
+          <div class="glossary-item">
+            <strong>Turnkey Web + Mobile Stack</strong>
+            <p>Includes both the Google Play-ready Android app and the fast Node.js desktop companion site with live RSI overlays, volatility heatmaps, and short video guides.</p>
+          </div>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-bottom">
+      <span>&copy; LG Digital · lg-digital.ca · Commercial Licensing Desk</span>
+      <span class="legal-footer-links">
+        <a href="/">Home</a>
+        <a href="/how-it-works">How It Works</a>
+        <a href="/links">Links</a>
+        <a href="/privacy">Privacy</a>
+        <a href="/terms">Terms</a>
+      </span>
+    </div>
+  </footer>
+</body>
+</html>

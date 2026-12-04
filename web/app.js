@@ -40,8 +40,10 @@ import {
 import { mountPortfolioChart } from "./portfolio-chart.bundle.js";
 import { createQrSvgElement } from "./qr.mjs";
 import {
+  CONCIERGE_SESSIONS,
   DOMAIN_NAME,
   FALLBACK_PRICES_USD,
+  FOUNDER_LIFETIME_PASS,
   MEMBERSHIP_TIERS,
   MINER_CATEGORIES,
   MINER_PRODUCTS,
@@ -83,7 +85,7 @@ let portfolioChartHandle = null;
 
 const state = {
   currency: "USD",
-  billing: "monthly",
+  billing: "annual",
   category: "all",
   search: "",
   sort: "featured",
@@ -701,6 +703,185 @@ function renderMemberships() {
       showToast(`${tier.name} (${cycleLabel}) added to your cart.`);
     });
     card.append(btn);
+    grid.append(card);
+  }
+
+  renderFounderPassCard();
+}
+
+/* ---------- Lifetime Founder Pass & 1-on-1 Paid Setup Calls ---------- */
+let conciergeBookingUrls = {};
+let founderPassStripeUrl = STRIPE_PAYMENT_LINKS.founder_lifetime || "";
+
+function addFounderPassToCart() {
+  const next = addToCart(state.cart, {
+    sku: "membership-founder-lifetime",
+    name: `LG Digital ${FOUNDER_LIFETIME_PASS.name}`,
+    subtitle: "One-Time Payment · Lifetime Elite Desk Access (No Renewals)",
+    type: "membership",
+    unitPriceUsd: FOUNDER_LIFETIME_PASS.priceUsd,
+    stripeKey: "founder_lifetime",
+  });
+  saveCart(next);
+  renderCart();
+  openCartDrawer();
+  showToast("Lifetime Founder Pass added to your cart — pay once via BTC, USDC, or Card/Invoice.");
+}
+
+function renderFounderPassCard() {
+  const slot = $("founder-pass-slot");
+  if (!slot) return;
+  slot.replaceChildren();
+
+  const card = el("article", "founder-pass-card");
+
+  const left = el("div", "founder-pass-info");
+  left.append(el("span", "tier-badge founder-badge", FOUNDER_LIFETIME_PASS.badge));
+  left.append(el("h3", "", FOUNDER_LIFETIME_PASS.name));
+  left.append(el("p", "founder-pass-tagline", FOUNDER_LIFETIME_PASS.tagline));
+
+  const ul = el("ul", "founder-pass-features");
+  for (const feat of FOUNDER_LIFETIME_PASS.features) {
+    ul.append(el("li", "", feat));
+  }
+  left.append(ul);
+
+  const right = el("div", "founder-pass-cta");
+  const priceWrap = el("div", "tier-price");
+  priceWrap.append(el("strong", "", formatCurrency(FOUNDER_LIFETIME_PASS.priceUsd, state.currency, 0)));
+  priceWrap.append(el("span", "", "/ lifetime"));
+  right.append(priceWrap);
+
+  right.append(
+    el(
+      "div",
+      "tier-subprice",
+      `One-time payment · Compare to ${formatCurrency(FOUNDER_LIFETIME_PASS.compareAnnualUsd, state.currency)}/yr Elite`
+    )
+  );
+
+  if (founderPassStripeUrl && /^https:\/\//i.test(founderPassStripeUrl)) {
+    const stripeLink = el(
+      "a",
+      "btn btn-gold btn-block",
+      `Instant Card Checkout (${formatCurrency(FOUNDER_LIFETIME_PASS.priceUsd, state.currency, 0)}) ↗`
+    );
+    stripeLink.href = founderPassStripeUrl;
+    stripeLink.target = "_blank";
+    stripeLink.rel = "noopener noreferrer";
+    right.append(stripeLink);
+
+    const cryptoBtn = el("button", "btn btn-outline btn-block btn-sm", "Or Pay with BTC / USDC in Cart");
+    cryptoBtn.type = "button";
+    cryptoBtn.addEventListener("click", addFounderPassToCart);
+    right.append(cryptoBtn);
+  } else {
+    const cartBtn = el(
+      "button",
+      "btn btn-gold btn-block",
+      `Unlock Lifetime Founder Pass (${formatCurrency(FOUNDER_LIFETIME_PASS.priceUsd, state.currency, 0)})`
+    );
+    cartBtn.type = "button";
+    cartBtn.addEventListener("click", addFounderPassToCart);
+    right.append(cartBtn);
+  }
+
+  right.append(el("small", "founder-play-note", "Also available as a one-time non-consumable purchase inside the Android app via Google Play."));
+
+  card.append(left, right);
+  slot.append(card);
+}
+
+async function fetchConciergeBookingUrls() {
+  try {
+    const res = await fetch("/api/affiliates", { headers: { accept: "application/json" } });
+    if (!res.ok) return;
+    const data = await res.json();
+    if (typeof data?.founderPassUrl === "string" && /^https:\/\//i.test(data.founderPassUrl)) {
+      founderPassStripeUrl = data.founderPassUrl;
+      renderFounderPassCard();
+    }
+    if (!Array.isArray(data?.conciergeSessions)) return;
+    const next = {};
+    for (const item of data.conciergeSessions) {
+      if (item?.id && item?.affiliateActive && typeof item.url === "string" && /^https:\/\//i.test(item.url)) {
+        next[item.id] = item.url;
+      }
+    }
+    conciergeBookingUrls = next;
+    renderConciergeSessions();
+  } catch {
+    // Keep built-in Cart & BTC/USDC/Invoice checkout gracefully
+  }
+}
+
+function addConciergeSessionToCart(session) {
+  const next = addToCart(state.cart, {
+    sku: `service-${session.id}`,
+    name: `1-on-1 Call: ${session.name}`,
+    subtitle: `${session.durationLabel} · Live Video Onboarding`,
+    type: "service",
+    unitPriceUsd: session.priceUsd,
+  });
+  saveCart(next);
+  renderCart();
+  openCartDrawer();
+  showToast(`${session.name} added to cart — pick BTC, USDC, or CAD/USD Invoice at checkout.`);
+}
+
+function renderConciergeSessions() {
+  const grid = $("concierge-grid");
+  if (!grid) return;
+  grid.replaceChildren();
+
+  for (const session of CONCIERGE_SESSIONS) {
+    const card = el("article", `tier-card${session.highlighted ? " highlighted" : ""}`);
+    card.append(el("span", "tier-badge", session.badge));
+    card.append(el("h3", "", session.name));
+    card.append(el("p", "tier-tagline", session.tagline));
+
+    const priceWrap = el("div", "tier-price");
+    priceWrap.append(el("strong", "", formatCurrency(session.priceUsd, state.currency, 0)));
+    priceWrap.append(el("span", "", "/ session"));
+    card.append(priceWrap);
+
+    card.append(el("div", "tier-subprice", `${session.durationLabel} · One-time fee ($0 shipping)`));
+
+    const ul = el("ul", "tier-features");
+    for (const feat of session.features) {
+      ul.append(el("li", "", feat));
+    }
+    card.append(ul);
+
+    const actions = el("div", "concierge-actions");
+    const directBookingUrl = conciergeBookingUrls[session.id];
+    if (directBookingUrl) {
+      const bookLink = el(
+        "a",
+        `btn btn-block ${session.highlighted ? "btn-gold" : "btn-teal"}`,
+        `Instant Schedule & Pay (${formatCurrency(session.priceUsd, state.currency, 0)}) ↗`
+      );
+      bookLink.href = directBookingUrl;
+      bookLink.target = "_blank";
+      bookLink.rel = "noopener noreferrer";
+      actions.append(bookLink);
+
+      const cryptoBtn = el("button", "btn btn-block btn-outline btn-sm", "Or Pay with BTC / USDC in Cart");
+      cryptoBtn.type = "button";
+      cryptoBtn.addEventListener("click", () => addConciergeSessionToCart(session));
+      actions.append(cryptoBtn);
+    } else {
+      const btn = el(
+        "button",
+        `btn btn-block ${session.highlighted ? "btn-gold" : "btn-teal"}`,
+        `Book & Checkout (${formatCurrency(session.priceUsd, state.currency, 0)})`
+      );
+      btn.type = "button";
+      btn.addEventListener("click", () => addConciergeSessionToCart(session));
+      actions.append(btn);
+    }
+
+    card.append(actions);
     grid.append(card);
   }
 }
@@ -3789,6 +3970,7 @@ function renderAllPricing() {
   renderTicker();
   renderPhonePreview();
   renderMemberships();
+  renderConciergeSessions();
   renderMinerGrid();
   renderCart();
   renderPortfolioChart();
@@ -4383,6 +4565,7 @@ renderMinerCategories();
 renderAllPricing();
 renderPaperDesk();
 bindEvents();
+fetchConciergeBookingUrls();
 fetchLiveExchangeStatus();
 refreshMarkets();
 setInterval(refreshMarkets, 60_000);

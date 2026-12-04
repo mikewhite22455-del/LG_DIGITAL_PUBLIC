@@ -30,6 +30,7 @@ import kotlinx.coroutines.flow.update
 object LgPlayBillingCatalog {
     const val PRODUCT_PRO = "lg_digital_pro"
     const val PRODUCT_ELITE = "lg_digital_elite"
+    const val PRODUCT_FOUNDER_LIFETIME = "lg_digital_founder_lifetime"
 
     const val BASE_PLAN_PRO_MONTHLY = "pro-monthly"
     const val BASE_PLAN_PRO_ANNUAL = "pro-annual"
@@ -41,19 +42,25 @@ object LgPlayBillingCatalog {
         PRODUCT_ELITE
     )
 
+    val ALL_ONE_TIME_PRODUCT_IDS: List<String> = listOf(
+        PRODUCT_FOUNDER_LIFETIME
+    )
+
     fun productIdFor(tier: MembershipTier): String? = when (tier) {
         MembershipTier.STARTER -> null
         MembershipTier.PRO -> PRODUCT_PRO
         MembershipTier.ELITE -> PRODUCT_ELITE
+        MembershipTier.FOUNDER -> PRODUCT_FOUNDER_LIFETIME
     }
 
     fun basePlanIdFor(tier: MembershipTier, cycle: BillingCycle): String? = when (tier) {
-        MembershipTier.STARTER -> null
+        MembershipTier.STARTER, MembershipTier.FOUNDER -> null
         MembershipTier.PRO -> if (cycle == BillingCycle.ANNUAL) BASE_PLAN_PRO_ANNUAL else BASE_PLAN_PRO_MONTHLY
         MembershipTier.ELITE -> if (cycle == BillingCycle.ANNUAL) BASE_PLAN_ELITE_ANNUAL else BASE_PLAN_ELITE_MONTHLY
     }
 
     fun tierForProductId(productId: String): MembershipTier = when (productId) {
+        PRODUCT_FOUNDER_LIFETIME -> MembershipTier.FOUNDER
         PRODUCT_ELITE -> MembershipTier.ELITE
         PRODUCT_PRO -> MembershipTier.PRO
         else -> MembershipTier.STARTER
@@ -77,6 +84,13 @@ data class PlaySubscriptionOffer(
     val productDetails: ProductDetails
 )
 
+data class PlayOneTimeOffer(
+    val tier: MembershipTier,
+    val productId: String,
+    val formattedPrice: String,
+    val productDetails: ProductDetails
+)
+
 enum class PlayBillingConnectionState {
     DISCONNECTED,
     CONNECTING,
@@ -90,12 +104,14 @@ data class PlayBillingState(
     val isRefreshingPurchases: Boolean = false,
     val isPurchaseInProgress: Boolean = false,
     val availableOffers: Map<SubscriptionPlanKey, PlaySubscriptionOffer> = emptyMap(),
+    val availableOneTimeOffers: Map<MembershipTier, PlayOneTimeOffer> = emptyMap(),
     val activeTier: MembershipTier = MembershipTier.STARTER,
     val activeBillingCycle: BillingCycle? = null,
     val activeProductId: String? = null,
     val activeOrderId: String? = null,
     val activePurchaseToken: String? = null,
     val isAutoRenewing: Boolean = false,
+    val isLifetimeOwned: Boolean = false,
     val hasPendingPurchase: Boolean = false,
     val statusMessage: String? = null,
     val errorMessage: String? = null
@@ -186,21 +202,21 @@ class PlayBillingManager(context: Context) : PurchasesUpdatedListener {
 
     fun querySubscriptionProducts() {
         _state.update { it.copy(isLoadingProducts = true) }
-        val productList = LgPlayBillingCatalog.ALL_SUBSCRIPTION_PRODUCT_IDS.map { productId ->
+        val subsProductList = LgPlayBillingCatalog.ALL_SUBSCRIPTION_PRODUCT_IDS.map { productId ->
             QueryProductDetailsParams.Product.newBuilder()
                 .setProductId(productId)
                 .setProductType(ProductType.SUBS)
                 .build()
         }
-        val params = QueryProductDetailsParams.newBuilder()
-            .setProductList(productList)
+        val subsParams = QueryProductDetailsParams.newBuilder()
+            .setProductList(subsProductList)
             .build()
 
-        billingClient.queryProductDetailsAsync(params) { billingResult, queryProductDetailsResult ->
+        billingClient.queryProductDetailsAsync(subsParams) { billingResult, queryProductDetailsResult ->
             if (billingResult.responseCode != BillingResponseCode.OK) {
                 Log.w(
                     TAG,
-                    "queryProductDetailsAsync failed: code=${billingResult.responseCode} msg=${billingResult.debugMessage}"
+                    "queryProductDetailsAsync(SUBS) failed: code=${billingResult.responseCode} msg=${billingResult.debugMessage}"
                 )
                 _state.update {
                     it.copy(
@@ -215,10 +231,52 @@ class PlayBillingManager(context: Context) : PurchasesUpdatedListener {
             _state.update {
                 it.copy(
                     connectionState = PlayBillingConnectionState.READY,
-                    isLoadingProducts = false,
                     availableOffers = parsedOffers,
                     errorMessage = null
                 )
+            }
+            queryOneTimeProducts()
+        }
+    }
+
+    private fun queryOneTimeProducts() {
+        val inAppList = LgPlayBillingCatalog.ALL_ONE_TIME_PRODUCT_IDS.map { productId ->
+            QueryProductDetailsParams.Product.newBuilder()
+                .setProductId(productId)
+                .setProductType(ProductType.INAPP)
+                .build()
+        }
+        val inAppParams = QueryProductDetailsParams.newBuilder()
+            .setProductList(inAppList)
+            .build()
+
+        billingClient.queryProductDetailsAsync(inAppParams) { billingResult, result ->
+            if (billingResult.responseCode == BillingResponseCode.OK) {
+                val parsedOneTime = mutableMapOf<MembershipTier, PlayOneTimeOffer>()
+                for (details in result.productDetailsList) {
+                    val tier = LgPlayBillingCatalog.tierForProductId(details.productId)
+                    val formatted = details.oneTimePurchaseOfferDetails?.formattedPrice ?: continue
+                    if (tier == MembershipTier.FOUNDER) {
+                        parsedOneTime[tier] = PlayOneTimeOffer(
+                            tier = tier,
+                            productId = details.productId,
+                            formattedPrice = formatted,
+                            productDetails = details
+                        )
+                    }
+                }
+                _state.update {
+                    it.copy(
+                        isLoadingProducts = false,
+                        availableOneTimeOffers = parsedOneTime
+                    )
+                }
+            } else {
+                Log.w(
+                    TAG,
+                    "queryProductDetailsAsync(INAPP) failed: code=${billingResult.responseCode} msg=${billingResult.debugMessage}"
+                )
+                _state.update { it.copy(isLoadingProducts = false) }
             }
         }
     }
@@ -227,30 +285,44 @@ class PlayBillingManager(context: Context) : PurchasesUpdatedListener {
         _state.update {
             it.copy(
                 isRefreshingPurchases = true,
-                statusMessage = if (userInitiated) "Checking Google Play subscriptions..." else it.statusMessage,
+                statusMessage = if (userInitiated) "Checking Google Play plans & passes..." else it.statusMessage,
                 errorMessage = if (userInitiated) null else it.errorMessage
             )
         }
-        val params = QueryPurchasesParams.newBuilder()
+        val subsParams = QueryPurchasesParams.newBuilder()
             .setProductType(ProductType.SUBS)
             .build()
 
-        billingClient.queryPurchasesAsync(params) { billingResult, purchases ->
-            if (billingResult.responseCode != BillingResponseCode.OK) {
+        billingClient.queryPurchasesAsync(subsParams) { subsResult, subsPurchases ->
+            if (subsResult.responseCode != BillingResponseCode.OK) {
                 Log.w(
                     TAG,
-                    "queryPurchasesAsync failed: code=${billingResult.responseCode} msg=${billingResult.debugMessage}"
+                    "queryPurchasesAsync(SUBS) failed: code=${subsResult.responseCode} msg=${subsResult.debugMessage}"
                 )
                 _state.update {
                     it.copy(
                         isRefreshingPurchases = false,
-                        errorMessage = if (userInitiated) mapBillingError(billingResult) else it.errorMessage
+                        errorMessage = if (userInitiated) mapBillingError(subsResult) else it.errorMessage
                     )
                 }
                 return@queryPurchasesAsync
             }
 
-            applyPurchasedEntitlements(purchases, userInitiated = userInitiated)
+            val inAppParams = QueryPurchasesParams.newBuilder()
+                .setProductType(ProductType.INAPP)
+                .build()
+            billingClient.queryPurchasesAsync(inAppParams) { inAppResult, inAppPurchases ->
+                val combined = if (inAppResult.responseCode == BillingResponseCode.OK) {
+                    subsPurchases + inAppPurchases
+                } else {
+                    Log.w(
+                        TAG,
+                        "queryPurchasesAsync(INAPP) failed: code=${inAppResult.responseCode} msg=${inAppResult.debugMessage}"
+                    )
+                    subsPurchases
+                }
+                applyPurchasedEntitlements(combined, userInitiated = userInitiated)
+            }
         }
     }
 
@@ -265,6 +337,46 @@ class PlayBillingManager(context: Context) : PurchasesUpdatedListener {
                     statusMessage = "Starter Desk is included free — no subscription required.",
                     errorMessage = null
                 )
+            }
+            return
+        }
+
+        if (tier == MembershipTier.FOUNDER) {
+            val oneTimeOffer = _state.value.availableOneTimeOffers[MembershipTier.FOUNDER]
+            if (oneTimeOffer == null) {
+                _state.update {
+                    it.copy(
+                        errorMessage = "Lifetime Founder Pass (${LgPlayBillingCatalog.PRODUCT_FOUNDER_LIFETIME}) is not active in Google Play Console yet. Create it under Monetize with Play → Products → One-time products."
+                    )
+                }
+                return
+            }
+            val productDetailsParams = BillingFlowParams.ProductDetailsParams.newBuilder()
+                .setProductDetails(oneTimeOffer.productDetails)
+                .build()
+            val flowParams = BillingFlowParams.newBuilder()
+                .setProductDetailsParamsList(listOf(productDetailsParams))
+                .build()
+
+            _state.update {
+                it.copy(
+                    isPurchaseInProgress = true,
+                    statusMessage = null,
+                    errorMessage = null
+                )
+            }
+            val launchResult = billingClient.launchBillingFlow(activity, flowParams)
+            if (launchResult.responseCode != BillingResponseCode.OK) {
+                Log.w(
+                    TAG,
+                    "launchBillingFlow(INAPP) failed: code=${launchResult.responseCode} msg=${launchResult.debugMessage}"
+                )
+                _state.update {
+                    it.copy(
+                        isPurchaseInProgress = false,
+                        errorMessage = mapBillingError(launchResult)
+                    )
+                }
             }
             return
         }
@@ -291,7 +403,10 @@ class PlayBillingManager(context: Context) : PurchasesUpdatedListener {
 
         val existingToken = _state.value.activePurchaseToken
         val existingProductId = _state.value.activeProductId
-        if (!existingToken.isNullOrBlank() && existingProductId != null) {
+        if (!existingToken.isNullOrBlank() &&
+            existingProductId != null &&
+            existingProductId != LgPlayBillingCatalog.PRODUCT_FOUNDER_LIFETIME
+        ) {
             val updateParams = BillingFlowParams.SubscriptionUpdateParams.newBuilder()
                 .setOldPurchaseToken(existingToken)
                 .setSubscriptionReplacementMode(
@@ -410,7 +525,7 @@ class PlayBillingManager(context: Context) : PurchasesUpdatedListener {
                 }
             }
 
-        // Highest tier wins if multiple subscriptions are momentarily active during a transition.
+        // Highest tier wins: Lifetime Founder Pass > Elite > Pro > Starter.
         val bestPurchase = confirmedPurchases
             .mapNotNull { purchase ->
                 val matchedProductId = purchase.products.firstOrNull { productId ->
@@ -421,6 +536,7 @@ class PlayBillingManager(context: Context) : PurchasesUpdatedListener {
             }
             .maxByOrNull { (tier, _, _) ->
                 when (tier) {
+                    MembershipTier.FOUNDER -> 3
                     MembershipTier.ELITE -> 2
                     MembershipTier.PRO -> 1
                     MembershipTier.STARTER -> 0
@@ -429,7 +545,8 @@ class PlayBillingManager(context: Context) : PurchasesUpdatedListener {
 
         if (bestPurchase != null) {
             val (tier, productId, purchase) = bestPurchase
-            val inferredCycle = inferBillingCycleFromOffers(productId)
+            val isLifetime = tier == MembershipTier.FOUNDER
+            val inferredCycle = if (isLifetime) BillingCycle.LIFETIME else inferBillingCycleFromOffers(productId)
             _state.update {
                 it.copy(
                     isRefreshingPurchases = false,
@@ -439,10 +556,12 @@ class PlayBillingManager(context: Context) : PurchasesUpdatedListener {
                     activeProductId = productId,
                     activeOrderId = purchase.orderId,
                     activePurchaseToken = purchase.purchaseToken,
-                    isAutoRenewing = purchase.isAutoRenewing,
+                    isAutoRenewing = if (isLifetime) false else purchase.isAutoRenewing,
+                    isLifetimeOwned = isLifetime,
                     hasPendingPurchase = pendingExists,
                     statusMessage = when {
                         pendingExists -> "${tier.title} active. Another payment is still pending in Google Play."
+                        userInitiated && isLifetime -> "Lifetime Founder Pass verified with Google Play — all Elite features unlocked forever."
                         userInitiated -> "${tier.title} subscription verified with Google Play."
                         else -> it.statusMessage
                     },
@@ -460,10 +579,11 @@ class PlayBillingManager(context: Context) : PurchasesUpdatedListener {
                     activeOrderId = null,
                     activePurchaseToken = null,
                     isAutoRenewing = false,
+                    isLifetimeOwned = false,
                     hasPendingPurchase = pendingExists,
                     statusMessage = when {
-                        pendingExists -> "Your Google Play subscription payment is pending confirmation. Access will activate automatically once payment clears."
-                        userInitiated -> "No active Google Play subscriptions found for this Google account."
+                        pendingExists -> "Your Google Play payment is pending confirmation. Access will activate automatically once payment clears."
+                        userInitiated -> "No active Google Play subscriptions or passes found for this Google account."
                         else -> it.statusMessage
                     },
                     errorMessage = null
@@ -483,10 +603,10 @@ class PlayBillingManager(context: Context) : PurchasesUpdatedListener {
         val result = mutableMapOf<SubscriptionPlanKey, PlaySubscriptionOffer>()
         for (details in productDetailsList) {
             val tier = LgPlayBillingCatalog.tierForProductId(details.productId)
-            if (tier == MembershipTier.STARTER) continue
+            if (tier == MembershipTier.STARTER || tier == MembershipTier.FOUNDER) continue
 
             val offers = details.subscriptionOfferDetails.orEmpty()
-            for (cycle in BillingCycle.entries) {
+            for (cycle in listOf(BillingCycle.MONTHLY, BillingCycle.ANNUAL)) {
                 val preferredBasePlanId = LgPlayBillingCatalog.basePlanIdFor(tier, cycle)
                 val targetIsoPeriod = if (cycle == BillingCycle.ANNUAL) "P1Y" else "P1M"
 

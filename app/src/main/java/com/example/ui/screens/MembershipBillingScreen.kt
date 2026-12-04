@@ -81,6 +81,7 @@ enum class MembershipTier(
     val badge: String,
     val monthlyUsd: Double,
     val annualUsd: Double,
+    val isOneTimeLifetime: Boolean = false,
     val features: List<String>
 ) {
     STARTER(
@@ -121,6 +122,20 @@ enum class MembershipTier(
             "Expanded volatility regime & AI portfolio risk diagnostics",
             "Multi-rig miner calculators & priority member support"
         )
+    ),
+    FOUNDER(
+        id = "founder",
+        title = "Founder Pass",
+        badge = "LIFETIME · ONE-TIME",
+        monthlyUsd = 299.00,
+        annualUsd = 299.00,
+        isOneTimeLifetime = true,
+        features = listOf(
+            "All Elite Desk features unlocked forever — zero recurring fees",
+            "Pay once via Google Play non-consumable purchase & restore anytime",
+            "Includes every future exchange adapter & Pro risk guard update",
+            "Verified Founder Pass crest & priority operator support"
+        )
     );
 
     companion object {
@@ -129,11 +144,12 @@ enum class MembershipTier(
 }
 
 enum class BillingCycle(val id: String, val label: String) {
+    ANNUAL("annual", "Annual (Save 20%)"),
     MONTHLY("monthly", "Monthly"),
-    ANNUAL("annual", "Annual (Save 20%)");
+    LIFETIME("lifetime", "One-Time Lifetime");
 
     companion object {
-        fun fromId(id: String?): BillingCycle = entries.firstOrNull { it.id == id } ?: MONTHLY
+        fun fromId(id: String?): BillingCycle = entries.firstOrNull { it.id == id } ?: ANNUAL
     }
 }
 
@@ -231,14 +247,23 @@ fun MembershipBillingScreen(
         )
     }
     var selectedCycle by remember(billingState.activeBillingCycle) {
-        mutableStateOf(billingState.activeBillingCycle ?: currentProfile.billingCycle)
+        mutableStateOf(
+            when (val active = billingState.activeBillingCycle) {
+                BillingCycle.MONTHLY, BillingCycle.ANNUAL -> active
+                else -> if (currentProfile.billingCycle == BillingCycle.MONTHLY) BillingCycle.MONTHLY else BillingCycle.ANNUAL
+            }
+        )
     }
     var activeLegalDialogTab by remember { mutableStateOf<LegalDisclosureTab?>(null) }
 
     val selectedOffer = billingState.availableOffers[SubscriptionPlanKey(selectedTier, selectedCycle)]
-    val isCurrentActiveSelection = selectedTier == billingState.activeTier &&
-        selectedTier != MembershipTier.STARTER &&
-        (billingState.activeBillingCycle == null || billingState.activeBillingCycle == selectedCycle)
+    val selectedOneTimeOffer = billingState.availableOneTimeOffers[selectedTier]
+    val isCurrentActiveSelection = when {
+        selectedTier == MembershipTier.FOUNDER -> billingState.isLifetimeOwned
+        selectedTier == MembershipTier.STARTER -> false
+        else -> selectedTier == billingState.activeTier &&
+            (billingState.activeBillingCycle == null || billingState.activeBillingCycle == selectedCycle)
+    }
 
     val manageSubscriptionsUrl = remember(billingState.activeProductId) {
         val pkg = BuildConfig.APPLICATION_ID
@@ -350,6 +375,8 @@ fun MembershipBillingScreen(
                                             text = when {
                                                 billingState.hasPendingPurchase ->
                                                     "Payment pending in Google Play — unlocks once confirmed."
+                                                billingState.isLifetimeOwned ->
+                                                    "Lifetime Founder Pass verified · All Elite features unlocked forever"
                                                 billingState.activeTier != MembershipTier.STARTER && billingState.isAutoRenewing ->
                                                     "Active Google Play subscription · Auto-renews"
                                                 billingState.activeTier != MembershipTier.STARTER ->
@@ -365,6 +392,7 @@ fun MembershipBillingScreen(
                                 StatusPill(
                                     text = when {
                                         billingState.hasPendingPurchase -> "PENDING"
+                                        billingState.isLifetimeOwned -> "LIFETIME"
                                         billingState.activeTier != MembershipTier.STARTER -> "VERIFIED"
                                         else -> "FREE"
                                     },
@@ -502,7 +530,7 @@ fun MembershipBillingScreen(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                BillingCycle.entries.forEach { cycle ->
+                                listOf(BillingCycle.ANNUAL, BillingCycle.MONTHLY).forEach { cycle ->
                                     FilterChip(
                                         selected = selectedCycle == cycle,
                                         onClick = { selectedCycle = cycle },
@@ -540,7 +568,7 @@ fun MembershipBillingScreen(
                                         color = LgColors.Turquoise
                                     )
                                     Text(
-                                        text = "Fetching localized subscription pricing from Google Play...",
+                                        text = "Fetching localized pricing from Google Play...",
                                         style = MaterialTheme.typography.labelSmall,
                                         color = LgColors.InkSecondary
                                     )
@@ -550,9 +578,12 @@ fun MembershipBillingScreen(
                             MembershipTier.entries.forEach { tier ->
                                 val isSelected = tier == selectedTier
                                 val isActiveTier = tier == billingState.activeTier && tier != MembershipTier.STARTER
-                                val liveOffer = billingState.availableOffers[SubscriptionPlanKey(tier, selectedCycle)]
+                                val liveOffer = if (tier.isOneTimeLifetime) null else billingState.availableOffers[SubscriptionPlanKey(tier, selectedCycle)]
+                                val liveOneTime = if (tier.isOneTimeLifetime) billingState.availableOneTimeOffers[tier] else null
                                 val priceDisplay = when {
                                     tier == MembershipTier.STARTER -> "FREE"
+                                    tier.isOneTimeLifetime && liveOneTime != null -> "${liveOneTime.formattedPrice} once"
+                                    tier.isOneTimeLifetime -> String.format(Locale.US, "$%.0f once", tier.annualUsd)
                                     liveOffer != null -> "${liveOffer.formattedPrice} ${liveOffer.billingPeriodLabel}"
                                     else -> {
                                         val refUsd = if (selectedCycle == BillingCycle.ANNUAL) tier.annualUsd else tier.monthlyUsd
@@ -560,18 +591,33 @@ fun MembershipBillingScreen(
                                         String.format(Locale.US, "$%.2f %s", refUsd, suffix)
                                     }
                                 }
+                                val savingsSubtitle = when {
+                                    tier.isOneTimeLifetime -> "One-time purchase · Own Elite forever (no recurring billing)"
+                                    tier != MembershipTier.STARTER && selectedCycle == BillingCycle.ANNUAL -> {
+                                        val saved = (tier.monthlyUsd * 12.0) - tier.annualUsd
+                                        String.format(Locale.US, "Save $%.2f/yr vs monthly (20%% off)", saved)
+                                    }
+                                    else -> null
+                                }
 
                                 Column(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .clip(RoundedCornerShape(12.dp))
                                         .background(
-                                            if (isSelected) LgColors.Turquoise.copy(alpha = 0.16f)
-                                            else LgColors.ObsidianBg.copy(alpha = 0.72f)
+                                            when {
+                                                isSelected -> LgColors.Turquoise.copy(alpha = 0.16f)
+                                                tier.isOneTimeLifetime -> LgColors.Gold.copy(alpha = 0.08f)
+                                                else -> LgColors.ObsidianBg.copy(alpha = 0.72f)
+                                            }
                                         )
                                         .border(
-                                            width = if (isSelected) 1.6.dp else 1.dp,
-                                            color = if (isSelected) LgColors.GoldBright else LgColors.BorderHairline,
+                                            width = if (isSelected || tier.isOneTimeLifetime) 1.6.dp else 1.dp,
+                                            color = when {
+                                                isSelected -> LgColors.GoldBright
+                                                tier.isOneTimeLifetime -> LgColors.Gold.copy(alpha = 0.65f)
+                                                else -> LgColors.BorderHairline
+                                            },
                                             shape = RoundedCornerShape(12.dp)
                                         )
                                         .clickable { selectedTier = tier }
@@ -593,11 +639,11 @@ fun MembershipBillingScreen(
                                                 text = tier.title,
                                                 fontFamily = TradingViewFontFamily,
                                                 fontSize = 16.sp,
-                                                color = if (isSelected) LgColors.GoldBright else LgColors.InkPrimary
+                                                color = if (isSelected || tier.isOneTimeLifetime) LgColors.GoldBright else LgColors.InkPrimary
                                             )
                                             StatusPill(
                                                 text = if (isActiveTier) "ACTIVE" else tier.badge,
-                                                color = if (isActiveTier || tier == MembershipTier.PRO) LgColors.GoldBright else LgColors.Turquoise
+                                                color = if (isActiveTier || tier == MembershipTier.PRO || tier.isOneTimeLifetime) LgColors.GoldBright else LgColors.Turquoise
                                             )
                                         }
                                         Text(
@@ -608,11 +654,19 @@ fun MembershipBillingScreen(
                                         )
                                     }
 
+                                    savingsSubtitle?.let { note ->
+                                        Text(
+                                            text = note,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = LgColors.Turquoise
+                                        )
+                                    }
+
                                     liveOffer?.introOfferLabel?.let { intro ->
                                         StatusPill(text = intro.uppercase(), color = LgColors.Turquoise)
                                     }
 
-                                    if (tier != MembershipTier.STARTER && liveOffer == null && !billingState.isLoadingProducts) {
+                                    if (tier != MembershipTier.STARTER && liveOffer == null && liveOneTime == null && !billingState.isLoadingProducts) {
                                         Text(
                                             text = "Reference pricing · Live localized price loads from Google Play Store once SKU is published",
                                             style = MaterialTheme.typography.labelSmall,
@@ -628,7 +682,7 @@ fun MembershipBillingScreen(
                                             Icon(
                                                 imageVector = Icons.Filled.CheckCircle,
                                                 contentDescription = null,
-                                                tint = if (isSelected) LgColors.GoldBright else LgColors.Turquoise,
+                                                tint = if (isSelected || tier.isOneTimeLifetime) LgColors.GoldBright else LgColors.Turquoise,
                                                 modifier = Modifier.size(15.dp)
                                             )
                                             Text(
@@ -644,6 +698,14 @@ fun MembershipBillingScreen(
                             val ctaText = when {
                                 billingState.isPurchaseInProgress -> "OPENING GOOGLE PLAY..."
                                 selectedTier == MembershipTier.STARTER -> "CONTINUE WITH STARTER (FREE)"
+                                selectedTier == MembershipTier.FOUNDER && billingState.isLifetimeOwned ->
+                                    "LIFETIME FOUNDER PASS ACTIVE"
+                                selectedTier == MembershipTier.FOUNDER && selectedOneTimeOffer != null ->
+                                    "UNLOCK FOUNDER PASS · ${selectedOneTimeOffer.formattedPrice}"
+                                selectedTier == MembershipTier.FOUNDER ->
+                                    "UNLOCK LIFETIME FOUNDER PASS VIA PLAY"
+                                billingState.isLifetimeOwned ->
+                                    "LIFETIME FOUNDER PASS ALREADY UNLOCKED"
                                 isCurrentActiveSelection -> "ACTIVE GOOGLE PLAY SUBSCRIPTION"
                                 billingState.activeTier != MembershipTier.STARTER ->
                                     "SWITCH TO ${selectedTier.title.uppercase()} VIA PLAY"
@@ -655,10 +717,14 @@ fun MembershipBillingScreen(
 
                             GoldMetallicButton(
                                 text = ctaText,
-                                enabled = !billingState.isPurchaseInProgress && !isCurrentActiveSelection,
+                                enabled = !billingState.isPurchaseInProgress &&
+                                    !isCurrentActiveSelection &&
+                                    !(billingState.isLifetimeOwned && selectedTier != MembershipTier.STARTER),
                                 onClick = {
                                     if (selectedTier == MembershipTier.STARTER) {
                                         onClose()
+                                    } else if (selectedTier == MembershipTier.FOUNDER) {
+                                        onSubscribe(MembershipTier.FOUNDER, BillingCycle.LIFETIME)
                                     } else {
                                         onSubscribe(selectedTier, selectedCycle)
                                     }
@@ -679,12 +745,12 @@ fun MembershipBillingScreen(
                                 verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 Text(
-                                    text = "GOOGLE PLAY SUBSCRIPTION TERMS",
+                                    text = "GOOGLE PLAY BILLING TERMS",
                                     style = MaterialTheme.typography.labelMedium,
                                     color = LgColors.GoldBright
                                 )
                                 Text(
-                                    text = "Subscriptions are charged to your Google Play account upon confirmation and automatically renew unless canceled at least 24 hours before the end of the current billing period. You can manage or cancel anytime in Google Play → Payments & subscriptions. LG Digital is non-custodial software and never holds user funds.",
+                                    text = "Monthly and Annual subscriptions are charged to your Google Play account upon confirmation and automatically renew unless canceled at least 24 hours before the end of the current period in Google Play → Payments & subscriptions. The Lifetime Founder Pass is a single non-consumable one-time purchase with no recurring renewals and can be restored anytime on your Google account. LG Digital is non-custodial software and never holds user funds.",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = LgColors.InkSecondary
                                 )

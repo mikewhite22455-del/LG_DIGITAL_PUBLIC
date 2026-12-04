@@ -71,6 +71,7 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.core.BiometricAuthManager
 import com.example.core.BiometricCapability
+import com.example.core.ExchangeAffiliateCatalog
 import com.example.core.Formatters
 import com.example.core.TradeCsvExporter
 import com.example.data.local.PayoutRuleEntity
@@ -590,6 +591,300 @@ fun VaultScreen(
             }
         }
 
+        // 3b. Crypto Tax & Cold-Storage Affiliate Partners
+        item {
+            val partnerUriHandler = LocalUriHandler.current
+            CyberFrameCard(title = "CRYPTO TAX & COLD-STORAGE PARTNERS") {
+                Text(
+                    text = "Import your 1-tap LG Digital CSV ledger for automated CRA/IRS crypto taxes, or move long-term gains off exchanges into offline hardware wallets.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = LgColors.InkSecondary
+                )
+
+                Text(
+                    text = "CRYPTO TAX REPORTING (IMPORT YOUR CSV)",
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = LgColors.Turquoise
+                )
+                ExchangeAffiliateCatalog.taxPartners.forEach { partner ->
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(LgColors.ElevatedSlate.copy(alpha = 0.72f))
+                            .border(
+                                width = 1.dp,
+                                color = LgColors.Turquoise.copy(alpha = 0.3f),
+                                shape = RoundedCornerShape(12.dp)
+                            )
+                            .padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = partner.displayName,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = LgColors.InkPrimary,
+                                modifier = Modifier.weight(1f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            StatusPill(partner.badge, LgColors.Turquoise)
+                        }
+                        Text(
+                            text = partner.tagline,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = LgColors.InkMuted
+                        )
+                        OutlinedButton(
+                            onClick = { runCatching { partnerUriHandler.openUri(partner.targetUrl) } },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .testTag("partner_tax_${partner.id}")
+                        ) {
+                            Text(
+                                text = "Open ${partner.displayName}",
+                                color = LgColors.Turquoise,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Spacer(Modifier.size(6.dp))
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+                                contentDescription = "Open ${partner.displayName} in browser",
+                                tint = LgColors.Turquoise,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    }
+                }
+
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = "OFFLINE COLD-STORAGE WALLETS",
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = LgColors.GoldBright
+                )
+                ExchangeAffiliateCatalog.walletPartners.forEach { partner ->
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(LgColors.ElevatedSlate.copy(alpha = 0.72f))
+                            .border(
+                                width = 1.dp,
+                                color = LgColors.Gold.copy(alpha = 0.38f),
+                                shape = RoundedCornerShape(12.dp)
+                            )
+                            .padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = partner.displayName,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = LgColors.GoldBright,
+                                modifier = Modifier.weight(1f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            StatusPill(partner.badge, LgColors.GoldBright)
+                        }
+                        Text(
+                            text = partner.tagline,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = LgColors.InkMuted
+                        )
+                        OutlinedButton(
+                            onClick = { runCatching { partnerUriHandler.openUri(partner.targetUrl) } },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .testTag("partner_wallet_${partner.id}")
+                        ) {
+                            Text(
+                                text = "Shop ${partner.displayName}",
+                                color = LgColors.GoldBright,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Spacer(Modifier.size(6.dp))
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+                                contentDescription = "Open ${partner.displayName} official store",
+                                tint = LgColors.GoldBright,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    }
+                }
+
+                Text(
+                    text = ExchangeAffiliateCatalog.ECOSYSTEM_DISCLOSURE_TEXT,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = LgColors.InkMuted
+                )
+            }
+        }
+
+        // 3c. Canadian CAD On-Ramps, Pro Charting & Trader OpSec Security Stack
+        item {
+            val opsecUriHandler = LocalUriHandler.current
+            CyberFrameCard(title = "CANADIAN ON-RAMPS & TRADER OPSEC STACK") {
+                Text(
+                    text = "Fund smoothly in CAD with Canadian-regulated on-ramps, chart multi-timeframe setups, and harden your accounts with air-gapped signers, hardware FIDO2 2FA, and Swiss VPN protection.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = LgColors.InkSecondary
+                )
+
+                Text(
+                    text = "CANADIAN CAD ON-RAMPS & PRO CHARTING",
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = LgColors.Turquoise
+                )
+                (ExchangeAffiliateCatalog.canadianOnRampPartners + ExchangeAffiliateCatalog.chartingPartners).forEach { partner ->
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(LgColors.ElevatedSlate.copy(alpha = 0.72f))
+                            .border(
+                                width = 1.dp,
+                                color = LgColors.Turquoise.copy(alpha = 0.3f),
+                                shape = RoundedCornerShape(12.dp)
+                            )
+                            .padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = partner.displayName,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = LgColors.InkPrimary,
+                                modifier = Modifier.weight(1f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            StatusPill(partner.badge, LgColors.Turquoise)
+                        }
+                        Text(
+                            text = partner.tagline,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = LgColors.InkMuted
+                        )
+                        OutlinedButton(
+                            onClick = { runCatching { opsecUriHandler.openUri(partner.targetUrl) } },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .testTag("partner_canadian_${partner.id}")
+                        ) {
+                            Text(
+                                text = "Open ${partner.displayName}",
+                                color = LgColors.Turquoise,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Spacer(Modifier.size(6.dp))
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+                                contentDescription = "Open ${partner.displayName} in browser",
+                                tint = LgColors.Turquoise,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    }
+                }
+
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = "TRADER OPSEC & HARDWARE SECURITY",
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = LgColors.GoldBright
+                )
+                ExchangeAffiliateCatalog.opsecPartners.forEach { partner ->
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(LgColors.ElevatedSlate.copy(alpha = 0.72f))
+                            .border(
+                                width = 1.dp,
+                                color = LgColors.Gold.copy(alpha = 0.38f),
+                                shape = RoundedCornerShape(12.dp)
+                            )
+                            .padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = partner.displayName,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = LgColors.GoldBright,
+                                modifier = Modifier.weight(1f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            StatusPill(partner.badge, LgColors.GoldBright)
+                        }
+                        Text(
+                            text = partner.tagline,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = LgColors.InkMuted
+                        )
+                        OutlinedButton(
+                            onClick = { runCatching { opsecUriHandler.openUri(partner.targetUrl) } },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .testTag("partner_opsec_${partner.id}")
+                        ) {
+                            Text(
+                                text = "Explore ${partner.displayName}",
+                                color = LgColors.GoldBright,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Spacer(Modifier.size(6.dp))
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+                                contentDescription = "Open ${partner.displayName} official site",
+                                tint = LgColors.GoldBright,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    }
+                }
+
+                Text(
+                    text = ExchangeAffiliateCatalog.SECURITY_ONRAMP_DISCLOSURE_TEXT,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = LgColors.InkMuted
+                )
+            }
+        }
+
         // 4. Watch-Only Cold Wallet Tracker
         item {
             CyberFrameCard(title = "WATCH-ONLY COLD WALLETS") {
@@ -961,6 +1256,26 @@ fun HelpWalkthroughContent(
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("help_get_help_button")
+            )
+            OutlinedButton(
+                onClick = { runCatching { uriHandler.openUri("https://lg-digital.ca/#concierge") } },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .testTag("help_book_concierge_button")
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+                    contentDescription = "Book a live 1-on-1 human setup call on lg-digital.ca",
+                    tint = LgColors.Turquoise,
+                    modifier = Modifier.padding(end = 6.dp).size(18.dp)
+                )
+                Text("Book 1-on-1 Live Setup Call · lg-digital.ca", color = LgColors.Turquoise)
+            }
+            Text(
+                text = "Optional live human video onboarding for exchange API setup, risk guards, or ASIC hardware planning. We never ask for passwords, seed phrases, or withdrawal permissions.",
+                style = MaterialTheme.typography.labelSmall,
+                color = LgColors.InkMuted
             )
         }
         Spacer(modifier = Modifier.height(12.dp))

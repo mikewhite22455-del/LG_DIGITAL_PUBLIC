@@ -14,6 +14,8 @@
   <script type="module" src="/app.js"></script>
   <script type="module" src="/walkthrough-player.js"></script>
   <script type="module" src="/affiliates.js"></script>
+  <script type="module" src="/analytics.js"></script>
+  <script type="module" src="/lead-funnel.js"></script>
 </head>
 <body>
   <canvas id="circuit-bg" class="circuit-bg" aria-hidden="true"></canvas>
@@ -44,6 +46,7 @@
         <a href="#videos">Video Guides</a>
         <a href="#live-desk">Trading Desk</a>
         <a href="#memberships">Memberships</a>
+        <a href="#concierge">1-on-1 Setup</a>
         <a href="#miner-store">Miner Store</a>
         <a href="#faq">FAQ</a>
       </nav>
@@ -76,6 +79,9 @@
       <a href="#videos">Short Video Guides</a>
       <a href="#live-desk">Trading Desk &amp; Analytics</a>
       <a href="#memberships">Memberships</a>
+      <a href="#concierge">1-on-1 Paid Setup Calls</a>
+      <a href="/enterprise">White-Label &amp; Team Licensing</a>
+      <a href="/partners">Ecosystem &amp; Partner With Us</a>
       <a href="#miner-store">ASIC Miner Store</a>
       <a href="/how-it-works">Full Quick Start Page</a>
       <a href="#faq">FAQ</a>
@@ -303,6 +309,8 @@
         </div>
 
         <div id="partner-exchanges" class="affiliate-hub-panel" data-affiliate-hub="compact"></div>
+        <div id="tax-wallet-partners" class="affiliate-hub-panel" data-tax-wallet-hub="compact"></div>
+        <div id="canadian-opsec-partners" class="affiliate-hub-panel" data-canadian-opsec-hub="compact"></div>
       </div>
     </section>
 
@@ -897,13 +905,14 @@
 
           <div class="billing-controls">
             <div class="billing-toggle" role="group" aria-label="Membership billing cycle">
-              <button type="button" class="bill-btn active" data-billing="monthly">Monthly</button>
-              <button type="button" class="bill-btn" data-billing="annual">Annual <span class="save-chip">SAVE 20%</span></button>
+              <button type="button" class="bill-btn active" data-billing="annual">Annual <span class="save-chip">SAVE 20%</span></button>
+              <button type="button" class="bill-btn" data-billing="monthly">Monthly</button>
             </div>
           </div>
         </div>
 
         <div id="membership-grid" class="membership-grid"></div>
+        <div id="founder-pass-slot" class="founder-pass-slot"></div>
 
         <div class="membership-banner">
           <div>
@@ -911,6 +920,27 @@
             <p>Memberships sync via your verified receipt email and support Visa, Mastercard, Apple Pay, Google Pay, or BTC/USDC checkout at <code>lg-digital.ca</code>.</p>
           </div>
           <a href="#live-desk" class="btn btn-teal btn-sm">Try Paper Desk Free</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- 1-on-1 Paid Setup & Onboarding Calls (Concierge Desk) -->
+    <section id="concierge" class="section">
+      <div class="container">
+        <div class="section-header">
+          <p class="eyebrow">HANDS-ON HUMAN ONBOARDING · LIVE SCREEN-SHARE SESSIONS</p>
+          <h2>1-on-1 Paid Setup &amp; Onboarding Calls</h2>
+          <p class="section-sub">Want an operator to walk you through exchange API keys, risk guards, CSV crypto tax exports, or 240V ASIC rig planning live? Book a private 1-on-1 video session directly with the LG Digital desk.</p>
+        </div>
+
+        <div id="concierge-grid" class="membership-grid concierge-grid"></div>
+
+        <div class="membership-banner concierge-banner">
+          <div>
+            <strong>100% Non-Custodial Security Guarantee</strong>
+            <p>During every 1-on-1 session you stay in full control of your screen and accounts. We <strong>never</strong> ask for exchange passwords, 2FA codes, seed phrases, or withdrawal permissions. Running a trading group or mining operation? Explore <a href="/enterprise">White-Label &amp; Team Licensing &rarr;</a></p>
+          </div>
+          <a href="/enterprise" class="btn btn-outline btn-sm">White-Label &amp; Teams</a>
         </div>
       </div>
     </section>
@@ -971,6 +1001,15 @@
             <span>Pool setup, 240V PDU guidance, and firmware tuning from our desk at support@lg-digital.ca.</span>
           </div>
         </div>
+
+        <div id="mining-partners" class="affiliate-hub-panel" data-mining-hub="compact"></div>
+      </div>
+    </section>
+
+    <!-- Free Paper-to-Live Risk Checklist Email Lead-Capture Funnel -->
+    <section id="checklist" class="section">
+      <div class="container">
+        <div data-lead-funnel="full"></div>
       </div>
     </section>
 
@@ -1039,7 +1078,13 @@
         <div class="footer-col">
           <h4>Account &amp; Support</h4>
           <a href="/how-it-works">Short Video Guides</a>
+          <a href="/links">Official Bio Links Hub</a>
           <a href="#memberships">Pro &amp; Elite Plans</a>
+          <a href="#concierge">1-on-1 Setup Calls</a>
+          <a href="/enterprise">White-Label &amp; Teams</a>
+          <a href="/partners">Partner With Us</a>
+          <a href="#checklist">Free Risk Checklist</a>
+          <a href="/owner">Owner Analytics</a>
           <a href="#faq">FAQ</a>
           <a href="/privacy">Privacy Policy</a>
           <a href="/terms">Terms &amp; Risk</a>

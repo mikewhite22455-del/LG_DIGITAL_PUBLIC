@@ -1,0 +1,260 @@
+/**
+ * LG Digital — B2B Ecosystem & Partner With Us Desk (/partners)
+ * Hydrates live ecosystem directory, generates downloadable Partner Fact Sheet,
+ * and submits partnership inquiries via POST /api/leads.
+ */
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+const FALLBACK_ECOSYSTEM = {
+  exchanges: ["Kraken Pro", "Coinbase Advanced", "KuCoin Spot", "Bitstamp", "Binance Spot", "Gemini"],
+  taxWallets: ["Koinly", "CoinTracker", "Awaken Tax", "Ledger", "Trezor", "Coinkite Coldcard", "Tangem Wallet", "Yubico YubiKey", "Proton VPN"],
+  canadian: ["NDAX (Canada)", "Bull Bitcoin", "Newton Crypto", "TradingView Pro"],
+  mining: ["F2Pool", "ViaBTC", "Braiins Pool", "Luxor Mining & LuxOS", "HiveOS Fleet Manager", "Compass Mining", "Simple Mining", "D-Central Technologies"],
+};
+
+function buildPartnerFactSheet() {
+  return [
+    "LG DIGITAL — OFFICIAL ECOSYSTEM & PARTNER FACT SHEET (V2.4.5)",
+    "Website: https://lg-digital.ca | Partner Hub: https://lg-digital.ca/partners",
+    "Bio Funnel: https://lg-digital.ca/links | Enterprise: https://lg-digital.ca/enterprise",
+    "Direct Contact: support@lg-digital.ca",
+    "=".repeat(72),
+    "",
+    "1. PRODUCT OVERVIEW",
+    "LG Digital is a Canadian-built, 100% non-custodial Android application and",
+    "companion web trading desk featuring:",
+    "  - Risk-free Paper Trading Sandbox with live spot quotes (USD & CAD)",
+    "  - 6-Exchange Trade-Only API support (Kraken Pro, Coinbase Advanced,",
+    "    KuCoin Spot, Bitstamp, Binance Spot, Gemini)",
+    "  - Built-in Risk Guards: Exit-Only Drawdown Lock, Per-Order Safety Caps,",
+    "    Live Spread Guard, RSI(14) & 30-Day Volatility Heatmap",
+    "  - 1-Tap CSV Trade Ledger Export (CRA & IRS tax-ready)",
+    "  - Verified ASIC Miner Store & Live kWh Profitability Calculator",
+    "    (Bitcoin SHA-256, Kaspa kHeavyHash, Scrypt LTC/DOGE)",
+    "",
+    "2. SECURITY & COMPLIANCE POSTURE",
+    "  - Zero Custody: Never holds customer fiat, crypto, or seed phrases.",
+    "  - Hardware Vault: Exchange API keys stored locally in AndroidKeyStore",
+    "    AES-256-GCM with optional biometric lock.",
+    "  - Withdrawals OFF: All API setup guides enforce trade-only scopes.",
+    "  - Public Policies: /privacy, /terms, /delete-account + clear sponsored",
+    "    partner disclosures across Android and web.",
+    "",
+    "3. AVAILABLE PARTNERSHIP TRACKS",
+    "  - Exchange Broker / API Fee-Rebate Program & Ecosystem Directory Listing",
+    "  - Canadian & North American Regulated Fiat On-Ramp Placement",
+    "  - Hardware Wallet, Steel Backup, YubiKey & VPN Security Stack Bundles",
+    "  - Mining Pool, ASIC Firmware & Colocation Hosting Integration",
+    "  - Crypto Tax Software, Charting & Co-Branded Promo Code Campaigns",
+    "",
+    "4. LIVE PLACEMENT SURFACES",
+    "  - Android Vault Tab (Exchange, Tax & Cold-Storage Partner Cards)",
+    "  - Android Labs Mining Tab (Mining Pool & Hosting Partner Cards)",
+    "  - lg-digital.ca Homepage, Video Walkthroughs & ASIC Miner Store",
+    "  - lg-digital.ca/links (YouTube Shorts & TikTok Traffic Hub)",
+    "  - Downloadable 7-Point Paper-to-Live Risk Checklist",
+    "  - Privacy-friendly first-party UTM & click attribution reporting",
+    "",
+    "=".repeat(72),
+    "To activate a partner link, Broker ID, or co-branded promo code, email:",
+    "support@lg-digital.ca",
+  ].join("\n");
+}
+
+function downloadFactSheet() {
+  const text = buildPartnerFactSheet();
+  const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "LG-Digital-Partner-Fact-Sheet-v2.4.5.txt";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  if (typeof window.lgTrackEvent === "function") {
+    window.lgTrackEvent({
+      type: "cta_click",
+      category: "partners",
+      target: "download_partner_fact_sheet",
+    });
+  }
+}
+
+function renderChipBucket(containerId, items) {
+  const container = document.getElementById(containerId);
+  if (!container) return;
+  container.replaceChildren();
+  items.forEach(item => {
+    const label = typeof item === "string" ? item : item.name;
+    const isPartner = Boolean(typeof item === "object" && item.affiliateActive);
+    const chip = el("span", isPartner ? "eco-chip active-partner" : "eco-chip", isPartner ? `${label} · Partner` : label);
+    container.appendChild(chip);
+  });
+}
+
+async function hydrateEcosystem() {
+  renderChipBucket("eco-exchanges", FALLBACK_ECOSYSTEM.exchanges);
+  renderChipBucket("eco-tax-wallets", FALLBACK_ECOSYSTEM.taxWallets);
+  renderChipBucket("eco-canadian", FALLBACK_ECOSYSTEM.canadian);
+  renderChipBucket("eco-mining", FALLBACK_ECOSYSTEM.mining);
+
+  try {
+    const res = await fetch("/api/affiliates", { headers: { accept: "application/json" } });
+    if (!res.ok) return;
+    const data = await res.json();
+    if (Array.isArray(data?.partners) && data.partners.length) {
+      renderChipBucket("eco-exchanges", data.partners);
+    }
+    const taxWallets = [
+      ...(data?.taxPartners || []),
+      ...(data?.walletPartners || []),
+      ...(data?.opsecPartners || []),
+    ];
+    if (taxWallets.length) {
+      renderChipBucket("eco-tax-wallets", taxWallets);
+    }
+    const canadian = [
+      ...(data?.canadianOnRamps || []),
+      ...(data?.chartingPartners || []),
+    ];
+    if (canadian.length) {
+      renderChipBucket("eco-canadian", canadian);
+    }
+    const mining = [...(data?.miningPoolPartners || []), ...(data?.asicHostingPartners || [])];
+    if (mining.length) {
+      renderChipBucket("eco-mining", mining);
+    }
+  } catch {
+    // Keep clean fallback names
+  }
+}
+
+function readFormValues() {
+  return {
+    company: (document.getElementById("partner-company")?.value || "").trim(),
+    email: (document.getElementById("partner-email")?.value || "").trim(),
+    category: document.getElementById("partner-category")?.value || "Exchange / Broker API",
+    model: document.getElementById("partner-model")?.value || "Broker API Rev-Share + Directory Listing",
+    notes: (document.getElementById("partner-notes")?.value || "").trim(),
+    companyWebsite: (document.getElementById("partner-hp")?.value || "").trim(),
+  };
+}
+
+function buildInquiryBrief(vals) {
+  return [
+    "LG DIGITAL — PARTNERSHIP INQUIRY BRIEF",
+    `Company / Brand: ${vals.company || "(Not specified)"}`,
+    `Contact Email: ${vals.email || "(Not specified)"}`,
+    `Category: ${vals.category}`,
+    `Partnership Model: ${vals.model}`,
+    `Notes: ${vals.notes || "None"}`,
+    "Source: https://lg-digital.ca/partners",
+  ].join("\n");
+}
+
+function updateMailtoLink() {
+  const link = document.getElementById("partner-mailto-link");
+  if (!link) return;
+  const vals = readFormValues();
+  const subject = `LG Digital Partnership Inquiry — ${vals.company || vals.category}`;
+  const body = buildInquiryBrief(vals);
+  link.href = `mailto:support@lg-digital.ca?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}
+
+function bindPartnerPage() {
+  ["download-media-kit-top", "download-media-kit-btn", "download-media-kit-side"].forEach(id => {
+    document.getElementById(id)?.addEventListener("click", downloadFactSheet);
+  });
+
+  ["partner-company", "partner-email", "partner-category", "partner-model", "partner-notes"].forEach(id => {
+    document.getElementById(id)?.addEventListener("input", updateMailtoLink);
+    document.getElementById(id)?.addEventListener("change", updateMailtoLink);
+  });
+
+  document.getElementById("partner-copy-brief-btn")?.addEventListener("click", async () => {
+    const status = document.getElementById("partner-copy-status");
+    const brief = buildInquiryBrief(readFormValues());
+    try {
+      await navigator.clipboard.writeText(brief);
+      if (status) status.textContent = "Partner inquiry brief copied to clipboard.";
+    } catch {
+      if (status) status.textContent = "Copy unavailable in this browser — use the Email button below.";
+    }
+  });
+
+  const form = document.getElementById("partner-inquiry-form");
+  form?.addEventListener("submit", async event => {
+    event.preventDefault();
+    const vals = readFormValues();
+    const status = document.getElementById("partner-form-status");
+    const submitBtn = document.getElementById("partner-submit-btn");
+
+    if (!vals.company) {
+      status.className = "lead-status-msg is-error";
+      status.textContent = "Please enter your company or project name.";
+      document.getElementById("partner-company")?.focus();
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(vals.email)) {
+      status.className = "lead-status-msg is-error";
+      status.textContent = "Please enter a valid work or partnerships email.";
+      document.getElementById("partner-email")?.focus();
+      return;
+    }
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = "Submitting Inquiry…";
+    status.className = "lead-status-msg";
+    status.textContent = "";
+
+    const utm = typeof window.lgReadUtm === "function" ? window.lgReadUtm() : {};
+    try {
+      const res = await fetch("/api/leads", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: vals.email,
+          name: `${vals.company} (${vals.category})`.slice(0, 80),
+          focus: "partnership",
+          source: `partners_${vals.model.toLowerCase().replace(/[^a-z0-9]+/g, "_").slice(0, 42)}`,
+          page: "/partners",
+          companyWebsite: vals.companyWebsite,
+          ...utm,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error || "Could not submit partnership inquiry.");
+      }
+      updateMailtoLink();
+      status.className = "lead-status-msg";
+      status.textContent =
+        "Partnership inquiry logged with LG Digital! You can also click 'Email support@lg-digital.ca Directly' to send any attachments or partner portal links.";
+      submitBtn.textContent = "Inquiry Received ✓";
+    } catch (err) {
+      status.className = "lead-status-msg is-error";
+      status.textContent = err.message || "Network error. Please try emailing support@lg-digital.ca directly.";
+      submitBtn.disabled = false;
+      submitBtn.textContent = "Submit Partnership Inquiry →";
+    }
+  });
+
+  updateMailtoLink();
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", () => {
+    hydrateEcosystem();
+    bindPartnerPage();
+  });
+} else {
+  hydrateEcosystem();
+  bindPartnerPage();
+}

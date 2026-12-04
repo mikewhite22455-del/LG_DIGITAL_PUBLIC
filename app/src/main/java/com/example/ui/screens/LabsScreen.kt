@@ -15,11 +15,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.BookmarkAdd
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
@@ -30,6 +32,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
@@ -46,9 +49,11 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.core.CoinAssets
+import com.example.core.ExchangeAffiliateCatalog
 import com.example.core.Formatters
 import com.example.domain.models.ArbitrageMode
 import com.example.domain.models.ArbitrageOpportunity
@@ -396,6 +401,152 @@ fun LabsScreen(
                                         }
                                     }
                                 }
+                            }
+                        }
+
+                        // Mining Pools & ASIC Colocation Hosting Partners
+                        item {
+                            CyberFrameCard(title = "MINING POOLS & ASIC HOSTING PARTNERS") {
+                                Text(
+                                    text = "Point your BTC, Kaspa, or Litecoin/DOGE ASICs to a proven Proof-of-Work pool, or colocate hardware in managed North American facilities at industrial power rates.",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = LgColors.InkSecondary
+                                )
+
+                                Text(
+                                    text = "TOP MULTI-COIN MINING POOLS",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = LgColors.Turquoise
+                                )
+                                ExchangeAffiliateCatalog.miningPoolPartners.forEach { partner ->
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .background(LgColors.ElevatedSlate.copy(alpha = 0.72f))
+                                            .border(
+                                                width = 1.dp,
+                                                color = LgColors.Turquoise.copy(alpha = 0.3f),
+                                                shape = RoundedCornerShape(12.dp)
+                                            )
+                                            .padding(12.dp),
+                                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Text(
+                                                text = partner.displayName,
+                                                style = MaterialTheme.typography.titleMedium,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = LgColors.InkPrimary,
+                                                modifier = Modifier.weight(1f),
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            StatusPill(partner.badge, LgColors.Turquoise)
+                                        }
+                                        Text(
+                                            text = partner.tagline,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = LgColors.InkMuted
+                                        )
+                                        OutlinedButton(
+                                            onClick = { runCatching { uriHandler.openUri(partner.targetUrl) } },
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .heightIn(min = 48.dp)
+                                                .testTag("partner_pool_${partner.id}")
+                                        ) {
+                                            Text(
+                                                text = "Join ${partner.displayName}",
+                                                color = LgColors.Turquoise,
+                                                fontWeight = FontWeight.SemiBold
+                                            )
+                                            Spacer(Modifier.size(6.dp))
+                                            Icon(
+                                                imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+                                                contentDescription = "Open ${partner.displayName} in browser",
+                                                tint = LgColors.Turquoise,
+                                                modifier = Modifier.size(16.dp)
+                                            )
+                                        }
+                                    }
+                                }
+
+                                Spacer(Modifier.height(4.dp))
+                                Text(
+                                    text = "TURNKEY ASIC COLOCATION HOSTING",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = LgColors.GoldBright
+                                )
+                                ExchangeAffiliateCatalog.asicHostingPartners.forEach { partner ->
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .background(LgColors.ElevatedSlate.copy(alpha = 0.72f))
+                                            .border(
+                                                width = 1.dp,
+                                                color = LgColors.Gold.copy(alpha = 0.38f),
+                                                shape = RoundedCornerShape(12.dp)
+                                            )
+                                            .padding(12.dp),
+                                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Text(
+                                                text = partner.displayName,
+                                                style = MaterialTheme.typography.titleMedium,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = LgColors.GoldBright,
+                                                modifier = Modifier.weight(1f),
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            StatusPill(partner.badge, LgColors.GoldBright)
+                                        }
+                                        Text(
+                                            text = partner.tagline,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = LgColors.InkMuted
+                                        )
+                                        OutlinedButton(
+                                            onClick = { runCatching { uriHandler.openUri(partner.targetUrl) } },
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .heightIn(min = 48.dp)
+                                                .testTag("partner_hosting_${partner.id}")
+                                        ) {
+                                            Text(
+                                                text = "Explore ${partner.displayName}",
+                                                color = LgColors.GoldBright,
+                                                fontWeight = FontWeight.SemiBold
+                                            )
+                                            Spacer(Modifier.size(6.dp))
+                                            Icon(
+                                                imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+                                                contentDescription = "Open ${partner.displayName} hosting portal",
+                                                tint = LgColors.GoldBright,
+                                                modifier = Modifier.size(16.dp)
+                                            )
+                                        }
+                                    }
+                                }
+
+                                Text(
+                                    text = ExchangeAffiliateCatalog.MINING_DISCLOSURE_TEXT,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = LgColors.InkMuted
+                                )
                             }
                         }
                     }

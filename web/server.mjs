@@ -6,6 +6,7 @@ import {
   fetchLiveExchangeAccount,
   getLiveExchangeStatus,
 } from "./live-exchange.mjs";
+import { createGrowthStore } from "./growth-store.mjs";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
 const files = {
@@ -19,10 +20,24 @@ const files = {
   "/delete-account.html": ["delete-account.html", "text/html; charset=utf-8"],
   "/how-it-works": ["how-it-works.html", "text/html; charset=utf-8"],
   "/how-it-works.html": ["how-it-works.html", "text/html; charset=utf-8"],
+  "/links": ["links.html", "text/html; charset=utf-8"],
+  "/links.html": ["links.html", "text/html; charset=utf-8"],
+  "/enterprise": ["enterprise.html", "text/html; charset=utf-8"],
+  "/enterprise.html": ["enterprise.html", "text/html; charset=utf-8"],
+  "/partners": ["partners.html", "text/html; charset=utf-8"],
+  "/partners.html": ["partners.html", "text/html; charset=utf-8"],
+  "/owner": ["owner.html", "text/html; charset=utf-8"],
+  "/owner.html": ["owner.html", "text/html; charset=utf-8"],
   "/app.js": ["app.js", "text/javascript; charset=utf-8"],
   "/legal.js": ["legal.js", "text/javascript; charset=utf-8"],
   "/walkthrough-player.js": ["walkthrough-player.js", "text/javascript; charset=utf-8"],
   "/affiliates.js": ["affiliates.js", "text/javascript; charset=utf-8"],
+  "/links.js": ["links.js", "text/javascript; charset=utf-8"],
+  "/enterprise.js": ["enterprise.js", "text/javascript; charset=utf-8"],
+  "/partners.js": ["partners.js", "text/javascript; charset=utf-8"],
+  "/lead-funnel.js": ["lead-funnel.js", "text/javascript; charset=utf-8"],
+  "/analytics.js": ["analytics.js", "text/javascript; charset=utf-8"],
+  "/owner.js": ["owner.js", "text/javascript; charset=utf-8"],
   "/portfolio-chart.bundle.js": ["portfolio-chart.bundle.js", "text/javascript; charset=utf-8"],
   "/store.mjs": ["store.mjs", "text/javascript; charset=utf-8"],
   "/trading.mjs": ["trading.mjs", "text/javascript; charset=utf-8"],
@@ -57,8 +72,56 @@ const AFFILIATE_CATALOG = [
   { id: "gemini", name: "Gemini", envKey: "GEMINI_AFFILIATE_URL", officialUrl: "https://exchange.gemini.com/register" },
 ];
 
-function getAffiliatePartners(env = {}) {
-  return AFFILIATE_CATALOG.map(item => {
+const TAX_AFFILIATE_CATALOG = [
+  { id: "koinly", name: "Koinly", envKey: "KOINLY_AFFILIATE_URL", officialUrl: "https://koinly.io/" },
+  { id: "cointracker", name: "CoinTracker", envKey: "COINTRACKER_AFFILIATE_URL", officialUrl: "https://www.cointracker.io/" },
+  { id: "awaken", name: "Awaken Tax", envKey: "AWAKEN_AFFILIATE_URL", officialUrl: "https://awaken.tax/" },
+];
+
+const WALLET_AFFILIATE_CATALOG = [
+  { id: "ledger", name: "Ledger", envKey: "LEDGER_AFFILIATE_URL", officialUrl: "https://shop.ledger.com/" },
+  { id: "trezor", name: "Trezor", envKey: "TREZOR_AFFILIATE_URL", officialUrl: "https://trezor.io/" },
+];
+
+const MINING_POOL_AFFILIATE_CATALOG = [
+  { id: "f2pool", name: "F2Pool", envKey: "F2POOL_AFFILIATE_URL", officialUrl: "https://www.f2pool.com/" },
+  { id: "viabtc", name: "ViaBTC", envKey: "VIABTC_AFFILIATE_URL", officialUrl: "https://www.viabtc.com/" },
+  { id: "braiins", name: "Braiins Pool", envKey: "BRAIINS_AFFILIATE_URL", officialUrl: "https://braiins.com/pool" },
+  { id: "luxor", name: "Luxor Mining & LuxOS", envKey: "LUXOR_AFFILIATE_URL", officialUrl: "https://luxor.tech/" },
+  { id: "hiveos", name: "HiveOS Fleet Manager", envKey: "HIVEOS_AFFILIATE_URL", officialUrl: "https://hiveon.com/os/" },
+];
+
+const ASIC_HOSTING_AFFILIATE_CATALOG = [
+  { id: "compass_mining", name: "Compass Mining", envKey: "COMPASS_MINING_AFFILIATE_URL", officialUrl: "https://compassmining.io/" },
+  { id: "simple_mining", name: "Simple Mining", envKey: "SIMPLE_MINING_AFFILIATE_URL", officialUrl: "https://simplemining.io/" },
+  { id: "dcentral", name: "D-Central Technologies", envKey: "DCENTRAL_AFFILIATE_URL", officialUrl: "https://d-central.tech/" },
+];
+
+const CANADIAN_ONRAMP_CATALOG = [
+  { id: "ndax", name: "NDAX (Canada)", envKey: "NDAX_AFFILIATE_URL", officialUrl: "https://ndax.io/" },
+  { id: "bull_bitcoin", name: "Bull Bitcoin", envKey: "BULL_BITCOIN_AFFILIATE_URL", officialUrl: "https://www.bullbitcoin.com/" },
+  { id: "newton", name: "Newton Crypto", envKey: "NEWTON_AFFILIATE_URL", officialUrl: "https://www.newton.co/" },
+];
+
+const OPSEC_SECURITY_CATALOG = [
+  { id: "coldcard", name: "Coinkite Coldcard", envKey: "COLDCARD_AFFILIATE_URL", officialUrl: "https://store.coinkite.com/" },
+  { id: "tangem", name: "Tangem Wallet", envKey: "TANGEM_AFFILIATE_URL", officialUrl: "https://tangem.com/" },
+  { id: "yubikey", name: "Yubico YubiKey", envKey: "YUBIKEY_AFFILIATE_URL", officialUrl: "https://www.yubico.com/" },
+  { id: "proton_vpn", name: "Proton VPN", envKey: "PROTON_VPN_AFFILIATE_URL", officialUrl: "https://protonvpn.com/" },
+];
+
+const CHARTING_PARTNER_CATALOG = [
+  { id: "tradingview", name: "TradingView Pro", envKey: "TRADINGVIEW_AFFILIATE_URL", officialUrl: "https://www.tradingview.com/" },
+];
+
+const CONCIERGE_BOOKING_CATALOG = [
+  { id: "concierge_quickstart", name: "API & App Quick-Start Call", envKey: "CONCIERGE_QUICKSTART_URL", officialUrl: "" },
+  { id: "concierge_pro_setup", name: "Pro Desk, Risk & Tax Calibration", envKey: "CONCIERGE_PRO_SETUP_URL", officialUrl: "" },
+  { id: "concierge_asic_blueprint", name: "ASIC Rig, Pool & Hosting Blueprint", envKey: "CONCIERGE_ASIC_URL", officialUrl: "" },
+];
+
+function resolveAffiliateCatalog(catalog, env = {}) {
+  return catalog.map(item => {
     const raw = String(env[item.envKey] || "").trim();
     const validAffiliate = /^https:\/\//i.test(raw) && !/placeholder/i.test(raw);
     return {
@@ -68,6 +131,80 @@ function getAffiliatePartners(env = {}) {
       affiliateActive: validAffiliate,
     };
   });
+}
+
+function getAffiliatePartners(env = {}) {
+  return resolveAffiliateCatalog(AFFILIATE_CATALOG, env);
+}
+
+function getTaxPartners(env = {}) {
+  return resolveAffiliateCatalog(TAX_AFFILIATE_CATALOG, env);
+}
+
+function getWalletPartners(env = {}) {
+  return resolveAffiliateCatalog(WALLET_AFFILIATE_CATALOG, env);
+}
+
+function getMiningPoolPartners(env = {}) {
+  return resolveAffiliateCatalog(MINING_POOL_AFFILIATE_CATALOG, env);
+}
+
+function getAsicHostingPartners(env = {}) {
+  return resolveAffiliateCatalog(ASIC_HOSTING_AFFILIATE_CATALOG, env);
+}
+
+function getCanadianOnRampPartners(env = {}) {
+  return resolveAffiliateCatalog(CANADIAN_ONRAMP_CATALOG, env);
+}
+
+function getOpsecPartners(env = {}) {
+  return resolveAffiliateCatalog(OPSEC_SECURITY_CATALOG, env);
+}
+
+function getChartingPartners(env = {}) {
+  return resolveAffiliateCatalog(CHARTING_PARTNER_CATALOG, env);
+}
+
+function getConciergeBookingLinks(env = {}) {
+  return resolveAffiliateCatalog(CONCIERGE_BOOKING_CATALOG, env);
+}
+
+function getFounderPassLink(env = {}) {
+  const raw = String(env.FOUNDER_STRIPE_URL || "").trim();
+  return /^https:\/\//i.test(raw) && !/placeholder/i.test(raw) ? raw : "";
+}
+
+const WALKTHROUGH_VIDEO_CATALOG = [
+  { id: "paper-start", name: "Start Risk-Free in Paper Mode", envKey: "VIDEO_PAPER_URL", officialUrl: "" },
+  { id: "connect-exchanges", name: "Connect Any of 6 Exchanges Safely", envKey: "VIDEO_API_URL", officialUrl: "" },
+  { id: "risk-guards", name: "Set Up Exit-Only Drawdown & Stop-Loss", envKey: "VIDEO_RISK_URL", officialUrl: "" },
+  { id: "csv-cloud-sync", name: "Export CSV Ledger & Cloud Sync", envKey: "VIDEO_CSV_URL", officialUrl: "" },
+];
+
+const SOCIAL_CHANNEL_CATALOG = [
+  { id: "youtube", name: "YouTube Shorts", envKey: "SOCIAL_YOUTUBE_URL", officialUrl: "https://www.youtube.com/" },
+  { id: "tiktok", name: "TikTok", envKey: "SOCIAL_TIKTOK_URL", officialUrl: "https://www.tiktok.com/" },
+  { id: "x", name: "X / Twitter", envKey: "SOCIAL_X_URL", officialUrl: "https://x.com/" },
+  { id: "instagram", name: "Instagram Reels", envKey: "SOCIAL_INSTAGRAM_URL", officialUrl: "https://www.instagram.com/" },
+  { id: "telegram", name: "Telegram", envKey: "SOCIAL_TELEGRAM_URL", officialUrl: "https://t.me/" },
+];
+
+function getWalkthroughVideos(env = {}) {
+  return resolveAffiliateCatalog(WALKTHROUGH_VIDEO_CATALOG, env);
+}
+
+function getSocialLinks(env = {}) {
+  return resolveAffiliateCatalog(SOCIAL_CHANNEL_CATALOG, env);
+}
+
+function getPlayStoreUrl(env = {}) {
+  const raw = String(env.PLAY_STORE_URL || "").trim();
+  return /^https:\/\//i.test(raw) && !/placeholder/i.test(raw) ? raw : "";
+}
+
+function getEnterpriseCallUrl(env = {}) {
+  const raw = String(env.ENTERPRISE_CALL_URL || "").trim();
+  return /^https:\/\//i.test(raw) && !/placeholder/i.test(raw) ? raw : "";
 }
 
 function extractSparkline(rawPrices, currentPrice) {
@@ -200,13 +337,23 @@ export function createApp({
   fetchKuCoin = fetch,
   fetchCoinbase = fetch,
   fetchLive = fetch,
+  fetchWebhook = fetch,
   env = process.env,
   now = Date.now,
+  growthPersist = true,
+  growthDataFile = null,
 } = {}) {
   let cached;
   let pending;
   let cachedExchanges;
   let pendingExchanges;
+  const growth = createGrowthStore({
+    dataFile: growthDataFile,
+    persist: growthPersist,
+    env,
+    fetchFn: fetchWebhook,
+    now,
+  });
 
   async function markets() {
     if (cached && now() - cached.fetchedAt < 30_000) return cached;
@@ -287,7 +434,67 @@ export function createApp({
     const urlObj = new URL(req.url, "http://localhost");
     const path = urlObj.pathname;
 
+    const clientIp = String(req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "unknown").split(",")[0].trim();
+
     if (req.method === "POST") {
+      if (path === "/api/leads") {
+        try {
+          const body = await readJsonBody(req, 8_192);
+          const result = await growth.captureLead(body, clientIp);
+          res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+          res.end(JSON.stringify(result));
+        } catch (error) {
+          const code = Number.isInteger(error.statusCode) ? error.statusCode : 400;
+          res.writeHead(code, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+          res.end(JSON.stringify({ error: error.message || "Could not save checklist request." }));
+        }
+        return;
+      }
+      if (path === "/api/analytics/event") {
+        try {
+          const body = await readJsonBody(req, 4_096);
+          const result = await growth.recordEvent(body, clientIp);
+          res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+          res.end(JSON.stringify(result));
+        } catch (error) {
+          const code = Number.isInteger(error.statusCode) ? error.statusCode : 400;
+          res.writeHead(code, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+          res.end(JSON.stringify({ error: error.message || "Could not record event." }));
+        }
+        return;
+      }
+      if (path === "/api/owner/auth/setup") {
+        try {
+          const body = await readJsonBody(req, 4_096);
+          const result = await growth.setupOwnerPasscode(body?.passcode);
+          res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+          res.end(JSON.stringify(result));
+        } catch (error) {
+          const code = Number.isInteger(error.statusCode) ? error.statusCode : 400;
+          res.writeHead(code, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+          res.end(JSON.stringify({ error: error.message || "Owner setup failed." }));
+        }
+        return;
+      }
+      if (path === "/api/owner/auth/login") {
+        try {
+          const body = await readJsonBody(req, 4_096);
+          const result = await growth.loginOwner(body?.passcode, clientIp);
+          res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+          res.end(JSON.stringify(result));
+        } catch (error) {
+          const code = Number.isInteger(error.statusCode) ? error.statusCode : 401;
+          res.writeHead(code, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+          res.end(JSON.stringify({ error: error.message || "Owner login failed." }));
+        }
+        return;
+      }
+      if (path === "/api/owner/auth/logout") {
+        growth.revokeBearerHeader(req.headers.authorization);
+        res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+        res.end(JSON.stringify({ ok: true }));
+        return;
+      }
       if (path !== "/api/live/order") {
         res.writeHead(405, { Allow: "GET" }).end();
         return;
@@ -310,9 +517,58 @@ export function createApp({
       res.end(JSON.stringify({ status: "ok", version: "2.4.5", domain: "lg-digital.ca" }));
       return;
     }
+    if (path === "/api/owner/auth/status") {
+      const status = await growth.getAuthStatus();
+      res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+      res.end(JSON.stringify(status));
+      return;
+    }
+    if (path === "/api/owner/summary") {
+      const authorized = await growth.verifyBearerHeader(req.headers.authorization);
+      if (!authorized) {
+        res.writeHead(401, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+        res.end(JSON.stringify({ error: "Owner authentication required." }));
+        return;
+      }
+      const summary = await growth.getOwnerSummary();
+      res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+      res.end(JSON.stringify(summary));
+      return;
+    }
+    if (path === "/api/owner/leads.csv") {
+      const authorized = await growth.verifyBearerHeader(req.headers.authorization);
+      if (!authorized) {
+        res.writeHead(401, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+        res.end(JSON.stringify({ error: "Owner authentication required." }));
+        return;
+      }
+      const csv = await growth.exportLeadsCsv();
+      res.writeHead(200, {
+        "Content-Type": "text/csv; charset=utf-8",
+        "Content-Disposition": 'attachment; filename="lg-digital-leads.csv"',
+        "Cache-Control": "no-store",
+      });
+      res.end(csv);
+      return;
+    }
     if (path === "/api/affiliates") {
       res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
-      res.end(JSON.stringify({ partners: getAffiliatePartners(env) }));
+      res.end(JSON.stringify({
+        partners: getAffiliatePartners(env),
+        taxPartners: getTaxPartners(env),
+        walletPartners: getWalletPartners(env),
+        miningPoolPartners: getMiningPoolPartners(env),
+        asicHostingPartners: getAsicHostingPartners(env),
+        canadianOnRamps: getCanadianOnRampPartners(env),
+        opsecPartners: getOpsecPartners(env),
+        chartingPartners: getChartingPartners(env),
+        conciergeSessions: getConciergeBookingLinks(env),
+        founderPassUrl: getFounderPassLink(env),
+        playStoreUrl: getPlayStoreUrl(env),
+        walkthroughVideos: getWalkthroughVideos(env),
+        socialLinks: getSocialLinks(env),
+        enterpriseCallUrl: getEnterpriseCallUrl(env),
+      }));
       return;
     }
     if (path === "/api/live/status") {

@@ -1059,14 +1059,17 @@ class LiveTradingClient {
         val side = if (isBuy) "buy" else "sell"
         val volume = baseVolume(notionalUsd, priceUsd, scale = 8, exactBaseQuantity = if (!isBuy) exactBaseQuantity else null)
         val nonce = nextKrakenNonce()
-        val postData = "nonce=$nonce&ordertype=market&type=$side&volume=${urlEnc(volume)}&pair=${urlEnc(pair)}"
+        val userRefParam = com.example.core.ExchangeBrokerConfig.krakenNumericUserRef
+            ?.let { "&userref=$it" }
+            .orEmpty()
+        val postData = "nonce=$nonce&ordertype=market&type=$side&volume=${urlEnc(volume)}&pair=${urlEnc(pair)}$userRefParam"
         val signature = signKrakenRequest(path, nonce, postData, apiSecret)
 
         val request = Request.Builder()
             .url("https://api.kraken.com$path")
             .header("API-Key", apiKey)
             .header("API-Sign", signature)
-            .header("User-Agent", "LGDigital-Android/2.0")
+            .header("User-Agent", com.example.core.ExchangeBrokerConfig.userAgent(com.example.core.ExchangeBrokerConfig.krakenBrokerId))
             .post(postData.toRequestBody(formMediaType))
             .build()
 
@@ -1119,7 +1122,7 @@ class LiveTradingClient {
             }
         }
         val bodyJson = JSONObject().apply {
-            put("client_order_id", UUID.randomUUID().toString())
+            put("client_order_id", com.example.core.ExchangeBrokerConfig.coinbaseClientOrderId())
             put("product_id", productId)
             put("side", side)
             put("order_configuration", JSONObject().put("market_market_ioc", marketConfig))
@@ -1127,7 +1130,7 @@ class LiveTradingClient {
 
         val reqBuilder = Request.Builder()
             .url("https://api.coinbase.com$path")
-            .header("User-Agent", "LGDigital-Android/2.0")
+            .header("User-Agent", com.example.core.ExchangeBrokerConfig.userAgent(com.example.core.ExchangeBrokerConfig.coinbaseBrokerId))
             .header("Accept", "application/json")
             .post(bodyJson.toRequestBody(jsonMediaType))
 
@@ -1183,7 +1186,7 @@ class LiveTradingClient {
         val path = "/api/v1/orders"
         val side = if (isBuy) "buy" else "sell"
         val bodyJson = JSONObject().apply {
-            put("clientOid", UUID.randomUUID().toString())
+            put("clientOid", com.example.core.ExchangeBrokerConfig.kucoinClientOid())
             put("side", side)
             put("symbol", "$symbol-USDT")
             put("type", "market")
@@ -1197,16 +1200,26 @@ class LiveTradingClient {
         val ts = System.currentTimeMillis().toString()
         val sign = hmacSha256Base64(ts + "POST" + path + bodyJson, apiSecret)
         val passSign = hmacSha256Base64(passphrase, apiSecret)
+        val kucoinPartner = com.example.core.ExchangeBrokerConfig.kucoinBrokerPartner
+        val kucoinPartnerKey = com.example.core.ExchangeBrokerConfig.kucoinBrokerKey
 
-        val request = Request.Builder()
+        val reqBuilder = Request.Builder()
             .url("https://api.kucoin.com$path")
             .header("KC-API-KEY", apiKey)
             .header("KC-API-SIGN", sign)
             .header("KC-API-TIMESTAMP", ts)
             .header("KC-API-PASSPHRASE", passSign)
             .header("KC-API-KEY-VERSION", "2")
+            .header("User-Agent", com.example.core.ExchangeBrokerConfig.userAgent(kucoinPartner))
             .post(bodyJson.toRequestBody(jsonMediaType))
-            .build()
+        if (kucoinPartner != null && kucoinPartnerKey != null) {
+            val partnerSign = hmacSha256Base64(ts + kucoinPartner + apiKey, kucoinPartnerKey)
+            reqBuilder
+                .header("KC-API-PARTNER", kucoinPartner)
+                .header("KC-API-PARTNER-SIGN", partnerSign)
+                .header("KC-API-PARTNER-VERIFY", "true")
+        }
+        val request = reqBuilder.build()
 
         client.newCall(request).execute().use { resp ->
             val raw = resp.body?.string().orEmpty()
@@ -1310,13 +1323,16 @@ class LiveTradingClient {
                 ?: baseVolume(notionalUsd, priceUsd, scale = scale)
             "quantity=$qty"
         }
-        val query = "symbol=$pair&side=$side&type=MARKET&$sizeParam&timestamp=${System.currentTimeMillis()}&recvWindow=10000"
+        val linkClientOrderIdParam = com.example.core.ExchangeBrokerConfig.binanceLinkClientOrderId()
+            ?.let { "&newClientOrderId=${urlEnc(it)}" }
+            .orEmpty()
+        val query = "symbol=$pair&side=$side&type=MARKET&$sizeParam$linkClientOrderIdParam&timestamp=${System.currentTimeMillis()}&recvWindow=10000"
         val signature = hmacSha256Hex(query, apiSecret)
 
         val request = Request.Builder()
             .url("https://api.binance.com/api/v3/order")
             .header("X-MBX-APIKEY", apiKey)
-            .header("User-Agent", "LGDigital-Android/2.4")
+            .header("User-Agent", com.example.core.ExchangeBrokerConfig.userAgent(com.example.core.ExchangeBrokerConfig.binanceBrokerId))
             .post("$query&signature=$signature".toRequestBody(formMediaType))
             .build()
 
@@ -1364,7 +1380,7 @@ class LiveTradingClient {
         val payloadJson = JSONObject()
             .put("request", "/v1/order/new")
             .put("nonce", nextKrakenNonce())
-            .put("client_order_id", "lgd-${UUID.randomUUID().toString().take(12)}")
+            .put("client_order_id", com.example.core.ExchangeBrokerConfig.geminiClientOrderId())
             .put("symbol", pair)
             .put("amount", qty)
             .put("price", formatOrderPrice(collaredPrice))
@@ -1461,6 +1477,9 @@ class LiveTradingClient {
                         append("&price2=").append(urlEnc(formatOrderPrice(limitPx)))
                     }
                 }
+                com.example.core.ExchangeBrokerConfig.krakenNumericUserRef?.let { ref ->
+                    append("&userref=").append(ref)
+                }
             }
 
             val signature = signKrakenRequest(path, nonce, postData, apiSecret)
@@ -1468,7 +1487,7 @@ class LiveTradingClient {
                 .url("https://api.kraken.com$path")
                 .header("API-Key", apiKey)
                 .header("API-Sign", signature)
-                .header("User-Agent", "LGDigital-Android/2.0")
+                .header("User-Agent", com.example.core.ExchangeBrokerConfig.userAgent(com.example.core.ExchangeBrokerConfig.krakenBrokerId))
                 .post(postData.toRequestBody(formMediaType))
                 .build()
 
@@ -1525,14 +1544,17 @@ class LiveTradingClient {
             val notionalUsd = quantity * stopPriceUsd
             val volume = baseVolume(notionalUsd, stopPriceUsd, scale = 8, exactBaseQuantity = quantity)
             val nonce = nextKrakenNonce()
-            val postData = "nonce=$nonce&ordertype=stop-loss&type=sell&volume=${urlEnc(volume)}&pair=${urlEnc(pair)}&price=${urlEnc(formatOrderPrice(stopPriceUsd))}"
+            val userRefParam = com.example.core.ExchangeBrokerConfig.krakenNumericUserRef
+                ?.let { "&userref=$it" }
+                .orEmpty()
+            val postData = "nonce=$nonce&ordertype=stop-loss&type=sell&volume=${urlEnc(volume)}&pair=${urlEnc(pair)}&price=${urlEnc(formatOrderPrice(stopPriceUsd))}$userRefParam"
             val signature = signKrakenRequest(path, nonce, postData, apiSecret)
 
             val request = Request.Builder()
                 .url("https://api.kraken.com$path")
                 .header("API-Key", apiKey)
                 .header("API-Sign", signature)
-                .header("User-Agent", "LGDigital-Android/2.0")
+                .header("User-Agent", com.example.core.ExchangeBrokerConfig.userAgent(com.example.core.ExchangeBrokerConfig.krakenBrokerId))
                 .post(postData.toRequestBody(formMediaType))
                 .build()
 

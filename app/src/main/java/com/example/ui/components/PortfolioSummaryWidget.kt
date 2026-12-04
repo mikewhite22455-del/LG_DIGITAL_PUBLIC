@@ -22,6 +22,7 @@ import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.Analytics
 import androidx.compose.material.icons.filled.CandlestickChart
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.TrendingDown
 import androidx.compose.material.icons.filled.TrendingUp
 import androidx.compose.material3.AssistChip
@@ -39,7 +40,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -50,6 +54,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.core.Formatters
+import com.example.core.ShareHoldingSlice
 import com.example.domain.models.ExecutionMode
 import com.example.domain.models.MarketTicker
 import com.example.ui.theme.LgColors
@@ -98,6 +103,52 @@ fun PortfolioSummaryWidget(
     val cashPctInt = if (totalEquity > 0.0) (100 - investedPctInt).coerceIn(0, 100) else 0
 
     val priceMap = remember(tickers) { tickers.associateBy { it.symbol } }
+    var showSharePnlSheet by remember { mutableStateOf(false) }
+
+    if (showSharePnlSheet) {
+        val shareHoldings = remember(isLiveMode, liveSnap, vaultState.holdings, priceMap, totalEquity) {
+            if (isLiveMode) {
+                liveSnap?.holdings.orEmpty()
+                    .sortedByDescending { it.valueUsd }
+                    .take(3)
+                    .map { h ->
+                        val wt = if (totalEquity > 0.0) ((h.valueUsd / totalEquity) * 100.0).roundToInt().coerceIn(1, 100) else 0
+                        val chg = priceMap[h.symbol]?.change24hPct ?: 0.0
+                        ShareHoldingSlice(symbol = h.symbol, weightPct = wt, changePct = chg)
+                    }
+            } else {
+                vaultState.holdings
+                    .map { h ->
+                        val livePx = priceMap[h.symbol]?.priceUsd ?: h.avgEntryPrice
+                        val valueUsd = h.quantity * livePx
+                        val pnlPct = if (h.avgEntryPrice > 0.0) ((livePx - h.avgEntryPrice) / h.avgEntryPrice) * 100.0 else 0.0
+                        Triple(h.symbol, valueUsd, pnlPct)
+                    }
+                    .sortedByDescending { it.second }
+                    .take(3)
+                    .map { (sym, valueUsd, pnlPct) ->
+                        val wt = if (totalEquity > 0.0) ((valueUsd / totalEquity) * 100.0).roundToInt().coerceIn(1, 100) else 0
+                        ShareHoldingSlice(symbol = sym, weightPct = wt, changePct = pnlPct)
+                    }
+            }
+        }
+        val startingBaseline = (activeEquityUsd - vaultState.totalReturnUsd).coerceAtLeast(1.0)
+        val allTimePct = if (isLiveMode) 0.0 else (vaultState.totalReturnUsd / startingBaseline) * 100.0
+
+        SharePnlCardSheet(
+            isLiveMode = isLiveMode,
+            venueLabel = tradeState?.liveExecutionRoute?.shortBadge ?: "EXCHANGE",
+            totalEquityUsd = activeEquityUsd,
+            cashUsd = activeCashUsd,
+            holdingsValueUsd = activeHoldingsValueUsd,
+            allTimeReturnUsd = if (isLiveMode) 0.0 else vaultState.totalReturnUsd,
+            allTimeReturnPct = allTimePct,
+            dailyPnlUsd = if (isLiveMode) 0.0 else vaultState.dailyPnlUsd,
+            dailyPnlPct = if (isLiveMode) 0.0 else vaultState.dailyPnlPct,
+            topHoldings = shareHoldings,
+            onDismiss = { showSharePnlSheet = false }
+        )
+    }
 
     CyberFrameCard(
         title = if (isLiveMode) {
@@ -158,18 +209,34 @@ fun PortfolioSummaryWidget(
                     )
                 }
 
-                FilledTonalIconButton(
-                    onClick = onRefresh,
-                    colors = IconButtonDefaults.filledTonalIconButtonColors(
-                        containerColor = LgColors.ElevatedSlate,
-                        contentColor = LgColors.Turquoise
-                    ),
-                    modifier = Modifier.testTag("portfolio_summary_refresh_button")
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    if (isRefreshing || (isLiveMode && tradeState?.isSyncingLiveBalance == true)) {
-                        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = LgColors.Turquoise)
-                    } else {
-                        Icon(Icons.Filled.Refresh, contentDescription = "Refresh portfolio valuation")
+                    FilledTonalIconButton(
+                        onClick = { showSharePnlSheet = true },
+                        colors = IconButtonDefaults.filledTonalIconButtonColors(
+                            containerColor = LgColors.ElevatedSlate,
+                            contentColor = LgColors.GoldBright
+                        ),
+                        modifier = Modifier.testTag("portfolio_share_pnl_button")
+                    ) {
+                        Icon(Icons.Filled.Share, contentDescription = "Share branded PnL card")
+                    }
+
+                    FilledTonalIconButton(
+                        onClick = onRefresh,
+                        colors = IconButtonDefaults.filledTonalIconButtonColors(
+                            containerColor = LgColors.ElevatedSlate,
+                            contentColor = LgColors.Turquoise
+                        ),
+                        modifier = Modifier.testTag("portfolio_summary_refresh_button")
+                    ) {
+                        if (isRefreshing || (isLiveMode && tradeState?.isSyncingLiveBalance == true)) {
+                            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = LgColors.Turquoise)
+                        } else {
+                            Icon(Icons.Filled.Refresh, contentDescription = "Refresh portfolio valuation")
+                        }
                     }
                 }
             }
