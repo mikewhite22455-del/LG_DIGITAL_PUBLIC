@@ -303,9 +303,9 @@ test("compliance pages, SEO files, healthz, security headers, and Kraken Pro liv
     assert.equal(health.headers.get("referrer-policy"), "strict-origin-when-cross-origin");
     const healthBody = await health.json();
     assert.equal(healthBody.status, "ok");
-    assert.equal(healthBody.version, "2.4.5");
+    assert.equal(healthBody.version, "2.4.6");
 
-    for (const route of ["/privacy", "/terms", "/delete-account", "/how-it-works", "/how-it-works.html", "/links", "/links.html", "/links.js", "/enterprise", "/enterprise.html", "/enterprise.js", "/partners", "/partners.html", "/partners.js", "/owner", "/owner.html", "/owner.js", "/lead-funnel.js", "/analytics.js", "/walkthrough-player.js", "/affiliates.js", "/legal.js", "/robots.txt", "/sitemap.xml"]) {
+    for (const route of ["/privacy", "/terms", "/delete-account", "/how-it-works", "/how-it-works.html", "/links", "/links.html", "/links.js", "/enterprise", "/enterprise.html", "/enterprise.js", "/partners", "/partners.html", "/partners.js", "/tools", "/tools.html", "/tools.js", "/owner", "/owner.html", "/owner.js", "/lead-funnel.js", "/analytics.js", "/walkthrough-player.js", "/affiliates.js", "/legal.js", "/robots.txt", "/sitemap.xml"]) {
       const res = await fetch(`${base}${route}`);
       assert.equal(res.status, 200, `Expected 200 for ${route}`);
     }
@@ -483,6 +483,20 @@ test("lead capture funnel, click/UTM analytics, SSRF webhook guard, CSV formula 
       }),
     });
     assert.equal(ev2.status, 200);
+
+    const evRef = await fetch(`${base}/api/analytics/event`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        type: "referral_visit",
+        category: "invite",
+        target: "LGD-TEST99",
+        page: "/tools",
+        utmSource: "trader_invite",
+        utmCampaign: "LGD-TEST99",
+      }),
+    });
+    assert.equal(evRef.status, 200);
 
     const leadRes = await fetch(`${base}/api/leads`, {
       method: "POST",

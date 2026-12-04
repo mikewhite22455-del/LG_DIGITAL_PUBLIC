@@ -1,6 +1,6 @@
-# LG Digital — Google Play Store Launch Kit (v2.4.5)
+# LG Digital — Google Play Store Launch Kit (v2.4.6)
 
-Ready-to-paste copy, Play Console form answers, asset specs, and launch checklist for **LG Digital** (`com.aistudio.lgdigital.kxrmqp`, `versionCode 22`, `versionName 2.4.5`).
+Ready-to-paste copy, Play Console form answers, asset specs, and launch checklist for **LG Digital** (`com.aistudio.lgdigital.kxrmqp`, `versionCode 23`, `versionName 2.4.6`).
 
 ---
 
@@ -18,7 +18,7 @@ Non-custodial crypto portfolio desk with adaptive risk controls & paper trading
 
 ### Full Description
 ```text
-LG Digital is a non-custodial cryptocurrency portfolio desk and automated risk-management companion for Android. Practice strategies in Paper Simulation mode with live market prices, or connect your own read-and-trade-only exchange API keys (Kraken Pro, Coinbase Advanced, and KuCoin) directly from your device.
+LG Digital is a non-custodial cryptocurrency portfolio desk and automated risk-management companion for Android. Practice strategies in Paper Simulation mode with live market prices, or connect your own read-and-trade-only exchange API keys (Kraken Pro, Coinbase Advanced, KuCoin, Bitstamp, Binance Spot, and Gemini) directly from your device.
 
 KEY CAPABILITIES
 
@@ -47,12 +47,12 @@ IMPORTANT DISCLOSURE
 LG Digital is a non-custodial software tool and does not hold, custody, or transmit user funds, nor does it provide financial, tax, or investment advice. Cryptocurrency trading involves substantial risk of loss. Always configure exchange API keys with withdrawals disabled.
 ```
 
-### What's New (Release Notes — v2.4.5)
+### What's New (Release Notes — v2.4.6, 442 / 500 chars)
 ```text
-• Exit-Only drawdown protection keeps stop-loss, trailing-stop, and take-profit monitoring active while blocking new buy entries.
-• Added optional Kraken Pro exchange-native resting stop-loss orders and live pre-trade spread guards.
-• Added zero-permission CSV export for trade ledger and P&L history from Vault.
-• Added direct links to lg-digital.ca privacy, terms, and account deletion pages.
+• Enhanced Adaptive Autopilot and background risk-guard reliability across live and paper trading desks.
+• Added 1-tap shareable PnL summary cards for exporting portfolio snapshots cleanly.
+• Expanded Vault with Canadian CAD on-ramp, trader OpSec security, charting, and mining partner directories.
+• Added optional Exchange Broker-ID support alongside zero-permission CSV exports and Exit-Only drawdown protection.
 ```
 
 ---
@@ -90,7 +90,7 @@ LG Digital is a non-custodial software tool and does not hold, custody, or trans
 
 - **Financial Features Selection:** Select **Cryptocurrency exchange / trading software** (or **My app doesn't provide any financial features** only if Play Console scopes cryptocurrency specifically to custodial exchanges — if prompted for crypto/trading tools, select the non-custodial software / API client option or explain clearly in the notes):
 - **Pasteable Explanation (if prompted for details):**
-  > LG Digital is strictly a **non-custodial** software utility and market-analytics desk. LG Digital does not hold, custody, pool, transmit, or exchange user funds, fiat currency, or cryptocurrency, and does not provide custodial wallets, lending, credit, or investment advice. Users may practice with simulated paper balances or optionally connect their own pre-existing Kraken Pro, Coinbase Advanced, or KuCoin accounts via trade-only API keys (with withdrawals disabled) stored solely in local hardware-backed Android Keystore encryption on the user's device.
+  > LG Digital is strictly a **non-custodial** software utility and market-analytics desk. LG Digital does not hold, custody, pool, transmit, or exchange user funds, fiat currency, or cryptocurrency, and does not provide custodial wallets, lending, credit, or investment advice. Users may practice with simulated paper balances or optionally connect their own pre-existing Kraken Pro, Coinbase Advanced, KuCoin, Bitstamp, Binance Spot, or Gemini accounts via trade-only API keys (with withdrawals disabled) stored solely in local hardware-backed Android Keystore encryption on the user's device.
 
 ---
 
@@ -128,7 +128,7 @@ To review all features including optional Cloud Sync and AI Advisor:
 ## 7. Final Pre-Launch Engineering Checklist (Outside This Workspace)
 
 1. **Deploy `web/` to `lg-digital.ca`**
-   - Verify `https://lg-digital.ca/privacy`, `https://lg-digital.ca/terms`, `https://lg-digital.ca/delete-account`, and `https://lg-digital.ca/healthz` all return HTTP `200` (with `"version": "2.4.5"` on `/healthz`).
+   - Verify `https://lg-digital.ca/privacy`, `https://lg-digital.ca/terms`, `https://lg-digital.ca/delete-account`, and `https://lg-digital.ca/healthz` all return HTTP `200` (with `"version": "2.4.6"` on `/healthz`).
    - Confirm `support@lg-digital.ca` receives mail cleanly.
 2. **Export & Sign Release AAB**
    - Export the project or AAB from AI Studio (or open in Android Studio).

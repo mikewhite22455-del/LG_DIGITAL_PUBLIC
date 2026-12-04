@@ -26,6 +26,8 @@ const files = {
   "/enterprise.html": ["enterprise.html", "text/html; charset=utf-8"],
   "/partners": ["partners.html", "text/html; charset=utf-8"],
   "/partners.html": ["partners.html", "text/html; charset=utf-8"],
+  "/tools": ["tools.html", "text/html; charset=utf-8"],
+  "/tools.html": ["tools.html", "text/html; charset=utf-8"],
   "/owner": ["owner.html", "text/html; charset=utf-8"],
   "/owner.html": ["owner.html", "text/html; charset=utf-8"],
   "/app.js": ["app.js", "text/javascript; charset=utf-8"],
@@ -35,6 +37,7 @@ const files = {
   "/links.js": ["links.js", "text/javascript; charset=utf-8"],
   "/enterprise.js": ["enterprise.js", "text/javascript; charset=utf-8"],
   "/partners.js": ["partners.js", "text/javascript; charset=utf-8"],
+  "/tools.js": ["tools.js", "text/javascript; charset=utf-8"],
   "/lead-funnel.js": ["lead-funnel.js", "text/javascript; charset=utf-8"],
   "/analytics.js": ["analytics.js", "text/javascript; charset=utf-8"],
   "/owner.js": ["owner.js", "text/javascript; charset=utf-8"],
@@ -514,7 +517,7 @@ export function createApp({
 
     if (path === "/healthz") {
       res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
-      res.end(JSON.stringify({ status: "ok", version: "2.4.5", domain: "lg-digital.ca" }));
+      res.end(JSON.stringify({ status: "ok", version: "2.4.6", domain: "lg-digital.ca" }));
       return;
     }
     if (path === "/api/owner/auth/status") {

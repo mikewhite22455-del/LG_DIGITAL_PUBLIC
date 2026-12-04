@@ -25,6 +25,7 @@ import androidx.compose.material.icons.automirrored.filled.Login
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Email
@@ -33,6 +34,7 @@ import androidx.compose.material.icons.filled.HelpOutline
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Security
@@ -74,6 +76,7 @@ import com.example.core.BiometricCapability
 import com.example.core.ExchangeAffiliateCatalog
 import com.example.core.Formatters
 import com.example.core.TradeCsvExporter
+import com.example.core.TraderInviteManager
 import com.example.data.local.PayoutRuleEntity
 import com.example.ui.components.CoinAvatar
 import com.example.ui.components.CoinDropdownSelector
@@ -81,6 +84,7 @@ import com.example.ui.components.CyberFrameCard
 import com.example.ui.components.ExchangeLogo
 import com.example.ui.components.GlassPanelCard
 import com.example.ui.components.GoldMetallicButton
+import com.example.ui.components.InviteTraderSheet
 import com.example.ui.components.MetricTile
 import com.example.ui.components.SectionHeader
 import com.example.ui.components.SocialMediaLinksBar
@@ -132,6 +136,17 @@ fun VaultScreen(
     var walletLabel by remember { mutableStateOf("") }
     var walletNetwork by remember { mutableStateOf("Ethereum") }
     var walletAddress by remember { mutableStateOf("") }
+    var showInviteSheet by remember { mutableStateOf(false) }
+    var inviteProfile by remember { mutableStateOf(TraderInviteManager.getProfile(context)) }
+
+    if (showInviteSheet) {
+        InviteTraderSheet(
+            onDismiss = {
+                showInviteSheet = false
+                inviteProfile = TraderInviteManager.getProfile(context)
+            }
+        )
+    }
 
     val csvExportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("text/csv")
@@ -586,6 +601,77 @@ fun VaultScreen(
                         } else {
                             StatusPill("FILLED", LgColors.CyanGlow)
                         }
+                    }
+                }
+            }
+        }
+
+        // 3a-invite. Invite a Trader Community Share Loop
+        item {
+            CyberFrameCard(title = "INVITE A TRADER · PERSONAL PASS") {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = "YOUR INVITE CODE",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = LgColors.InkMuted
+                        )
+                        Text(
+                            text = inviteProfile.inviteCode,
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = LgColors.GoldBright,
+                            modifier = Modifier.testTag("vault_invite_code_text")
+                        )
+                    }
+                    StatusPill(inviteProfile.ambassadorTier.uppercase(), LgColors.Turquoise)
+                }
+                Text(
+                    text = "Share your personal LG Digital invite link or branded 1080×1350 welcome card in Discord, Telegram, or X. Friends get instant access to Paper Mode & the 7-Point Risk Checklist.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = LgColors.InkSecondary
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = {
+                            inviteProfile = TraderInviteManager.copyInviteLink(context)
+                            statusBanner = "Copied invite link (${inviteProfile.inviteCode}) to clipboard."
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 48.dp)
+                            .testTag("vault_copy_invite_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.ContentCopy,
+                            contentDescription = "Copy personal invite link",
+                            tint = LgColors.Turquoise,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(Modifier.size(6.dp))
+                        Text("Copy Link", color = LgColors.Turquoise, fontWeight = FontWeight.SemiBold)
+                    }
+                    Button(
+                        onClick = { showInviteSheet = true },
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 48.dp)
+                            .testTag("vault_open_invite_sheet_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.PersonAdd,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(Modifier.size(6.dp))
+                        Text("Share Card", fontWeight = FontWeight.Bold)
                     }
                 }
             }

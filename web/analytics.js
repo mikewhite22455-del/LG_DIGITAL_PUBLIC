@@ -4,6 +4,30 @@
  */
 
 const UTM_STORAGE_KEY = "lg_digital_utm_v1";
+const REF_STORAGE_KEY = "lg_digital_ref_v1";
+const REF_BANNER_DISMISSED_KEY = "lg_digital_ref_dismissed_v1";
+const REF_LOGGED_KEY = "lg_digital_ref_logged_v1";
+const SAFE_REF_RE = /^[A-Za-z0-9_-]{4,16}$/;
+
+export function readReferralCode() {
+  const params = new URLSearchParams(window.location.search);
+  const rawParam = (params.get("ref") || "").trim().toUpperCase();
+  let code = SAFE_REF_RE.test(rawParam) ? rawParam : "";
+  if (code) {
+    try {
+      sessionStorage.setItem(REF_STORAGE_KEY, code);
+    } catch {
+      // Ignore private browsing restrictions
+    }
+    return code;
+  }
+  try {
+    const saved = (sessionStorage.getItem(REF_STORAGE_KEY) || "").trim().toUpperCase();
+    return SAFE_REF_RE.test(saved) ? saved : "";
+  } catch {
+    return "";
+  }
+}
 
 export function readUtmAttribution() {
   let stored = {};
@@ -13,10 +37,11 @@ export function readUtmAttribution() {
     stored = {};
   }
   const params = new URLSearchParams(window.location.search);
+  const refCode = readReferralCode();
   const next = {
-    utmSource: (params.get("utm_source") || stored.utmSource || "").trim().slice(0, 48),
-    utmMedium: (params.get("utm_medium") || stored.utmMedium || "").trim().slice(0, 48),
-    utmCampaign: (params.get("utm_campaign") || stored.utmCampaign || "").trim().slice(0, 64),
+    utmSource: (params.get("utm_source") || stored.utmSource || (refCode ? "trader_invite" : "")).trim().slice(0, 48),
+    utmMedium: (params.get("utm_medium") || stored.utmMedium || (refCode ? "invite_link" : "")).trim().slice(0, 48),
+    utmCampaign: (params.get("utm_campaign") || stored.utmCampaign || refCode || "").trim().slice(0, 64),
   };
   if (next.utmSource || next.utmMedium || next.utmCampaign) {
     try {
@@ -138,9 +163,88 @@ function resolveClickTelemetry(el) {
   return null;
 }
 
+function mountReferralWelcomeBanner(refCode) {
+  if (!refCode) return;
+  try {
+    if (sessionStorage.getItem(REF_BANNER_DISMISSED_KEY) === "1") return;
+  } catch {
+    // Continue
+  }
+  if (document.getElementById("lg-referral-welcome-banner")) return;
+
+  const banner = document.createElement("aside");
+  banner.id = "lg-referral-welcome-banner";
+  banner.className = "referral-welcome-banner";
+  banner.setAttribute("aria-label", "Trader invite welcome banner");
+
+  const inner = document.createElement("div");
+  inner.className = "container referral-welcome-inner";
+
+  const left = document.createElement("div");
+  left.className = "referral-welcome-copy";
+
+  const pill = document.createElement("span");
+  pill.className = "referral-code-pill";
+  pill.textContent = `INVITE PASS · ${refCode}`;
+
+  const msg = document.createElement("span");
+  msg.textContent = "Invited by a fellow LG Digital trader — start risk-free in Paper Mode or try our free crypto risk calculators.";
+
+  left.append(pill, msg);
+
+  const actions = document.createElement("div");
+  actions.className = "referral-welcome-actions";
+
+  const cta = document.createElement("a");
+  cta.className = "btn btn-gold btn-sm";
+  cta.href = window.location.pathname === "/links" ? "/#live-desk" : "/tools";
+  cta.textContent = window.location.pathname === "/links" ? "Launch Paper Desk →" : "Open Free Calculators →";
+  cta.setAttribute("data-track-cta", "referral_banner_cta");
+  cta.setAttribute("data-track-cat", "referral");
+
+  const dismiss = document.createElement("button");
+  dismiss.type = "button";
+  dismiss.className = "referral-dismiss-btn";
+  dismiss.setAttribute("aria-label", "Dismiss invite welcome banner");
+  dismiss.textContent = "×";
+  dismiss.addEventListener("click", () => {
+    banner.remove();
+    try {
+      sessionStorage.setItem(REF_BANNER_DISMISSED_KEY, "1");
+    } catch {
+      // Ignore
+    }
+  });
+
+  actions.append(cta, dismiss);
+  inner.append(left, actions);
+  banner.appendChild(inner);
+  document.body.prepend(banner);
+}
+
 function initAnalytics() {
   window.lgTrackEvent = trackEvent;
   window.lgReadUtm = readUtmAttribution;
+  window.lgReadReferral = readReferralCode;
+
+  const refCode = readReferralCode();
+  if (refCode) {
+    mountReferralWelcomeBanner(refCode);
+    let alreadyLogged = false;
+    try {
+      alreadyLogged = sessionStorage.getItem(REF_LOGGED_KEY) === refCode;
+      if (!alreadyLogged) sessionStorage.setItem(REF_LOGGED_KEY, refCode);
+    } catch {
+      alreadyLogged = false;
+    }
+    if (!alreadyLogged) {
+      trackEvent({
+        type: "referral_visit",
+        category: "trader_invite",
+        target: refCode,
+      });
+    }
+  }
 
   // Record initial page view once
   trackEvent({

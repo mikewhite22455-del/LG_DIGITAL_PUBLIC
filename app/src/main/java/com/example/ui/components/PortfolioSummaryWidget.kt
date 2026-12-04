@@ -21,6 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.Analytics
 import androidx.compose.material.icons.filled.CandlestickChart
+import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.TrendingDown
@@ -104,6 +105,11 @@ fun PortfolioSummaryWidget(
 
     val priceMap = remember(tickers) { tickers.associateBy { it.symbol } }
     var showSharePnlSheet by remember { mutableStateOf(false) }
+    var showInviteTraderSheet by remember { mutableStateOf(false) }
+
+    if (showInviteTraderSheet) {
+        InviteTraderSheet(onDismiss = { showInviteTraderSheet = false })
+    }
 
     if (showSharePnlSheet) {
         val shareHoldings = remember(isLiveMode, liveSnap, vaultState.holdings, priceMap, totalEquity) {
@@ -213,6 +219,17 @@ fun PortfolioSummaryWidget(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    FilledTonalIconButton(
+                        onClick = { showInviteTraderSheet = true },
+                        colors = IconButtonDefaults.filledTonalIconButtonColors(
+                            containerColor = LgColors.ElevatedSlate,
+                            contentColor = LgColors.Turquoise
+                        ),
+                        modifier = Modifier.testTag("portfolio_invite_trader_button")
+                    ) {
+                        Icon(Icons.Filled.PersonAdd, contentDescription = "Invite a trader to LG Digital")
+                    }
+
                     FilledTonalIconButton(
                         onClick = { showSharePnlSheet = true },
                         colors = IconButtonDefaults.filledTonalIconButtonColors(

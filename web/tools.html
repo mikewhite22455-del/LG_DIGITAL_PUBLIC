@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#040F14">
+  <meta name="description" content="Free crypto trading calculators by LG Digital: Position Size & Stop-Loss Risk Calculator, Canadian Crypto Capital Gains & ACB Tax Estimator (CRA), and 6-Exchange Spot Fee Comparator.">
+  <link rel="canonical" href="https://lg-digital.ca/tools">
+  <meta property="og:title" content="Free Crypto Risk, Canadian Tax & Exchange Fee Calculators | LG Digital">
+  <meta property="og:description" content="Calculate exact crypto position sizes, Canadian CRA capital gains taxes (ACB), and spot fees across Kraken, Coinbase, KuCoin, Bitstamp, Binance, and Gemini — 100% free, zero signup required.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://lg-digital.ca/tools">
+  <title>Free Crypto Position Size, Canadian Tax &amp; Exchange Fee Calculators | LG Digital (lg-digital.ca)</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=DM+Mono:wght@400;500;700&family=DM+Sans:wght@400;500;600;700&family=Orbitron:wght@600;700;800&display=swap">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "LG Digital Free Crypto Calculators",
+    "url": "https://lg-digital.ca/tools",
+    "applicationCategory": "FinanceApplication",
+    "operatingSystem": "Web",
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    },
+    "description": "Free client-side Crypto Position Size & Stop-Loss Calculator, Canadian CRA Capital Gains / ACB Tax Estimator, and 6-Exchange Spot Fee Comparator."
+  }
+  </script>
+  <script type="module" src="/tools.js"></script>
+  <script type="module" src="/lead-funnel.js"></script>
+  <script type="module" src="/analytics.js"></script>
+</head>
+<body class="legal-page">
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="/" class="brand" aria-label="LG Digital home">
+        <img src="/favicon.svg" alt="" width="36" height="36">
+        <span class="brand-text">
+          <strong>LG DIGITAL</strong>
+          <small>LG-DIGITAL.CA</small>
+        </span>
+      </a>
+      <nav class="main-nav" aria-label="Tools navigation">
+        <a href="/">Trading Desk</a>
+        <a href="/tools" class="active-nav">Free Calculators</a>
+        <a href="/how-it-works">Video Guides</a>
+        <a href="/partners">Partners</a>
+        <a href="/links">Links Hub</a>
+      </nav>
+      <div class="nav-actions">
+        <a href="/#live-desk" class="btn btn-teal btn-sm" data-track-cta="tools_nav_paper_desk" data-track-cat="tools">Launch Paper Desk</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="legal-main">
+    <div class="container tools-container">
+      <!-- Hero -->
+      <section class="panel tools-hero">
+        <p class="eyebrow">FREE PUBLIC CRYPTO UTILITY SUITE · ZERO LOGIN · 100% IN-BROWSER</p>
+        <h1>Free Crypto Risk, Canadian Tax &amp; Exchange Fee Calculators</h1>
+        <p class="legal-meta">
+          Size every spot trade before you click buy, estimate Canadian CRA capital gains taxes using Adjusted Cost Base (ACB), and compare maker/taker fees across all 6 LG Digital compatible exchanges.
+        </p>
+        <div class="tools-jump-row">
+          <a href="#position-size" class="btn btn-teal btn-sm">01 · Position Size &amp; Stop-Loss</a>
+          <a href="#canadian-tax" class="btn btn-gold btn-sm">02 · Canadian CRA Tax Estimator</a>
+          <a href="#exchange-fees" class="btn btn-outline btn-sm">03 · 6-Exchange Fee Comparator</a>
+          <a href="/#miner-store" class="btn btn-ghost btn-sm">04 · ASIC kWh Profitability →</a>
+        </div>
+      </section>
+
+      <!-- Tool 1: Position Size & Stop-Loss Risk Calculator -->
+      <section id="position-size" class="panel tool-panel" aria-labelledby="pos-heading">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">01 · SPOT RISK MANAGEMENT</p>
+            <h2 id="pos-heading">Crypto Position Size &amp; Stop-Loss Calculator</h2>
+          </div>
+          <span id="pos-live-feed-pill" class="venue-pill">Live spot quotes optional</span>
+        </div>
+
+        <div class="tool-grid">
+          <div class="tool-form-card">
+            <p class="tool-note tool-note-tight">Quick-fill entry price from live spot feeds (sets a 5% stop-loss &amp; 10% target automatically):</p>
+            <div id="pos-live-coins" class="tool-chip-row" aria-label="Quick fill live coin price">
+              <button type="button" class="tool-chip" data-live-coin="bitcoin">BTC</button>
+              <button type="button" class="tool-chip" data-live-coin="ethereum">ETH</button>
+              <button type="button" class="tool-chip" data-live-coin="solana">SOL</button>
+              <button type="button" class="tool-chip" data-live-coin="kaspa">KAS</button>
+              <button type="button" class="tool-chip" data-live-coin="litecoin">LTC</button>
+            </div>
+
+            <div class="tool-field-row">
+              <div class="tool-field">
+                <label for="pos-account">Account Equity ($)</label>
+                <input id="pos-account" type="number" min="10" step="100" value="10000">
+              </div>
+              <div class="tool-field">
+                <label for="pos-risk-pct">Risk Per Trade (%)</label>
+                <input id="pos-risk-pct" type="number" min="0.1" max="25" step="0.1" value="1.5">
+              </div>
+            </div>
+
+            <div class="tool-chip-row" aria-label="Risk percent presets">
+              <button type="button" class="tool-chip" data-risk-preset="0.5">0.5% Conservative</button>
+              <button type="button" class="tool-chip" data-risk-preset="1">1% Standard</button>
+              <button type="button" class="tool-chip active" data-risk-preset="1.5">1.5% Balanced</button>
+              <button type="button" class="tool-chip" data-risk-preset="2">2% Active</button>
+              <button type="button" class="tool-chip" data-risk-preset="3">3% Max</button>
+            </div>
+
+            <div class="tool-field-row">
+              <div class="tool-field">
+                <label for="pos-entry">Entry Price ($)</label>
+                <input id="pos-entry" type="number" min="0.000001" step="any" value="95000">
+              </div>
+              <div class="tool-field">
+                <label for="pos-stop">Stop-Loss Price ($)</label>
+                <input id="pos-stop" type="number" min="0.000001" step="any" value="90250">
+              </div>
+            </div>
+
+            <div class="tool-field">
+              <label for="pos-target">Take-Profit Target Price ($) — Optional</label>
+              <input id="pos-target" type="number" min="0" step="any" value="104500">
+            </div>
+          </div>
+
+          <div class="tool-output-card" aria-live="polite">
+            <span class="eyebrow">CALCULATED SPOT POSITION</span>
+            <div class="tool-kpi-grid">
+              <div class="tool-kpi teal">
+                <span>Recommended Position ($)</span>
+                <strong id="pos-out-notional">$3,000.00</strong>
+              </div>
+              <div class="tool-kpi gold">
+                <span>Exact Asset Units</span>
+                <strong id="pos-out-units">0.031579</strong>
+              </div>
+              <div class="tool-kpi crimson">
+                <span>Max Dollar Risk</span>
+                <strong id="pos-out-risk">$150.00</strong>
+              </div>
+              <div class="tool-kpi">
+                <span>Stop Distance &amp; Portfolio %</span>
+                <strong id="pos-out-stop-pct">5.00% · 30.0% eq</strong>
+              </div>
+              <div class="tool-kpi teal">
+                <span>Reward : Risk Ratio</span>
+                <strong id="pos-out-rr">2.00R</strong>
+              </div>
+              <div class="tool-kpi gold">
+                <span>Projected Target Profit</span>
+                <strong id="pos-out-profit">+$300.00</strong>
+              </div>
+            </div>
+            <p id="pos-out-note" class="tool-note">
+              Spot safety check: Position fits inside your account equity with zero leverage. Arm a Kraken Native Stop-Loss and Exit-Only Drawdown Lock inside LG Digital to enforce this plan automatically.
+            </p>
+            <div class="legal-actions tool-actions-row">
+              <a href="/#live-desk" class="btn btn-teal btn-sm" data-track-cta="tools_pos_test_paper" data-track-cat="tools">Test This Trade in Free Paper Mode →</a>
+              <a href="/links" class="btn btn-outline btn-sm" data-track-cta="tools_pos_download" data-track-cat="tools">Get Android App</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tool 2: Canadian Crypto Capital Gains & ACB Tax Estimator (CRA) -->
+      <section id="canadian-tax" class="panel tool-panel" aria-labelledby="tax-heading">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">02 · CANADA CRA CAPITAL GAINS ESTIMATOR (CAD)</p>
+            <h2 id="tax-heading">Canadian Crypto Capital Gains &amp; ACB Tax Estimator</h2>
+          </div>
+          <span class="venue-pill live">50% CRA INCLUSION RATE</span>
+        </div>
+
+        <div class="tool-grid">
+          <div class="tool-form-card">
+            <div class="tool-field-row">
+              <div class="tool-field">
+                <label for="tax-proceeds">Sale Proceeds (CAD $)</label>
+                <input id="tax-proceeds" type="number" min="0" step="100" value="25000">
+              </div>
+              <div class="tool-field">
+                <label for="tax-acb">Adjusted Cost Base / ACB (CAD $)</label>
+                <input id="tax-acb" type="number" min="0" step="100" value="14000">
+              </div>
+            </div>
+
+            <div class="tool-field-row">
+              <div class="tool-field">
+                <label for="tax-fees">Exchange &amp; Network Fees (CAD $)</label>
+                <input id="tax-fees" type="number" min="0" step="5" value="120">
+              </div>
+              <div class="tool-field">
+                <label for="tax-province">Province / Territory Preset</label>
+                <select id="tax-province">
+                  <option value="43.41">Ontario (Mid-High ~43.4%)</option>
+                  <option value="40.70">British Columbia (Mid-High ~40.7%)</option>
+                  <option value="36.00">Alberta (Mid-High ~36.0%)</option>
+                  <option value="45.71">Quebec (Mid-High ~45.7%)</option>
+                  <option value="38.29">Saskatchewan (Mid-High ~38.3%)</option>
+                  <option value="43.40">Manitoba (Mid-High ~43.4%)</option>
+                  <option value="43.50">Nova Scotia (Mid-High ~43.5%)</option>
+                  <option value="30.00">Lower Bracket Estimate (30.0%)</option>
+                  <option value="53.53">Top Combined Bracket (~53.5%)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="tool-field-row">
+              <div class="tool-field">
+                <label for="tax-marginal">Combined Marginal Tax Rate (%)</label>
+                <input id="tax-marginal" type="number" min="0" max="60" step="0.1" value="43.41">
+              </div>
+              <div class="tool-field">
+                <label for="tax-inclusion">Capital Gains Inclusion Rate (%)</label>
+                <input id="tax-inclusion" type="number" min="0" max="100" step="1" value="50">
+              </div>
+            </div>
+          </div>
+
+          <div class="tool-output-card gold-accent" aria-live="polite">
+            <span class="eyebrow">ESTIMATED CANADIAN CRA SUMMARY</span>
+            <div class="tool-kpi-grid">
+              <div class="tool-kpi teal">
+                <span>Net Capital Gain / Loss</span>
+                <strong id="tax-out-gain">CA$10,880.00</strong>
+              </div>
+              <div class="tool-kpi">
+                <span>Taxable Capital Gain (50%)</span>
+                <strong id="tax-out-taxable">CA$5,440.00</strong>
+              </div>
+              <div class="tool-kpi crimson">
+                <span>Estimated CRA Tax Owed</span>
+                <strong id="tax-out-owed">CA$2,361.50</strong>
+              </div>
+              <div class="tool-kpi gold">
+                <span>Estimated Net After-Tax</span>
+                <strong id="tax-out-net">CA$8,518.50</strong>
+              </div>
+            </div>
+            <p id="tax-out-note" class="tool-note">
+              Effective tax on gain: 21.71%. Export your 1-tap CSV trade ledger from LG Digital Vault and import directly into CRA-ready crypto tax software to track exact Adjusted Cost Base (ACB) across wallets. Informational estimate only — not tax or accounting advice.
+            </p>
+            <div class="legal-actions tool-actions-row">
+              <a id="tools-koinly-cta" href="https://koinly.io/" target="_blank" rel="noopener noreferrer sponsored" class="btn btn-gold btn-sm" data-affiliate-partner="koinly">Import CSV into Koinly (CRA) ↗</a>
+              <a id="tools-cointracker-cta" href="https://www.cointracker.io/" target="_blank" rel="noopener noreferrer sponsored" class="btn btn-outline btn-sm" data-affiliate-partner="cointracker">Try CoinTracker ↗</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tool 3: 6-Exchange Spot Fee & Annual Savings Comparator -->
+      <section id="exchange-fees" class="panel tool-panel" aria-labelledby="fee-heading">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">03 · 6 COMPATIBLE EXCHANGES</p>
+            <h2 id="fee-heading">6-Exchange Spot Fee &amp; Annual Savings Comparator</h2>
+          </div>
+          <span id="fee-savings-pill" class="venue-pill live">Save up to $720/yr</span>
+        </div>
+
+        <div class="tool-form-card">
+          <div class="tool-field-row">
+            <div class="tool-field">
+              <label for="fee-trade-size">Average Order Size (USD $)</label>
+              <input id="fee-trade-size" type="number" min="10" max="1000000" step="50" value="500">
+            </div>
+            <div class="tool-field">
+              <label for="fee-trades-mo">Spot Trades Per Month</label>
+              <input id="fee-trades-mo" type="number" min="1" max="5000" step="1" value="20">
+            </div>
+          </div>
+          <div class="tool-chip-row" role="group" aria-label="Order execution type">
+            <button type="button" class="tool-chip active" data-fee-type="taker">Market Order (Taker Fee)</button>
+            <button type="button" class="tool-chip" data-fee-type="maker">Limit Order (Maker Fee)</button>
+          </div>
+        </div>
+
+        <div class="fee-table-wrap">
+          <table class="legal-table" aria-label="Spot exchange fee comparison table">
+            <thead>
+              <tr>
+                <th>Compatible Exchange</th>
+                <th>Entry Tier Fee</th>
+                <th>Per-Trade Fee</th>
+                <th>Monthly Fee</th>
+                <th>Annual Fee</th>
+                <th>Account Signup</th>
+              </tr>
+            </thead>
+            <tbody id="fee-table-body"></tbody>
+          </table>
+        </div>
+        <p class="tool-note">
+          Rates reflect standard published entry-tier (0–$10k 30-day volume) spot schedules and exclude volume-tier discounts or native token fee rebates. Verify current schedules on each exchange before placing live orders. Some exchange signup links may be affiliate partner links at no extra cost to you.
+        </p>
+      </section>
+
+      <!-- Lead Funnel Capture -->
+      <section class="panel legal-card" aria-label="Free 7-point risk checklist">
+        <div data-lead-funnel="compact"></div>
+      </section>
+
+      <!-- SEO FAQ -->
+      <section class="panel legal-card" aria-label="Crypto calculator frequently asked questions">
+        <p class="eyebrow">COMMON TRADER QUESTIONS</p>
+        <h2>How to Use These Calculators Before Trading Live</h2>
+        <div class="tools-faq-grid">
+          <article class="tools-faq-item">
+            <h3>How much should I risk per crypto spot trade?</h3>
+            <p>Many disciplined spot traders risk 0.5% to 2% of total equity per trade. Using a position size calculator prevents a normal 5% stop-loss wick from causing an outsized portfolio drawdown.</p>
+          </article>
+          <article class="tools-faq-item">
+            <h3>How does Canada's CRA calculate crypto capital gains?</h3>
+            <p>For individual investors in Canada, CRA generally taxes capital gains using Adjusted Cost Base (ACB) across identical properties, with 50% of net capital gains included in taxable income. Always keep CSV trade logs and confirm specifics with a qualified CPA.</p>
+          </article>
+          <article class="tools-faq-item">
+            <h3>Why compare Maker vs. Taker exchange fees?</h3>
+            <p>Active traders executing 20+ orders per month can save hundreds of dollars per year simply by comparing entry-tier spot fees or routing resting limit orders instead of market takers.</p>
+          </article>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-bottom">
+      <span>&copy; LG Digital · lg-digital.ca · Version 2.4.6</span>
+      <span class="legal-footer-links">
+        <a href="/">Home</a>
+        <a href="/tools">Calculators</a>
+        <a href="/how-it-works">Video Guides</a>
+        <a href="/partners">Partners</a>
+        <a href="/privacy">Privacy</a>
+        <a href="/terms">Terms</a>
+      </span>
+    </div>
+  </footer>
+</body>
+</html>

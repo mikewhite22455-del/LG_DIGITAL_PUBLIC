@@ -412,7 +412,9 @@ object PnlShareCardRenderer {
             val sign = if (snapshot.headlinePnlPct > 0.0) "+" else ""
             val pctText = String.format(Locale.US, "%s%.2f%%", sign, snapshot.headlinePnlPct)
             val modeWord = if (snapshot.isLiveMode) "Live Spot" else "Paper Desk"
-            val caption = "Tracking $pctText (${snapshot.timeframeLabel}) on LG Digital $modeWord — non-custodial 6-exchange crypto risk desk. Try Paper Mode free: $SHARE_REFERRAL_URL"
+            val personalCode = TraderInviteManager.getOrCreateInviteCode(context)
+            val referralUrl = TraderInviteManager.buildInviteUrl(personalCode, medium = "pnl_card")
+            val caption = "Tracking $pctText (${snapshot.timeframeLabel}) on LG Digital $modeWord — non-custodial 6-exchange crypto risk desk. Try Paper Mode free ($personalCode): $referralUrl"
 
             val sendIntent = Intent(Intent.ACTION_SEND).apply {
                 type = "image/png"

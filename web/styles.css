@@ -5925,10 +5925,248 @@ form textarea { min-height: 76px; resize: vertical; }
   background: rgba(28, 232, 208, 0.12);
 }
 
+/* Trader Invite Referral Welcome Banner */
+.referral-welcome-banner {
+  background: linear-gradient(90deg, rgba(12, 34, 46, 0.96), rgba(16, 44, 56, 0.96));
+  border-bottom: 1px solid rgba(240, 189, 76, 0.48);
+  padding: 10px 0;
+  position: relative;
+  z-index: 60;
+}
+.referral-welcome-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.referral-welcome-copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--ink);
+}
+.referral-code-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--gold-bright);
+  background: rgba(240, 189, 76, 0.16);
+  border: 1px solid rgba(240, 189, 76, 0.55);
+}
+.referral-welcome-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.referral-dismiss-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  border: 1px solid rgba(29, 68, 84, 0.9);
+  background: rgba(4, 15, 20, 0.65);
+  color: var(--ink-muted);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+.referral-dismiss-btn:hover {
+  color: var(--ink);
+  border-color: var(--teal);
+}
 
-
-
-
-
-
+/* Free SEO Crypto Tools Hub (/tools) */
+.tools-container {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+.tools-hero {
+  padding: 32px;
+}
+.tools-jump-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+}
+.tool-panel {
+  padding: 28px;
+}
+.tool-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: 24px;
+  margin-top: 18px;
+  align-items: start;
+}
+@media (max-width: 860px) {
+  .tool-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.tool-form-card,
+.tool-output-card {
+  padding: 20px;
+  border-radius: 16px;
+  background: rgba(4, 15, 20, 0.72);
+  border: 1px solid rgba(29, 68, 84, 0.85);
+}
+.tool-output-card {
+  border-color: rgba(28, 232, 208, 0.42);
+}
+.tool-output-card.gold-accent {
+  border-color: rgba(240, 189, 76, 0.48);
+}
+.tool-field-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 12px;
+}
+@media (max-width: 560px) {
+  .tool-field-row {
+    grid-template-columns: 1fr;
+  }
+}
+.tool-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.tool-field label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+.tool-field input,
+.tool-field select {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(29, 68, 84, 0.9);
+  background: rgba(9, 27, 36, 0.92);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 14px;
+}
+.tool-field input:focus,
+.tool-field select:focus {
+  outline: none;
+  border-color: var(--teal);
+  box-shadow: 0 0 0 2px rgba(28, 232, 208, 0.18);
+}
+.tool-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.tool-chip {
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(29, 68, 84, 0.9);
+  background: rgba(12, 34, 46, 0.85);
+  color: var(--ink-muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tool-chip:hover,
+.tool-chip.active {
+  color: var(--teal);
+  border-color: var(--teal);
+  background: rgba(28, 232, 208, 0.14);
+}
+.tool-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+.tool-kpi {
+  padding: 14px;
+  border-radius: 12px;
+  background: rgba(9, 27, 36, 0.88);
+  border: 1px solid rgba(29, 68, 84, 0.78);
+}
+.tool-kpi span {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.09em;
+  color: var(--ink-dim);
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+.tool-kpi strong {
+  font-family: var(--font-mono);
+  font-size: 20px;
+  color: var(--ink);
+}
+.tool-kpi.teal strong { color: var(--teal); }
+.tool-kpi.gold strong { color: var(--gold-bright); }
+.tool-kpi.crimson strong { color: var(--crimson); }
+.tool-note {
+  margin-top: 14px;
+  font-size: 12px;
+  color: var(--ink-muted);
+  line-height: 1.5;
+}
+.fee-table-wrap {
+  margin-top: 16px;
+  overflow-x: auto;
+}
+.fee-best-badge {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  color: #040F14;
+  background: var(--teal);
+}
+.tools-faq-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+  margin-top: 16px;
+}
+.tools-faq-item {
+  padding: 18px;
+  border-radius: 14px;
+  background: rgba(4, 15, 20, 0.72);
+  border: 1px solid rgba(29, 68, 84, 0.78);
+}
+.tools-faq-item h3 {
+  margin: 0 0 8px;
+  font-size: 15px;
+  color: var(--gold-bright);
+}
+.tools-faq-item p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-muted);
+  line-height: 1.55;
+}
+.tool-note-tight {
+  margin-top: 0;
+  margin-bottom: 10px;
+}
+.tool-actions-row {
+  margin-top: 14px;
+}
 
