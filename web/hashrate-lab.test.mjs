@@ -11,7 +11,7 @@ import {
   compareHashBudget,
 } from "./hashrate-lab.mjs";
 
-test("algo compare ranks by edge and flags worth-it rows", () => {
+test("algo compare ranks by sample edge and keeps worthIt false", () => {
   const rows = buildAlgoCompare();
   assert.equal(rows.length, COINS.length);
   for (let i = 1; i < rows.length; i += 1) {
@@ -19,7 +19,8 @@ test("algo compare ranks by edge and flags worth-it rows", () => {
   }
   const btc = rows.find((r) => r.id === "btc");
   assert.ok(btc);
-  assert.equal(btc.worthIt, coinEdgePct(btc) > 3);
+  assert.ok(coinEdgePct(btc) > 3);
+  assert.equal(btc.worthIt, false);
 });
 
 test("compareHashBudget applies buyer fee and caps to available hashrate", () => {

@@ -472,17 +472,20 @@ function renderOptimizerList() {
           const value = $(id)?.value?.trim();
           return value ? Number(value) : NaN;
         };
+        const otherFiat = input("hl-profit-other");
+        // Keep a missing or invalid withdrawal as NaN; fiatToBtc would turn it into 0.
+        const otherFees = Number.isFinite(otherFiat) ? fiatToBtc(otherFiat) : NaN;
         const sample = row.buyerRevenueBasis === "normalized-sample"
           ? estimateBuyerFees({
               marketPrice: row.marketPrice,
               poolRevenue: row.poolRevenue,
               orderSpent: fiatToBtc(input("hl-profit-spent")),
               poolFeeRate: input("hl-profit-poolfee"),
-              otherFees: fiatToBtc(input("hl-profit-other")),
+              otherFees,
             })
           : null;
         const details = sample
-          ? `Sample net <strong>${fmtBtcAsFiat(sample.profit, { signed: true })}</strong> (${sample.netPct.toFixed(1)}%) · service ${fmtBtcAsFiat(sample.buyerFee)} · create ${fmtBtcAsFiat(ORDER_CREATE_FEE)} · pool ${fmtBtcAsFiat(sample.poolFee)} · withdrawal/other ${fmtFiat(input("hl-profit-other"))}`
+          ? `Sample net <strong>${fmtBtcAsFiat(sample.profit, { signed: true })}</strong> (${sample.netPct.toFixed(1)}%) · service ${fmtBtcAsFiat(sample.buyerFee)} · create ${fmtBtcAsFiat(ORDER_CREATE_FEE)} · pool ${fmtBtcAsFiat(sample.poolFee)} · withdrawal/other ${fmtFiat(otherFiat)}`
           : "Net unavailable: requires comparable market and pool inputs plus fees.";
         return `<li class="hl-opt-item">
           <div class="hl-coin-cell">
