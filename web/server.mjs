@@ -52,6 +52,7 @@ const files = {
   "/tools.js": ["tools.js", "text/javascript; charset=utf-8"],
   "/hashrate-lab.js": ["hashrate-lab.js", "text/javascript; charset=utf-8"],
   "/hashrate-lab.mjs": ["hashrate-lab.mjs", "text/javascript; charset=utf-8"],
+  "/adaptive-agent.mjs": ["adaptive-agent.mjs", "text/javascript; charset=utf-8"],
   "/adaptive-miner.mjs": ["adaptive-miner.mjs", "text/javascript; charset=utf-8"],
   "/nicehash-public.mjs": ["nicehash-public.mjs", "text/javascript; charset=utf-8"],
   "/pool-profit-compare.mjs": ["pool-profit-compare.mjs", "text/javascript; charset=utf-8"],

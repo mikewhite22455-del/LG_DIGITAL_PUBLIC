@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - codex/issue-18-paper-autopilot
   workflow_dispatch:
 
 permissions:
@@ -12,7 +13,7 @@ permissions:
 jobs:
   build-release:
     name: Build Signed Release APK & AAB
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/codex/issue-18-paper-autopilot'
     runs-on: ubuntu-latest
 
     steps:
@@ -51,6 +52,7 @@ jobs:
           fi
 
       - name: Prepare optional runtime API secrets (.env)
+        if: github.ref == 'refs/heads/main'
         shell: bash
         env:
           LG_LIVE_API_TOKEN: ${{ secrets.LG_LIVE_API_TOKEN }}
@@ -106,7 +108,7 @@ jobs:
                   encoded = os.environ.get("GOOGLE_SERVICES_JSON_BASE64", "").strip()
                   legacy = os.environ.get("GOOGLE_SERVICES_JSON", "").strip()
                   if not encoded and not legacy:
-                      raise SystemExit("::error::Set GOOGLE_SERVICES_JSON_BASE64 or GOOGLE_SERVICES_JSON to the real Firebase config for a main-branch release.")
+                      raise SystemExit("::error::Set GOOGLE_SERVICES_JSON_BASE64 or GOOGLE_SERVICES_JSON to the real Firebase config for a signed release.")
                   source = encoded or legacy
                   text = (
                       base64.b64decode("".join(source.split()), validate=True).decode("utf-8")
@@ -148,6 +150,10 @@ jobs:
                   env_file.write("CI_CREATED_GOOGLE_SERVICES=1\n")
           print("Firebase config matches the Android package and includes a web OAuth client.")
           PY
+
+      - name: Run Android unit tests for roadmap review
+        if: github.ref == 'refs/heads/codex/issue-18-paper-autopilot'
+        run: ./gradlew :app:testDebugUnitTest --no-daemon
 
       - name: Validate production signing key and Firebase registration
         shell: bash
@@ -342,7 +348,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
   compile-check:
-    if: github.ref != 'refs/heads/main'
+    if: github.ref != 'refs/heads/main' && github.ref != 'refs/heads/codex/issue-18-paper-autopilot'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

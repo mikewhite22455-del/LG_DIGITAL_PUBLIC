@@ -1,3 +1,4 @@
+import { createPaperAgent, setPaperAgentMode, stepPaperAgent } from "./adaptive-agent.mjs";
 import {
   DEFAULT_VOLATILITY_ALERT_CONFIG,
   buildPerformanceReportText,
@@ -2906,6 +2907,27 @@ async function fetchExchangeVenues() {
   };
 }
 
+let paperAgent = createPaperAgent();
+
+function renderPaperAgent() {
+  const status = $("paper-agent-status");
+  if (!status) return;
+  const usd = (amount) => formatCurrency(amount, "USD", 2);
+  status.textContent = `${paperAgent.status} Equity ${usd(paperAgent.equity)}. ${paperAgent.drawdownLocked ? "Drawdown lock active." : ""}`;
+  const order = paperAgent.orders[0];
+  $("paper-agent-last-order").textContent = order
+    ? `Last simulated fill: ${order.side} BTC · ${usd(order.amount)} at ${new Date(order.fetchedAt).toLocaleTimeString()}.`
+    : "No simulated fills this session.";
+}
+
+for (const button of document.querySelectorAll("[data-paper-agent-mode]")) {
+  button.addEventListener("click", () => {
+    paperAgent = setPaperAgentMode(paperAgent, button.dataset.paperAgentMode);
+    renderPaperAgent();
+    if (paperAgent.mode !== "paused") void refreshMarkets();
+  });
+}
+
 async function refreshMarkets() {
   if (state.busy) return;
   state.busy = true;
@@ -2933,7 +2955,12 @@ async function refreshMarkets() {
     if (cgResult.status === "fulfilled") {
       state.coins = cgResult.value.coins;
       state.fetchedAt = cgResult.value.fetchedAt;
+      const bitcoin = state.coins.find(coin => coin.id === "bitcoin");
+      paperAgent = stepPaperAgent(paperAgent, bitcoin && { ...bitcoin, fetchedAt: cgResult.value.fetchedAt });
+    } else {
+      paperAgent = stepPaperAgent(paperAgent, null);
     }
+    renderPaperAgent();
 
     const resolvedCoins = buildResolvedLiveCoins();
     const hasAnyLive = resolvedCoins.length > 0 && (

@@ -101,7 +101,7 @@
           <h1>LG Digital<br><span class="text-gradient">Trading and mining</span></h1>
           <p class="hero-lead">Use Adaptive Agent for trading research and the Android autopilot. Use Adaptive Miner for monitoring, pool comparisons and hashpower simulations.</p>
           <div class="hero-actions">
-            <a href="#live-desk" class="btn btn-gold btn-lg">Adaptive Agent</a>
+            <a href="#adaptive-agent" class="btn btn-gold btn-lg">Adaptive Agent</a>
             <a href="/hashrate-lab" class="btn btn-gold btn-lg">Adaptive Miner</a>
             <a href="#memberships" class="btn btn-ghost btn-lg">Memberships</a>
             <a href="#miner-store" class="btn btn-ghost btn-lg">Miner Store</a>
@@ -447,6 +447,18 @@
           <p class="section-sub">The web desk provides paper trading, replay and existing exchange controls. Open Trading in the Android app to configure the autopilot, protective exits and Exit-Only mode.</p>
           <p class="section-sub">Switch seamlessly between Live Paper Simulation, Historic Market Replay, and Server-Signed Exchange Execution — complete with RSI (14) overlay, Volume by Asset, Volatility Score alerts, and the 30-Day Volatility Heatmap.</p>
         </div>
+
+        <section id="adaptive-agent" class="panel tool-panel" aria-labelledby="adaptive-agent-title">
+          <h3 id="adaptive-agent-title">Adaptive Agent · Paper Autopilot</h3>
+          <p>Run a BTC momentum strategy with a USD $1,000 simulated balance, a USD $100 order cap, a 15-minute cooldown, a 3% trailing stop and a 5% drawdown lock. Reloading starts a new paused session.</p>
+          <div class="tools-jump-row">
+            <button class="btn btn-teal btn-sm" type="button" data-paper-agent-mode="running">Start paper session</button>
+            <button class="btn btn-outline btn-sm" type="button" data-paper-agent-mode="exit-only">Exit-only</button>
+            <button class="btn btn-outline btn-sm" type="button" data-paper-agent-mode="paused">Pause all</button>
+          </div>
+          <p id="paper-agent-status" aria-live="polite">Paper autopilot paused.</p>
+          <p id="paper-agent-last-order">No simulated fills this session.</p>
+        </section>
 
         <!-- Simulation / Execution Mode Bar -->
         <div class="sim-mode-bar">

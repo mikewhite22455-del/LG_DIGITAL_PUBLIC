@@ -4,11 +4,17 @@
 
 ## Release candidate
 
-The Android home cards use the existing trade and NiceHash routes. The Adaptive Agent card reports Exit-Only from the existing autopilot telemetry. The desktop Adaptive Agent entry opens the existing web trading desk. Its independently authorized execution controls remain separate from the Android autopilot.
+The Android home cards use the existing trade and NiceHash routes. The Adaptive Agent card reports Exit-Only from the existing autopilot telemetry. The desktop Adaptive Agent entry opens a BTC paper autopilot with its own simulated balance, order cap, cooldown, trailing exits and drawdown lock. Reloading starts a new paused session. It uses public BTC market quotes and runs only in the open page. The existing desktop trade ticket and Android autopilot still control their respective execution flows.
 
 Adaptive Miner extends the existing hashrate lab and Android toolkit. The strategy calculators compare the same effective hashrate on the same algorithm over the same duration, using a daily average electricity schedule. Their inputs are examples until replaced. The web pool comparison records recent observations in the open page and evaluates the user-entered lead threshold when both compatible quotes are recent. Time observed is when LG Digital received the provider responses. It is not the provider's own timestamp. Android continues to use the existing pool comparison and worker screens through the physical monitor and mining-lab entries.
 
 Android virtual sessions persist by signed-in Firebase UID and remain available to that UID across restarts. Guest tracking lasts for the open workspace. Legacy sessions written without an account identifier stay on disk and are not attributed to any signed-in account. A manually logged zero payout is distinguishable from a projection. The web 2Miners lookup does not reload or persist an address across visits.
+
+## Authentication and credential boundaries
+
+- Android Google sign-in uses Credential Manager to obtain a Google ID token and exchanges it with Firebase Auth. Firebase handles the sign-in session. Cloud data uses Firestore paths under the signed-in UID and rules check the UID against the path. App Check uses Play Integrity for release and its debug provider for debug. See `GoogleAuthHelper.kt`, `CloudSyncRepository.kt`, `AppCheckConfig.kt` and `firestore.rules`.
+- Some web sync tools accept a Firebase UID and Firebase ID token from the operator and send the token as a Firestore bearer header. Browser owner lead and analytics administration goes through a different passcode session. The owner passcode can come from deployment configuration or persist as a salted scrypt hash. Login issues an eight-hour random bearer token, kept in process memory and in the owner page's JavaScript memory. Logout revokes the session token. See `web/app.js`, `web/owner.js`, `web/server.mjs` and `web/growth-store.mjs`.
+- Android NiceHash read-only credentials live in a distinct AndroidKeyStore-backed encrypted store. They sign worker-stat requests. Android exchange credentials use their own store. Node live exchange routes use deployment credentials to sign exchange requests and have a different request path from the owner analytics session. This deserves a separate auth review before a hosted live trading release. The new paper engine calls neither live route. See `EncryptedNiceHashCredentialStore.kt`, `NiceHashWorkerMonitorClient.kt` and `web/live-exchange.mjs`.
 
 ## Future purchase architecture (disabled)
 
