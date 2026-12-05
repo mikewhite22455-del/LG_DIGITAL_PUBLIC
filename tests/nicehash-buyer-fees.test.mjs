@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { estimateBuyerFees, buildAlgoCompare } from "../web/hashrate-lab.mjs";
 import { scoreBuyerOpportunity } from "../web/nicehash-public.mjs";
 const defaults = { marketPrice: 0.001, poolRevenue: 0.00104, orderSpent: 0.001, poolFeeRate: 0.01, otherFees: 0.00001 };
@@ -24,4 +25,58 @@ test("only compatible sample rate pairs are marked for fee estimates, and never 
   assert.equal(scored.worthIt, false);
   assert.equal(scoreBuyerOpportunity(row, { marketPrice: 0.01, marketUnit: "Sol/s" }).buyerRevenueBasis, null);
   assert.ok(buildAlgoCompare().every(x => x.worthIt === false));
+});
+
+test("web buyer and P&L panels distinguish a blank withdrawal fee from zero", async () => {
+  const scriptUrl = new URL("../web/hashrate-lab.js", import.meta.url);
+  const script = (await readFile(scriptUrl, "utf8")).replace(
+    /from "(\.\/[^"]+)"/g,
+    (_, path) => 'from "' + new URL(path, scriptUrl).href + '"',
+  );
+  // Run the shipped renderers with a small DOM stand-in, without booting live scans.
+  const elements = new Map(Object.entries({
+    "hl-profit-spent": { value: "138" },
+    "hl-profit-payout": { value: "144.77" },
+    "hl-profit-btc-usd": { value: "" },
+    "hl-profit-poolfee": { value: "0" },
+    "hl-profit-other": { value: "0" },
+    "hl-optimizer-list": {},
+    "hl-profit-result": {},
+    "hl-profit-band": {},
+  }));
+  const moduleText = script + '\nexport function renderBuyer(row) { optimizerTab = "buyer"; optimizerPayload = { buyerTop10: [row] }; renderOptimizerList(); }\nexport { renderProfit };';
+  const originalDocument = globalThis.document;
+  globalThis.document = {
+    readyState: "loading",
+    addEventListener() {},
+    getElementById: (id) => elements.get(id) ?? null,
+  };
+  try {
+    const { renderBuyer, renderProfit } = await import("data:text/javascript," + encodeURIComponent(moduleText));
+    const row = { algorithm: "SCRYPT", buyerRevenueBasis: "normalized-sample", marketPrice: 0.001, poolRevenue: 0.001049 };
+    const list = elements.get("hl-optimizer-list");
+    const fee = elements.get("hl-profit-other");
+    const result = elements.get("hl-profit-result");
+    for (const blank of ["", " "]) {
+      fee.value = blank;
+      renderBuyer(row);
+      renderProfit();
+      assert.match(list.innerHTML, /Net unavailable/);
+      assert.doesNotMatch(list.innerHTML, /Sample net/);
+      assert.equal(result.textContent, "—");
+    }
+    fee.value = "0";
+    renderBuyer(row);
+    renderProfit();
+    assert.match(list.innerHTML, /Sample net <strong>\+[^<]+<\/strong>/);
+    assert.match(result.textContent, /^\+/);
+    fee.value = "1.38";
+    renderBuyer(row);
+    renderProfit();
+    assert.match(list.innerHTML, /Sample net <strong>-[^<]+<\/strong>/);
+    assert.match(result.textContent, /^-/);
+  } finally {
+    if (originalDocument === undefined) delete globalThis.document;
+    else globalThis.document = originalDocument;
+  }
 });
