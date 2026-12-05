@@ -1,6 +1,6 @@
-# LG Digital — Google Play Store Launch Kit (v2.4.6)
+# LG Digital — Google Play Store Launch Kit (v2.4.7)
 
-Ready-to-paste copy, Play Console form answers, asset specs, and launch checklist for **LG Digital** (`com.aistudio.lgdigital.kxrmqp`, `versionCode 23`, `versionName 2.4.6`).
+Ready-to-paste copy, Play Console form answers, asset specs, and launch checklist for **LG Digital** (`com.aistudio.lgdigital.kxrmqp`, `versionCode 24`, `versionName 2.4.7`).
 
 ---
 
@@ -47,11 +47,12 @@ IMPORTANT DISCLOSURE
 LG Digital is a non-custodial software tool and does not hold, custody, or transmit user funds, nor does it provide financial, tax, or investment advice. Cryptocurrency trading involves substantial risk of loss. Always configure exchange API keys with withdrawals disabled.
 ```
 
-### What's New (Release Notes — v2.4.9, ~420 / 500 chars)
+### What's New (Release Notes — v2.4.7, 456 / 500 chars)
 ```text
-• Marketplace Profit Optimizer (Pro/Elite/Founder): live NiceHash public Top 10 seller/buyer ranks plus virtual hashrate-rent compare, order math, and P&L in Labs → Miner.
-• Educational only — no on-device mining; hashrate buys stay on NiceHash.
-• Website marketing preview for the premium desk; Google Play membership unlocks the in-app tool.
+• Reorganized the top navigation menu into 5 clean expandable hubs with compact sub-tabs for faster switching.
+• Added In-App Invite a Trader with personal LGD codes, shareable PNG invite passes, and Ambassador milestones.
+• Added 1-tap shareable PnL summary cards plus Canadian CAD on-ramp, OpSec security, and mining partner hubs.
+• Enhanced Adaptive Autopilot reliability, optional Exchange Broker-ID support, and zero-permission CSV exports.
 ```
 
 ---
@@ -127,7 +128,7 @@ To review all features including optional Cloud Sync and AI Advisor:
 ## 7. Final Pre-Launch Engineering Checklist (Outside This Workspace)
 
 1. **Deploy `web/` to `lg-digital.ca`**
-   - Verify `https://lg-digital.ca/privacy`, `https://lg-digital.ca/terms`, `https://lg-digital.ca/delete-account`, and `https://lg-digital.ca/healthz` all return HTTP `200` (with `"version": "2.4.6"` on `/healthz`).
+   - Verify `https://lg-digital.ca/privacy`, `https://lg-digital.ca/terms`, `https://lg-digital.ca/delete-account`, `https://lg-digital.ca/tools`, and `https://lg-digital.ca/healthz` all return HTTP `200` (with `"version": "2.4.7"` on `/healthz`).
    - Confirm `support@lg-digital.ca` receives mail cleanly.
 2. **Export & Sign Release AAB**
    - Export the project or AAB from AI Studio (or open in Android Studio).

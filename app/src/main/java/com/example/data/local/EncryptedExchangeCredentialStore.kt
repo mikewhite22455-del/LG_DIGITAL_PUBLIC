@@ -42,7 +42,9 @@ data class EncryptedExchangeCredentials(
     val geminiApiKey: String = "",
     val geminiApiSecret: String = "",
     val lgServerToken: String = "",
-    val miningTelemetryPairingToken: String = ""
+    val niceHashOrgId: String = "",
+    val niceHashApiKey: String = "",
+    val niceHashApiSecret: String = ""
 ) {
     val hasKraken: Boolean get() = krakenApiKey.isNotBlank() && krakenApiSecret.isNotBlank()
     val hasCoinbase: Boolean get() = coinbaseApiKey.isNotBlank() && coinbaseApiSecret.isNotBlank()
@@ -51,6 +53,7 @@ data class EncryptedExchangeCredentials(
     val hasBinance: Boolean get() = binanceApiKey.isNotBlank() && binanceApiSecret.isNotBlank()
     val hasGemini: Boolean get() = geminiApiKey.isNotBlank() && geminiApiSecret.isNotBlank()
     val hasLgServerToken: Boolean get() = lgServerToken.isNotBlank()
+    val hasNiceHash: Boolean get() = niceHashOrgId.isNotBlank() && niceHashApiKey.isNotBlank() && niceHashApiSecret.isNotBlank()
 }
 
 /**
@@ -77,7 +80,9 @@ class EncryptedExchangeCredentialStore(private val context: Context) {
         val GEMINI_KEY = stringPreferencesKey("enc_gemini_key")
         val GEMINI_SECRET = stringPreferencesKey("enc_gemini_secret")
         val LG_SERVER_TOKEN = stringPreferencesKey("enc_lg_server_token")
-        val MINING_PAIRING_TOKEN = stringPreferencesKey("enc_mining_telemetry_pairing_token")
+        val NICEHASH_ORG_ID = stringPreferencesKey("enc_nicehash_org_id")
+        val NICEHASH_API_KEY = stringPreferencesKey("enc_nicehash_api_key")
+        val NICEHASH_API_SECRET = stringPreferencesKey("enc_nicehash_api_secret")
     }
 
     val credentialsFlow: Flow<EncryptedExchangeCredentials> = context.exchangeVaultDataStore.data
@@ -100,7 +105,9 @@ class EncryptedExchangeCredentialStore(private val context: Context) {
                 geminiApiKey = sanitizeHeaderCredential(decryptOrEmpty(prefs[Keys.GEMINI_KEY])),
                 geminiApiSecret = sanitizeHeaderCredential(decryptOrEmpty(prefs[Keys.GEMINI_SECRET])),
                 lgServerToken = sanitizeHeaderCredential(decryptOrEmpty(prefs[Keys.LG_SERVER_TOKEN])),
-                miningTelemetryPairingToken = sanitizeHeaderCredential(decryptOrEmpty(prefs[Keys.MINING_PAIRING_TOKEN]))
+                niceHashOrgId = sanitizeHeaderCredential(decryptOrEmpty(prefs[Keys.NICEHASH_ORG_ID])),
+                niceHashApiKey = sanitizeHeaderCredential(decryptOrEmpty(prefs[Keys.NICEHASH_API_KEY])),
+                niceHashApiSecret = sanitizeHeaderCredential(decryptOrEmpty(prefs[Keys.NICEHASH_API_SECRET]))
             )
         }
 
@@ -157,11 +164,11 @@ class EncryptedExchangeCredentialStore(private val context: Context) {
         }
     }
 
-    suspend fun saveMiningTelemetryPairingToken(token: String) = withContext(Dispatchers.IO) {
-        val cleaned = sanitizeHeaderCredential(token)
-        require(cleaned.isBlank() || isValidMiningTelemetryPairingToken(cleaned)) { "Invalid mining pairing token." }
+    suspend fun saveNiceHashCredentials(orgId: String, apiKey: String, apiSecret: String) = withContext(Dispatchers.IO) {
         context.exchangeVaultDataStore.edit { prefs ->
-            putOrRemoveEncrypted(prefs, Keys.MINING_PAIRING_TOKEN, cleaned)
+            putOrRemoveEncrypted(prefs, Keys.NICEHASH_ORG_ID, sanitizeHeaderCredential(orgId))
+            putOrRemoveEncrypted(prefs, Keys.NICEHASH_API_KEY, sanitizeHeaderCredential(apiKey))
+            putOrRemoveEncrypted(prefs, Keys.NICEHASH_API_SECRET, sanitizeHeaderCredential(apiSecret))
         }
     }
 
@@ -194,6 +201,11 @@ class EncryptedExchangeCredentialStore(private val context: Context) {
                     prefs.remove(Keys.GEMINI_SECRET)
                 }
                 "lg_server" -> prefs.remove(Keys.LG_SERVER_TOKEN)
+                "nicehash" -> {
+                    prefs.remove(Keys.NICEHASH_ORG_ID)
+                    prefs.remove(Keys.NICEHASH_API_KEY)
+                    prefs.remove(Keys.NICEHASH_API_SECRET)
+                }
             }
         }
     }
@@ -292,9 +304,6 @@ class EncryptedExchangeCredentialStore(private val context: Context) {
                 }
             }
         }
-
-        fun isValidMiningTelemetryPairingToken(value: String): Boolean =
-            Regex("^lg_mr_[A-Za-z0-9_-]{43}$").matches(value)
 
         fun maskSecret(value: String): String {
             val cleaned = sanitizeHeaderCredential(value)

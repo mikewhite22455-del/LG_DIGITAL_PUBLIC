@@ -61,6 +61,7 @@ class AutopilotForegroundService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_PAUSE -> {
+                setAutopilotArmedPref(applicationContext, false)
                 serviceScope.launch {
                     runCatching {
                         val db = AppDatabase.getInstance(applicationContext)
@@ -74,18 +75,37 @@ class AutopilotForegroundService : Service() {
                 stopSelfSafely()
                 return START_NOT_STICKY
             }
+            ACTION_SCAN_NOW -> {
+                val mode = AutopilotConfigStore.loadExecutionMode(applicationContext)
+                val route = AutopilotConfigStore.loadLiveExecutionRoute(applicationContext)
+                val savedProfile = loadSavedProfileName(applicationContext)
+                updateNotification(
+                    if (mode == ExecutionMode.LIVE) "LIVE (${route.shortBadge})" else "PAPER",
+                    savedProfile,
+                    "Running instant Autopilot & Optimizer scan..."
+                )
+                startMonitoringLoop(savedProfile)
+                return START_STICKY
+            }
         }
 
-        val isLive = intent?.getBooleanExtra(EXTRA_IS_LIVE, false) ?: loadSavedLiveFlag(applicationContext)
-        val routeName = intent?.getStringExtra(EXTRA_ROUTE_NAME) ?: loadSavedRouteName(applicationContext)
-        val profileName = intent?.getStringExtra(EXTRA_PROFILE_NAME) ?: "Balanced Core"
+        val persistedMode = AutopilotConfigStore.loadExecutionMode(applicationContext)
+        val persistedRoute = AutopilotConfigStore.loadLiveExecutionRoute(applicationContext)
+        val isLive = if (intent?.hasExtra(EXTRA_IS_LIVE) == true) {
+            intent.getBooleanExtra(EXTRA_IS_LIVE, persistedMode == ExecutionMode.LIVE)
+        } else {
+            persistedMode == ExecutionMode.LIVE || loadSavedLiveFlag(applicationContext)
+        }
+        val routeName = intent?.getStringExtra(EXTRA_ROUTE_NAME) ?: persistedRoute.name
+        val profileName = intent?.getStringExtra(EXTRA_PROFILE_NAME) ?: loadSavedProfileName(applicationContext)
         saveServicePrefs(applicationContext, isLive, routeName, profileName)
+        setAutopilotArmedPref(applicationContext, true)
 
         ensureChannel(this)
         val initialNotif = buildNotification(
             modeLabel = if (isLive) "LIVE ($routeName)" else "PAPER",
             profileName = profileName,
-            detail = "Monitoring trailing stops, take-profit & 11-strategy ensemble..."
+            detail = "Autopilot & Optimizer Scanner active — stays running when app is closed."
         )
         runCatching {
             ServiceCompat.startForeground(
@@ -100,13 +120,24 @@ class AutopilotForegroundService : Service() {
             )
         }
         _isRunning.value = true
-        _statusText.value = "Background Autopilot active ($profileName · ${if (isLive) "LIVE" else "PAPER"})"
+        _statusText.value = "Autopilot & Optimizer Scanner active ($profileName · ${if (isLive) "LIVE" else "PAPER"})"
 
-        startMonitoringLoop(isLive, routeName, profileName)
+        startMonitoringLoop(profileName)
         return START_STICKY
     }
 
-    private fun startMonitoringLoop(isLive: Boolean, routeName: String, profileName: String) {
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        super.onTaskRemoved(rootIntent)
+        // If user swipes the app away from Recents while Autopilot is armed, keep LIVE Autopilot & Optimizer running.
+        if (isAutopilotArmedPref(applicationContext) && isBackgroundEnabledPref(applicationContext)) {
+            val mode = AutopilotConfigStore.loadExecutionMode(applicationContext)
+            val route = AutopilotConfigStore.loadLiveExecutionRoute(applicationContext)
+            val profile = loadSavedProfileName(applicationContext)
+            start(applicationContext, mode, route, profile)
+        }
+    }
+
+    private fun startMonitoringLoop(profileName: String) {
         loopJob?.cancel()
         loopJob = serviceScope.launch {
             val apiClient = MarketApiClient()
@@ -114,17 +145,26 @@ class AutopilotForegroundService : Service() {
             val credStore = EncryptedExchangeCredentialStore(applicationContext)
             val db = AppDatabase.getInstance(applicationContext)
             val repo = TradingRepository(db.appDao())
+            var cycleCounter = 0
 
             while (isActive) {
+                cycleCounter++
                 runCatching {
                     val acct = db.appDao().observeAccount().first() ?: return@runCatching
                     if (!acct.autopilotRunning) {
+                        setAutopilotArmedPref(applicationContext, false)
                         stopSelfSafely()
                         return@launch
                     }
+                    // Always read the latest persisted LIVE/PAPER mode & route so we NEVER revert to PAPER.
+                    val currentMode = AutopilotConfigStore.loadExecutionMode(applicationContext)
+                    val route = AutopilotConfigStore.loadLiveExecutionRoute(applicationContext)
+                    val isLive = currentMode == ExecutionMode.LIVE
+                    val routeName = route.name
+
                     if (TechnicalEngine.isInsideStopSchedule(acct.stopSchedule)) {
                         updateNotification(
-                            if (isLive) "LIVE" else "PAPER",
+                            if (isLive) "LIVE (${route.shortBadge})" else "PAPER",
                             profileName,
                             "Quiet window active (${acct.stopSchedule}) — standing by."
                         )
@@ -134,9 +174,9 @@ class AutopilotForegroundService : Service() {
                     // Avoid colliding with the in-app live autopilot cycle.
                     if (AutopilotConfigStore.isCycleLocked(applicationContext)) {
                         updateNotification(
-                            if (isLive) "LIVE" else "PAPER",
+                            if (isLive) "LIVE (${route.shortBadge})" else "PAPER",
                             profileName,
-                            "Foreground cycle running — BG standing by."
+                            "In-app Autopilot & Optimizer active — BG standing by."
                         )
                         return@runCatching
                     }
@@ -148,7 +188,6 @@ class AutopilotForegroundService : Service() {
                     val profile = RiskProfile.entries.firstOrNull { it.label == acct.riskProfile } ?: RiskProfile.MEDIUM
                     val paperHoldings = db.appDao().observeHoldings().first()
                     val openPaperOrders = PaperOpenOrderStore.loadOrders(applicationContext)
-                    val route = LiveExecutionRoute.entries.firstOrNull { it.name == routeName } ?: LiveExecutionRoute.KRAKEN_DIRECT
                     val liveExchange = when (route) {
                         LiveExecutionRoute.KRAKEN_DIRECT -> ConnectedExchange.KRAKEN
                         LiveExecutionRoute.COINBASE_DIRECT -> ConnectedExchange.COINBASE
@@ -177,6 +216,10 @@ class AutopilotForegroundService : Service() {
                             .getOrDefault(emptyList())
                             .filter { it.priceUsd > 0.0 }
                             .associate { it.symbol.uppercase(Locale.US) to it.priceUsd }
+                            .toMutableMap()
+                        entryPrices.forEach { (sym, entryPx) ->
+                            if (entryPx > 0.0) seedPrices.putIfAbsent(sym.uppercase(Locale.US), entryPx)
+                        }
                         val liveSnap = liveClient.fetchLiveAccountBalance(
                             route = route,
                             stored = creds,
@@ -185,8 +228,10 @@ class AutopilotForegroundService : Service() {
                         ).getOrNull()?.takeIf { it.isSynced }
                         if (liveSnap != null) {
                             liveCashUsd = liveSnap.availableCashUsd
+                            val hasUnpricedHolding = liveSnap.holdings.any { it.quantity > 1e-8 && it.priceUsd <= 0.0 } &&
+                                liveSnap.totalEquityUsd <= liveSnap.availableCashUsd + liveSnap.holdings.sumOf { it.valueUsd } + 1.0
                             val liveEq = liveSnap.totalEquityUsd
-                            if (liveEq > 0.0) {
+                            if (liveEq > 0.0 && !hasUnpricedHolding) {
                                 val peak = max(AutopilotConfigStore.loadLivePeakEquityUsd(applicationContext), liveEq)
                                 AutopilotConfigStore.saveLivePeakEquityUsd(applicationContext, peak)
                                 val liveDd = ((peak - liveEq) / peak) * 100.0
@@ -369,12 +414,14 @@ class AutopilotForegroundService : Service() {
                         }
                     }
 
-                    // 3. Opportunistic background BUY into open live/paper slots
+                    // 3. Continuous Optimizer Scanner + Opportunistic BUY into open live/paper slots
                     val openCount = remainingHeld.count {
                         (it.quantity * (priceBySym[it.symbol] ?: it.avgEntryPrice)) >= 10.0
                     }
+                    val scan = apiClient.scanEntireExchangeMarket(liveExchange, 1.38).getOrNull()
+                    val scannedMarketsCount = scan?.totalMarketsScanned ?: 0
+                    val topScannedSymbol = scan?.candidates?.firstOrNull()?.symbol?.uppercase(Locale.US)
                     if (!drawdownLocked && !manualEntriesHalted && openCount < cfg.maxConcurrentCoins && liveCashUsd >= 10.0) {
-                        val scan = apiClient.scanEntireExchangeMarket(liveExchange, 1.38).getOrNull()
                         val topCand = scan?.candidates?.take(6).orEmpty()
                         for (tk in topCand) {
                             val sym = tk.symbol.uppercase(Locale.US)
@@ -490,19 +537,33 @@ class AutopilotForegroundService : Service() {
                     AutopilotConfigStore.saveCooldowns(applicationContext, cooldowns)
                     AutopilotConfigStore.releaseCycleLock(applicationContext, "bg_service")
 
+                    if (scannedMarketsCount > 0) {
+                        _lastScanMarketsCount.value = scannedMarketsCount
+                        _lastTopPickSymbol.value = topScannedSymbol.orEmpty()
+                        _lastScanAtMs.value = System.currentTimeMillis()
+                    }
+
+                    val scanTag = if (scannedMarketsCount > 0) {
+                        " · Scanner: $scannedMarketsCount mkts${topScannedSymbol?.let { " (Top $it)" }.orEmpty()}"
+                    } else ""
                     val detail = when {
-                        drawdownLocked -> "Drawdown lock · ${heldSymbols.size} position(s) protected; new buys paused."
-                        manualEntriesHalted -> "Exit-Only · ${heldSymbols.size} position(s) protected; new buys paused."
-                        actionsTaken > 0 -> "Executed $actionsTaken BG order(s) · Watching ${heldSymbols.size} pos · TSL -${"%.1f".format(Locale.US, cfg.trailingStopPct)}%"
-                        else -> "Active · ${heldSymbols.size}/${cfg.maxConcurrentCoins} pos protected · ${openPaperOrders.size} resting order(s)"
+                        drawdownLocked -> "Drawdown lock · ${heldSymbols.size} position(s) protected; new buys paused.$scanTag"
+                        manualEntriesHalted -> "Exit-Only · ${heldSymbols.size} position(s) protected; new buys paused.$scanTag"
+                        actionsTaken > 0 -> "Executed $actionsTaken BG order(s) · Watching ${heldSymbols.size} pos · TSL -${"%.1f".format(Locale.US, cfg.trailingStopPct)}%$scanTag"
+                        else -> "Active · ${heldSymbols.size}/${cfg.maxConcurrentCoins} pos protected$scanTag"
                     }
                     _statusText.value = detail
-                    updateNotification(if (isLive) "LIVE ($routeName)" else "PAPER", profileName, detail)
+                    updateNotification(if (isLive) "LIVE (${route.shortBadge})" else "PAPER", profileName, detail)
+
+                    // Every ~5 minutes, also run Z15 Pro / Home Mine thermal & offline watchdog
+                    if (cycleCounter % 5 == 1) {
+                        runCatching { HomeMineWatchdog.runHealthCheck(applicationContext) }
+                    }
                 }.onFailure {
                     AutopilotConfigStore.releaseCycleLock(applicationContext, "bg_service")
                 }
 
-                delay(90_000L)
+                delay(60_000L)
             }
         }
     }
@@ -520,6 +581,16 @@ class AutopilotForegroundService : Service() {
             this,
             NOTIFICATION_ID,
             openIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        val scanNowIntent = Intent(this, AutopilotForegroundService::class.java).apply {
+            action = ACTION_SCAN_NOW
+        }
+        val scanNowPending = PendingIntent.getService(
+            this,
+            NOTIFICATION_ID + 2,
+            scanNowIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
@@ -542,6 +613,7 @@ class AutopilotForegroundService : Service() {
             .setOnlyAlertOnce(true)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setContentIntent(openPending)
+            .addAction(0, "Scan Now", scanNowPending)
             .addAction(0, "Pause Autopilot", pausePending)
             .build()
     }
@@ -566,6 +638,7 @@ class AutopilotForegroundService : Service() {
         private const val NOTIFICATION_ID = 7701
         private const val PREFS_NAME = "lg_bg_autopilot_service_v1"
         private const val KEY_BG_ENABLED = "bg_enabled"
+        private const val KEY_AUTOPILOT_ARMED = "autopilot_armed"
         private const val KEY_IS_LIVE = "is_live"
         private const val KEY_ROUTE = "route_name"
         private const val KEY_PROFILE = "profile_name"
@@ -573,6 +646,7 @@ class AutopilotForegroundService : Service() {
         const val ACTION_START = "com.example.core.ACTION_START_AUTOPILOT_BG"
         const val ACTION_STOP = "com.example.core.ACTION_STOP_AUTOPILOT_BG"
         const val ACTION_PAUSE = "com.example.core.ACTION_PAUSE_AUTOPILOT_BG"
+        const val ACTION_SCAN_NOW = "com.example.core.ACTION_SCAN_NOW_AUTOPILOT_BG"
         const val EXTRA_IS_LIVE = "extra_is_live"
         const val EXTRA_ROUTE_NAME = "extra_route_name"
         const val EXTRA_PROFILE_NAME = "extra_profile_name"
@@ -580,18 +654,38 @@ class AutopilotForegroundService : Service() {
         private val _isRunning = MutableStateFlow(false)
         val isRunning: StateFlow<Boolean> = _isRunning.asStateFlow()
 
-        private val _statusText = MutableStateFlow("Standby — enable Background Autopilot for screen-off trading.")
+        private val _statusText = MutableStateFlow("Auto-keeps Autopilot & Optimizer Scanner running when app is closed.")
         val statusText: StateFlow<String> = _statusText.asStateFlow()
+
+        private val _lastScanMarketsCount = MutableStateFlow(0)
+        val lastScanMarketsCount: StateFlow<Int> = _lastScanMarketsCount.asStateFlow()
+
+        private val _lastTopPickSymbol = MutableStateFlow("")
+        val lastTopPickSymbol: StateFlow<String> = _lastTopPickSymbol.asStateFlow()
+
+        private val _lastScanAtMs = MutableStateFlow(0L)
+        val lastScanAtMs: StateFlow<Long> = _lastScanAtMs.asStateFlow()
 
         fun isBackgroundEnabledPref(context: Context): Boolean =
             context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-                .getBoolean(KEY_BG_ENABLED, false)
+                .getBoolean(KEY_BG_ENABLED, true)
 
         fun setBackgroundEnabledPref(context: Context, enabled: Boolean) {
             context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
                 .edit()
                 .putBoolean(KEY_BG_ENABLED, enabled)
-                .apply()
+                .commit()
+        }
+
+        fun isAutopilotArmedPref(context: Context): Boolean =
+            context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .getBoolean(KEY_AUTOPILOT_ARMED, false)
+
+        fun setAutopilotArmedPref(context: Context, armed: Boolean) {
+            context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .edit()
+                .putBoolean(KEY_AUTOPILOT_ARMED, armed)
+                .commit()
         }
 
         private fun saveServicePrefs(context: Context, isLive: Boolean, routeName: String, profileName: String) {
@@ -600,7 +694,7 @@ class AutopilotForegroundService : Service() {
                 .putBoolean(KEY_IS_LIVE, isLive)
                 .putString(KEY_ROUTE, routeName)
                 .putString(KEY_PROFILE, profileName)
-                .apply()
+                .commit()
         }
 
         private fun loadSavedLiveFlag(context: Context): Boolean =
@@ -611,6 +705,11 @@ class AutopilotForegroundService : Service() {
             context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
                 .getString(KEY_ROUTE, LiveExecutionRoute.KRAKEN_DIRECT.name)
                 ?: LiveExecutionRoute.KRAKEN_DIRECT.name
+
+        fun loadSavedProfileName(context: Context): String =
+            context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .getString(KEY_PROFILE, "Balanced Core")
+                ?: "Balanced Core"
 
         fun ensureChannel(context: Context) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {

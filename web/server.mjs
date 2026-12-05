@@ -538,7 +538,7 @@ export function createApp({
 
     if (path === "/healthz") {
       res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
-      res.end(JSON.stringify({ status: "ok", version: "2.4.6", domain: "lg-digital.ca" }));
+      res.end(JSON.stringify({ status: "ok", version: "2.4.7", domain: "lg-digital.ca" }));
       return;
     }
     if (path === "/api/owner/auth/status") {

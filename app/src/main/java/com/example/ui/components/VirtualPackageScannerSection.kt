@@ -9,38 +9,62 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.example.domain.engine.NiceHashCoinIcons
+import androidx.compose.ui.unit.sp
+import com.example.domain.engine.NiceHashProfitLabEngine
 import com.example.domain.engine.VirtualPackageScannerMath
 import com.example.domain.engine.VirtualPackageScannerMath.RankedOffer
+import com.example.domain.models.BaseFiatCurrency
+import com.example.ui.theme.DmMonoFontFamily
 import com.example.ui.theme.LgColors
+import com.example.ui.theme.NiceHashColors
+import com.example.ui.theme.NiceHashFontFamily
 import com.example.viewmodel.VirtualPackageScannerUi
+import java.util.Locale
 
 @Composable
 fun VirtualPackageScannerSection(
     state: VirtualPackageScannerUi,
     onSelectMode: (VirtualPackageScannerMath.Mode) -> Unit,
-    onScan: () -> Unit
+    onScan: () -> Unit,
+    selectedFiat: BaseFiatCurrency = BaseFiatCurrency.CAD,
+    btcPriceUsd: Double = 95_000.0,
+    usdToCadRate: Double = 1.38
 ) {
-    val uriHandler = LocalUriHandler.current
+    NiceHashBrandedCard {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            NiceHashWordmark(
+                markSize = 28.dp,
+                fontSize = 17.sp,
+                subtitle = "VIRTUAL PACKAGE SCANNER (${selectedFiat.code})"
+            )
+            StatusPill(
+                text = if (state.mode == VirtualPackageScannerMath.Mode.EASYMINING_PACKAGES) "EASYMINING" else "HASHPOWER",
+                color = NiceHashColors.Yellow
+            )
+        }
 
-    CyberFrameCard(title = "VIRTUAL MINING PACKAGE SCANNER") {
         Text(
-            text = "Real-time public calculator for NiceHash marketplace packages by algorithm. Toggle Hashpower Rentals vs EasyMining Packages. Educational estimates only — LG Digital never buys hashpower or lottery tickets.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = LgColors.InkSecondary
+            text = "Real-time NiceHash package calculator translated into ${selectedFiat.code}. Toggle Hashpower Rentals vs EasyMining Packages and jump straight to NiceHash.",
+            fontFamily = NiceHashFontFamily,
+            fontSize = 12.sp,
+            color = NiceHashColors.InkSecondary
         )
 
         Row(
@@ -51,15 +75,22 @@ fun VirtualPackageScannerSection(
                 FilterChip(
                     selected = state.mode == mode,
                     onClick = { onSelectMode(mode) },
-                    label = { Text(mode.label) },
+                    label = {
+                        Text(
+                            text = mode.label,
+                            fontFamily = NiceHashFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 11.5.sp
+                        )
+                    },
                     modifier = Modifier
                         .weight(1f)
                         .testTag("virtual_pkg_mode_${mode.id}"),
                     colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = LgColors.Gold.copy(alpha = 0.22f),
-                        selectedLabelColor = LgColors.GoldBright,
-                        containerColor = LgColors.ElevatedSlate,
-                        labelColor = LgColors.InkSecondary
+                        selectedContainerColor = NiceHashColors.Yellow,
+                        selectedLabelColor = NiceHashColors.Charcoal,
+                        containerColor = NiceHashColors.CardElevated,
+                        labelColor = NiceHashColors.InkWhite
                     )
                 )
             }
@@ -67,11 +98,19 @@ fun VirtualPackageScannerSection(
 
         Button(
             onClick = onScan,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = NiceHashColors.Yellow,
+                contentColor = NiceHashColors.Charcoal
+            ),
             modifier = Modifier
                 .fillMaxWidth()
                 .testTag("virtual_pkg_scan_button")
         ) {
-            Text(if (state.scanning) "Scanning ${state.mode.label}…" else "Scan ${state.mode.label}")
+            Text(
+                text = if (state.scanning) "Scanning ${state.mode.label}…" else "Scan ${state.mode.label}",
+                fontFamily = NiceHashFontFamily,
+                fontWeight = FontWeight.ExtraBold
+            )
         }
 
         state.error?.let {
@@ -79,84 +118,133 @@ fun VirtualPackageScannerSection(
         }
 
         state.offers.forEach { offer ->
-            OfferRow(offer)
+            OfferRow(
+                offer = offer,
+                mode = state.mode,
+                selectedFiat = selectedFiat,
+                btcPriceUsd = btcPriceUsd,
+                usdToCadRate = usdToCadRate
+            )
         }
 
-        Button(
-            onClick = { uriHandler.openUri("https://www.nicehash.com/my/marketplace") },
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text("Open NiceHash marketplace (manual)")
-        }
+        NiceHashBrandedLinkButton(
+            text = if (state.mode == VirtualPackageScannerMath.Mode.EASYMINING_PACKAGES) {
+                "Open NiceHash EasyMining"
+            } else {
+                "Open NiceHash Marketplace"
+            },
+            url = if (state.mode == VirtualPackageScannerMath.Mode.EASYMINING_PACKAGES) {
+                NICEHASH_EASYMINING_URL
+            } else {
+                NICEHASH_MY_MARKETPLACE_URL
+            },
+            filled = false,
+            modifier = Modifier.fillMaxWidth(),
+            testTagName = "virtual_pkg_open_nicehash_button"
+        )
     }
 }
 
 @Composable
-private fun OfferRow(offer: RankedOffer) {
-    val uriHandler = LocalUriHandler.current
-    val symbol = NiceHashCoinIcons.displayTicker(offer.algorithm, null)
-    val buyUrl = NiceHashCoinIcons.marketplaceBuyUrl(offer.algorithm)
+private fun OfferRow(
+    offer: RankedOffer,
+    mode: VirtualPackageScannerMath.Mode,
+    selectedFiat: BaseFiatCurrency,
+    btcPriceUsd: Double,
+    usdToCadRate: Double
+) {
+    val coinSym = NiceHashProfitLabEngine.inferCoinTickerForAlgorithm(offer.algorithm)
+    val costFiat = NiceHashProfitLabEngine.btcToFiat(offer.costBtc, btcPriceUsd, selectedFiat, usdToCadRate)
+    val evFiat = offer.expectedRevenueBtc?.let {
+        NiceHashProfitLabEngine.btcToFiat(it, btcPriceUsd, selectedFiat, usdToCadRate)
+    }
+    val directUrl = if (mode == VirtualPackageScannerMath.Mode.EASYMINING_PACKAGES) {
+        niceHashVirtualPackageBuyUrl(
+            packageId = null,
+            coinSymbol = coinSym,
+            isTeam = offer.title.contains("team", ignoreCase = true) || offer.title.contains("shared", ignoreCase = true)
+        )
+    } else {
+        niceHashMarketplaceUrlForAlgo(offer.algorithm)
+    }
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
-            .background(LgColors.ElevatedSlate.copy(alpha = 0.8f))
+            .background(NiceHashColors.CardElevated)
             .border(
                 1.dp,
-                if (offer.worthIt) LgColors.Turquoise.copy(alpha = 0.55f) else LgColors.Gold.copy(alpha = 0.35f),
+                if (offer.worthIt) NiceHashColors.ProfitTeal.copy(alpha = 0.6f)
+                else NiceHashColors.BorderHairline,
                 RoundedCornerShape(12.dp)
             )
             .padding(12.dp)
             .testTag("virtual_pkg_offer_${offer.rank}"),
-        verticalArrangement = Arrangement.spacedBy(4.dp)
+        verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            NiceHashCoinLogoBadge(symbol = coinSym, size = 28.dp)
+            Text(
+                text = "#${offer.rank} ${offer.title}",
+                fontFamily = NiceHashFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 13.5.sp,
+                color = NiceHashColors.InkWhite,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+            StatusPill(
+                if (offer.worthIt) "EDGE+" else offer.algorithm.take(12),
+                if (offer.worthIt) NiceHashColors.ProfitTeal else NiceHashColors.Yellow
+            )
+        }
+        Text(
+            text = offer.detail,
+            fontFamily = DmMonoFontFamily,
+            fontSize = 10.5.sp,
+            color = NiceHashColors.InkSecondary
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            MetricTile(
+                "Cost (${selectedFiat.code})",
+                NiceHashProfitLabEngine.formatFiatAmount(costFiat, selectedFiat),
+                modifier = Modifier.weight(1f)
+            )
+            MetricTile(
+                "EV (${selectedFiat.code})",
+                evFiat?.let { NiceHashProfitLabEngine.formatFiatAmount(it, selectedFiat) } ?: "—",
+                modifier = Modifier.weight(1f)
+            )
+            MetricTile(
+                "Edge %",
+                offer.expectedEdgePct?.let { String.format(Locale.US, "%+.1f%%", it) } ?: "—",
+                modifier = Modifier.weight(1f)
+            )
+        }
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
-                modifier = Modifier.weight(1f),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                CoinAvatar(
-                    symbol = symbol,
-                    size = 30.dp,
-                    logoUrl = NiceHashCoinIcons.iconUrl(offer.algorithm, null)
-                )
-                Text(
-                    "#${offer.rank} ${offer.title}",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = LgColors.GoldBright,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-            StatusPill(
-                if (offer.worthIt) "EDGE+" else offer.algorithm.take(12),
-                if (offer.worthIt) LgColors.Turquoise else LgColors.Gold
+            Text(
+                text = NiceHashProfitLabEngine.formatBtcSub(offer.costBtc),
+                fontFamily = DmMonoFontFamily,
+                fontSize = 10.sp,
+                color = NiceHashColors.InkMuted
+            )
+            NiceHashBrandedLinkButton(
+                text = "Buy on NiceHash",
+                url = directUrl,
+                filled = offer.worthIt,
+                compact = true,
+                testTagName = "virtual_pkg_buy_${offer.rank}"
             )
         }
-        Text(offer.detail, style = MaterialTheme.typography.labelSmall, color = LgColors.InkMuted)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            MetricTile("Cost BTC", "%.8f".format(offer.costBtc), modifier = Modifier.weight(1f))
-            MetricTile(
-                "EV / Rev",
-                offer.expectedRevenueBtc?.let { "%.8f".format(it) } ?: "—",
-                modifier = Modifier.weight(1f)
-            )
-            MetricTile(
-                "Edge %",
-                offer.expectedEdgePct?.let { "%+.1f".format(it) } ?: "—",
-                modifier = Modifier.weight(1f)
-            )
-        }
-        OutlinedButton(
-            onClick = { runCatching { uriHandler.openUri(buyUrl) } },
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text("Buy $symbol on NiceHash")
-        }
-        Text(offer.disclaimer, style = MaterialTheme.typography.labelSmall, color = LgColors.InkMuted)
     }
 }

@@ -110,6 +110,7 @@ import com.example.ui.components.GoldMetallicButton
 import com.example.ui.components.HourlyTrendSparkline
 import com.example.ui.components.LiveTelemetryCommandCard
 import com.example.ui.components.MetricTile
+import com.example.ui.components.NiceHashToolkitHomePreviewCard
 import com.example.ui.components.PortfolioSummaryWidget
 import com.example.ui.components.AssetHistoricalChartCard
 import com.example.ui.components.SocialMediaLinksBar
@@ -118,7 +119,9 @@ import com.example.ui.components.TrendChangeBadge
 import com.example.ui.components.circuitTextFieldBackdrop
 import com.example.ui.theme.LgColors
 import com.example.viewmodel.ArbitrageUiState
+import com.example.viewmodel.HomeMineUiState
 import com.example.viewmodel.MarketsUiState
+import com.example.viewmodel.NiceHashArbitrageUiState
 import com.example.viewmodel.TradeUiState
 import com.example.viewmodel.VaultUiState
 
@@ -170,7 +173,11 @@ fun DashboardScreen(
     firebaseUser: com.google.firebase.auth.FirebaseUser? = null,
     onSignedInUser: (com.google.firebase.auth.FirebaseUser) -> Unit = {},
     onSignedOut: () -> Unit = {},
-    onSaveCloudStrategy: ((symbol: String, dcaUsd: Double, cadenceDays: Int, trailPct: Double, tpPct: Double) -> Unit)? = null
+    onSaveCloudStrategy: ((symbol: String, dcaUsd: Double, cadenceDays: Int, trailPct: Double, tpPct: Double) -> Unit)? = null,
+    homeMineState: HomeMineUiState? = null,
+    onNavigateToHomeMine: () -> Unit = onNavigateToMining,
+    niceHashState: NiceHashArbitrageUiState = NiceHashArbitrageUiState(),
+    onNavigateToNiceHashToolkit: () -> Unit = {}
 ) {
     val uriHandler = LocalUriHandler.current
     var selectedCoinSheet by remember { mutableStateOf<MarketTicker?>(null) }
@@ -322,6 +329,142 @@ fun DashboardScreen(
                 )
             }
 
+            // 1B. Compact LIVE Autopilot + Z15 Pro Home Mine Quick-Command Strip
+            item {
+                val isLiveMode = tradeState?.isLiveMode == true
+                val autopilotOn = vaultState.account.autopilotRunning
+                val routeBadge = tradeState?.liveExecutionRoute?.shortBadge ?: "KRAKEN"
+                val mineRigsOnline = homeMineState?.rigs?.count { homeMineState.telemetryByRigId[it.id]?.online == true } ?: 0
+                val mineWorkersOnline = homeMineState?.remotePoolSnapshots?.values?.filter { it.online }?.sumOf { it.onlineWorkers } ?: 0
+                val mineDailyNet = homeMineState?.economics?.dailyNetProfitUsd
+                val minePeakTemp = homeMineState?.telemetryByRigId?.values?.filter { it.online }?.maxOfOrNull { it.maxTempC } ?: 0.0
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    // Left: LIVE / PAPER Autopilot & Optimizer Scanner status
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(LgColors.ObsidianBg.copy(alpha = 0.88f))
+                            .border(
+                                width = 1.dp,
+                                color = if (isLiveMode && autopilotOn) LgColors.Turquoise.copy(alpha = 0.7f)
+                                else LgColors.Gold.copy(alpha = 0.45f),
+                                shape = RoundedCornerShape(14.dp)
+                            )
+                            .clickable { onNavigateToTrade() }
+                            .padding(horizontal = 12.dp, vertical = 10.dp)
+                            .testTag("home_live_autopilot_strip"),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Bolt,
+                                    contentDescription = "Autopilot Status",
+                                    tint = if (isLiveMode) LgColors.Turquoise else LgColors.GoldBright,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Text(
+                                    text = if (isLiveMode) "LIVE · $routeBadge" else "PAPER DESK",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = if (isLiveMode) LgColors.Turquoise else LgColors.GoldBright,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                        Text(
+                            text = if (autopilotOn) "Autopilot + Scanner ON" else "Autopilot Paused",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = LgColors.InkPrimary,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = if (autopilotOn) "Stays active in BG · Tap Trade" else "Tap to arm 24/7 scanner",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = LgColors.InkMuted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+
+                    // Right: Z15 Pro Home Mine & NiceHash telemetry shortcut
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(LgColors.ObsidianBg.copy(alpha = 0.88f))
+                            .border(
+                                width = 1.dp,
+                                color = if (mineRigsOnline > 0 || mineWorkersOnline > 0) LgColors.Turquoise.copy(alpha = 0.7f)
+                                else LgColors.Gold.copy(alpha = 0.45f),
+                                shape = RoundedCornerShape(14.dp)
+                            )
+                            .clickable { onNavigateToHomeMine() }
+                            .padding(horizontal = 12.dp, vertical = 10.dp)
+                            .testTag("home_z15_mine_strip"),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Memory,
+                                contentDescription = "Z15 Pro Home Mine",
+                                tint = LgColors.GoldBright,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Text(
+                                text = "Z15 PRO MINE",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = LgColors.GoldBright,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        Text(
+                            text = when {
+                                mineRigsOnline > 0 -> "$mineRigsOnline LAN · ${if (minePeakTemp > 0.0) "${minePeakTemp.toInt()}°C" else "LIVE"}"
+                                mineWorkersOnline > 0 -> "$mineWorkersOnline NiceHash Live"
+                                else -> "Watchdog Armed"
+                            },
+                            style = MaterialTheme.typography.labelMedium,
+                            color = LgColors.InkPrimary,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = if (mineDailyNet != null) {
+                                "Est. ${Formatters.formatUsd(mineDailyNet)}/d · Tap Fleet"
+                            } else {
+                                "Tap for Z15 Pro & NiceHash"
+                            },
+                            style = MaterialTheme.typography.labelSmall,
+                            color = LgColors.InkMuted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+
             // 0a. Live-Updating Crypto Fear & Greed Index Gauge (External API + Live Pulse)
             item {
                 FearGreedGaugeWidget(
@@ -406,6 +549,14 @@ fun DashboardScreen(
                         )
                     }
                 }
+            }
+
+            // 2a. NiceHash Mining Profit Optimizing Toolkit — Branded Mid-Home Preview & Direct Tab Link
+            item {
+                NiceHashToolkitHomePreviewCard(
+                    state = niceHashState,
+                    onOpenNiceHashToolkitTab = onNavigateToNiceHashToolkit
+                )
             }
 
             // 2b. Detailed Historical Asset Performance Chart (1H / 24H / 7D)

@@ -1375,35 +1375,39 @@ private fun MarketSnapshotCard(
     }
 
     CyberFrameCard(title = "MARKET SNAPSHOT · LIVE CHART", modifier = modifier) {
-        Row(
+        LazyRow(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            LiveAutoFeedBadge(label = "LIVE FEED")
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            item { LiveAutoFeedBadge(label = "LIVE FEED") }
+            item {
                 FilterChip(
                     selected = !useTradingViewLive,
                     onClick = { useTradingViewLive = false },
-                    label = { Text("OHLC", style = TabLabelTextStyle) },
+                    label = { Text("OHLC", style = TabLabelTextStyle, maxLines = 1, softWrap = false) },
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = LgColors.Turquoise.copy(alpha = 0.22f),
                         selectedLabelColor = LgColors.Gold
                     )
                 )
+            }
+            item {
                 FilterChip(
                     selected = useTradingViewLive,
                     onClick = { useTradingViewLive = true },
-                    label = { Text("TRADINGVIEW", style = TabLabelTextStyle) },
+                    label = { Text("TRADINGVIEW", style = TabLabelTextStyle, maxLines = 1, softWrap = false) },
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = LgColors.Turquoise.copy(alpha = 0.22f),
                         selectedLabelColor = LgColors.Gold
                     )
                 )
+            }
+            item {
                 FilterChip(
                     selected = false,
                     onClick = { showFullTv = true },
-                    label = { Text("FULL", style = TabLabelTextStyle, color = LgColors.Gold) }
+                    label = { Text("FULL", style = TabLabelTextStyle, color = LgColors.Gold, maxLines = 1, softWrap = false) }
                 )
             }
         }

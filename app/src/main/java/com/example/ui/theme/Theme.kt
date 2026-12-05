@@ -337,6 +337,30 @@ val DmMonoFontFamily = FontFamily(
     Font(R.font.dm_mono, FontWeight.Medium)
 )
 
+/** Official-style NiceHash typography (Open Sans) & signature Yellow/Charcoal brand tokens. */
+val NiceHashFontFamily = FontFamily(
+    Font(R.font.open_sans, FontWeight.Normal),
+    Font(R.font.open_sans, FontWeight.Medium),
+    Font(R.font.open_sans, FontWeight.SemiBold),
+    Font(R.font.open_sans, FontWeight.Bold),
+    Font(R.font.open_sans, FontWeight.ExtraBold)
+)
+
+object NiceHashColors {
+    val Yellow = Color(0xFFFBC241L)
+    val YellowBright = Color(0xFFFFD86BL)
+    val YellowDeep = Color(0xFFD89A16L)
+    val Charcoal = Color(0xFF141414L)
+    val CardDark = Color(0xFF1A1B1FL)
+    val CardElevated = Color(0xFF23252BL)
+    val BorderHairline = Color(0xFF333640L)
+    val InkWhite = Color(0xFFF5F7F8L)
+    val InkSecondary = Color(0xFFC5CCD4L)
+    val InkMuted = Color(0xFF8E97A3L)
+    val ProfitTeal = Color(0xFF1CE8D0L)
+    val LossRed = Color(0xFFFF5A6EL)
+}
+
 val TabLabelTextStyle = TextStyle(
     fontFamily = TradingViewFontFamily,
     fontWeight = FontWeight.Normal,

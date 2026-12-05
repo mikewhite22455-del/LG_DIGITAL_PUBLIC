@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -35,6 +36,7 @@ import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.Analytics
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Balance
+import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.CandlestickChart
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Home
@@ -129,6 +131,7 @@ import com.example.domain.models.IndicatorBacktestConfig
 import com.example.domain.models.UiState
 import com.example.ui.components.FloatingAiChatBoxSheet
 import com.example.ui.components.FloatingAiChatFab
+import com.example.ui.components.GroupedTopTabsDropdownMenu
 import com.example.ui.components.LgCircuitBackground
 import com.example.ui.components.PriceSummaryDashboardScreen
 import com.example.ui.components.StatusPill
@@ -169,6 +172,9 @@ data object MarketsRoute
 data object TradeRoute
 
 @Serializable
+data object NiceHashRoute
+
+@Serializable
 data object AdvisorRoute
 
 @Serializable
@@ -182,7 +188,8 @@ private data class TopNavItem<T : Any>(
     val label: String,
     val selectedIcon: ImageVector,
     val unselectedIcon: ImageVector,
-    val testTag: String
+    val testTag: String,
+    val customDrawableRes: Int? = null
 )
 
 class MainActivity : FragmentActivity() {
@@ -562,8 +569,16 @@ fun LgDigitalAppShell(
     val navItems = listOf(
         TopNavItem(MarketsRoute, "HOME", Icons.Filled.Home, Icons.Outlined.Home, "nav_markets"),
         TopNavItem(TradeRoute, "TRADE", Icons.Filled.CandlestickChart, Icons.Outlined.CandlestickChart, "nav_trade"),
-        TopNavItem(AdvisorRoute, "ADVISOR", Icons.Filled.AutoAwesome, Icons.Outlined.AutoAwesome, "nav_advisor"),
-        TopNavItem(LabsRoute, "RESEARCH", Icons.Filled.Analytics, Icons.Outlined.Analytics, "nav_labs"),
+        TopNavItem(
+            route = NiceHashRoute,
+            label = "NICEHASH",
+            selectedIcon = Icons.Filled.Bolt,
+            unselectedIcon = Icons.Filled.Bolt,
+            testTag = "nav_nicehash",
+            customDrawableRes = R.drawable.ic_nicehash_mark_pure
+        ),
+        TopNavItem(AdvisorRoute, "AI", Icons.Filled.AutoAwesome, Icons.Outlined.AutoAwesome, "nav_advisor"),
+        TopNavItem(LabsRoute, "LABS", Icons.Filled.Analytics, Icons.Outlined.Analytics, "nav_labs"),
         TopNavItem(VaultRoute, "VAULT", Icons.Filled.AccountBalanceWallet, Icons.Outlined.AccountBalanceWallet, "nav_vault")
     )
 
@@ -575,6 +590,7 @@ fun LgDigitalAppShell(
             TradeSubWorkspace.STRATEGIES -> "STRATEGIES"
             TradeSubWorkspace.ANALYTICS -> "ANALYTICS"
         }
+        currentDest?.hasRoute(NiceHashRoute::class) == true -> "NICEHASH"
         currentDest?.hasRoute(AdvisorRoute::class) == true -> "ADVISOR"
         currentDest?.hasRoute(LabsRoute::class) == true -> selectedLabsTool.label.uppercase()
         currentDest?.hasRoute(VaultRoute::class) == true -> "VAULT"
@@ -683,10 +699,6 @@ fun LgDigitalAppShell(
                         selectedLabsTool = LabsTool.MINING
                         navigateToTab(LabsRoute)
                     }
-                    PreviewDestination.LABS_NICEHASH -> {
-                        selectedLabsTool = LabsTool.NICEHASH
-                        navigateToTab(LabsRoute)
-                    }
                     PreviewDestination.VAULT -> navigateToTab(VaultRoute)
                     PreviewDestination.HELP -> showHelpSheet = true
                 }
@@ -747,7 +759,11 @@ fun LgDigitalAppShell(
                 color = LgColors.PanelSlate.copy(alpha = 0.95f),
                 tonalElevation = 2.dp
             ) {
-                Column(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .statusBarsPadding()
+                ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -870,286 +886,35 @@ fun LgDigitalAppShell(
                                 )
                             }
 
-                            DropdownMenu(
+                            GroupedTopTabsDropdownMenu(
                                 expanded = topTabsExpanded,
                                 onDismissRequest = { topTabsExpanded = false },
-                                modifier = Modifier
-                                    .background(LgColors.PanelSlate)
-                                    .border(1.5.dp, LgColors.Gold.copy(alpha = 0.65f), RoundedCornerShape(12.dp))
-                            ) {
-                                @Composable
-                                fun TabDropdownItem(
-                                    label: String,
-                                    icon: ImageVector,
-                                    selected: Boolean,
-                                    tag: String,
-                                    onClick: () -> Unit
-                                ) {
-                                    DropdownMenuItem(
-                                        leadingIcon = {
-                                            Icon(
-                                                imageVector = icon,
-                                                contentDescription = null,
-                                                tint = if (selected) LgColors.Gold else LgColors.Turquoise,
-                                                modifier = Modifier.size(20.dp)
-                                            )
-                                        },
-                                        text = {
-                                            Text(
-                                                text = label,
-                                                style = DropdownTabTextStyle,
-                                                color = if (selected) LgColors.Gold else LgColors.InkPrimary
-                                            )
-                                        },
-                                        onClick = {
-                                            topTabsExpanded = false
-                                            onClick()
-                                        },
-                                        modifier = Modifier
-                                            .background(if (selected) LgColors.Turquoise.copy(alpha = 0.14f) else Color.Transparent)
-                                            .testTag(tag)
-                                    )
-                                }
-
-                                TabDropdownItem(
-                                    label = "EXCHANGE CONFIGURATION",
-                                    icon = Icons.Filled.Key,
-                                    selected = false,
-                                    tag = "dropdown_tab_exchange_config"
-                                ) {
-                                    showExchangeConfig = true
-                                }
-
-                                HorizontalDivider(color = LgColors.Gold.copy(alpha = 0.35f))
-
-                                TabDropdownItem(
-                                    label = "HOME",
-                                    icon = Icons.Filled.Home,
-                                    selected = currentDest?.hasRoute(MarketsRoute::class) == true,
-                                    tag = "dropdown_tab_home"
-                                ) { navigateToTab(MarketsRoute) }
-
-                                TabDropdownItem(
-                                    label = if (tradeState.executionMode == ExecutionMode.LIVE) "TRADE · LIVE DESK" else "TRADE · ORDER DESK",
-                                    icon = Icons.Filled.CandlestickChart,
-                                    selected = currentDest?.hasRoute(TradeRoute::class) == true && selectedTradeWorkspace == TradeSubWorkspace.ORDER,
-                                    tag = "dropdown_tab_trade"
-                                ) {
-                                    selectedTradeWorkspace = TradeSubWorkspace.ORDER
+                                isHomeActive = currentDest?.hasRoute(MarketsRoute::class) == true,
+                                isTradeActive = currentDest?.hasRoute(TradeRoute::class) == true,
+                                isNiceHashActive = currentDest?.hasRoute(NiceHashRoute::class) == true,
+                                isAdvisorActive = currentDest?.hasRoute(AdvisorRoute::class) == true,
+                                isLabsActive = currentDest?.hasRoute(LabsRoute::class) == true,
+                                isVaultActive = currentDest?.hasRoute(VaultRoute::class) == true,
+                                executionMode = tradeState.executionMode,
+                                selectedTradeWorkspace = selectedTradeWorkspace,
+                                selectedLabsTool = selectedLabsTool,
+                                onSelectHome = { navigateToTab(MarketsRoute) },
+                                onSelectNiceHash = { navigateToTab(NiceHashRoute) },
+                                onSelectAdvisor = { navigateToTab(AdvisorRoute) },
+                                onSelectTradeWorkspace = { workspace ->
+                                    selectedTradeWorkspace = workspace
                                     navigateToTab(TradeRoute)
-                                }
-
-                                TabDropdownItem(
-                                    label = "BACKTEST LAB",
-                                    icon = Icons.Filled.QueryStats,
-                                    selected = currentDest?.hasRoute(TradeRoute::class) == true && selectedTradeWorkspace == TradeSubWorkspace.BACKTEST,
-                                    tag = "dropdown_tab_backtest"
-                                ) {
-                                    selectedTradeWorkspace = TradeSubWorkspace.BACKTEST
-                                    navigateToTab(TradeRoute)
-                                }
-
-                                TabDropdownItem(
-                                    label = "STRATEGIES",
-                                    icon = Icons.Filled.Tune,
-                                    selected = currentDest?.hasRoute(TradeRoute::class) == true && selectedTradeWorkspace == TradeSubWorkspace.STRATEGIES,
-                                    tag = "dropdown_tab_strategies"
-                                ) {
-                                    selectedTradeWorkspace = TradeSubWorkspace.STRATEGIES
-                                    navigateToTab(TradeRoute)
-                                }
-
-                                TabDropdownItem(
-                                    label = "AUTOPILOT ANALYTICS",
-                                    icon = Icons.Filled.TrendingUp,
-                                    selected = currentDest?.hasRoute(TradeRoute::class) == true && selectedTradeWorkspace == TradeSubWorkspace.ANALYTICS,
-                                    tag = "dropdown_tab_autopilot_analytics"
-                                ) {
-                                    selectedTradeWorkspace = TradeSubWorkspace.ANALYTICS
-                                    navigateToTab(TradeRoute)
-                                }
-
-                                TabDropdownItem(
-                                    label = "TRADING ADVISOR",
-                                    icon = Icons.Filled.AutoAwesome,
-                                    selected = currentDest?.hasRoute(AdvisorRoute::class) == true,
-                                    tag = "dropdown_tab_advisor"
-                                ) { navigateToTab(AdvisorRoute) }
-
-                                TabDropdownItem(
-                                    label = "RESEARCH · ANALYSIS",
-                                    icon = Icons.Filled.Analytics,
-                                    selected = currentDest?.hasRoute(LabsRoute::class) == true && selectedLabsTool == LabsTool.ANALYSIS,
-                                    tag = "dropdown_tab_research_analysis"
-                                ) {
-                                    selectedLabsTool = LabsTool.ANALYSIS
+                                },
+                                onSelectLabsTool = { tool ->
+                                    selectedLabsTool = tool
                                     navigateToTab(LabsRoute)
-                                }
-
-                                TabDropdownItem(
-                                    label = "RESEARCH · DCA SIM",
-                                    icon = Icons.AutoMirrored.Filled.TrendingUp,
-                                    selected = currentDest?.hasRoute(LabsRoute::class) == true && selectedLabsTool == LabsTool.DCA_SIM,
-                                    tag = "dropdown_tab_research_dca"
-                                ) {
-                                    selectedLabsTool = LabsTool.DCA_SIM
-                                    navigateToTab(LabsRoute)
-                                }
-
-                                TabDropdownItem(
-                                    label = "RESEARCH · REBALANCER",
-                                    icon = Icons.Filled.Balance,
-                                    selected = currentDest?.hasRoute(LabsRoute::class) == true && selectedLabsTool == LabsTool.REBALANCER,
-                                    tag = "dropdown_tab_research_rebalancer"
-                                ) {
-                                    selectedLabsTool = LabsTool.REBALANCER
-                                    navigateToTab(LabsRoute)
-                                }
-
-                                TabDropdownItem(
-                                    label = "RESEARCH · SCREENER",
-                                    icon = Icons.Filled.Search,
-                                    selected = currentDest?.hasRoute(LabsRoute::class) == true && selectedLabsTool == LabsTool.SCREENER,
-                                    tag = "dropdown_tab_research_screener"
-                                ) {
-                                    selectedLabsTool = LabsTool.SCREENER
-                                    navigateToTab(LabsRoute)
-                                }
-
-                                TabDropdownItem(
-                                    label = "RESEARCH · ALERTS",
-                                    icon = Icons.Filled.NotificationsActive,
-                                    selected = currentDest?.hasRoute(LabsRoute::class) == true && selectedLabsTool == LabsTool.ALERTS,
-                                    tag = "dropdown_tab_research_alerts"
-                                ) {
-                                    selectedLabsTool = LabsTool.ALERTS
-                                    navigateToTab(LabsRoute)
-                                }
-
-                                TabDropdownItem(
-                                    label = "RESEARCH · TAX LOTS",
-                                    icon = Icons.Filled.ReceiptLong,
-                                    selected = currentDest?.hasRoute(LabsRoute::class) == true && selectedLabsTool == LabsTool.TAX_LOTS,
-                                    tag = "dropdown_tab_research_tax_lots"
-                                ) {
-                                    selectedLabsTool = LabsTool.TAX_LOTS
-                                    navigateToTab(LabsRoute)
-                                }
-
-                                TabDropdownItem(
-                                    label = "RESEARCH · WIDGETS",
-                                    icon = Icons.Filled.Widgets,
-                                    selected = currentDest?.hasRoute(LabsRoute::class) == true && selectedLabsTool == LabsTool.WIDGETS,
-                                    tag = "dropdown_tab_research_widgets"
-                                ) {
-                                    selectedLabsTool = LabsTool.WIDGETS
-                                    navigateToTab(LabsRoute)
-                                }
-
-                                TabDropdownItem(
-                                    label = "ARBITRAGE",
-                                    icon = Icons.AutoMirrored.Filled.CompareArrows,
-                                    selected = currentDest?.hasRoute(LabsRoute::class) == true && selectedLabsTool == LabsTool.ARBITRAGE,
-                                    tag = "dropdown_tab_arbitrage"
-                                ) {
-                                    selectedLabsTool = LabsTool.ARBITRAGE
-                                    navigateToTab(LabsRoute)
-                                }
-
-                                TabDropdownItem(
-                                    label = "SPORTS LEAGUES",
-                                    icon = Icons.Filled.SportsScore,
-                                    selected = currentDest?.hasRoute(LabsRoute::class) == true && selectedLabsTool == LabsTool.SPORTS,
-                                    tag = "dropdown_tab_sports"
-                                ) {
-                                    selectedLabsTool = LabsTool.SPORTS
-                                    navigateToTab(LabsRoute)
-                                }
-
-                                TabDropdownItem(
-                                    label = "EARN & RISK",
-                                    icon = Icons.Filled.Savings,
-                                    selected = currentDest?.hasRoute(LabsRoute::class) == true && selectedLabsTool == LabsTool.EARN_RISK,
-                                    tag = "dropdown_tab_earn_risk"
-                                ) {
-                                    selectedLabsTool = LabsTool.EARN_RISK
-                                    navigateToTab(LabsRoute)
-                                }
-
-                                TabDropdownItem(
-                                    label = "MINER",
-                                    icon = Icons.Filled.Memory,
-                                    selected = currentDest?.hasRoute(LabsRoute::class) == true && selectedLabsTool == LabsTool.MINING,
-                                    tag = "dropdown_tab_miner"
-                                ) {
-                                    selectedLabsTool = LabsTool.MINING
-                                    navigateToTab(LabsRoute)
-                                }
-
-                                TabDropdownItem(
-                                    label = "NICEHASH",
-                                    icon = Icons.Filled.Memory,
-                                    selected = currentDest?.hasRoute(LabsRoute::class) == true && selectedLabsTool == LabsTool.NICEHASH,
-                                    tag = "dropdown_tab_nicehash"
-                                ) {
-                                    selectedLabsTool = LabsTool.NICEHASH
-                                    navigateToTab(LabsRoute)
-                                }
-
-                                TabDropdownItem(
-                                    label = "BREAKOUTS",
-                                    icon = Icons.Filled.TrendingUp,
-                                    selected = currentDest?.hasRoute(LabsRoute::class) == true && selectedLabsTool == LabsTool.BREAKOUT,
-                                    tag = "dropdown_tab_breakouts"
-                                ) {
-                                    selectedLabsTool = LabsTool.BREAKOUT
-                                    navigateToTab(LabsRoute)
-                                }
-
-                                TabDropdownItem(
-                                    label = "DEX & RESEARCH",
-                                    icon = Icons.Filled.Search,
-                                    selected = currentDest?.hasRoute(LabsRoute::class) == true && selectedLabsTool == LabsTool.DEX_RESEARCH,
-                                    tag = "dropdown_tab_dex"
-                                ) {
-                                    selectedLabsTool = LabsTool.DEX_RESEARCH
-                                    navigateToTab(LabsRoute)
-                                }
-
-                                TabDropdownItem(
-                                    label = "VAULT & SECURITY",
-                                    icon = Icons.Filled.AccountBalanceWallet,
-                                    selected = currentDest?.hasRoute(VaultRoute::class) == true,
-                                    tag = "dropdown_tab_vault"
-                                ) { navigateToTab(VaultRoute) }
-
-                                HorizontalDivider(color = LgColors.Gold.copy(alpha = 0.35f))
-
-                                TabDropdownItem(
-                                    label = "MEMBERSHIP & BILLING",
-                                    icon = Icons.Filled.WorkspacePremium,
-                                    selected = false,
-                                    tag = "dropdown_tab_membership_billing"
-                                ) {
-                                    showMembershipScreen = true
-                                }
-
-                                TabDropdownItem(
-                                    label = "WELCOME & SIGN IN",
-                                    icon = Icons.AutoMirrored.Filled.Login,
-                                    selected = false,
-                                    tag = "dropdown_tab_welcome_signin"
-                                ) {
-                                    showWelcomeOverlay = true
-                                }
-
-                                TabDropdownItem(
-                                    label = "SUPPORT & HELP",
-                                    icon = Icons.AutoMirrored.Outlined.HelpOutline,
-                                    selected = false,
-                                    tag = "dropdown_tab_help"
-                                ) { showHelpSheet = true }
-                            }
+                                },
+                                onSelectVault = { navigateToTab(VaultRoute) },
+                                onOpenExchangeConfig = { showExchangeConfig = true },
+                                onOpenMembership = { showMembershipScreen = true },
+                                onOpenWelcome = { showWelcomeOverlay = true },
+                                onOpenHelp = { showHelpSheet = true }
+                            )
                         }
                     }
                 }
@@ -1168,28 +933,46 @@ fun LgDigitalAppShell(
                 ) {
                     navItems.forEach { item ->
                         val selected = currentDest?.hasRoute(item.route::class) == true
+                        val isNhItem = item.route == NiceHashRoute
                         NavigationBarItem(
                             selected = selected,
                             onClick = { navigateToTab(item.route) },
                             icon = {
-                                Icon(
-                                    imageVector = if (selected) item.selectedIcon else item.unselectedIcon,
-                                    contentDescription = item.label
-                                )
+                                if (item.customDrawableRes != null) {
+                                    Icon(
+                                        painter = painterResource(id = item.customDrawableRes),
+                                        contentDescription = item.label,
+                                        tint = if (selected) com.example.ui.theme.NiceHashColors.Yellow
+                                        else com.example.ui.theme.NiceHashColors.Yellow.copy(alpha = 0.72f),
+                                        modifier = Modifier.size(22.dp)
+                                    )
+                                } else {
+                                    Icon(
+                                        imageVector = if (selected) item.selectedIcon else item.unselectedIcon,
+                                        contentDescription = item.label
+                                    )
+                                }
                             },
                             label = {
                                 Text(
                                     text = item.label,
-                                    style = TabLabelTextStyle,
-                                    maxLines = 1
+                                    style = if (isNhItem) TabLabelTextStyle.copy(
+                                        fontFamily = com.example.ui.theme.NiceHashFontFamily,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontSize = 9.sp
+                                    ) else TabLabelTextStyle.copy(fontSize = 9.sp),
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Clip
                                 )
                             },
                             colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = LgColors.Gold,
-                                selectedTextColor = LgColors.Gold,
-                                indicatorColor = LgColors.Turquoise.copy(alpha = 0.22f),
+                                selectedIconColor = if (isNhItem) com.example.ui.theme.NiceHashColors.Yellow else LgColors.Gold,
+                                selectedTextColor = if (isNhItem) com.example.ui.theme.NiceHashColors.Yellow else LgColors.Gold,
+                                indicatorColor = if (isNhItem) com.example.ui.theme.NiceHashColors.Yellow.copy(alpha = 0.22f)
+                                else LgColors.Turquoise.copy(alpha = 0.22f),
                                 unselectedIconColor = LgColors.InkSecondary,
-                                unselectedTextColor = LgColors.InkSecondary
+                                unselectedTextColor = if (isNhItem) com.example.ui.theme.NiceHashColors.Yellow.copy(alpha = 0.78f) else LgColors.InkSecondary
                             ),
                             modifier = Modifier.testTag(item.testTag)
                         )
@@ -1214,28 +997,43 @@ fun LgDigitalAppShell(
                     Spacer(modifier = Modifier.weight(1f))
                     navItems.forEach { item ->
                         val selected = currentDest?.hasRoute(item.route::class) == true
+                        val isNhItem = item.route == NiceHashRoute
                         NavigationRailItem(
                             selected = selected,
                             onClick = { navigateToTab(item.route) },
                             icon = {
-                                Icon(
-                                    imageVector = if (selected) item.selectedIcon else item.unselectedIcon,
-                                    contentDescription = item.label
-                                )
+                                if (item.customDrawableRes != null) {
+                                    Icon(
+                                        painter = painterResource(id = item.customDrawableRes),
+                                        contentDescription = item.label,
+                                        tint = if (selected) com.example.ui.theme.NiceHashColors.Yellow
+                                        else com.example.ui.theme.NiceHashColors.Yellow.copy(alpha = 0.75f),
+                                        modifier = Modifier.size(22.dp)
+                                    )
+                                } else {
+                                    Icon(
+                                        imageVector = if (selected) item.selectedIcon else item.unselectedIcon,
+                                        contentDescription = item.label
+                                    )
+                                }
                             },
                             label = {
                                 Text(
                                     text = item.label,
-                                    style = TabLabelTextStyle,
+                                    style = if (isNhItem) TabLabelTextStyle.copy(
+                                        fontFamily = com.example.ui.theme.NiceHashFontFamily,
+                                        fontWeight = FontWeight.ExtraBold
+                                    ) else TabLabelTextStyle,
                                     maxLines = 1
                                 )
                             },
                             colors = NavigationRailItemDefaults.colors(
-                                selectedIconColor = LgColors.Gold,
-                                selectedTextColor = LgColors.Gold,
-                                indicatorColor = LgColors.Turquoise.copy(alpha = 0.22f),
+                                selectedIconColor = if (isNhItem) com.example.ui.theme.NiceHashColors.Yellow else LgColors.Gold,
+                                selectedTextColor = if (isNhItem) com.example.ui.theme.NiceHashColors.Yellow else LgColors.Gold,
+                                indicatorColor = if (isNhItem) com.example.ui.theme.NiceHashColors.Yellow.copy(alpha = 0.22f)
+                                else LgColors.Turquoise.copy(alpha = 0.22f),
                                 unselectedIconColor = LgColors.InkSecondary,
-                                unselectedTextColor = LgColors.InkSecondary
+                                unselectedTextColor = if (isNhItem) com.example.ui.theme.NiceHashColors.Yellow.copy(alpha = 0.78f) else LgColors.InkSecondary
                             ),
                             modifier = Modifier.testTag(item.testTag)
                         )
@@ -1304,10 +1102,6 @@ fun LgDigitalAppShell(
                                 selectedLabsTool = LabsTool.MINING
                                 navigateToTab(LabsRoute)
                             },
-                            onNavigateToNiceHash = {
-                                selectedLabsTool = LabsTool.NICEHASH
-                                navigateToTab(LabsRoute)
-                            },
                             onNavigateToTrade = { navigateToTab(TradeRoute) },
                             onOpenAllPagesPreview = { showAllPagesPreview = true },
                             onOpenWalkthrough = { showDigitalWalkthrough = true },
@@ -1326,6 +1120,13 @@ fun LgDigitalAppShell(
                                 selectedLabsTool = LabsTool.ANALYSIS
                                 navigateToTab(LabsRoute)
                             },
+                            homeMineState = labsState.homeMine,
+                            onNavigateToHomeMine = {
+                                selectedLabsTool = LabsTool.HOME_MINE
+                                navigateToTab(LabsRoute)
+                            },
+                            niceHashState = labsState.niceHash,
+                            onNavigateToNiceHashToolkit = { navigateToTab(NiceHashRoute) },
                             firebaseUser = firebaseUser,
                             onSignedInUser = { user ->
                                 val synced = MemberSession(
@@ -1522,7 +1323,35 @@ fun LgDigitalAppShell(
                             onExecutePaperRebalance = viewModel::executePaperRebalance,
                             tradeState = tradeState,
                             onExecuteLiveRebalance = viewModel::executeLiveKrakenRebalance,
-                            onRefreshLiveBalance = { viewModel.refreshLiveAccountBalance(silent = false) }
+                            onRefreshLiveBalance = { viewModel.refreshLiveAccountBalance(silent = false) },
+                            onSelectNiceHashAlgorithm = viewModel::selectNiceHashAlgorithm,
+                            onRefreshNiceHash = viewModel::refreshNiceHashMarketplace,
+                            onToggleNiceHashAutoPoll = viewModel::toggleNiceHashAutoPoll,
+                            onAddHomeAsicRig = viewModel::addHomeAsicRig,
+                            onRemoveHomeAsicRig = viewModel::removeHomeAsicRig,
+                            onAddRemoteMiningPool = viewModel::addRemoteMiningPool,
+                            onRemoveRemoteMiningPool = viewModel::removeRemoteMiningPool,
+                            onUpdateHomeMineElectricityRate = viewModel::updateHomeMineElectricityRate,
+                            onScanHomeLanForAsics = viewModel::scanHomeLanForAsics,
+                            onRefreshHomeMineFleet = viewModel::refreshHomeMineFleet,
+                            onToggleHomeMineAutoPoll = viewModel::toggleHomeMineAutoPoll,
+                            onSaveNiceHashApiKeys = viewModel::saveNiceHashReadOnlyKeys,
+                            onClearNiceHashApiKeys = viewModel::clearNiceHashReadOnlyKeys,
+                            onOpenNiceHashToolkit = { navigateToTab(NiceHashRoute) }
+                        )
+                    }
+                    composable<NiceHashRoute> {
+                        val loadedTickers = (marketsState.tickersState as? com.example.domain.models.UiState.Success)?.data.orEmpty()
+                        com.example.ui.screens.NiceHashToolkitScreen(
+                            state = labsState.niceHash,
+                            tickers = loadedTickers,
+                            defaultFiat = tradeState.baseCurrency,
+                            usdToCadRate = tradeState.usdToCadRate,
+                            onSelectAlgorithm = viewModel::selectNiceHashAlgorithm,
+                            onRefreshMarketplace = viewModel::refreshNiceHashMarketplace,
+                            onScanOptimizer = viewModel::scanNiceHashProfitOptimizer,
+                            onToggleAutoPoll = viewModel::toggleNiceHashAutoPoll,
+                            homeMineState = labsState.homeMine
                         )
                     }
                     composable<VaultRoute> {

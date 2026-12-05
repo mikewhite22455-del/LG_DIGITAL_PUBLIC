@@ -56,6 +56,21 @@ class LgMarketAlertJobService : JobService() {
                         LgTickerWatchWidgetProvider.refreshAll(appContext)
                     }
                 }
+
+                // 3. Watchdog: keep Autopilot & Optimizer Scanner alive in the user's persisted LIVE/PAPER mode
+                if (
+                    AutopilotForegroundService.isAutopilotArmedPref(appContext) &&
+                    AutopilotForegroundService.isBackgroundEnabledPref(appContext) &&
+                    !AutopilotForegroundService.isRunning.value
+                ) {
+                    val mode = com.example.domain.engine.AutopilotConfigStore.loadExecutionMode(appContext)
+                    val route = com.example.domain.engine.AutopilotConfigStore.loadLiveExecutionRoute(appContext)
+                    val profile = AutopilotForegroundService.loadSavedProfileName(appContext)
+                    AutopilotForegroundService.start(appContext, mode, route, profile)
+                }
+
+                // 4. Home Mine Z15 Pro thermal & offline watchdog (remote telemetry alerts)
+                runCatching { HomeMineWatchdog.runHealthCheck(appContext) }
             } finally {
                 jobFinished(params, false)
             }

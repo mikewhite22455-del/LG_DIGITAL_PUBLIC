@@ -4,6 +4,8 @@ import android.content.Context
 import com.example.domain.models.AdaptiveOpportunity
 import com.example.domain.models.Candle
 import com.example.domain.models.ChartTimeframe
+import com.example.domain.models.ExecutionMode
+import com.example.domain.models.LiveExecutionRoute
 import com.example.domain.models.RiskProfile
 import com.example.domain.models.SignalAction
 import com.example.domain.models.StrategySignal
@@ -87,6 +89,37 @@ object AutopilotConfigStore {
     private const val KEY_NATIVE_STOP_ORDERS = "native_stop_orders_json"
     private const val KEY_CYCLE_LOCK_UNTIL = "cycle_lock_until_ms"
     private const val KEY_CYCLE_LOCK_OWNER = "cycle_lock_owner"
+    private const val KEY_EXECUTION_MODE = "persisted_execution_mode"
+    private const val KEY_LIVE_EXECUTION_ROUTE = "persisted_live_execution_route"
+
+    fun loadExecutionMode(context: Context): ExecutionMode {
+        val raw = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getString(KEY_EXECUTION_MODE, ExecutionMode.PAPER.name)
+        return ExecutionMode.entries.firstOrNull { it.name.equals(raw, ignoreCase = true) }
+            ?: ExecutionMode.PAPER
+    }
+
+    fun saveExecutionMode(context: Context, mode: ExecutionMode) {
+        // Use commit() so switching to LIVE mode is flushed to disk immediately even if app is closed right away.
+        context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putString(KEY_EXECUTION_MODE, mode.name)
+            .commit()
+    }
+
+    fun loadLiveExecutionRoute(context: Context): LiveExecutionRoute {
+        val raw = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getString(KEY_LIVE_EXECUTION_ROUTE, LiveExecutionRoute.KRAKEN_DIRECT.name)
+        return LiveExecutionRoute.entries.firstOrNull { it.name.equals(raw, ignoreCase = true) }
+            ?: LiveExecutionRoute.KRAKEN_DIRECT
+    }
+
+    fun saveLiveExecutionRoute(context: Context, route: LiveExecutionRoute) {
+        context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putString(KEY_LIVE_EXECUTION_ROUTE, route.name)
+            .commit()
+    }
 
     fun loadConfig(context: Context): AutopilotAdvancedConfig {
         val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)

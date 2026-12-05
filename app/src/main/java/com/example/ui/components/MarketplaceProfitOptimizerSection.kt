@@ -179,7 +179,50 @@ fun MarketplaceProfitOptimizerSection(
 
 @Composable
 private fun OptimizerRowCard(row: MarketplaceOptimizerRow) {
-    NiceHashAlgoRow(row)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(10.dp))
+            .background(LgColors.ElevatedSlate.copy(alpha = 0.65f))
+            .border(1.dp, LgColors.Turquoise.copy(alpha = 0.25f), RoundedCornerShape(10.dp))
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                "#${row.rank} ${row.title}",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = LgColors.InkPrimary
+            )
+            Text(
+                "Score ${"%.2f".format(row.profitScore)}",
+                style = MaterialTheme.typography.labelMedium,
+                color = LgColors.GoldBright
+            )
+        }
+        if (row.side == "seller") {
+            Text(
+                "Paying ${"%.10f".format(row.paying ?: 0.0)} · speed ${row.speed ?: 0.0}",
+                style = MaterialTheme.typography.labelSmall,
+                color = LgColors.InkMuted
+            )
+        } else {
+            val edge = row.edgePct
+            val edgeLabel = when {
+                edge == null -> "Edge n/a (need live market)"
+                else -> "Edge ${"%+.1f".format(edge)}% · ${if (row.worthIt) "Worth a look" else "Thin / skip"}"
+            }
+            Text(
+                "${row.ticker ?: "—"} · ${row.unit ?: "—"} · $edgeLabel",
+                style = MaterialTheme.typography.labelSmall,
+                color = if ((edge ?: 0.0) >= 0) LgColors.Turquoise else LgColors.AmberWarn
+            )
+        }
+    }
 }
 
 @Composable

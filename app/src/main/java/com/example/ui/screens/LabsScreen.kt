@@ -23,15 +23,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.BookmarkAdd
-import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
@@ -70,11 +66,9 @@ import com.example.ui.components.GlassPanelCard
 import com.example.ui.components.GoldMetallicButton
 import com.example.ui.components.MarketplaceProfitOptimizerSection
 import com.example.ui.components.MiningDeskCompareSection
-import com.example.ui.components.NiceHashMarketplaceDeskSection
 import com.example.ui.components.VirtualPackageScannerSection
 import com.example.domain.engine.VirtualPackageScannerMath
 import com.example.ui.components.MetricTile
-import com.example.ui.components.MiningPairingCard
 import com.example.ui.components.StatusPill
 import com.example.ui.components.circuitTextFieldBackdrop
 import com.example.ui.theme.LgColors
@@ -97,50 +91,9 @@ enum class LabsTool(val label: String) {
     DEX_RESEARCH("DEX & Coin"),
     WIDGETS("Widgets"),
     MINING("Miner"),
-    NICEHASH("NiceHash"),
+    HOME_MINE("Z15 Pro"),
     EARN_RISK("Earn & Risk"),
-    SPORTS("Sports");
-
-    val category: LabsCategory
-        get() = LabsCategory.entries.first { this in it.tools }
-}
-
-/** Top-level Labs groups — fewer tabs, each expands into categorized sub-tools. */
-enum class LabsCategory(val label: String, val tools: List<LabsTool>) {
-    RESEARCH(
-        "Research",
-        listOf(
-            LabsTool.ANALYSIS,
-            LabsTool.SCREENER,
-            LabsTool.ALERTS,
-            LabsTool.BREAKOUT,
-            LabsTool.DEX_RESEARCH
-        )
-    ),
-    PORTFOLIO(
-        "Portfolio",
-        listOf(
-            LabsTool.DCA_SIM,
-            LabsTool.REBALANCER,
-            LabsTool.TAX_LOTS,
-            LabsTool.WIDGETS
-        )
-    ),
-    MARKETS(
-        "Markets",
-        listOf(
-            LabsTool.ARBITRAGE,
-            LabsTool.EARN_RISK,
-            LabsTool.SPORTS
-        )
-    ),
-    MINING(
-        "Mining",
-        listOf(
-            LabsTool.MINING,
-            LabsTool.NICEHASH
-        )
-    )
+    SPORTS("Sports")
 }
 
 @Composable
@@ -193,63 +146,61 @@ fun LabsScreen(
     onExecutePaperRebalance: () -> Unit = {},
     tradeState: com.example.viewmodel.TradeUiState = com.example.viewmodel.TradeUiState(),
     onExecuteLiveRebalance: () -> Unit = {},
-    onRefreshLiveBalance: () -> Unit = {}
+    onRefreshLiveBalance: () -> Unit = {},
+    onSelectNiceHashAlgorithm: (String) -> Unit = {},
+    onRefreshNiceHash: (Boolean) -> Unit = {},
+    onToggleNiceHashAutoPoll: (Boolean) -> Unit = {},
+    onAddHomeAsicRig: (String, String, String, Int, Double, Int, Double) -> Unit = { _, _, _, _, _, _, _ -> },
+    onRemoveHomeAsicRig: (String) -> Unit = {},
+    onAddRemoteMiningPool: (String, com.example.core.RemoteMiningPoolProvider, String) -> Unit = { _, _, _ -> },
+    onRemoveRemoteMiningPool: (String) -> Unit = {},
+    onUpdateHomeMineElectricityRate: (Double) -> Unit = {},
+    onScanHomeLanForAsics: (String) -> Unit = {},
+    onRefreshHomeMineFleet: () -> Unit = {},
+    onToggleHomeMineAutoPoll: (Boolean) -> Unit = {},
+    onSaveNiceHashApiKeys: (String, String, String) -> Unit = { _, _, _ -> },
+    onClearNiceHashApiKeys: () -> Unit = {},
+    onOpenNiceHashToolkit: () -> Unit = {}
 ) {
     var dexQueryInput by remember(state.dexQuery) { mutableStateOf(state.dexQuery) }
     var showDexSub by remember { mutableStateOf(false) }
     var quickAlertSymbol by remember { mutableStateOf("BTC") }
-    var openCategoryMenu by remember { mutableStateOf<LabsCategory?>(null) }
     val uriHandler = LocalUriHandler.current
-    val activeCategory = activeTool.category
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(Color.Transparent)
     ) {
-        // Four category tabs — each opens a dropdown of sub-tools
+        // 4x2 Research Hub Selector Header
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                LabsCategory.entries.forEach { category ->
-                    Box(modifier = Modifier.weight(1f)) {
+            val rows = LabsTool.entries.chunked(4)
+            rows.forEach { rowTools ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    rowTools.forEach { tool ->
+                        val selected = tool == activeTool
                         FilterChip(
-                            selected = category == activeCategory,
+                            selected = selected,
                             onClick = {
-                                if (category == activeCategory) {
-                                    openCategoryMenu = if (openCategoryMenu == category) null else category
-                                } else {
-                                    val first = category.tools.first()
-                                    onSelectTool(first)
-                                    if (first == LabsTool.BREAKOUT && state.breakoutCandidates.isEmpty()) {
-                                        onScanBreakouts()
-                                    }
-                                    openCategoryMenu = category
+                                onSelectTool(tool)
+                                if (tool == LabsTool.BREAKOUT && state.breakoutCandidates.isEmpty()) {
+                                    onScanBreakouts()
                                 }
                             },
                             label = {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(2.dp)
-                                ) {
-                                    Text(
-                                        text = category.label.uppercase(),
-                                        style = TabLabelTextStyle,
-                                        maxLines = 1
-                                    )
-                                    Icon(
-                                        imageVector = Icons.Filled.KeyboardArrowDown,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                }
+                                Text(
+                                    text = tool.label.uppercase(),
+                                    style = TabLabelTextStyle,
+                                    maxLines = 1
+                                )
                             },
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = LgColors.Turquoise.copy(alpha = 0.22f),
@@ -258,78 +209,13 @@ fun LabsScreen(
                                 labelColor = LgColors.InkSecondary
                             ),
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("labs_category_${category.name.lowercase()}")
+                                .weight(1f)
+                                .testTag("labs_tool_${tool.name.lowercase()}")
                         )
-                        DropdownMenu(
-                            expanded = openCategoryMenu == category,
-                            onDismissRequest = { openCategoryMenu = null },
-                            modifier = Modifier
-                                .width(220.dp)
-                                .testTag("labs_category_menu_${category.name.lowercase()}")
-                        ) {
-                            category.tools.forEach { tool ->
-                                DropdownMenuItem(
-                                    text = {
-                                        Text(
-                                            tool.label,
-                                            color = if (tool == activeTool) LgColors.GoldBright else LgColors.InkPrimary,
-                                            fontWeight = if (tool == activeTool) FontWeight.Bold else FontWeight.Normal
-                                        )
-                                    },
-                                    onClick = {
-                                        onSelectTool(tool)
-                                        if (tool == LabsTool.BREAKOUT && state.breakoutCandidates.isEmpty()) {
-                                            onScanBreakouts()
-                                        }
-                                        openCategoryMenu = null
-                                    },
-                                    modifier = Modifier.testTag("labs_tool_${tool.name.lowercase()}")
-                                )
-                            }
-                        }
                     }
-                }
-            }
-
-            // Active sub-tool strip inside the selected category
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(activeCategory.tools, key = { it.name }) { tool ->
-                    FilterChip(
-                        selected = tool == activeTool,
-                        onClick = {
-                            onSelectTool(tool)
-                            if (tool == LabsTool.BREAKOUT && state.breakoutCandidates.isEmpty()) {
-                                onScanBreakouts()
-                            }
-                        },
-                        label = {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                if (tool == LabsTool.NICEHASH) {
-                                    Image(
-                                        painter = painterResource(id = R.drawable.nicehash_mark),
-                                        contentDescription = null,
-                                        modifier = Modifier.size(14.dp)
-                                    )
-                                }
-                                Text(
-                                    text = tool.label.uppercase(),
-                                    style = TabLabelTextStyle,
-                                    maxLines = 1
-                                )
-                            }
-                        },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = LgColors.Gold.copy(alpha = 0.22f),
-                            selectedLabelColor = LgColors.GoldBright,
-                            containerColor = LgColors.ElevatedSlate.copy(alpha = 0.85f),
-                            labelColor = LgColors.InkSecondary
-                        ),
-                        modifier = Modifier.testTag("labs_subtool_${tool.name.lowercase()}")
-                    )
+                    repeat((4 - rowTools.size).coerceAtLeast(0)) {
+                        Spacer(modifier = Modifier.weight(1f))
+                    }
                 }
             }
         }
@@ -463,8 +349,6 @@ fun LabsScreen(
                     }
 
                     LabsTool.MINING -> {
-                        item { MiningPairingCard() }
-
                         // Universal Multi-Coin / Multi-Rig Miner Status Card
                         item {
                             CyberFrameCard(title = "UNIVERSAL MINER HUB") {
@@ -502,6 +386,31 @@ fun LabsScreen(
                                         onClick = onRefreshMining,
                                         modifier = Modifier.testTag("refresh_mining_button")
                                     ) { Text("Refresh") }
+                                }
+                                GoldMetallicButton(
+                                    text = "Connect Z15 Pro Home Mine Fleet →",
+                                    onClick = { onSelectTool(LabsTool.HOME_MINE) },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .testTag("open_home_mine_from_miner_button")
+                                )
+                                com.example.ui.components.NiceHashBrandedLinkButton(
+                                    text = "NiceHash Profit Optimizing Toolkit",
+                                    url = com.example.ui.components.NICEHASH_MY_MARKETPLACE_URL,
+                                    filled = false,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .testTag("open_nicehash_from_miner_button")
+                                )
+                                OutlinedButton(
+                                    onClick = onOpenNiceHashToolkit,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .testTag("open_nicehash_tab_from_miner_button")
+                                ) {
+                                    com.example.ui.components.NiceHashMarkLogo(size = 18.dp)
+                                    Spacer(Modifier.size(8.dp))
+                                    Text("Open NiceHash Toolkit Tab →", fontWeight = FontWeight.Bold)
                                 }
                             }
                         }
@@ -550,21 +459,12 @@ fun LabsScreen(
                         }
 
                         item {
-                            OutlinedButton(
-                                onClick = { onSelectTool(LabsTool.NICEHASH) },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .testTag("miner_open_nicehash_tab")
-                            ) {
-                                Image(
-                                    painter = painterResource(id = R.drawable.nicehash_mark),
-                                    contentDescription = null,
-                                    modifier = Modifier
-                                        .size(18.dp)
-                                        .padding(end = 8.dp)
-                                )
-                                Text("Open NiceHash Marketplace Desk")
-                            }
+                            MarketplaceProfitOptimizerSection(
+                                membershipTier = membershipTier,
+                                optimizer = state.marketplaceOptimizer,
+                                onScan = onScanMarketplaceOptimizer,
+                                onOpenMembership = onOpenMembershipBilling
+                            )
                         }
 
                         item {
@@ -575,6 +475,14 @@ fun LabsScreen(
                                 onRefreshWorkers = onRefreshMiningWorkers,
                                 onAddAlert = onAddMiningProfitAlert,
                                 onDeleteAlert = onDeleteMiningProfitAlert
+                            )
+                        }
+
+                        item {
+                            VirtualPackageScannerSection(
+                                state = state.virtualPackageScanner,
+                                onSelectMode = onSelectVirtualPackageMode,
+                                onScan = onScanVirtualPackages
                             )
                         }
 
@@ -725,28 +633,24 @@ fun LabsScreen(
                         }
                     }
 
-                    LabsTool.NICEHASH -> {
+                    LabsTool.HOME_MINE -> {
                         item {
-                            NiceHashMarketplaceDeskSection(
-                                optimizer = state.marketplaceOptimizer,
-                                onScanOptimizer = onScanMarketplaceOptimizer
-                            )
-                        }
-
-                        item {
-                            VirtualPackageScannerSection(
-                                state = state.virtualPackageScanner,
-                                onSelectMode = onSelectVirtualPackageMode,
-                                onScan = onScanVirtualPackages
-                            )
-                        }
-
-                        item {
-                            MarketplaceProfitOptimizerSection(
-                                membershipTier = membershipTier,
-                                optimizer = state.marketplaceOptimizer,
-                                onScan = onScanMarketplaceOptimizer,
-                                onOpenMembership = onOpenMembershipBilling
+                            com.example.ui.components.HomeMineZ15Section(
+                                state = state.homeMine,
+                                onAddRig = onAddHomeAsicRig,
+                                onRemoveRig = onRemoveHomeAsicRig,
+                                onAddRemotePool = onAddRemoteMiningPool,
+                                onRemoveRemotePool = onRemoveRemoteMiningPool,
+                                onUpdateElectricityRate = onUpdateHomeMineElectricityRate,
+                                onScanLan = onScanHomeLanForAsics,
+                                onRefreshFleet = onRefreshHomeMineFleet,
+                                onToggleAutoPoll = onToggleHomeMineAutoPoll,
+                                onSaveNiceHashApiKeys = onSaveNiceHashApiKeys,
+                                onClearNiceHashApiKeys = onClearNiceHashApiKeys,
+                                onOpenNiceHashEquihash = {
+                                    onSelectNiceHashAlgorithm("EQUIHASH")
+                                    onOpenNiceHashToolkit()
+                                }
                             )
                         }
                     }

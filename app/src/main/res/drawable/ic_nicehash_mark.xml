@@ -1,0 +1,19 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path
+        android:fillColor="#FF141414"
+        android:pathData="M10,0 L38,0 A10,10 0 0,1 48,10 L48,38 A10,10 0 0,1 38,48 L10,48 A10,10 0 0,1 0,38 L0,10 A10,10 0 0,1 10,0 Z" />
+    <!-- NiceHash signature yellow dot, horizontal bar, and smile arc -->
+    <path
+        android:fillColor="#FFFBC241"
+        android:pathData="M12.35,8.06 C12.32,8.09 12.15,8.14 11.96,8.17 C10.90,8.37 9.54,9.37 8.84,10.46 C6.98,13.38 8.40,17.33 11.70,18.36 C14.40,19.21 17.22,17.87 18.24,15.25 C18.51,14.58 18.52,14.49 18.56,13.40 C18.64,10.94 17.06,8.82 14.64,8.16 C14.19,8.04 12.46,7.97 12.35,8.06 Z" />
+    <path
+        android:fillColor="#FFFBC241"
+        android:pathData="M23.95,13.31 L23.95,18.63 L39.91,18.63 L39.91,13.31 L39.91,7.99 L23.95,7.99 Z" />
+    <path
+        android:fillColor="#FFFBC241"
+        android:pathData="M8.04,25.11 C8.34,28.92 9.81,32.21 12.43,34.96 C14.59,37.22 17.21,38.71 20.43,39.51 C22.24,39.96 25.81,39.96 27.61,39.50 C28.82,39.19 29.94,38.78 31.07,38.22 C36.08,35.75 39.49,30.64 39.86,25.07 L39.94,23.95 L29.27,23.95 L29.26,24.24 C29.22,25.28 28.63,26.69 27.91,27.49 C26.85,28.67 25.15,29.35 23.55,29.23 C21.08,29.04 19.14,27.27 18.74,24.80 L18.59,23.95 L7.95,23.95 Z" />
+</vector>

@@ -1,9 +1,15 @@
 package com.example.ui.components
 
 import android.Manifest
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.os.Build
+import android.os.PowerManager
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.collectAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -46,6 +52,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.core.AlertNotificationManager
+import com.example.core.AutopilotForegroundService
 import com.example.core.Formatters
 import com.example.domain.engine.AutopilotAdvancedConfig
 import com.example.domain.engine.AutopilotTelemetrySummary
@@ -84,6 +91,24 @@ fun AutopilotAdvancedControlsSection(
     ) { granted ->
         notifPermissionGranted = granted || AlertNotificationManager.hasNotificationPermission(context)
         onToggleBackgroundAutopilot(true)
+    }
+
+    val bgScannedMarkets by AutopilotForegroundService.lastScanMarketsCount.collectAsState()
+    val bgTopPick by AutopilotForegroundService.lastTopPickSymbol.collectAsState()
+    val bgScanAtMs by AutopilotForegroundService.lastScanAtMs.collectAsState()
+    val isBatteryUnrestricted = remember(context) {
+        val pm = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
+        pm?.isIgnoringBatteryOptimizations(context.packageName) ?: true
+    }
+
+    fun openAppBatterySettings() {
+        runCatching {
+            val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                data = Uri.fromParts("package", context.packageName, null)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(intent)
+        }
     }
 
     fun requestToggleBackground(enable: Boolean) {
@@ -289,6 +314,80 @@ fun AutopilotAdvancedControlsSection(
                         checkedTrackColor = LgColors.Turquoise
                     ),
                     modifier = Modifier.testTag("background_autopilot_service_switch")
+                )
+            }
+
+            if (bgScannedMarkets > 0) {
+                val scanClock = SimpleDateFormat("HH:mm:ss", Locale.US).format(Date(bgScanAtMs))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(LgColors.Turquoise.copy(alpha = 0.08f))
+                        .border(1.dp, LgColors.Turquoise.copy(alpha = 0.35f), RoundedCornerShape(8.dp))
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "BG Scanner · $bgScannedMarkets mkts${if (bgTopPick.isNotBlank()) " · Top $bgTopPick" else ""}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = LgColors.Turquoise,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        text = scanClock,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = LgColors.InkMuted
+                    )
+                }
+            }
+
+            // Battery Keep-Alive Helper (Play-compliant App Details link — zero restricted permissions)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(
+                        if (isBatteryUnrestricted) LgColors.Turquoise.copy(alpha = 0.08f)
+                        else LgColors.AmberWarn.copy(alpha = 0.10f)
+                    )
+                    .border(
+                        width = 1.dp,
+                        color = if (isBatteryUnrestricted) LgColors.Turquoise.copy(alpha = 0.35f)
+                        else LgColors.AmberWarn.copy(alpha = 0.55f),
+                        shape = RoundedCornerShape(8.dp)
+                    )
+                    .clickable { openAppBatterySettings() }
+                    .padding(horizontal = 10.dp, vertical = 8.dp)
+                    .testTag("battery_keep_alive_row"),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                    Text(
+                        text = if (isBatteryUnrestricted) {
+                            "Battery Keep-Alive: UNRESTRICTED"
+                        } else {
+                            "Battery Keep-Alive: Tap to set Unrestricted"
+                        },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (isBatteryUnrestricted) LgColors.Turquoise else LgColors.AmberWarn,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = if (isBatteryUnrestricted) {
+                            "Android will not sleep LIVE Autopilot or Optimizer Scanner."
+                        } else {
+                            "Opens App Info → Battery → Unrestricted for 24/7 LIVE scanning."
+                        },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = LgColors.InkMuted
+                    )
+                }
+                StatusPill(
+                    text = if (isBatteryUnrestricted) "24/7 OK" else "SETTINGS",
+                    color = if (isBatteryUnrestricted) LgColors.Turquoise else LgColors.GoldBright
                 )
             }
 

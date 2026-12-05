@@ -378,7 +378,7 @@ test("compliance pages, SEO files, healthz, security headers, and Kraken Pro liv
     assert.equal(health.headers.get("referrer-policy"), "strict-origin-when-cross-origin");
     const healthBody = await health.json();
     assert.equal(healthBody.status, "ok");
-    assert.equal(healthBody.version, "2.4.6");
+    assert.equal(healthBody.version, "2.4.7");
 
     for (const route of ["/privacy", "/terms", "/delete-account", "/how-it-works", "/how-it-works.html", "/links", "/links.html", "/links.js", "/enterprise", "/enterprise.html", "/enterprise.js", "/partners", "/partners.html", "/partners.js", "/tools", "/tools.html", "/tools.js", "/hashrate-lab", "/hashrate-lab.html", "/hashrate-lab.js", "/hashrate-lab.mjs", "/nicehash-public.mjs", "/assets/nicehash-logo.svg", "/assets/mining-circuit-circle.jpg", "/assets/lg-turquoise-circuit-background-v1.webp", "/owner", "/owner.html", "/owner.js", "/lead-funnel.js", "/analytics.js", "/walkthrough-player.js", "/affiliates.js", "/legal.js", "/robots.txt", "/sitemap.xml"]) {
       const res = await fetch(`${base}${route}`);

@@ -15,15 +15,13 @@ import com.example.data.remote.AiAdvisorRepository
 import com.example.data.remote.ExchangePingService
 import com.example.data.remote.LiveTradingClient
 import com.example.data.remote.MarketApiClient
-import com.example.core.MiningProfitAlertStore
-import com.example.data.local.EncryptedNiceHashCredentialStore
-import com.example.data.remote.NiceHashOptimizerClient
-import com.example.data.remote.NiceHashVirtualPackageClient
-import com.example.data.remote.NiceHashWorkerMonitorClient
-import com.example.data.remote.ViaBtcPublicClient
-import com.example.domain.engine.MinerHardwareCatalog
-import com.example.domain.engine.PoolProfitCompareEngine
-import com.example.domain.engine.VirtualPackageScannerMath
+import com.example.core.AsicFarmStore
+import com.example.core.AsicHardwarePreset
+import com.example.core.RemoteMiningPoolProvider
+import com.example.core.SavedAsicRigConfig
+import com.example.core.SavedRemotePoolAccount
+import com.example.data.remote.AsicFarmClient
+import com.example.data.remote.NiceHashMarketplaceClient
 import com.example.domain.engine.AdaptiveAutopilotEngine
 import com.example.domain.engine.ArbitrageEngine
 import com.example.domain.engine.AutopilotAdvancedConfig
@@ -62,6 +60,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -78,20 +77,29 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = TradingRepository(db.appDao())
     private val credentialStore = EncryptedExchangeCredentialStore(application)
     private val apiClient = MarketApiClient()
-    private val niceHashOptimizerClient = NiceHashOptimizerClient()
-    private val niceHashVirtualPackageClient = NiceHashVirtualPackageClient()
-    private val viaBtcPublicClient = ViaBtcPublicClient()
-    private val niceHashWorkerMonitorClient = NiceHashWorkerMonitorClient()
-    private val niceHashCredentialStore = EncryptedNiceHashCredentialStore(application)
+    private val niceHashClient = NiceHashMarketplaceClient()
+    private val niceHashOptimizerClient = com.example.data.remote.NiceHashOptimizerClient()
+    private val viaBtcPublicClient = com.example.data.remote.ViaBtcPublicClient()
+    private val niceHashWorkerClient = com.example.data.remote.NiceHashWorkerMonitorClient()
+    private val niceHashVmdsStore = com.example.data.local.EncryptedNiceHashCredentialStore(application)
+    private val virtualPackageClient = com.example.data.remote.NiceHashVirtualPackageClient()
+    private val asicFarmClient = AsicFarmClient()
     private val liveTradingClient = LiveTradingClient()
     private val exchangePingService = ExchangePingService(credentialStore, liveTradingClient)
     private val aiRepository = AiAdvisorRepository()
+    private var niceHashPollJob: kotlinx.coroutines.Job? = null
+    private var homeMinePollJob: kotlinx.coroutines.Job? = null
 
     private val _marketsState = MutableStateFlow(MarketsUiState())
     val marketsState: StateFlow<MarketsUiState> = _marketsState.asStateFlow()
 
     private val _tradeState = MutableStateFlow(
-        TradeUiState(liveConnectors = liveTradingClient.getConnectorStatuses())
+        TradeUiState(
+            executionMode = AutopilotConfigStore.loadExecutionMode(application),
+            liveExecutionRoute = AutopilotConfigStore.loadLiveExecutionRoute(application),
+            backgroundAutopilotEnabled = com.example.core.AutopilotForegroundService.isBackgroundEnabledPref(application),
+            liveConnectors = liveTradingClient.getConnectorStatuses()
+        )
     )
     val tradeState: StateFlow<TradeUiState> = _tradeState.asStateFlow()
 
@@ -138,9 +146,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         scanBreakouts()
         searchDexPairs("SOL")
         loadMiningQuotes()
-        loadMiningDeskAlerts()
-        refreshMiningWorkers()
+        initHomeMineFleet()
         initWatchlistsAlertsAndWidgets()
+        if (_tradeState.value.executionMode == ExecutionMode.LIVE) {
+            refreshLiveAccountBalance(silent = false)
+        }
         startAutoLiveTelemetryLoop()
         observeLiveAdvisorContext()
     }
@@ -150,6 +160,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             credentialStore.credentialsFlow.collect { creds ->
                 _exchangeConfigState.update { it.copy(credentials = creds) }
                 _tradeState.update { it.copy(liveConnectors = liveTradingClient.getConnectorStatuses(creds)) }
+                _labsState.update { it.copy(homeMine = it.homeMine.copy(hasNiceHashApiKeys = creds.hasNiceHash)) }
+                if (_tradeState.value.executionMode == ExecutionMode.LIVE) {
+                    refreshLiveAccountBalance(silent = true)
+                }
                 refreshPriceSummaryDashboard(silent = true)
                 refreshExchangeCoinCatalog()
             }
@@ -1310,10 +1324,68 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 map.putIfAbsent(row.symbol.uppercase(), row.priceUsd)
             }
         }
+        _tradeState.value.adaptiveOpportunities.forEach { opp ->
+            if (opp.priceUsd > 0.0) {
+                map.putIfAbsent(opp.symbol.uppercase(), opp.priceUsd)
+            }
+        }
+        _tradeState.value.liveAccountSnapshot?.holdings?.forEach { lh ->
+            if (lh.priceUsd > 0.0) {
+                map.putIfAbsent(lh.symbol.uppercase(), lh.priceUsd)
+            }
+        }
+        // Preserve recent fill prices as valuation floor so newly purchased coins never value at $0
+        AutopilotConfigStore.loadEntryPrices(getApplication<Application>().applicationContext)
+            .forEach { (sym, entryPx) ->
+                if (entryPx > 0.0) {
+                    map.putIfAbsent(sym.uppercase(), entryPx)
+                }
+            }
         return map
     }
 
+    /**
+     * Computes live equity for drawdown checks, filling in any momentarily unpriced holding
+     * from live/entry prices and flagging if any holding still lacks a valid USD price.
+     */
+    private fun effectiveLiveEquityForDrawdown(
+        snap: LiveAccountSnapshot?,
+        fallbackEquity: Double,
+        extraPrices: Map<String, Double>,
+        entryPrices: Map<String, Double>
+    ): Pair<Double, Boolean> {
+        if (snap == null) return fallbackEquity to false
+        var addedMissingUsd = 0.0
+        var hasStillUnpriced = false
+        snap.holdings.forEach { lh ->
+            if (lh.quantity > 1e-8 && lh.priceUsd <= 0.0) {
+                val sym = lh.symbol.uppercase()
+                val recoveredPx = extraPrices[sym]?.takeIf { it > 0.0 }
+                    ?: entryPrices[sym]?.takeIf { it > 0.0 }
+                    ?: currentPriceFor(sym)?.takeIf { it > 0.0 }
+                    ?: 0.0
+                if (recoveredPx > 0.0) {
+                    addedMissingUsd += lh.quantity * recoveredPx
+                } else {
+                    hasStillUnpriced = true
+                }
+            }
+        }
+        val baseEq = snap.totalEquityUsd.takeIf { it > 0.0 } ?: fallbackEquity
+        // Only add recovered holding value if TradeBalance hadn't already lifted totalEquityUsd above cash+priced
+        val pricedSum = snap.availableCashUsd + snap.holdings.sumOf { it.valueUsd }
+        val effectiveEq = if (addedMissingUsd > 0.0 && baseEq <= pricedSum + 1.0) {
+            baseEq + addedMissingUsd
+        } else {
+            baseEq
+        }
+        return effectiveEq to hasStillUnpriced
+    }
+
     fun setExecutionMode(mode: ExecutionMode) {
+        val ctx = getApplication<Application>().applicationContext
+        // Persist permanently so LIVE mode never reverts to PAPER when the app closes or restarts.
+        AutopilotConfigStore.saveExecutionMode(ctx, mode)
         val creds = _exchangeConfigState.value.credentials
         val connectors = liveTradingClient.getConnectorStatuses(creds)
         _tradeState.update { st ->
@@ -1334,7 +1406,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 isSyncingLiveBalance = mode == ExecutionMode.LIVE,
                 liveBalanceError = if (mode == ExecutionMode.LIVE) null else st.liveBalanceError,
                 statusBanner = if (mode == ExecutionMode.LIVE) {
-                    "LIVE MODE ARMED · Syncing ${st.liveExecutionRoute.shortBadge} portfolio & trading budget..."
+                    "LIVE MODE LOCKED ON · Syncing ${st.liveExecutionRoute.shortBadge} portfolio & trading budget..."
                 } else {
                     "Switched back to Paper Mode · Paper Equity ${Formatters.formatUsd(_vaultState.value.totalPortfolioEquityUsd)}"
                 }
@@ -1343,20 +1415,32 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (mode == ExecutionMode.LIVE) {
             refreshLiveAccountBalance(silent = false)
         }
+        // Keep active background Autopilot & Optimizer Scanner synced with the user's mode.
+        if (_vaultState.value.account.autopilotRunning || com.example.core.AutopilotForegroundService.isRunning.value) {
+            val activeProf = _tradeState.value.portfolioProfiles.firstOrNull { it.id == _tradeState.value.activeProfileId }
+            com.example.core.AutopilotForegroundService.start(
+                context = ctx,
+                executionMode = mode,
+                route = _tradeState.value.liveExecutionRoute,
+                profileName = activeProf?.name ?: "Balanced Core"
+            )
+        }
         viewModelScope.launch {
             repository.logMemory(
                 eventType = if (mode == ExecutionMode.LIVE) "LIVE_MODE_ARMED" else "PAPER_MODE_RESTORED",
                 symbol = _tradeState.value.symbol,
                 summary = if (mode == ExecutionMode.LIVE) {
-                    "Operator armed LIVE execution via ${_tradeState.value.liveExecutionRoute.label}."
+                    "Operator armed persistent LIVE execution via ${_tradeState.value.liveExecutionRoute.label}."
                 } else {
-                    "Operator switched execution desk back to PAPER mode."
+                    "Operator manually switched execution desk back to PAPER mode."
                 }
             )
         }
     }
 
     fun selectLiveExecutionRoute(route: LiveExecutionRoute) {
+        val ctx = getApplication<Application>().applicationContext
+        AutopilotConfigStore.saveLiveExecutionRoute(ctx, route)
         val creds = _exchangeConfigState.value.credentials
         val connectors = liveTradingClient.getConnectorStatuses(creds)
         val isLive = _tradeState.value.executionMode == ExecutionMode.LIVE
@@ -1385,6 +1469,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
         if (isLive) {
             refreshLiveAccountBalance(silent = false)
+        }
+        if (_vaultState.value.account.autopilotRunning || com.example.core.AutopilotForegroundService.isRunning.value) {
+            val activeProf = _tradeState.value.portfolioProfiles.firstOrNull { it.id == _tradeState.value.activeProfileId }
+            com.example.core.AutopilotForegroundService.start(
+                context = ctx,
+                executionMode = _tradeState.value.executionMode,
+                route = route,
+                profileName = activeProf?.name ?: "Balanced Core"
+            )
         }
     }
 
@@ -1475,45 +1568,48 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun toggleAutopilot(enabled: Boolean) {
         viewModelScope.launch {
+            val ctx = getApplication<Application>().applicationContext
             val modeLabel = if (_tradeState.value.executionMode == ExecutionMode.LIVE) {
                 "LIVE mode (${_tradeState.value.liveExecutionRoute.shortBadge})"
             } else {
                 "paper mode"
             }
             repository.updateAccountConfig(autopilotRunning = enabled)
+            com.example.core.AutopilotForegroundService.setAutopilotArmedPref(ctx, enabled)
             repository.logMemory(
                 eventType = if (enabled) "AUTOPILOT_START" else "AUTOPILOT_PAUSE",
                 symbol = _tradeState.value.symbol,
                 summary = if (enabled) {
-                    "Adaptive Autopilot v2 armed in $modeLabel — immediate profit scan & auto-trade launched."
+                    "Adaptive Autopilot & Optimizer Scanner armed in $modeLabel — continues running when app is closed."
                 } else {
-                    "Adaptive Autopilot paused by operator."
+                    "Adaptive Autopilot & Optimizer Scanner paused by operator."
                 }
             )
             if (enabled) {
-                val ctx = getApplication<Application>().applicationContext
-                if (_tradeState.value.backgroundAutopilotEnabled) {
-                    val activeProf = _tradeState.value.portfolioProfiles.firstOrNull { it.id == _tradeState.value.activeProfileId }
-                    com.example.core.AutopilotForegroundService.start(
-                        context = ctx,
-                        executionMode = _tradeState.value.executionMode,
-                        route = _tradeState.value.liveExecutionRoute,
-                        profileName = activeProf?.name ?: "Balanced Core"
-                    )
-                }
+                // Always keep Background Autopilot & Optimizer Scanner running across app close until manually stopped.
+                com.example.core.AutopilotForegroundService.setBackgroundEnabledPref(ctx, true)
+                val activeProf = _tradeState.value.portfolioProfiles.firstOrNull { it.id == _tradeState.value.activeProfileId }
+                com.example.core.AutopilotForegroundService.start(
+                    context = ctx,
+                    executionMode = _tradeState.value.executionMode,
+                    route = _tradeState.value.liveExecutionRoute,
+                    profileName = activeProf?.name ?: "Balanced Core"
+                )
                 _tradeState.update {
-                    it.copy(statusBanner = "Adaptive Autopilot armed in $modeLabel — running immediate profit scan & execution cycle...")
+                    it.copy(
+                        backgroundAutopilotEnabled = true,
+                        statusBanner = "Adaptive Autopilot & Optimizer ARMED in $modeLabel — runs continuously even when app is closed."
+                    )
                 }
                 // Trigger immediately instead of waiting 60s for the background ticker
                 runAutopilotCycle(forceFreshScan = true, bypassArmedCheck = true)
             } else {
-                val ctx = getApplication<Application>().applicationContext
                 com.example.core.AutopilotForegroundService.stop(ctx)
                 _tradeState.update {
                     it.copy(
-                        statusBanner = "Adaptive Autopilot paused.",
+                        statusBanner = "Adaptive Autopilot paused manually.",
                         autopilotTelemetry = it.autopilotTelemetry.copy(
-                            lastActionSummary = "Paused by operator — existing positions retain manual control."
+                            lastActionSummary = "Paused manually by operator — existing positions retain manual control."
                         )
                     )
                 }
@@ -2125,14 +2221,25 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
         val acct = _vaultState.value.account
         val maxDdPct = acct.maxDrawdownPct.coerceAtLeast(1.0)
+        var unpricedLiveHolding = false
         val currentDdPct = if (isLive) {
-            val liveEq = liveSnap?.totalEquityUsd ?: tradeSnap.liveEquityUsd
+            val (liveEq, hasUnpriced) = effectiveLiveEquityForDrawdown(
+                snap = liveSnap,
+                fallbackEquity = tradeSnap.liveEquityUsd,
+                extraPrices = extraPrices,
+                entryPrices = entryPrices
+            )
+            unpricedLiveHolding = hasUnpriced
             val peak = max(AutopilotConfigStore.loadLivePeakEquityUsd(ctx), liveEq)
-            if (peak > 0.0 && liveEq > 0.0) (((peak - liveEq) / peak) * 100.0).coerceAtLeast(0.0) else 0.0
+            if (!hasUnpriced && peak > 0.0 && liveEq > 0.0) {
+                (((peak - liveEq) / peak) * 100.0).coerceAtLeast(0.0)
+            } else {
+                0.0
+            }
         } else {
             _vaultState.value.currentDrawdownPct.coerceAtLeast(0.0)
         }
-        val ddLocked = currentDdPct >= maxDdPct
+        val ddLocked = !unpricedLiveHolding && currentDdPct >= maxDdPct
         val entriesHalted = AutopilotConfigStore.isManualEntriesHalted(ctx)
 
         _tradeState.update { st ->
@@ -2271,17 +2378,28 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
 
                 // Drawdown limits pause new risk, but keep managing open positions.
+                // Guard: never trigger a false drawdown lock right after a buy if a held coin lacks a live price yet.
+                val savedEntriesForDd = AutopilotConfigStore.loadEntryPrices(ctx)
                 var drawdownLocked = false
                 if (isLive) {
-                    val liveEquity = liveSnap?.totalEquityUsd ?: 0.0
-                    if (liveEquity > 0.0) {
+                    val (liveEquity, hasUnpricedHolding) = effectiveLiveEquityForDrawdown(
+                        snap = liveSnap,
+                        fallbackEquity = tradeSnap.liveEquityUsd,
+                        extraPrices = buildSpotPriceMap(),
+                        entryPrices = savedEntriesForDd
+                    )
+                    if (liveEquity > 0.0 && !hasUnpricedHolding) {
                         val prevPeak = AutopilotConfigStore.loadLivePeakEquityUsd(ctx)
                         val peak = max(prevPeak, liveEquity)
                         AutopilotConfigStore.saveLivePeakEquityUsd(ctx, peak)
                         val liveDd = if (peak > 0.0) ((peak - liveEquity) / peak) * 100.0 else 0.0
                         if (liveDd >= acct.maxDrawdownPct) {
                             drawdownLocked = true
-                            repository.logMemory("DRAWDOWN_LOCK", tradeSnap.symbol, "LIVE drawdown limit reached at ${"%.2f".format(liveDd)}% DD; protective exits remain active and new buys are paused.")
+                            repository.logMemory(
+                                "DRAWDOWN_LOCK",
+                                tradeSnap.symbol,
+                                "LIVE drawdown limit reached at ${"%.2f".format(liveDd)}% DD (Equity ${Formatters.formatUsd(liveEquity)} vs Peak ${Formatters.formatUsd(peak)}); protective exits remain active and new buys are paused."
+                            )
                         }
                     }
                 } else if (_vaultState.value.currentDrawdownPct >= acct.maxDrawdownPct) {
@@ -3082,6 +3200,29 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
         com.example.core.AlertNotificationManager.ensureChannel(ctx)
         com.example.core.AlertNotificationManager.scheduleBackgroundAlertMonitor(ctx)
+        // Auto-ensure background Autopilot & Optimizer Scanner stays running on app launch if previously armed.
+        viewModelScope.launch {
+            val persistedArmed = com.example.core.AutopilotForegroundService.isAutopilotArmedPref(ctx)
+            val dbAcct = runCatching { db.appDao().observeAccount().first() }.getOrNull()
+            val shouldRun = dbAcct?.autopilotRunning == true || persistedArmed
+            if (shouldRun) {
+                if (dbAcct != null && !dbAcct.autopilotRunning && persistedArmed) {
+                    // DB says manually paused -> respect manual pause
+                    com.example.core.AutopilotForegroundService.setAutopilotArmedPref(ctx, false)
+                } else {
+                    com.example.core.AutopilotForegroundService.setAutopilotArmedPref(ctx, true)
+                    if (bgEnabled && !com.example.core.AutopilotForegroundService.isRunning.value) {
+                        val activeProf = profiles.firstOrNull { it.id == activeProfileId }
+                        com.example.core.AutopilotForegroundService.start(
+                            context = ctx,
+                            executionMode = _tradeState.value.executionMode,
+                            route = _tradeState.value.liveExecutionRoute,
+                            profileName = activeProf?.name ?: "Balanced Core"
+                        )
+                    }
+                }
+            }
+        }
         refreshAutopilotTelemetrySnapshot()
     }
 
@@ -3822,205 +3963,540 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun scanMarketplaceOptimizer() {
+    fun selectNiceHashAlgorithm(algorithmCode: String) {
+        val clean = algorithmCode.trim().uppercase()
+        if (clean.isBlank()) return
+        _labsState.update { it.copy(niceHash = it.niceHash.copy(selectedAlgorithm = clean)) }
+        refreshNiceHashMarketplace(scanAllAlgorithms = false)
+    }
+
+    fun toggleNiceHashAutoPoll(enabled: Boolean) {
+        niceHashPollJob?.cancel()
+        niceHashPollJob = null
+        _labsState.update { it.copy(niceHash = it.niceHash.copy(autoPollEnabled = enabled)) }
+        if (enabled) {
+            niceHashPollJob = viewModelScope.launch {
+                while (isActive) {
+                    refreshNiceHashMarketplace(scanAllAlgorithms = false)
+                    delay(15_000L)
+                }
+            }
+        }
+    }
+
+    fun refreshNiceHashMarketplace(scanAllAlgorithms: Boolean = false) {
         viewModelScope.launch {
+            val selectedAlgo = _labsState.value.niceHash.selectedAlgorithm
             _labsState.update {
                 it.copy(
-                    marketplaceOptimizer = it.marketplaceOptimizer.copy(
-                        scanning = true,
-                        error = null
+                    niceHash = it.niceHash.copy(
+                        isLoading = true,
+                        isScanningAllAlgos = scanAllAlgorithms || it.niceHash.isScanningAllAlgos,
+                        errorMessage = null
                     )
                 )
             }
-            niceHashOptimizerClient.scanTop(limit = 10)
-                .onSuccess { scan ->
-                    _labsState.update {
-                        it.copy(
-                            marketplaceOptimizer = MarketplaceOptimizerUi(
-                                scanning = false,
-                                scan = scan,
-                                error = null
-                            )
-                        )
-                    }
-                }
-                .onFailure { err ->
-                    _labsState.update {
-                        it.copy(
-                            marketplaceOptimizer = it.marketplaceOptimizer.copy(
-                                scanning = false,
-                                error = err.localizedMessage
-                                    ?: "NiceHash public API unreachable. Try Scan All again."
-                            )
-                        )
-                    }
-                }
+
+            val tickerList = (_marketsState.value.tickersState as? UiState.Success)?.data.orEmpty()
+            val coinPrices = tickerList.associate { it.symbol.uppercase() to it.priceUsd }
+            val coinChanges = tickerList.associate { it.symbol.uppercase() to it.change24hPct }
+            val btcPrice = coinPrices["BTC"] ?: 95_000.0
+
+            val ratesDeferred = async { niceHashClient.fetchGlobalAlgoRates() }
+            val packagesDeferred = async { niceHashClient.fetchEasyMiningPackages(btcPrice, coinPrices) }
+            val optimizerDeferred = async { niceHashClient.scanNiceHashProfitOptimizer(limit = 10) }
+
+            val ratesMap = ratesDeferred.await().getOrElse { _labsState.value.niceHash.algoRates }
+            val bookResult = niceHashClient.fetchOrderBookAnalysis(selectedAlgo, ratesMap)
+            val packagesResult = packagesDeferred.await()
+            val optimizerResult = optimizerDeferred.await()
+
+            val spreads = if (scanAllAlgorithms || _labsState.value.niceHash.multiAlgoSpreads.isEmpty()) {
+                niceHashClient.scanTopAlgorithmSpreads(ratesMap)
+            } else {
+                _labsState.value.niceHash.multiAlgoSpreads
+            }
+            val spikeOpps = niceHashClient.buildCoinSpikeOpportunities(
+                spreads = spreads,
+                spotPricesBySymbol = coinPrices,
+                spotChange24hBySymbol = coinChanges
+            )
+
+            val optScan = optimizerResult.getOrNull()
+            _labsState.update { prev ->
+                val cur = prev.niceHash
+                prev.copy(
+                    niceHash = cur.copy(
+                        isLoading = false,
+                        isScanningAllAlgos = false,
+                        isScanningOptimizer = false,
+                        algoRates = ratesMap.ifEmpty { cur.algoRates },
+                        orderBookAnalysis = bookResult.getOrElse { cur.orderBookAnalysis },
+                        errorMessage = bookResult.exceptionOrNull()?.localizedMessage,
+                        multiAlgoSpreads = spreads,
+                        coinSpikeOpportunities = spikeOpps,
+                        virtualPackages = packagesResult.getOrElse { cur.virtualPackages },
+                        packagesError = packagesResult.exceptionOrNull()?.localizedMessage,
+                        sellerOptimizerTop10 = optScan?.sellerTop10 ?: cur.sellerOptimizerTop10,
+                        buyerOptimizerTop10 = optScan?.buyerTop10 ?: cur.buyerOptimizerTop10,
+                        optimizerSellerMarketsCount = optScan?.sellerMarketsScanned ?: cur.optimizerSellerMarketsCount,
+                        optimizerBuyerMarketsCount = optScan?.buyerMarketsScanned ?: cur.optimizerBuyerMarketsCount,
+                        optimizerScannedAtMs = optScan?.scannedAtMs ?: cur.optimizerScannedAtMs,
+                        optimizerError = optimizerResult.exceptionOrNull()?.localizedMessage,
+                        lastUpdatedMs = System.currentTimeMillis()
+                    )
+                )
+            }
+        }
+    }
+
+    fun scanNiceHashProfitOptimizer() {
+        viewModelScope.launch {
+            _labsState.update {
+                it.copy(niceHash = it.niceHash.copy(isScanningOptimizer = true, optimizerError = null))
+            }
+            val result = niceHashClient.scanNiceHashProfitOptimizer(limit = 10)
+            val scan = result.getOrNull()
+            _labsState.update { prev ->
+                val cur = prev.niceHash
+                prev.copy(
+                    niceHash = cur.copy(
+                        isScanningOptimizer = false,
+                        sellerOptimizerTop10 = scan?.sellerTop10 ?: cur.sellerOptimizerTop10,
+                        buyerOptimizerTop10 = scan?.buyerTop10 ?: cur.buyerOptimizerTop10,
+                        optimizerSellerMarketsCount = scan?.sellerMarketsScanned ?: cur.optimizerSellerMarketsCount,
+                        optimizerBuyerMarketsCount = scan?.buyerMarketsScanned ?: cur.optimizerBuyerMarketsCount,
+                        optimizerScannedAtMs = scan?.scannedAtMs ?: cur.optimizerScannedAtMs,
+                        optimizerError = result.exceptionOrNull()?.localizedMessage
+                    )
+                )
+            }
+        }
+    }
+
+    fun scanMarketplaceOptimizer() {
+        viewModelScope.launch {
+            _labsState.update {
+                it.copy(marketplaceOptimizer = it.marketplaceOptimizer.copy(scanning = true, error = null))
+            }
+            val res = niceHashOptimizerClient.scanTop(limit = 10)
+            _labsState.update { prev ->
+                prev.copy(
+                    marketplaceOptimizer = prev.marketplaceOptimizer.copy(
+                        scanning = false,
+                        scan = res.getOrNull() ?: prev.marketplaceOptimizer.scan,
+                        error = res.exceptionOrNull()?.localizedMessage
+                    )
+                )
+            }
         }
     }
 
     fun selectMiningProfile(profileId: String) {
-        _labsState.update {
-            it.copy(
-                miningDesk = it.miningDesk.copy(selectedProfileId = profileId, error = null)
-            )
-        }
+        _labsState.update { it.copy(miningDesk = it.miningDesk.copy(selectedProfileId = profileId)) }
     }
 
-    fun refreshMiningDeskCompare(kwhRateUsd: Double = PoolProfitCompareEngine.DEFAULT_KWH_USD) {
+    fun refreshMiningDeskCompare(kwhUsd: Double) {
         viewModelScope.launch {
-            _labsState.update {
-                it.copy(miningDesk = it.miningDesk.copy(comparing = true, error = null))
-            }
-            val profile = MinerHardwareCatalog.byId(_labsState.value.miningDesk.selectedProfileId)
-            val nhQuotes = niceHashOptimizerClient.fetchPayingQuotes().getOrElse { emptyMap() }
-            val via = profile.viaBtcCoin?.let { coin ->
-                viaBtcPublicClient.quoteForCoin(coin).getOrNull()
-            }
-            val btcUsd = runCatching {
-                apiClient.fetchMiningQuotes().getOrNull()
-                    ?.firstOrNull { it.symbol.equals("BTC", true) }
-                    ?.priceUsd
-            }.getOrNull()?.takeIf { it > 0.0 } ?: 90_000.0
-            val usdCad = runCatching {
-                apiClient.fetchUsdToCadRate().getOrNull()
-            }.getOrNull()?.takeIf { it > 0.0 } ?: PoolProfitCompareEngine.DEFAULT_USD_TO_CAD
-
-            val nh = nhQuotes[profile.niceHashAlgorithm.uppercase()]
-                ?: nhQuotes.entries.firstOrNull {
-                    it.key.contains(profile.niceHashAlgorithm, ignoreCase = true)
-                }?.value
-
-            val compare = PoolProfitCompareEngine.compare(
-                profile = profile,
-                niceHash = nh,
-                viaBtc = via,
-                btcUsd = btcUsd,
-                kwhRateUsd = kwhRateUsd,
-                usdToCad = usdCad
-            )
-
-            val alerts = MiningProfitAlertStore.load(getApplication())
-            var nextAlerts = alerts
-            alerts.forEach { rule ->
-                val (fired, summary) = PoolProfitCompareEngine.evaluateAlert(rule, compare)
-                if (fired) {
-                    nextAlerts = MiningProfitAlertStore.markTriggered(
-                        getApplication(),
-                        rule.id,
-                        summary,
-                        System.currentTimeMillis()
-                    )
-                    com.example.core.AlertNotificationManager.postAlertNotification(
-                        context = getApplication(),
-                        notificationId = ("mining-" + rule.id).hashCode(),
-                        title = "Mining profit floor",
-                        body = summary
-                    )
-                }
-            }
-
+            val profileId = _labsState.value.miningDesk.selectedProfileId
+            val profile = com.example.domain.engine.MinerHardwareCatalog.byId(profileId)
+                ?: com.example.domain.engine.MinerHardwareCatalog.ALL.first()
             _labsState.update {
                 it.copy(
                     miningDesk = it.miningDesk.copy(
-                        comparing = false,
-                        compare = compare,
-                        alerts = nextAlerts,
-                        error = if (nh == null && via == null) {
-                            "No live NiceHash paying or ViaBTC quote for ${profile.name}."
-                        } else {
-                            null
-                        }
+                        comparing = true,
+                        error = null,
+                        alerts = com.example.core.MiningProfitAlertStore.load(getApplication())
                     )
                 )
+            }
+            val nhDeferred = async { niceHashOptimizerClient.fetchPayingQuotes() }
+            val viaDeferred = async { viaBtcPublicClient.fetchCoinQuotes() }
+            val nhQuotes = nhDeferred.await().getOrDefault(emptyMap())
+            val viaQuotes = viaDeferred.await().getOrDefault(emptyList())
+            val tickers = (_marketsState.value.tickersState as? UiState.Success)?.data.orEmpty()
+            val btcUsd = tickers.firstOrNull { it.symbol.equals("BTC", ignoreCase = true) }?.priceUsd ?: 95_000.0
+            val result = com.example.domain.engine.PoolProfitCompareEngine.compare(
+                profile = profile,
+                niceHash = nhQuotes[profile.niceHashAlgorithm.uppercase()],
+                viaBtc = profile.viaBtcCoin?.let { coin -> viaQuotes.firstOrNull { it.coin.equals(coin, ignoreCase = true) } },
+                btcUsd = btcUsd,
+                kwhRateUsd = kwhUsd,
+                usdToCad = _tradeState.value.usdToCadRate
+            )
+            _labsState.update {
+                it.copy(miningDesk = it.miningDesk.copy(comparing = false, compare = result))
             }
         }
     }
 
     fun refreshMiningWorkers() {
         viewModelScope.launch {
-            val creds = runCatching { niceHashCredentialStore.load() }.getOrNull()
-            niceHashWorkerMonitorClient.listWorkers(creds)
-                .onSuccess { workers ->
-                    _labsState.update {
-                        it.copy(miningDesk = it.miningDesk.copy(workers = workers, error = null))
-                    }
-                }
-                .onFailure { err ->
-                    _labsState.update {
-                        it.copy(
-                            miningDesk = it.miningDesk.copy(
-                                workers = NiceHashWorkerMonitorClient.demoWorkers(),
-                                error = err.localizedMessage ?: "Worker monitor unavailable — showing demo."
-                            )
-                        )
-                    }
-                }
+            val creds = runCatching { niceHashVmdsStore.load() }.getOrNull()
+            val workers = niceHashWorkerClient.listWorkers(creds).getOrDefault(emptyList())
+            _labsState.update { it.copy(miningDesk = it.miningDesk.copy(workers = workers)) }
         }
     }
 
     fun addMiningProfitAlert(profileId: String, venue: String, minNetUsd: Double) {
-        val rules = MiningProfitAlertStore.add(getApplication(), profileId, venue, minNetUsd)
-        _labsState.update { it.copy(miningDesk = it.miningDesk.copy(alerts = rules)) }
+        val updated = com.example.core.MiningProfitAlertStore.add(getApplication(), profileId, venue, minNetUsd)
+        _labsState.update { it.copy(miningDesk = it.miningDesk.copy(alerts = updated)) }
     }
 
     fun deleteMiningProfitAlert(id: String) {
-        val rules = MiningProfitAlertStore.delete(getApplication(), id)
-        _labsState.update { it.copy(miningDesk = it.miningDesk.copy(alerts = rules)) }
+        val updated = com.example.core.MiningProfitAlertStore.delete(getApplication(), id)
+        _labsState.update { it.copy(miningDesk = it.miningDesk.copy(alerts = updated)) }
     }
 
-    fun loadMiningDeskAlerts() {
-        val rules = MiningProfitAlertStore.load(getApplication())
-        _labsState.update { it.copy(miningDesk = it.miningDesk.copy(alerts = rules)) }
-    }
-
-    fun selectVirtualPackageMode(mode: VirtualPackageScannerMath.Mode) {
+    fun selectVirtualPackageMode(mode: com.example.domain.engine.VirtualPackageScannerMath.Mode) {
         _labsState.update {
-            it.copy(
-                virtualPackageScanner = it.virtualPackageScanner.copy(
-                    mode = mode,
-                    offers = emptyList(),
-                    error = null
-                )
-            )
+            it.copy(virtualPackageScanner = it.virtualPackageScanner.copy(mode = mode))
         }
+        scanVirtualPackages()
     }
 
     fun scanVirtualPackages() {
         viewModelScope.launch {
             val mode = _labsState.value.virtualPackageScanner.mode
             _labsState.update {
-                it.copy(
-                    virtualPackageScanner = it.virtualPackageScanner.copy(
-                        scanning = true,
-                        error = null
+                it.copy(virtualPackageScanner = it.virtualPackageScanner.copy(scanning = true, error = null))
+            }
+            val res = virtualPackageClient.scan(mode, limit = 10)
+            _labsState.update { prev ->
+                prev.copy(
+                    virtualPackageScanner = prev.virtualPackageScanner.copy(
+                        scanning = false,
+                        offers = res.getOrNull() ?: prev.virtualPackageScanner.offers,
+                        error = res.exceptionOrNull()?.localizedMessage
                     )
                 )
             }
-            niceHashVirtualPackageClient.scan(mode, limit = 10)
-                .onSuccess { offers ->
-                    _labsState.update {
-                        it.copy(
-                            virtualPackageScanner = VirtualPackageScannerUi(
-                                mode = mode,
-                                scanning = false,
-                                offers = offers,
-                                error = if (offers.isEmpty()) "No public offers returned for ${mode.label}." else null
-                            )
-                        )
-                    }
-                }
-                .onFailure { err ->
-                    _labsState.update {
-                        it.copy(
-                            virtualPackageScanner = it.virtualPackageScanner.copy(
-                                scanning = false,
-                                error = err.localizedMessage
-                                    ?: "NiceHash public package feed unreachable."
-                            )
-                        )
-                    }
-                }
         }
+    }
+
+    // --- Home Crypto Mine (Bitmain Antminer Z15 Pro LAN & Remote Pool Fleet) ---
+
+    private fun initHomeMineFleet() {
+        val ctx = getApplication<Application>()
+        val savedRigs = AsicFarmStore.loadRigs(ctx)
+        val savedPools = AsicFarmStore.loadPoolAccounts(ctx)
+        val savedKwh = AsicFarmStore.loadElectricityRate(ctx)
+        val subnet = asicFarmClient.detectLocalSubnetPrefix()
+        _labsState.update {
+            it.copy(
+                homeMine = it.homeMine.copy(
+                    rigs = savedRigs,
+                    remotePoolAccounts = savedPools,
+                    electricityRateUsdPerKwh = savedKwh,
+                    detectedSubnetPrefix = subnet
+                )
+            )
+        }
+        recomputeHomeMineEconomics()
+    }
+
+    fun addHomeAsicRig(
+        nickname: String,
+        modelName: String,
+        host: String,
+        port: Int = 4028,
+        ratedHashrate: Double = AsicHardwarePreset.Z15_PRO.ratedHashrate,
+        ratedWatts: Int = AsicHardwarePreset.Z15_PRO.ratedWatts,
+        electricityUsdPerKwh: Double = _labsState.value.homeMine.electricityRateUsdPerKwh
+    ) {
+        val cleanHost = host.trim()
+        if (cleanHost.isBlank()) {
+            _labsState.update {
+                it.copy(homeMine = it.homeMine.copy(statusBanner = "Enter your Z15 Pro local IP (e.g. 192.168.1.105)."))
+            }
+            return
+        }
+        val preset = AsicHardwarePreset.fromModelName(modelName)
+        val existing = _labsState.value.homeMine.rigs
+        val cleanName = nickname.trim().ifBlank { "Z15 Pro #${existing.size + 1}" }
+        val newRig = SavedAsicRigConfig(
+            nickname = cleanName,
+            modelName = modelName.ifBlank { preset.modelName },
+            algorithm = preset.algorithm,
+            unitLabel = preset.unitLabel,
+            host = cleanHost,
+            port = port.coerceIn(1, 65535),
+            ratedHashrate = ratedHashrate.coerceAtLeast(1.0),
+            ratedWatts = ratedWatts.coerceAtLeast(100),
+            electricityUsdPerKwh = electricityUsdPerKwh.coerceIn(0.0, 2.0),
+            targetCoin = preset.defaultCoin
+        )
+        val updated = (existing.filterNot { it.host.equals(cleanHost, ignoreCase = true) && it.port == newRig.port }) + newRig
+        AsicFarmStore.saveRigs(getApplication(), updated)
+        _labsState.update {
+            it.copy(
+                homeMine = it.homeMine.copy(
+                    rigs = updated,
+                    statusBanner = "Saved $cleanName ($cleanHost:${newRig.port}) — polling live telemetry..."
+                )
+            )
+        }
+        refreshHomeMineFleet()
+    }
+
+    fun removeHomeAsicRig(rigId: String) {
+        val updated = _labsState.value.homeMine.rigs.filterNot { it.id == rigId }
+        AsicFarmStore.saveRigs(getApplication(), updated)
+        _labsState.update {
+            it.copy(
+                homeMine = it.homeMine.copy(
+                    rigs = updated,
+                    telemetryByRigId = it.homeMine.telemetryByRigId - rigId,
+                    statusBanner = "Removed machine from Home Mine fleet."
+                )
+            )
+        }
+        recomputeHomeMineEconomics()
+    }
+
+    fun addRemoteMiningPool(
+        label: String,
+        provider: RemoteMiningPoolProvider,
+        walletAddress: String
+    ) {
+        val cleanAddr = walletAddress.trim()
+        if (cleanAddr.isBlank()) {
+            _labsState.update {
+                it.copy(homeMine = it.homeMine.copy(statusBanner = "Paste your pool wallet or NiceHash mining address."))
+            }
+            return
+        }
+        val existing = _labsState.value.homeMine.remotePoolAccounts
+        val cleanLabel = label.trim().ifBlank { "${provider.label} Farm" }
+        val account = SavedRemotePoolAccount(
+            label = cleanLabel,
+            provider = provider,
+            walletAddress = cleanAddr
+        )
+        val updated = existing.filterNot {
+            it.provider == provider && it.walletAddress.equals(cleanAddr, ignoreCase = true)
+        } + account
+        AsicFarmStore.savePoolAccounts(getApplication(), updated)
+        _labsState.update {
+            it.copy(
+                homeMine = it.homeMine.copy(
+                    remotePoolAccounts = updated,
+                    statusBanner = "Connected $cleanLabel — syncing live workers & payouts..."
+                )
+            )
+        }
+        refreshHomeMineFleet()
+    }
+
+    fun removeRemoteMiningPool(accountId: String) {
+        val updated = _labsState.value.homeMine.remotePoolAccounts.filterNot { it.id == accountId }
+        AsicFarmStore.savePoolAccounts(getApplication(), updated)
+        _labsState.update {
+            it.copy(
+                homeMine = it.homeMine.copy(
+                    remotePoolAccounts = updated,
+                    remotePoolSnapshots = it.homeMine.remotePoolSnapshots - accountId,
+                    statusBanner = "Removed remote pool monitor."
+                )
+            )
+        }
+        recomputeHomeMineEconomics()
+    }
+
+    fun saveNiceHashReadOnlyKeys(orgId: String, apiKey: String, apiSecret: String) {
+        if (orgId.isBlank() || apiKey.isBlank() || apiSecret.isBlank()) {
+            _labsState.update {
+                it.copy(homeMine = it.homeMine.copy(statusBanner = "Enter Organization ID, API Key, and API Secret (View Mining Data permission)."))
+            }
+            return
+        }
+        viewModelScope.launch {
+            credentialStore.saveNiceHashCredentials(orgId, apiKey, apiSecret)
+            _labsState.update {
+                it.copy(
+                    homeMine = it.homeMine.copy(
+                        hasNiceHashApiKeys = true,
+                        statusBanner = "NiceHash read-only keys encrypted in Android Keystore — syncing live rigs..."
+                    )
+                )
+            }
+            refreshHomeMineFleet()
+        }
+    }
+
+    fun clearNiceHashReadOnlyKeys() {
+        viewModelScope.launch {
+            credentialStore.clearExchange("nicehash")
+            _labsState.update {
+                it.copy(
+                    homeMine = it.homeMine.copy(
+                        hasNiceHashApiKeys = false,
+                        statusBanner = "Cleared NiceHash API keys from encrypted device vault."
+                    )
+                )
+            }
+            refreshHomeMineFleet()
+        }
+    }
+
+    fun updateHomeMineElectricityRate(rateUsdPerKwh: Double) {
+        val safeRate = rateUsdPerKwh.coerceIn(0.0, 2.0)
+        val ctx = getApplication<Application>()
+        AsicFarmStore.saveElectricityRate(ctx, safeRate)
+        val updatedRigs = _labsState.value.homeMine.rigs.map { it.copy(electricityUsdPerKwh = safeRate) }
+        if (updatedRigs.isNotEmpty()) {
+            AsicFarmStore.saveRigs(ctx, updatedRigs)
+        }
+        _labsState.update {
+            it.copy(
+                homeMine = it.homeMine.copy(
+                    electricityRateUsdPerKwh = safeRate,
+                    rigs = updatedRigs
+                )
+            )
+        }
+        recomputeHomeMineEconomics()
+    }
+
+    fun scanHomeLanForAsics(subnetPrefixInput: String = _labsState.value.homeMine.detectedSubnetPrefix) {
+        viewModelScope.launch {
+            val prefix = subnetPrefixInput.trim().ifBlank { asicFarmClient.detectLocalSubnetPrefix() }
+            _labsState.update {
+                it.copy(
+                    homeMine = it.homeMine.copy(
+                        isScanningLan = true,
+                        detectedSubnetPrefix = prefix,
+                        statusBanner = "Scanning $prefix.1–254 on CGMiner port 4028 for Antminer Z15 Pro units..."
+                    )
+                )
+            }
+            val found = asicFarmClient.scanLanSubnetForAsics(prefix, port = 4028)
+            val msg = if (found.isNotEmpty()) {
+                "Found ${found.size} running ASIC unit(s) on $prefix.x — tap Add to connect."
+            } else {
+                "No port 4028 ASICs answered on $prefix.x. Verify phone is on the same home Wi-Fi VLAN or add your Z15 Pro IP manually."
+            }
+            _labsState.update {
+                it.copy(
+                    homeMine = it.homeMine.copy(
+                        isScanningLan = false,
+                        discoveredLanAsics = found,
+                        statusBanner = msg
+                    )
+                )
+            }
+        }
+    }
+
+    fun toggleHomeMineAutoPoll(enabled: Boolean) {
+        homeMinePollJob?.cancel()
+        homeMinePollJob = null
+        _labsState.update { it.copy(homeMine = it.homeMine.copy(autoPollEnabled = enabled)) }
+        if (enabled) {
+            homeMinePollJob = viewModelScope.launch {
+                while (isActive) {
+                    refreshHomeMineFleet()
+                    delay(15_000L)
+                }
+            }
+        }
+    }
+
+    fun refreshHomeMineFleet() {
+        viewModelScope.launch {
+            val curHome = _labsState.value.homeMine
+            _labsState.update {
+                it.copy(
+                    homeMine = it.homeMine.copy(
+                        isRefreshing = true,
+                        detectedSubnetPrefix = asicFarmClient.detectLocalSubnetPrefix()
+                    )
+                )
+            }
+
+            val tickerList = (_marketsState.value.tickersState as? UiState.Success)?.data.orEmpty()
+            val spotPrices = tickerList.associate { it.symbol.uppercase() to it.priceUsd }
+
+            // Ensure live NiceHash Equihash paying rate is available for Z15 Pro profitability
+            val existingRates = _labsState.value.niceHash.algoRates
+            val ratesMap = if (existingRates.containsKey("EQUIHASH")) {
+                existingRates
+            } else {
+                niceHashClient.fetchGlobalAlgoRates().getOrDefault(existingRates)
+            }
+
+            val creds = credentialStore.getCredentials()
+            val niceHashAuth = com.example.data.remote.NiceHashAuthCredentials(
+                orgId = creds.niceHashOrgId,
+                apiKey = creds.niceHashApiKey,
+                apiSecret = creds.niceHashApiSecret
+            )
+
+            val rigDeferreds = curHome.rigs.map { rig ->
+                async { rig.id to asicFarmClient.pollLanRig(rig) }
+            }
+            val poolDeferreds = curHome.remotePoolAccounts.map { acc ->
+                async { acc.id to asicFarmClient.pollRemotePoolAccount(acc, spotPrices, niceHashAuth) }
+            }
+
+            val telemetryMap = rigDeferreds.awaitAll().toMap()
+            val poolMap = poolDeferreds.awaitAll().toMap()
+
+            val btcPrice = spotPrices["BTC"] ?: 95_000.0
+            val zecPrice = spotPrices["ZEC"] ?: 45.0
+            val equihashPaying = ratesMap["EQUIHASH"]?.payingBtcPerUnitDay
+            val econ = asicFarmClient.computeFleetEconomics(
+                rigs = curHome.rigs,
+                telemetryByRigId = telemetryMap,
+                remotePools = poolMap,
+                equihashBtcPerMsolDay = equihashPaying,
+                btcPriceUsd = btcPrice,
+                zecPriceUsd = zecPrice,
+                defaultElectricityRateUsd = curHome.electricityRateUsdPerKwh
+            )
+
+            val onlineRigs = telemetryMap.values.count { it.online }
+            val onlinePools = poolMap.values.count { it.online }
+            val statusMsg = when {
+                curHome.rigs.isEmpty() && curHome.remotePoolAccounts.isEmpty() ->
+                    "Live Equihash economics synced. Add your Z15 Pro IP or Remote Pool address below."
+                else ->
+                    "Synced $onlineRigs/${curHome.rigs.size} LAN rig(s) · $onlinePools/${curHome.remotePoolAccounts.size} remote pool(s)."
+            }
+
+            _labsState.update { prev ->
+                prev.copy(
+                    niceHash = if (ratesMap.isNotEmpty()) prev.niceHash.copy(algoRates = ratesMap) else prev.niceHash,
+                    homeMine = prev.homeMine.copy(
+                        isRefreshing = false,
+                        telemetryByRigId = telemetryMap,
+                        remotePoolSnapshots = poolMap,
+                        economics = econ,
+                        statusBanner = statusMsg,
+                        lastUpdatedMs = System.currentTimeMillis()
+                    )
+                )
+            }
+        }
+    }
+
+    private fun recomputeHomeMineEconomics() {
+        val curHome = _labsState.value.homeMine
+        val tickerList = (_marketsState.value.tickersState as? UiState.Success)?.data.orEmpty()
+        val spotPrices = tickerList.associate { it.symbol.uppercase() to it.priceUsd }
+        val btcPrice = spotPrices["BTC"] ?: 95_000.0
+        val zecPrice = spotPrices["ZEC"] ?: 45.0
+        val equihashPaying = _labsState.value.niceHash.algoRates["EQUIHASH"]?.payingBtcPerUnitDay
+        val econ = asicFarmClient.computeFleetEconomics(
+            rigs = curHome.rigs,
+            telemetryByRigId = curHome.telemetryByRigId,
+            remotePools = curHome.remotePoolSnapshots,
+            equihashBtcPerMsolDay = equihashPaying,
+            btcPriceUsd = btcPrice,
+            zecPriceUsd = zecPrice,
+            defaultElectricityRateUsd = curHome.electricityRateUsdPerKwh
+        )
+        _labsState.update { it.copy(homeMine = it.homeMine.copy(economics = econ)) }
     }
 
     // --- Watch-only Wallets & Vault ---
@@ -4336,6 +4812,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun deleteAllAccountAndLocalData(firebaseUserId: String?) {
         val ctx = getApplication<Application>().applicationContext
         viewModelScope.launch {
+            com.example.core.AutopilotForegroundService.setAutopilotArmedPref(ctx, false)
             com.example.core.AutopilotForegroundService.stop(ctx)
             runCatching { repository.updateAccountConfig(autopilotRunning = false) }
             if (!firebaseUserId.isNullOrBlank()) {
@@ -4348,6 +4825,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             runCatching { credentialStore.clearAll() }
             runCatching { repository.resetPaperPortfolio() }
             runCatching { repository.resetArbitrageInventory() }
+            runCatching { AutopilotConfigStore.saveExecutionMode(ctx, ExecutionMode.PAPER) }
+            _tradeState.update { it.copy(executionMode = ExecutionMode.PAPER) }
             runCatching { AutopilotConfigStore.setManualEntriesHalted(ctx, false) }
             runCatching { AutopilotConfigStore.resetLivePeakEquityUsd(ctx, 0.0) }
             runCatching { AutopilotConfigStore.savePeakPrices(ctx, emptyMap()) }

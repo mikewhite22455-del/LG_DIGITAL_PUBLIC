@@ -1,11 +1,6 @@
 /** Dual-mode NiceHash virtual mining package scanner (read-only). */
 
-import {
-  BUYER_POOL_HINTS,
-  NICEHASH_PUBLIC,
-  convertRate,
-  liveMarketPriceBtc,
-} from "./nicehash-public.mjs";
+import { NICEHASH_PUBLIC } from "./nicehash-public.mjs";
 
 export const MODES = {
   rentals: "Hashpower Rentals",
@@ -17,49 +12,43 @@ export const EASYMINING_URLS = {
   shared: "https://api2.nicehash.com/main/api/v2/public/solo/shared/order",
 };
 
+const POOL_HINTS = {
+  SCRYPT: 0.002,
+  SHA256: 0.000445,
+  SHA256ASICBOOST: 0.000445,
+  KAWPOW: 0.000041,
+  KHEAVYHASH: 0.000171,
+  EQUIHASH: 0.00009,
+  RANDOMXMONERO: 0.000101,
+};
+
 export function rankRentals(buyInfo, algorithms, simple, limit = 10) {
   const metaByTitle = new Map((algorithms?.miningAlgorithms || []).map((a) => [a.title, a]));
   const paying = new Map(
-    (simple?.miningAlgorithms || []).map((r) => [
-      String(r.algorithm).toUpperCase(),
-      Number(r.paying) || 0,
-    ]),
+    (simple?.miningAlgorithms || []).map((r) => [String(r.algorithm).toUpperCase(), Number(r.paying) || 0]),
   );
   const scored = (buyInfo?.miningAlgorithms || []).map((row) => {
     const meta = metaByTitle.get(row.name) || {};
     const algorithm = meta.algorithm || String(row.name || "").toUpperCase();
-    const algoKey = String(algorithm).toUpperCase().replace(/\s+/g, "");
     const marketFactor = Number(meta.marketFactor || meta.priceFactor) || 0;
-    const pay = paying.get(algoKey) || 0;
-    const marketPrice = liveMarketPriceBtc(pay, marketFactor);
-    const unit =
-      row.speed_text || meta.displayMarketFactor || meta.displayPriceFactor || null;
-    const hint = BUYER_POOL_HINTS[algoKey] || null;
-    const poolRevenue =
-      hint != null && unit
-        ? convertRate(hint.poolRevenue, hint.unitHint, unit)
-        : hint?.poolRevenue ?? null;
+    const pay = paying.get(String(algorithm).toUpperCase()) || 0;
+    const marketPrice =
+      pay > 0 && marketFactor > 0 ? (pay * marketFactor) / 1e8 : Number(row.min_price) || 0;
+    const hint = POOL_HINTS[String(algorithm).toUpperCase().replace(/\s+/g, "")];
     const edge =
-      poolRevenue != null && marketPrice != null && marketPrice > 0
-        ? ((poolRevenue - marketPrice) / marketPrice) * 100
-        : null;
-    const score =
-      edge == null
-        ? Math.log10(Math.max(Number(row.max_limit) || 1, 1))
-        : Math.max(edge, -50) + 50;
+      hint != null && marketPrice > 0 ? ((hint - marketPrice) / marketPrice) * 100 : null;
+    const score = edge == null ? Math.log10(Math.max(Number(row.max_limit) || 1, 1)) : Math.max(edge, -50) + 50;
     return {
       mode: "rentals",
       title: row.name || algorithm,
       algorithm,
-      detail: marketPrice
-        ? `Market ${marketPrice} BTC/${unit || "unit"}/day`
-        : "Live market price unavailable",
-      costBtc: marketPrice ?? 0,
-      expectedRevenueBtc: poolRevenue,
+      detail: `Market ${marketPrice} BTC/${row.speed_text || "unit"}/day`,
+      costBtc: marketPrice,
+      expectedRevenueBtc: hint ?? null,
       expectedEdgePct: edge,
       profitScore: score,
       worthIt: edge != null && edge > 3,
-      disclaimer: "Educational buyer-edge estimate using live paying × marketFactor. Not an order.",
+      disclaimer: "Educational buyer-edge estimate. Not an order.",
     };
   });
   return rankTop(scored, limit);
@@ -99,13 +88,8 @@ export function rankEasyMining(soloList, sharedList, limit = 10) {
 }
 
 export function rankTop(items, limit = 10) {
-  const cleaned = [];
-  for (const item of items) {
-    const score = Number(item?.profitScore);
-    if (!Number.isFinite(score)) continue;
-    cleaned.push({ ...item, profitScore: score });
-  }
-  return cleaned
+  return [...items]
+    .filter((x) => Number.isFinite(x.profitScore))
     .sort((a, b) => b.profitScore - a.profitScore)
     .slice(0, limit)
     .map((item, idx) => ({

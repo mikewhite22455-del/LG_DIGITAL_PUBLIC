@@ -28,13 +28,8 @@ import com.example.domain.models.IndicatorBacktestConfig
 import com.example.domain.models.IndicatorBacktestResult
 import com.example.domain.models.MarketBreadth
 import com.example.domain.models.MarketTicker
-import com.example.domain.models.MarketplaceOptimizerScan
-import com.example.domain.models.MiningProfitAlertRule
 import com.example.domain.models.MiningQuote
-import com.example.domain.models.MiningWorkerSnapshot
 import com.example.domain.models.NewsItem
-import com.example.domain.engine.VirtualPackageScannerMath
-import com.example.domain.models.PoolProfitCompareResult
 import com.example.domain.models.PriceHistoryPoint
 import com.example.domain.models.ResearchProjection
 import com.example.domain.models.StrategySignal
@@ -142,25 +137,65 @@ data class ArbitrageUiState(
     val bannerMessage: String? = null
 )
 
+data class NiceHashArbitrageUiState(
+    val selectedAlgorithm: String = "SHA256ASICBOOST",
+    val autoPollEnabled: Boolean = false,
+    val isLoading: Boolean = false,
+    val isScanningAllAlgos: Boolean = false,
+    val errorMessage: String? = null,
+    val algoRates: Map<String, com.example.data.remote.NiceHashAlgoRate> = emptyMap(),
+    val orderBookAnalysis: com.example.data.remote.NiceHashOrderBookAnalysis? = null,
+    val multiAlgoSpreads: List<com.example.data.remote.NiceHashAlgoSpreadSummary> = emptyList(),
+    val coinSpikeOpportunities: List<com.example.data.remote.NiceHashCoinSpikeOpportunity> = emptyList(),
+    val virtualPackages: List<com.example.data.remote.NiceHashVirtualPackage> = emptyList(),
+    val packagesError: String? = null,
+    val sellerOptimizerTop10: List<com.example.data.remote.NiceHashOptimizerSellerRow> = emptyList(),
+    val buyerOptimizerTop10: List<com.example.data.remote.NiceHashOptimizerBuyerRow> = emptyList(),
+    val optimizerSellerMarketsCount: Int = 0,
+    val optimizerBuyerMarketsCount: Int = 0,
+    val isScanningOptimizer: Boolean = false,
+    val optimizerError: String? = null,
+    val optimizerScannedAtMs: Long = 0L,
+    val lastUpdatedMs: Long = 0L
+)
+
+data class HomeMineUiState(
+    val rigs: List<com.example.core.SavedAsicRigConfig> = emptyList(),
+    val telemetryByRigId: Map<String, com.example.data.remote.AsicRigTelemetry> = emptyMap(),
+    val remotePoolAccounts: List<com.example.core.SavedRemotePoolAccount> = emptyList(),
+    val remotePoolSnapshots: Map<String, com.example.data.remote.RemotePoolSnapshot> = emptyMap(),
+    val discoveredLanAsics: List<com.example.data.remote.DiscoveredLanAsic> = emptyList(),
+    val detectedSubnetPrefix: String = "192.168.1",
+    val electricityRateUsdPerKwh: Double = 0.12,
+    val economics: com.example.data.remote.FleetEconomicsSummary? = null,
+    val isRefreshing: Boolean = false,
+    val isScanningLan: Boolean = false,
+    val autoPollEnabled: Boolean = false,
+    val hasNiceHashApiKeys: Boolean = false,
+    val statusBanner: String? = null,
+    val lastUpdatedMs: Long = 0L
+)
+
 data class MarketplaceOptimizerUi(
     val scanning: Boolean = false,
-    val scan: MarketplaceOptimizerScan? = null,
+    val scan: com.example.domain.models.MarketplaceOptimizerScan? = null,
     val error: String? = null
 )
 
 data class MiningDeskUi(
-    val selectedProfileId: String = "antminer-z15-pro",
+    val selectedProfileId: String = "antminer_z15_pro",
     val comparing: Boolean = false,
-    val compare: PoolProfitCompareResult? = null,
-    val workers: List<MiningWorkerSnapshot> = emptyList(),
-    val alerts: List<MiningProfitAlertRule> = emptyList(),
+    val compare: com.example.domain.models.PoolProfitCompareResult? = null,
+    val workers: List<com.example.domain.models.MiningWorkerSnapshot> = emptyList(),
+    val alerts: List<com.example.domain.models.MiningProfitAlertRule> = emptyList(),
     val error: String? = null
 )
 
 data class VirtualPackageScannerUi(
-    val mode: VirtualPackageScannerMath.Mode = VirtualPackageScannerMath.Mode.HASHPOWER_RENTALS,
+    val mode: com.example.domain.engine.VirtualPackageScannerMath.Mode =
+        com.example.domain.engine.VirtualPackageScannerMath.Mode.EASYMINING_PACKAGES,
     val scanning: Boolean = false,
-    val offers: List<VirtualPackageScannerMath.RankedOffer> = emptyList(),
+    val offers: List<com.example.domain.engine.VirtualPackageScannerMath.RankedOffer> = emptyList(),
     val error: String? = null
 )
 
@@ -173,6 +208,8 @@ data class LabsUiState(
     val researchSymbol: String = "BTC",
     val researchProjection: UiState<ResearchProjection> = UiState.Loading,
     val miningQuotes: UiState<List<MiningQuote>> = UiState.Loading,
+    val niceHash: NiceHashArbitrageUiState = NiceHashArbitrageUiState(),
+    val homeMine: HomeMineUiState = HomeMineUiState(),
     val marketplaceOptimizer: MarketplaceOptimizerUi = MarketplaceOptimizerUi(),
     val miningDesk: MiningDeskUi = MiningDeskUi(),
     val virtualPackageScanner: VirtualPackageScannerUi = VirtualPackageScannerUi(),

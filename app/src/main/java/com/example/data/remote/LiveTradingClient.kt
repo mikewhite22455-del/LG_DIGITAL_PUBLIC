@@ -491,6 +491,8 @@ class LiveTradingClient {
             "ZCAD", "CAD" -> "CAD"
             "ZEUR", "EUR" -> "EUR"
             "ZGBP", "GBP" -> "GBP"
+            "ZJPY", "JPY" -> "JPY"
+            "ZAUD", "AUD" -> "AUD"
             "XXBT", "XBT" -> "BTC"
             "XETH" -> "ETH"
             "XXDG", "XDG" -> "DOGE"
@@ -500,8 +502,65 @@ class LiveTradingClient {
             "XREP" -> "REP"
             "XXMR" -> "XMR"
             "XZEC" -> "ZEC"
+            "XETC" -> "ETC"
+            "XMLN" -> "MLN"
             else -> base
         }
+    }
+
+    private fun fetchFallbackSpotPriceUsd(symbol: String): Double {
+        val sym = symbol.trim().uppercase(Locale.US)
+        if (sym.isBlank()) return 0.0
+
+        // 1. Try Kraken public ticker (handles USD and USDT pairs)
+        val krakenPairs = listOf("${sym}USD", "X${sym}ZUSD", "${sym}USDT")
+        for (pair in krakenPairs) {
+            val krakenPx = runCatching {
+                val req = Request.Builder()
+                    .url("https://api.kraken.com/0/public/Ticker?pair=$pair")
+                    .header("User-Agent", "LGDigital-Android/2.5.0")
+                    .get()
+                    .build()
+                client.newCall(req).execute().use { resp ->
+                    if (!resp.isSuccessful) return@use 0.0
+                    val root = JSONObject(resp.body?.string().orEmpty())
+                    val result = root.optJSONObject("result") ?: return@use 0.0
+                    val firstKey = result.keys().takeIf { it.hasNext() }?.next() ?: return@use 0.0
+                    val tickerObj = result.optJSONObject(firstKey) ?: return@use 0.0
+                    tickerObj.optJSONArray("c")?.optString(0)?.toDoubleOrNull() ?: 0.0
+                }
+            }.getOrDefault(0.0)
+            if (krakenPx > 0.0) return krakenPx
+        }
+
+        // 2. Fallback to Coinbase public spot price
+        val cbPx = runCatching {
+            val req = Request.Builder()
+                .url("https://api.coinbase.com/v2/prices/$sym-USD/spot")
+                .header("User-Agent", "LGDigital-Android/2.5.0")
+                .get()
+                .build()
+            client.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) return@use 0.0
+                val root = JSONObject(resp.body?.string().orEmpty())
+                root.optJSONObject("data")?.optString("amount")?.toDoubleOrNull() ?: 0.0
+            }
+        }.getOrDefault(0.0)
+        if (cbPx > 0.0) return cbPx
+
+        // 3. Fallback to Binance public ticker
+        return runCatching {
+            val req = Request.Builder()
+                .url("https://api.binance.com/api/v3/ticker/price?symbol=${sym}USDT")
+                .header("User-Agent", "LGDigital-Android/2.5.0")
+                .get()
+                .build()
+            client.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) return@use 0.0
+                val root = JSONObject(resp.body?.string().orEmpty())
+                root.optString("price").toDoubleOrNull() ?: 0.0
+            }
+        }.getOrDefault(0.0)
     }
 
     private fun buildLiveSnapshotFromBalances(
@@ -509,21 +568,47 @@ class LiveTradingClient {
         availableByAsset: Map<String, Double>,
         totalByAsset: Map<String, Double>,
         spotPricesUsd: Map<String, Double>,
-        usdToCadRate: Double
+        usdToCadRate: Double,
+        authoritativeEquityUsd: Double? = null
     ): LiveAccountSnapshot {
-        val stableSymbols = setOf("USD", "USDT", "USDC", "PYUSD", "DAI", "TUSD", "USDG")
+        val stableSymbols = setOf("USD", "USDT", "USDC", "PYUSD", "DAI", "TUSD", "USDG", "USDD", "RLUSD")
         val fiatFxToUsd = mapOf(
             "USD" to 1.0,
             "CAD" to (1.0 / usdToCadRate),
             "EUR" to 1.08,
-            "GBP" to 1.27
+            "GBP" to 1.27,
+            "AUD" to 0.65,
+            "JPY" to 0.0065
         )
+
+        val resolvedPrices = spotPricesUsd.entries
+            .filter { it.value > 0.0 }
+            .associate { it.key.uppercase(Locale.US) to it.value }
+            .toMutableMap()
+
+        val allAssets = (availableByAsset.keys + totalByAsset.keys).toSet()
+        // Auto-fetch real-time USD prices for ANY held crypto coin missing from spotPricesUsd
+        // so buying a newly scanned coin never causes a fake $0 holding valuation / Drawdown Lock.
+        val missingCryptoAssets = allAssets.filter { asset ->
+            val availQty = availableByAsset[asset] ?: 0.0
+            val totalQty = (totalByAsset[asset] ?: availQty).coerceAtLeast(availQty)
+            totalQty > 1e-9 &&
+                asset !in stableSymbols &&
+                asset !in fiatFxToUsd &&
+                (resolvedPrices[asset.uppercase(Locale.US)] ?: 0.0) <= 0.0
+        }
+        missingCryptoAssets.take(15).forEach { sym ->
+            val fetchedPx = fetchFallbackSpotPriceUsd(sym)
+            if (fetchedPx > 0.0) {
+                resolvedPrices[sym.uppercase(Locale.US)] = fetchedPx
+            }
+        }
 
         var availableCashUsd = 0.0
         var totalCashUsd = 0.0
         val holdings = mutableListOf<LiveAssetHolding>()
+        var hasUnpricedHolding = false
 
-        val allAssets = (availableByAsset.keys + totalByAsset.keys).toSet()
         for (asset in allAssets) {
             val availQty = availableByAsset[asset] ?: 0.0
             val totalQty = (totalByAsset[asset] ?: availQty).coerceAtLeast(availQty)
@@ -540,7 +625,8 @@ class LiveTradingClient {
                     totalCashUsd += totalQty * rate
                 }
                 else -> {
-                    val px = spotPricesUsd[asset] ?: spotPricesUsd[asset.uppercase(Locale.US)] ?: 0.0
+                    val px = resolvedPrices[asset] ?: resolvedPrices[asset.uppercase(Locale.US)] ?: 0.0
+                    if (px <= 0.0) hasUnpricedHolding = true
                     val valueUsd = totalQty * px
                     holdings.add(
                         LiveAssetHolding(
@@ -555,13 +641,20 @@ class LiveTradingClient {
         }
 
         val sortedHoldings = holdings.sortedByDescending { it.valueUsd }
-        val holdingsValueUsd = sortedHoldings.sumOf { it.valueUsd }
-        val totalEquityUsd = totalCashUsd + holdingsValueUsd
+        val computedHoldingsValueUsd = sortedHoldings.sumOf { it.valueUsd }
+        val computedEquityUsd = totalCashUsd + computedHoldingsValueUsd
+        val safeAuthEq = authoritativeEquityUsd?.takeIf { it.isFinite() && it > 0.0 }
+        val totalEquityUsd = when {
+            safeAuthEq != null && (hasUnpricedHolding || safeAuthEq > computedEquityUsd * 1.01) -> safeAuthEq
+            else -> computedEquityUsd
+        }
+        val effectiveHoldingsValueUsd = (totalEquityUsd - totalCashUsd).coerceAtLeast(computedHoldingsValueUsd)
+
         return LiveAccountSnapshot(
             route = route,
             totalEquityUsd = totalEquityUsd,
             availableCashUsd = availableCashUsd,
-            holdingsValueUsd = holdingsValueUsd,
+            holdingsValueUsd = effectiveHoldingsValueUsd,
             holdings = sortedHoldings,
             syncedAtMs = System.currentTimeMillis(),
             isConfigured = true,
@@ -620,12 +713,34 @@ class LiveTradingClient {
                     balances[norm] = (balances[norm] ?: 0.0) + qty
                 }
             }
+            // Query Kraken's official TradeBalance (eb = combined equivalent USD equity)
+            // so newly purchased or obscure coins can never under-report total account equity.
+            val krakenEquivalentUsd = runCatching {
+                val tbPath = "/0/private/TradeBalance"
+                val tbNonce = nextKrakenNonce()
+                val tbPost = "nonce=$tbNonce&asset=ZUSD"
+                val tbSig = signKrakenRequest(tbPath, tbNonce, tbPost, apiSecret)
+                val tbReq = Request.Builder()
+                    .url("https://api.kraken.com$tbPath")
+                    .header("API-Key", apiKey)
+                    .header("API-Sign", tbSig)
+                    .header("User-Agent", "LGDigital-Android/2.5.0")
+                    .post(tbPost.toRequestBody(formMediaType))
+                    .build()
+                client.newCall(tbReq).execute().use { tbResp ->
+                    if (!tbResp.isSuccessful) return@use null
+                    val tbJson = JSONObject(tbResp.body?.string().orEmpty())
+                    tbJson.optJSONObject("result")?.optString("eb")?.toDoubleOrNull()?.takeIf { it > 0.0 }
+                }
+            }.getOrNull()
+
             return buildLiveSnapshotFromBalances(
                 route = LiveExecutionRoute.KRAKEN_DIRECT,
                 availableByAsset = balances,
                 totalByAsset = balances,
                 spotPricesUsd = spotPricesUsd,
-                usdToCadRate = usdToCadRate
+                usdToCadRate = usdToCadRate,
+                authoritativeEquityUsd = krakenEquivalentUsd
             )
         }
     }
