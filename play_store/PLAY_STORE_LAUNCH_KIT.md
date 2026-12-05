@@ -1,6 +1,6 @@
-# LG Digital — Google Play Store Launch Kit (v2.4.7)
+# LG Digital — Google Play Store Launch Kit (v2.5.4)
 
-Ready-to-paste copy, Play Console form answers, asset specs, and launch checklist for **LG Digital** (`com.aistudio.lgdigital.kxrmqp`, `versionCode 24`, `versionName 2.4.7`).
+Ready-to-paste copy, Play Console form answers, asset specs, and launch checklist for **LG Digital** (`com.aistudio.lgdigital.kxrmqp`, `versionCode 31`, `versionName 2.5.4`).
 
 ---
 
@@ -40,19 +40,21 @@ Use built-in AI briefings to review technical structure, volatility regimes, and
 • Zero-Permission CSV Export & Home Widgets
 Export your trade ledger and P&L history directly to CSV using Android's system document picker without broad storage permissions. Monitor live quotes and portfolio balance from your home screen with customizable widgets.
 
+• Adaptive Miner & Remote Rig Intelligence (No On-Device Mining)
+Monitor external ASIC, GPU, and CPU workers remotely via read-only pool APIs (ViaBTC, F2Pool, AntPool, Foundry, Luxor, Braiins, 2Miners, and NiceHash), compare pool payouts, model time-of-use electricity costs, and rank 47 ASIC hardware profiles in CAD or USD. LG Digital never mines cryptocurrency on your phone.
+
 • Optional Google Sign-In Cloud Sync
-Sign in with Google to sync paper workspaces, watchlists, and alert rules privately to your own account. Exchange API secrets are never synced to the cloud.
+Sign in with Google to sync workspaces, watchlists, virtual mining logs, and alert rules privately to your own account. Exchange API secrets are never synced to the cloud.
 
 IMPORTANT DISCLOSURE
-LG Digital is a non-custodial software tool and does not hold, custody, or transmit user funds, nor does it provide financial, tax, or investment advice. Cryptocurrency trading involves substantial risk of loss. Always configure exchange API keys with withdrawals disabled.
+LG Digital is a non-custodial software tool and does not hold, custody, or transmit user funds, perform on-device mining, or provide financial, tax, or investment advice. Cryptocurrency trading and mining involve substantial risk of loss. Always configure exchange API keys with withdrawals disabled.
 ```
 
-### What's New (Release Notes — v2.4.7, 456 / 500 chars)
+### What's New (Release Notes — v2.5.4, 439 / 500 chars)
 ```text
-• Reorganized the top navigation menu into 5 clean expandable hubs with compact sub-tabs for faster switching.
-• Added In-App Invite a Trader with personal LGD codes, shareable PNG invite passes, and Ambassador milestones.
-• Added 1-tap shareable PnL summary cards plus Canadian CAD on-ramp, OpSec security, and mining partner hubs.
-• Enhanced Adaptive Autopilot reliability, optional Exchange Broker-ID support, and zero-permission CSV exports.
+• Live Kraken Pro is now the persistent default mode with full portfolio value charts, RSI/Bollinger/SMA overlays, daily P&L cards, shareable PnL summaries, risk heatmaps, and rebalancing.
+• Launched Adaptive Miner: compare physical ASICs vs NiceHash rentals with TOU electricity rates, 47 ASIC profitability profiles, ViaBTC + major global pool leaderboards, and account-scoped virtual session tracking.
+• Added 1-tap switching between Live Kraken and Paper Simulation.
 ```
 
 ---
@@ -90,7 +92,7 @@ LG Digital is a non-custodial software tool and does not hold, custody, or trans
 
 - **Financial Features Selection:** Select **Cryptocurrency exchange / trading software** (or **My app doesn't provide any financial features** only if Play Console scopes cryptocurrency specifically to custodial exchanges — if prompted for crypto/trading tools, select the non-custodial software / API client option or explain clearly in the notes):
 - **Pasteable Explanation (if prompted for details):**
-  > LG Digital is strictly a **non-custodial** software utility and market-analytics desk. LG Digital does not hold, custody, pool, transmit, or exchange user funds, fiat currency, or cryptocurrency, and does not provide custodial wallets, lending, credit, or investment advice. Users may practice with simulated paper balances or optionally connect their own pre-existing Kraken Pro, Coinbase Advanced, KuCoin, Bitstamp, Binance Spot, or Gemini accounts via trade-only API keys (with withdrawals disabled) stored solely in local hardware-backed Android Keystore encryption on the user's device.
+  > LG Digital is strictly a **non-custodial** software utility and market-analytics desk. LG Digital does not hold, custody, pool, transmit, or exchange user funds, fiat currency, or cryptocurrency, does not perform on-device cryptocurrency mining (Adaptive Miner provides remote read-only hardware/pool monitoring and educational profitability calculators only, with live hashpower purchasing disabled), and does not provide custodial wallets, lending, credit, or investment advice. Users may connect their own pre-existing Kraken Pro, Coinbase Advanced, KuCoin, Bitstamp, Binance Spot, or Gemini accounts via trade-only API keys (with withdrawals disabled) stored solely in local hardware-backed Android Keystore encryption on the user's device, or switch to Paper Simulation mode at any time.
 
 ---
 
@@ -118,9 +120,9 @@ Under **Policy → App content → App access**, select **All or some functional
 LG Digital works in full Paper Simulation mode without requiring any real exchange API keys or funds.
 
 To review all features including optional Cloud Sync and AI Advisor:
-1. Launch the app and either tap "Continue with Google" (standard Google Sign-In) or explore Paper Simulation mode.
-2. No exchange API keys are required to test charting, backtesting, AI research briefings, Autopilot strategy controls, Exit-Only drawdown settings, or CSV export.
-3. To test live-order safety rails without placing a real trade, stay in Paper Mode (default) and open Trade → Order / Autopilot Risk Controls, or Vault → Export CSV.
+1. Launch the app and either tap "Continue with Google" (standard Google Sign-In) or continue without signing in.
+2. Live Kraken Pro mode is selected by default and stays safely locked until the user enters their own read/trade-only API keys. No exchange API keys are required to test charting, backtesting, AI research briefings, Adaptive Miner calculators, Autopilot strategy controls, Exit-Only drawdown settings, or CSV export.
+3. To test full simulated order placement and rebalancing without real funds, tap the execution mode toggle to switch to **Paper Mode**, then open Trade → Order / Autopilot Risk Controls, or Vault → Export CSV.
 ```
 
 ---
@@ -128,7 +130,7 @@ To review all features including optional Cloud Sync and AI Advisor:
 ## 7. Final Pre-Launch Engineering Checklist (Outside This Workspace)
 
 1. **Deploy `web/` to `lg-digital.ca`**
-   - Verify `https://lg-digital.ca/privacy`, `https://lg-digital.ca/terms`, `https://lg-digital.ca/delete-account`, `https://lg-digital.ca/tools`, and `https://lg-digital.ca/healthz` all return HTTP `200` (with `"version": "2.4.7"` on `/healthz`).
+   - Verify `https://lg-digital.ca/privacy`, `https://lg-digital.ca/terms`, `https://lg-digital.ca/delete-account`, `https://lg-digital.ca/tools`, `https://lg-digital.ca/hashrate-lab`, and `https://lg-digital.ca/healthz` all return HTTP `200` (with `"version": "2.5.4"` on `/healthz`).
    - Confirm `support@lg-digital.ca` receives mail cleanly.
 2. **Export & Sign Release AAB**
    - Export the project or AAB from AI Studio (or open in Android Studio).

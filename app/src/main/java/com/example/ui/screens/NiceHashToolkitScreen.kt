@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -25,6 +26,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -68,6 +70,7 @@ import com.example.ui.theme.DmMonoFontFamily
 import com.example.ui.theme.NiceHashColors
 import com.example.ui.theme.NiceHashFontFamily
 import com.example.viewmodel.DailyPayoutMoversUiState
+import com.example.viewmodel.HomeMineUiState
 import com.example.viewmodel.NiceHashArbitrageUiState
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -85,9 +88,9 @@ private enum class NiceHashToolkitTab(val label: String) {
 }
 
 /**
- * Dedicated standalone NiceHash Mining Profit Optimizing Toolkit tab — completely separate
- * from Universal Miner Hub & Z15 Pro Home Mine, styled in authentic NiceHash Yellow & Charcoal
- * with Open Sans brand typography, real coin logos, and CAD/USD fiat translation.
+ * Adaptive Miner flagship shell — NiceHash-powered mining intelligence.
+ * Expands the existing toolkit (virtual studio, optimizer, ASIC/fleet, CAD/USD lab)
+ * with strategy advisory, TOU economics, provenance badges, and a disabled order-quote gate.
  */
 @Composable
 fun NiceHashToolkitScreen(
@@ -102,6 +105,7 @@ fun NiceHashToolkitScreen(
     accountId: String? = null,
     onOpenFleet: () -> Unit = {},
     onOpenPoolCompare: () -> Unit = {},
+    homeMineState: HomeMineUiState? = null,
     dailyPayoutMoversState: DailyPayoutMoversUiState = DailyPayoutMoversUiState(),
     onRefreshDailyPayoutMovers: () -> Unit = {},
     onToggleDailyPayoutAutoRefresh: (Boolean) -> Unit = {}
@@ -111,12 +115,20 @@ fun NiceHashToolkitScreen(
     var optimizerSide by remember { mutableStateOf("BUYER") } // BUYER or SELLER
     var selectedFiat by remember(defaultFiat) { mutableStateOf(defaultFiat) }
     var trackedSessions by remember(accountId) {
-        mutableStateOf(accountId?.let { NiceHashVirtualMiningStore.loadSessions(context, it) }.orEmpty())
+        mutableStateOf(
+            if (!accountId.isNullOrBlank()) {
+                NiceHashVirtualMiningStore.loadSessions(context, accountId)
+            } else {
+                emptyList()
+            }
+        )
     }
 
     fun persistSessions(next: List<TrackedVirtualMiningSession>) {
         trackedSessions = next
-        accountId?.let { NiceHashVirtualMiningStore.saveSessions(context, it, next) }
+        if (!accountId.isNullOrBlank()) {
+            NiceHashVirtualMiningStore.saveSessions(context, accountId, next)
+        }
     }
 
     val btcPriceUsd = remember(tickers) {
@@ -138,13 +150,22 @@ fun NiceHashToolkitScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(Color.Transparent)
-            .testTag("nicehash_toolkit_screen"),
+            .testTag("adaptive_miner_screen"),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // 1. BRANDED HERO HEADER + CAD/USD CURRENCY TOGGLE
+        // 1. ADAPTIVE MINER HERO + CAD/USD CURRENCY TOGGLE
         item {
             NiceHashBrandedCard(highlightBorder = true) {
+                Text(
+                    text = "ADAPTIVE MINER",
+                    fontFamily = NiceHashFontFamily,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 13.sp,
+                    letterSpacing = 1.2.sp,
+                    color = NiceHashColors.Yellow,
+                    modifier = Modifier.testTag("adaptive_miner_flagship_title")
+                )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -153,7 +174,7 @@ fun NiceHashToolkitScreen(
                     NiceHashWordmark(
                         markSize = 38.dp,
                         fontSize = 22.sp,
-                        subtitle = "MARKETPLACE DATA"
+                        subtitle = "NICEHASH-POWERED MINING INTELLIGENCE"
                     )
                     // CAD / USD Instant Toggle for all calculators & tables
                     Row(
@@ -186,9 +207,8 @@ fun NiceHashToolkitScreen(
                     }
                 }
 
-                Text("Adaptive Miner", style = androidx.compose.material3.MaterialTheme.typography.headlineSmall)
                 Text(
-                    text = "Compare pool returns, monitor workers and simulate NiceHash rentals in CAD or USD. Live checkout authorized via official NiceHash (caps + audit; no private order API).",
+                    text = "Physical ASIC/GPU/CPU monitoring, virtual mining, NiceHash marketplace scans, pool compares, TOU electricity, fees, payout thresholds, charts and alerts — advisory only. Live hashpower purchases stay disabled.",
                     fontFamily = NiceHashFontFamily,
                     fontSize = 12.5.sp,
                     lineHeight = 18.sp,
@@ -196,7 +216,7 @@ fun NiceHashToolkitScreen(
                 )
 
                 Text(
-                    text = "Live BTC Reference: ${NiceHashProfitLabEngine.formatFiatAmount(NiceHashProfitLabEngine.btcToFiat(1.0, btcPriceUsd, selectedFiat, fx), selectedFiat)} (${selectedFiat.code}) · Read-only analytics, zero phone mining",
+                    text = "Live BTC Reference: ${NiceHashProfitLabEngine.formatFiatAmount(NiceHashProfitLabEngine.btcToFiat(1.0, btcPriceUsd, selectedFiat, fx), selectedFiat)} (${selectedFiat.code}) · ESTIMATE/ACTUAL/STALE tags · no auto pool switch",
                     fontFamily = DmMonoFontFamily,
                     fontSize = 10.5.sp,
                     color = NiceHashColors.YellowBright
@@ -207,7 +227,7 @@ fun NiceHashToolkitScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     NiceHashBrandedLinkButton(
-                        text = "NiceHash marketplace",
+                        text = "Buy on NiceHash",
                         url = NICEHASH_MY_MARKETPLACE_URL,
                         filled = true,
                         modifier = Modifier.weight(1f),
@@ -220,6 +240,48 @@ fun NiceHashToolkitScreen(
                         compact = true,
                         testTagName = "nh_hero_easymining_link"
                     )
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = onOpenFleet,
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("adaptive_miner_open_fleet_button"),
+                        border = BorderStroke(1.dp, NiceHashColors.Yellow.copy(alpha = 0.55f)),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = NiceHashColors.YellowBright),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+                    ) {
+                        Text(
+                            text = "Physical Monitor",
+                            fontFamily = NiceHashFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 11.5.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    OutlinedButton(
+                        onClick = onOpenPoolCompare,
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("adaptive_miner_open_pool_compare_button"),
+                        border = BorderStroke(1.dp, NiceHashColors.Yellow.copy(alpha = 0.55f)),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = NiceHashColors.YellowBright),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+                    ) {
+                        Text(
+                            text = "Pool Compare",
+                            fontFamily = NiceHashFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 11.5.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
 
                 // Sub-tabs inside NiceHash Toolkit (horizontal scrollable for crisp readability)
@@ -264,7 +326,13 @@ fun NiceHashToolkitScreen(
 
         when (activeTab) {
             NiceHashToolkitTab.STRATEGY -> {
-                item { AdaptiveMinerStrategyLabSection(selectedFiat, fx, onOpenFleet, onOpenPoolCompare) }
+                item {
+                    AdaptiveMinerStrategyLabSection(
+                        btcPriceUsd = btcPriceUsd,
+                        selectedFiat = selectedFiat,
+                        usdToCadRate = fx
+                    )
+                }
             }
 
             NiceHashToolkitTab.STUDIO -> {
@@ -313,13 +381,10 @@ fun NiceHashToolkitScreen(
             }
 
             NiceHashToolkitTab.LIVE_DASHBOARD -> {
-                if (accountId == null) {
-                    item { Text("Sign in to save tracked virtual mining sessions across restarts.") }
-                }
                 item {
                     NiceHashVirtualDashboardSection(
                         state = state,
-                        homeMineState = null,
+                        homeMineState = homeMineState,
                         sessions = trackedSessions,
                         selectedFiat = selectedFiat,
                         btcPriceUsd = btcPriceUsd,
@@ -330,7 +395,7 @@ fun NiceHashToolkitScreen(
                         onUpdateSessionPayout = { id, payoutUsd, status ->
                             persistSessions(
                                 trackedSessions.map { s ->
-                                    if (s.id == id) s.copy(recordedPayoutUsd = payoutUsd, status = status, payoutRecorded = true) else s
+                                    if (s.id == id) s.copy(recordedPayoutUsd = payoutUsd, status = status) else s
                                 }
                             )
                         },

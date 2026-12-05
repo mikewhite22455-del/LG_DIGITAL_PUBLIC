@@ -1,6 +1,7 @@
 package com.example.domain.engine
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -13,8 +14,8 @@ class AdaptiveMinerRoadmapTest {
     }
 
     @Test
-    fun livePurchasesAreEnabledForAuthorizedCheckout() {
-        assertTrue(MiningOrderQuoteService.LIVE_PURCHASES_ENABLED)
+    fun livePurchasesStayHardDisabled() {
+        assertFalse(MiningOrderQuoteService.LIVE_PURCHASES_ENABLED)
     }
 
     @Test
@@ -63,15 +64,14 @@ class AdaptiveMinerRoadmapTest {
             btcUsd = 100_000.0
         )
         assertTrue(plan.advisoryOnly)
-        assertTrue(plan.livePurchasesEnabled)
+        assertFalse(plan.livePurchasesEnabled)
         assertTrue(plan.ranked.size >= 2)
         assertNotNull(plan.recommended)
-        assertTrue(plan.disclaimer.contains("official NiceHash"))
-        assertTrue(plan.disclaimer.contains("private order"))
+        assertTrue(plan.disclaimer.contains("does not place NiceHash orders"))
     }
 
     @Test
-    fun quoteServiceIsIdempotentAndAuthorizesCheckout() {
+    fun quoteServiceIsIdempotentAndRefusesExecute() {
         val req = MiningOrderQuoteRequest(
             accountId = "acct_public_1",
             algorithm = "SHA256",
@@ -85,38 +85,9 @@ class AdaptiveMinerRoadmapTest {
         assertEquals(MiningOrderQuoteStatus.DUPLICATE_IDEMPOTENCY, dup.status)
         assertEquals(first.quoteId, dup.quoteId)
         val exec = MiningOrderQuoteService.executeQuote(first.quoteId, "acct_public_1")
-        assertEquals(MiningOrderQuoteStatus.CHECKOUT_READY, exec.status)
-        assertTrue(exec.officialBuyUrl.contains("nicehash.com"))
-        assertEquals(25.0, MiningOrderQuoteService.spentTodayUsd("acct_public_1"), 0.001)
-        val replay = MiningOrderQuoteService.executeQuote(first.quoteId, "acct_public_1")
-        assertEquals(MiningOrderQuoteStatus.CHECKOUT_READY, replay.status)
-        assertEquals(25.0, MiningOrderQuoteService.spentTodayUsd("acct_public_1"), 0.001)
+        assertEquals(MiningOrderQuoteStatus.EXECUTE_DISABLED, exec.status)
         val actions = MiningOrderQuoteService.auditEntries().map { it.action }
         assertTrue(actions.contains("QUOTED"))
-        assertTrue(actions.contains("CHECKOUT_READY"))
-    }
-
-    @Test
-    fun quoteKeysAreScopedByAccountAndExpire() {
-        val request = MiningOrderQuoteRequest(
-            accountId = "test-alpha", algorithm = "SHA256", packageOrMarketId = "marketplace",
-            spendUsd = 25.0, idempotencyKey = "shared"
-        )
-        val first = MiningOrderQuoteService.createQuote(request, nowMs = 100)
-        val other = MiningOrderQuoteService.createQuote(request.copy(accountId = "test-beta"), nowMs = 100)
-        assertTrue(first.quoteId != other.quoteId)
-        assertEquals(first.quoteId, MiningOrderQuoteService.createQuote(request, nowMs = 101).quoteId)
-        assertEquals(
-            MiningOrderQuoteStatus.REJECTED_INVALID,
-            MiningOrderQuoteService.createQuote(request.copy(spendUsd = 30.0), nowMs = 101).status
-        )
-        assertEquals(
-            MiningOrderQuoteStatus.REJECTED_INVALID,
-            MiningOrderQuoteService.executeQuote(first.quoteId, "test-beta", nowMs = 101).status
-        )
-        assertEquals(
-            MiningOrderQuoteStatus.REJECTED_INVALID,
-            MiningOrderQuoteService.executeQuote(first.quoteId, "test-alpha", nowMs = first.expiresAtMs).status
-        )
+        assertTrue(actions.contains("EXECUTE_DISABLED"))
     }
 }

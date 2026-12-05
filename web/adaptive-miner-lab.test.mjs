@@ -92,17 +92,3 @@ test("quote service is idempotent and authorizes checkout", () => {
   assert.ok(actions.includes("QUOTED"));
   assert.ok(actions.includes("CHECKOUT_READY"));
 });
-
-test("quote keys are isolated by account and expired or cross-account quotes cannot be reused", () => {
-  resetQuoteStoreForTests();
-  const req = { accountId: "alpha", algorithm: "SHA256", spendUsd: 25, idempotencyKey: "key" };
-  const first = createMiningOrderQuote(req, 100);
-  const other = createMiningOrderQuote({ ...req, accountId: "beta" }, 100);
-  assert.notEqual(first.quoteId, other.quoteId);
-  assert.equal(createMiningOrderQuote(req, 101).quoteId, first.quoteId);
-  assert.equal(createMiningOrderQuote({ ...req, spendUsd: 80 }, 101).status, "REJECTED_INVALID");
-  assert.equal(executeMiningOrderQuote(first.quoteId, "beta", 101).status, "REJECTED_INVALID");
-  assert.equal(executeMiningOrderQuote(first.quoteId, "alpha", first.expiresAtMs).status, "REJECTED_INVALID");
-  resetQuoteStoreForTests();
-  assert.equal(executeMiningOrderQuote(first.quoteId, "alpha", 102).status, "REJECTED_INVALID");
-});

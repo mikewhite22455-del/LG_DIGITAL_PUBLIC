@@ -1,9 +1,8 @@
-/** Adaptive Miner strategy lab + TOU electricity + authorized NiceHash checkout quotes (Issue #18). */
+/** Adaptive Miner strategy lab + TOU electricity + disabled order quotes (Issue #18). */
 
 export const BUYER_FEE_RATE = 0.03;
 export const ORDER_CREATE_FEE_BTC = 0.00001;
-/** Authorized external checkout to NiceHash (caps + audit). No private order API posts. */
-export const LIVE_PURCHASES_ENABLED = true;
+export const LIVE_PURCHASES_ENABLED = false;
 export const DEFAULT_DAILY_SPEND_CAP_USD = 250;
 export const QUOTE_TTL_MS = 5 * 60_000;
 export const NICEHASH_MARKETPLACE_URL = "https://www.nicehash.com/my/marketplace";
@@ -150,17 +149,15 @@ export function comparePhysicalVsRental({ physical, rental, btcUsd, windows = DE
     advisoryOnly: true,
     livePurchasesEnabled: LIVE_PURCHASES_ENABLED,
     disclaimer:
-      "Advisory estimates only. Adaptive Miner authorizes checkout via official NiceHash links after quote + spend-cap checks — LG never calls NiceHash private order, pool-switch, or withdrawal APIs.",
+      "Advisory estimates only. LG Digital Adaptive Miner does not place NiceHash orders, switch pools, or withdraw funds. Live hashpower purchases stay disabled pending business approval.",
   };
 }
 
 const quoteStore = new Map();
-const spentToday = new Map();
 const auditLog = [];
 
 export function resetQuoteStoreForTests() {
   quoteStore.clear();
-  spentToday.clear();
   auditLog.length = 0;
 }
 
@@ -168,25 +165,9 @@ export function getAuditLog() {
   return [...auditLog];
 }
 
-export function spentTodayUsd(accountId) {
-  return spentToday.get(String(accountId || "").trim()) || 0;
-}
-
 function audit(accountId, quoteId, action, detail, nowMs) {
   auditLog.push({ atMs: nowMs, accountId, quoteId, action, detail });
   if (auditLog.length > 500) auditLog.shift();
-}
-
-function marketplaceUrlForAlgo(algorithm) {
-  const slug = String(algorithm || "")
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "");
-  return slug ? `https://www.nicehash.com/marketplace/${slug}` : NICEHASH_MARKETPLACE_URL;
-}
-
-function quoteKey(accountId, idempotencyKey) {
-  return JSON.stringify([accountId, idempotencyKey]);
 }
 
 export function createMiningOrderQuote(request, nowMs = Date.now(), dailySpendCapUsd = DEFAULT_DAILY_SPEND_CAP_USD) {
@@ -217,53 +198,11 @@ export function createMiningOrderQuote(request, nowMs = Date.now(), dailySpendCa
     return rejected;
   }
 
-  for (const [storedKey, quote] of quoteStore) {
-    if (quote.expiresAtMs <= nowMs && quote.status !== "CHECKOUT_READY") quoteStore.delete(storedKey);
-  }
-
-  const key = quoteKey(accountId, idempotencyKey);
-  const existing = quoteStore.get(key);
-  if (existing) {
-    if (
-      existing.algorithm !== algorithm ||
-      existing.packageOrMarketId !== packageOrMarketId ||
-      existing.spendUsd !== spendUsd ||
-      existing.currency !== currency
-    ) {
-      return {
-        status: "REJECTED_INVALID",
-        message: "Quote inputs changed",
-        livePurchasesEnabled: LIVE_PURCHASES_ENABLED,
-      };
-    }
+  const existing = quoteStore.get(idempotencyKey);
+  if (existing && existing.accountId === accountId) {
     audit(accountId, existing.quoteId, "DUPLICATE_IDEMPOTENCY", "Returned existing quote", nowMs);
     return { ...existing, status: "DUPLICATE_IDEMPOTENCY", livePurchasesEnabled: LIVE_PURCHASES_ENABLED };
   }
-
-  const spent = spentToday.get(accountId) || 0;
-  if (spent + spendUsd > dailySpendCapUsd) {
-    const capped = {
-      quoteId: `mq_reject_${nowMs}`,
-      accountId,
-      algorithm,
-      packageOrMarketId,
-      spendUsd,
-      currency,
-      idempotencyKey,
-      status: "REJECTED_CAP",
-      createdAtMs: nowMs,
-      expiresAtMs: nowMs,
-      message: `Spend cap exceeded (cap $${dailySpendCapUsd} / day)`,
-      officialBuyUrl: NICEHASH_MARKETPLACE_URL,
-      livePurchasesEnabled: LIVE_PURCHASES_ENABLED,
-    };
-    audit(accountId, capped.quoteId, "REJECTED_CAP", capped.message, nowMs);
-    return capped;
-  }
-
-  const officialBuyUrl = /easy/i.test(packageOrMarketId)
-    ? NICEHASH_EASYMINING_URL
-    : marketplaceUrlForAlgo(algorithm);
 
   const quote = {
     quoteId: `mq_${Math.random().toString(16).slice(2)}${nowMs.toString(16)}`.slice(0, 20),
@@ -276,25 +215,18 @@ export function createMiningOrderQuote(request, nowMs = Date.now(), dailySpendCa
     status: "QUOTED",
     createdAtMs: nowMs,
     expiresAtMs: nowMs + QUOTE_TTL_MS,
-    message: LIVE_PURCHASES_ENABLED
-      ? "Quote reserved. Execute to open authorized NiceHash checkout (spend caps apply)."
-      : "Quote reserved. Live purchases disabled — open NiceHash officially to buy.",
-    officialBuyUrl,
+    message: "Quote reserved. Live purchases disabled — open NiceHash officially to buy.",
+    officialBuyUrl: /easy/i.test(packageOrMarketId) ? NICEHASH_EASYMINING_URL : NICEHASH_MARKETPLACE_URL,
     livePurchasesEnabled: LIVE_PURCHASES_ENABLED,
     dailySpendCapUsd,
   };
-  quoteStore.set(key, quote);
+  quoteStore.set(idempotencyKey, quote);
   audit(accountId, quote.quoteId, "QUOTED", `spend=${spendUsd} ${currency}`, nowMs);
   return quote;
 }
 
-export function executeMiningOrderQuote(quoteId, accountId, nowMs = Date.now(), dailySpendCapUsd = DEFAULT_DAILY_SPEND_CAP_USD) {
+export function executeMiningOrderQuote(quoteId, accountId, nowMs = Date.now()) {
   const account = String(accountId || "").trim();
-
-  for (const [storedKey, quote] of quoteStore) {
-    if (quote.expiresAtMs <= nowMs && quote.status !== "CHECKOUT_READY") quoteStore.delete(storedKey);
-  }
-
   let found = null;
   for (const q of quoteStore.values()) {
     if (q.quoteId === quoteId && q.accountId === account) {
@@ -312,52 +244,13 @@ export function executeMiningOrderQuote(quoteId, accountId, nowMs = Date.now(), 
       livePurchasesEnabled: LIVE_PURCHASES_ENABLED,
     };
   }
-  if (found.status === "CHECKOUT_READY") {
-    audit(account, quoteId, "DUPLICATE_EXECUTE", "Idempotent checkout replay", nowMs);
-    return { ...found, livePurchasesEnabled: LIVE_PURCHASES_ENABLED };
-  }
-  if (!LIVE_PURCHASES_ENABLED) {
-    const disabled = {
-      ...found,
-      status: "EXECUTE_DISABLED",
-      message:
-        "Live hashpower purchases disabled pending business approval. Use official NiceHash links.",
-      livePurchasesEnabled: LIVE_PURCHASES_ENABLED,
-    };
-    audit(account, quoteId, "EXECUTE_DISABLED", disabled.message, nowMs);
-    return disabled;
-  }
-  if (nowMs >= found.expiresAtMs) {
-    const expired = {
-      ...found,
-      status: "REJECTED_EXPIRED",
-      message: "Quote expired — create a fresh quote before checkout",
-      livePurchasesEnabled: LIVE_PURCHASES_ENABLED,
-    };
-    quoteStore.set(quoteKey(found.accountId, found.idempotencyKey), expired);
-    audit(account, quoteId, "REJECTED_EXPIRED", expired.message, nowMs);
-    return expired;
-  }
-  const spent = spentToday.get(account) || 0;
-  if (spent + found.spendUsd > dailySpendCapUsd) {
-    const capped = {
-      ...found,
-      status: "REJECTED_CAP",
-      message: `Spend cap exceeded (cap $${dailySpendCapUsd} / day)`,
-      livePurchasesEnabled: LIVE_PURCHASES_ENABLED,
-    };
-    audit(account, quoteId, "REJECTED_CAP", capped.message, nowMs);
-    return capped;
-  }
-  spentToday.set(account, spent + found.spendUsd);
-  const ready = {
+  const disabled = {
     ...found,
-    status: "CHECKOUT_READY",
+    status: "EXECUTE_DISABLED",
     message:
-      "Checkout authorized. Complete purchase on official NiceHash — LG does not place private API orders.",
+      "Live hashpower purchases disabled pending business approval. Use official NiceHash links.",
     livePurchasesEnabled: LIVE_PURCHASES_ENABLED,
   };
-  quoteStore.set(quoteKey(found.accountId, found.idempotencyKey), ready);
-  audit(account, quoteId, "CHECKOUT_READY", `spend=${found.spendUsd} ${found.currency} url=${ready.officialBuyUrl}`, nowMs);
-  return ready;
+  audit(account, quoteId, "EXECUTE_DISABLED", disabled.message, nowMs);
+  return disabled;
 }
