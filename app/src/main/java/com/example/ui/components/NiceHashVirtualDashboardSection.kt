@@ -139,7 +139,7 @@ fun NiceHashVirtualDashboardSection(
     val activeAlgoRateBtc = state.orderBookAnalysis?.globalPayingBtcPerUnitDay
         ?: state.algoRates[state.selectedAlgorithm]?.payingBtcPerUnitDay
         ?: state.algoRates.values.firstOrNull()?.payingBtcPerUnitDay
-        ?: 0.00042
+        ?: 0.0
     val activeAlgoUnit = state.orderBookAnalysis?.unitLabel
         ?: state.algoRates[state.selectedAlgorithm]?.unitLabel
         ?: "TH"
@@ -158,11 +158,9 @@ fun NiceHashVirtualDashboardSection(
     // Aggregate tracked sessions
     val activeSessions = sessions.filter { !it.isFinished(nowMs) }
     val totalCostUsd = sessions.sumOf { it.costUsd }
-    val totalLivePayoutUsd = sessions.sumOf { it.liveAccruedPayoutUsd(nowMs) } + connectedUnpaidUsd
+    val totalLivePayoutUsd = sessions.sumOf { it.liveAccruedPayoutUsd(nowMs) }
     val avgProgressPct = if (sessions.isNotEmpty()) {
         (sessions.map { it.progressFraction(nowMs) }.average() * 100.0)
-    } else if (connectedNhSnapshot != null && connectedUnpaidUsd > 0.0) {
-        ((connectedUnpaidUsd / (0.0005 * btcPriceUsd)).coerceIn(0.0, 1.0) * 100.0)
     } else 0.0
 
     // Record live telemetry sample whenever NiceHash updates or every 15s while screen is active
@@ -253,7 +251,7 @@ fun NiceHashVirtualDashboardSection(
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 DashboardKpiBox(
-                    label = "Live Payout (${selectedFiat.code})",
+                    label = "Logged + Estimated (${selectedFiat.code})",
                     value = NiceHashProfitLabEngine.formatFiatAmount(totalPayoutFiat, selectedFiat),
                     sub = NiceHashProfitLabEngine.formatBtcSub(if (btcPriceUsd > 0) totalLivePayoutUsd / btcPriceUsd else 0.0),
                     valueColor = NiceHashColors.ProfitTeal,
@@ -272,7 +270,7 @@ fun NiceHashVirtualDashboardSection(
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 DashboardKpiBox(
-                    label = "Net vs Cost (${selectedFiat.code})",
+                    label = "Projected Net (${selectedFiat.code})",
                     value = NiceHashProfitLabEngine.formatFiatAmount(netFiat, selectedFiat, signed = true),
                     sub = "Cost ${NiceHashProfitLabEngine.formatFiatAmount(totalCostFiat, selectedFiat)}",
                     valueColor = if (netFiat >= 0.0) NiceHashColors.ProfitTeal else NiceHashColors.LossRed,
@@ -280,7 +278,7 @@ fun NiceHashVirtualDashboardSection(
                 )
                 DashboardKpiBox(
                     label = "Live NiceHash Rate",
-                    value = "${NiceHashProfitLabEngine.formatFiatAmount(liveRateFiat, selectedFiat)}/$activeAlgoUnit/d",
+                    value = if (activeAlgoRateBtc > 0) "${NiceHashProfitLabEngine.formatFiatAmount(liveRateFiat, selectedFiat)}/$activeAlgoUnit/d" else "Unavailable",
                     sub = state.orderBookAnalysis?.title ?: state.selectedAlgorithm,
                     valueColor = NiceHashColors.InkWhite,
                     modifier = Modifier.weight(1f)
@@ -767,7 +765,7 @@ fun NiceHashVirtualDashboardSection(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "${if (session.recordedPayoutUsd > 0.0) "Realized" else "Est. Accrued"}: ${NiceHashProfitLabEngine.formatFiatAmount(accruedFiat, selectedFiat)}",
+                                text = "${if (session.payoutRecorded) "Recorded payout" else "Projected accrual"}: ${NiceHashProfitLabEngine.formatFiatAmount(accruedFiat, selectedFiat)}",
                                 fontFamily = DmMonoFontFamily,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 11.sp,
@@ -819,12 +817,13 @@ fun NiceHashVirtualDashboardSection(
                                 )
                                 Button(
                                     onClick = {
-                                        val actualFiat = payoutEditInput.toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0
-                                        val actualUsd = fiatToUsd(actualFiat)
-                                        val nextStatus = if (actualUsd > session.costUsd * 1.5) "BLOCK_CAUGHT" else "COMPLETED"
-                                        onUpdateSessionPayout(session.id, actualUsd, nextStatus)
-                                        editingPayoutSessionId = null
+                                        val actualFiat = payoutEditInput.toDoubleOrNull()
+                                        if (actualFiat != null && actualFiat.isFinite() && actualFiat >= 0.0) {
+                                            onUpdateSessionPayout(session.id, fiatToUsd(actualFiat), "COMPLETED")
+                                            editingPayoutSessionId = null
+                                        }
                                     },
+                                    enabled = payoutEditInput.toDoubleOrNull()?.let { it.isFinite() && it >= 0.0 } == true,
                                     colors = ButtonDefaults.buttonColors(
                                         containerColor = NiceHashColors.ProfitTeal,
                                         contentColor = NiceHashColors.Charcoal

@@ -173,18 +173,18 @@ export function compareProfile({
     Number.isFinite(niceHashPaying) && niceHashPaying > 0
       ? (niceHashPaying * hashrateToNativeUnits(profile.hashrateValue, profile.hashrateUnit)) / 1e8
       : 0;
-  const niceHash = sideEstimate({
+  const niceHash = Number.isFinite(niceHashPaying) && niceHashPaying > 0 ? sideEstimate({
     venue: "NiceHash",
     grossBtc: nhGross,
     feeRate: niceHashFeeRate,
     powerUsd,
     btcUsd,
     usdToCad,
-    detail: `paying=${niceHashPaying ?? "n/a"}`,
-  });
+    detail: `paying=${niceHashPaying}`,
+  }) : null;
 
   let viaBtc = null;
-  if (viaBtcQuote && profile.viaBtcCoin) {
+  if (Number(viaBtcQuote?.unit_output_currency ?? viaBtcQuote?.unitOutputUsd) > 0 && profile.viaBtcCoin) {
     const units = hashrateInPoolUnit(
       profile.hashrateValue,
       profile.hashrateUnit,
@@ -205,8 +205,10 @@ export function compareProfile({
   }
 
   const better =
-    !viaBtc
-      ? "NiceHash"
+    !niceHash
+      ? null
+      : !viaBtc
+      ? (profile.viaBtcCoin ? null : "NiceHash")
       : niceHash.netUsdPerDay > viaBtc.netUsdPerDay
         ? "NiceHash"
         : viaBtc.netUsdPerDay > niceHash.netUsdPerDay
@@ -218,7 +220,7 @@ export function compareProfile({
     niceHash,
     viaBtc,
     betterVenue: better,
-    netDeltaUsdPerDay: viaBtc
+    netDeltaUsdPerDay: viaBtc && niceHash
       ? Math.abs(niceHash.netUsdPerDay - viaBtc.netUsdPerDay)
       : 0,
     kwhRateUsd,
@@ -243,22 +245,29 @@ export async function scanPoolProfitCompare({
   fetchImpl = fetch,
 } = {}) {
   const profile = HARDWARE_PROFILES.find((p) => p.id === profileId) || HARDWARE_PROFILES[1];
-  const [simple, viaState] = await Promise.all([
+  const [niceHashResponse, viaBtcResponse] = await Promise.allSettled([
     fetchJson(NICEHASH_PUBLIC.simpleMultiAlgo, fetchImpl),
-    fetchJson(VIABTC_POOL_STATE_URL, fetchImpl),
+    profile.viaBtcCoin ? fetchJson(VIABTC_POOL_STATE_URL, fetchImpl) : null,
   ]);
-  const payingRow = (simple.miningAlgorithms || []).find(
+  const simple = niceHashResponse.status === "fulfilled" ? niceHashResponse.value : null;
+  const viaState = viaBtcResponse.status === "fulfilled" ? viaBtcResponse.value : null;
+  if (!simple && !viaState) throw new Error("No provider responded");
+
+  const payingRow = (simple?.miningAlgorithms || []).find(
     (r) => String(r.algorithm).toUpperCase() === profile.niceHashAlgorithm,
   );
   const viaRow = profile.viaBtcCoin
-    ? (viaState.data || []).find((r) => String(r.coin).toUpperCase() === profile.viaBtcCoin)
+    ? (viaState?.data || []).find((r) => String(r.coin).toUpperCase() === profile.viaBtcCoin)
     : null;
-  return compareProfile({
-    profile,
-    niceHashPaying: payingRow ? Number(payingRow.paying) : null,
-    viaBtcQuote: viaRow,
-    btcUsd,
-    kwhRateUsd,
-    usdToCad,
-  });
+  return {
+    ...compareProfile({
+      profile,
+      niceHashPaying: payingRow ? Number(payingRow.paying) : null,
+      viaBtcQuote: viaRow,
+      btcUsd,
+      kwhRateUsd,
+      usdToCad,
+    }),
+    observedAt: new Date().toISOString(),
+  };
 }

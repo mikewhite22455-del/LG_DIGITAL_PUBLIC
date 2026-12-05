@@ -52,6 +52,7 @@ const files = {
   "/tools.js": ["tools.js", "text/javascript; charset=utf-8"],
   "/hashrate-lab.js": ["hashrate-lab.js", "text/javascript; charset=utf-8"],
   "/hashrate-lab.mjs": ["hashrate-lab.mjs", "text/javascript; charset=utf-8"],
+  "/adaptive-miner.mjs": ["adaptive-miner.mjs", "text/javascript; charset=utf-8"],
   "/nicehash-public.mjs": ["nicehash-public.mjs", "text/javascript; charset=utf-8"],
   "/pool-profit-compare.mjs": ["pool-profit-compare.mjs", "text/javascript; charset=utf-8"],
   "/virtual-package-scanner.mjs": ["virtual-package-scanner.mjs", "text/javascript; charset=utf-8"],
@@ -381,6 +382,8 @@ export function createApp({
   let pending;
   let cachedExchanges;
   let pendingExchanges;
+  let cachedMiningFx;
+  let pendingMiningFx;
   let cachedNiceHash;
   let pendingNiceHash;
   let cachedMovers;
@@ -429,6 +432,28 @@ export function createApp({
       })().finally(() => { pending = undefined; });
     }
     return pending;
+  }
+
+  async function miningFx() {
+    if (cachedMiningFx && now() - cachedMiningFx.observedAt < 60_000) return cachedMiningFx;
+    if (!pendingMiningFx) {
+      pendingMiningFx = (async () => {
+        const response = await fetchMarket(
+          "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd%2Ccad",
+          { headers: { accept: "application/json" }, signal: AbortSignal.timeout(8_000) },
+        );
+        if (!response.ok) throw new Error("BTC reference unavailable");
+        const { bitcoin } = await response.json();
+        const btcUsd = bitcoin?.usd;
+        const usdToCad = bitcoin?.cad / btcUsd;
+        if (!Number.isFinite(btcUsd) || btcUsd <= 0 || !Number.isFinite(usdToCad) || usdToCad <= 0) {
+          throw new Error("BTC reference unavailable");
+        }
+        cachedMiningFx = { btcUsd, usdToCad, observedAt: now(), source: "CoinGecko" };
+        return cachedMiningFx;
+      })().finally(() => { pendingMiningFx = undefined; });
+    }
+    return pendingMiningFx;
   }
 
   async function exchanges() {
@@ -679,6 +704,19 @@ export function createApp({
           error: "NiceHash public API is unavailable. Try Scan All again shortly.",
         }));
       }
+      return;
+    }
+    if (path === "/api/mining/fx") {
+      let status = 200;
+      let payload;
+      try {
+        payload = await miningFx();
+      } catch {
+        status = 502;
+        payload = { error: "BTC and CAD reference rates are unavailable." };
+      }
+      res.writeHead(status, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+      res.end(JSON.stringify(payload));
       return;
     }
     if (path === "/api/mining/virtual-packages") {

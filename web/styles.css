@@ -6223,3 +6223,8 @@ form textarea { min-height: 76px; resize: vertical; }
   margin-top: 14px;
 }
 
+
+    .hl-strategy-inputs { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%, 12rem),1fr)); gap:0.75rem; margin:1rem 0; }
+    .hl-strategy-inputs label { display:grid; gap:0.3rem; }
+    .hl-strategy-inputs input { width:100%; box-sizing:border-box; padding:0.65rem; background:#0c141b; color:#f8f4e7; border:1px solid #697783; border-radius:0.35rem; }
+    #hl-strategy-result { display:block; color:#52ebd6; }

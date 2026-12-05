@@ -51,6 +51,7 @@ import com.example.domain.models.BaseFiatCurrency
 import com.example.domain.models.MarketTicker
 import com.example.ui.components.NICEHASH_EASYMINING_URL
 import com.example.ui.components.NICEHASH_MY_MARKETPLACE_URL
+import com.example.ui.components.MiningStrategyLab
 import com.example.ui.components.NiceHashArbitrageSection
 import com.example.ui.components.NiceHashBrandedCard
 import com.example.ui.components.NiceHashBrandedLinkButton
@@ -67,13 +68,13 @@ import com.example.ui.theme.DmMonoFontFamily
 import com.example.ui.theme.NiceHashColors
 import com.example.ui.theme.NiceHashFontFamily
 import com.example.viewmodel.DailyPayoutMoversUiState
-import com.example.viewmodel.HomeMineUiState
 import com.example.viewmodel.NiceHashArbitrageUiState
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
 private enum class NiceHashToolkitTab(val label: String) {
+    STRATEGY("Strategy Lab"),
     STUDIO("Virtual Studio"),
     PAYOUT_MOVERS("Payout Movers"),
     TOP_ASICS("Top ASICs"),
@@ -98,20 +99,24 @@ fun NiceHashToolkitScreen(
     onRefreshMarketplace: (Boolean) -> Unit,
     onScanOptimizer: () -> Unit,
     onToggleAutoPoll: (Boolean) -> Unit,
-    homeMineState: HomeMineUiState? = null,
+    accountId: String? = null,
+    onOpenFleet: () -> Unit = {},
+    onOpenPoolCompare: () -> Unit = {},
     dailyPayoutMoversState: DailyPayoutMoversUiState = DailyPayoutMoversUiState(),
     onRefreshDailyPayoutMovers: () -> Unit = {},
     onToggleDailyPayoutAutoRefresh: (Boolean) -> Unit = {}
 ) {
     val context = LocalContext.current
-    var activeTab by remember { mutableStateOf(NiceHashToolkitTab.STUDIO) }
+    var activeTab by remember { mutableStateOf(NiceHashToolkitTab.STRATEGY) }
     var optimizerSide by remember { mutableStateOf("BUYER") } // BUYER or SELLER
     var selectedFiat by remember(defaultFiat) { mutableStateOf(defaultFiat) }
-    var trackedSessions by remember { mutableStateOf(NiceHashVirtualMiningStore.loadSessions(context)) }
+    var trackedSessions by remember(accountId) {
+        mutableStateOf(accountId?.let { NiceHashVirtualMiningStore.loadSessions(context, it) }.orEmpty())
+    }
 
     fun persistSessions(next: List<TrackedVirtualMiningSession>) {
         trackedSessions = next
-        NiceHashVirtualMiningStore.saveSessions(context, next)
+        accountId?.let { NiceHashVirtualMiningStore.saveSessions(context, it, next) }
     }
 
     val btcPriceUsd = remember(tickers) {
@@ -148,7 +153,7 @@ fun NiceHashToolkitScreen(
                     NiceHashWordmark(
                         markSize = 38.dp,
                         fontSize = 22.sp,
-                        subtitle = "MINING PROFIT OPTIMIZING TOOLKIT"
+                        subtitle = "MARKETPLACE DATA"
                     )
                     // CAD / USD Instant Toggle for all calculators & tables
                     Row(
@@ -181,8 +186,9 @@ fun NiceHashToolkitScreen(
                     }
                 }
 
+                Text("Adaptive Miner", style = androidx.compose.material3.MaterialTheme.typography.headlineSmall)
                 Text(
-                    text = "Live NiceHash public API profit optimizer, CAD/USD hashrate buyer calculators with full 3% fee math, EU vs. USA orderbook floor arbitrage, and EasyMining virtual packages.",
+                    text = "Compare pool returns, monitor workers and simulate NiceHash rentals in CAD or USD.",
                     fontFamily = NiceHashFontFamily,
                     fontSize = 12.5.sp,
                     lineHeight = 18.sp,
@@ -201,7 +207,7 @@ fun NiceHashToolkitScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     NiceHashBrandedLinkButton(
-                        text = "Buy on NiceHash",
+                        text = "NiceHash marketplace",
                         url = NICEHASH_MY_MARKETPLACE_URL,
                         filled = true,
                         modifier = Modifier.weight(1f),
@@ -257,6 +263,10 @@ fun NiceHashToolkitScreen(
         }
 
         when (activeTab) {
+            NiceHashToolkitTab.STRATEGY -> {
+                item { MiningStrategyLab(selectedFiat, fx, onOpenFleet, onOpenPoolCompare) }
+            }
+
             NiceHashToolkitTab.STUDIO -> {
                 item {
                     NiceHashVirtualMiningStudio(
@@ -303,10 +313,13 @@ fun NiceHashToolkitScreen(
             }
 
             NiceHashToolkitTab.LIVE_DASHBOARD -> {
+                if (accountId == null) {
+                    item { Text("Sign in to save tracked virtual mining sessions across restarts.") }
+                }
                 item {
                     NiceHashVirtualDashboardSection(
                         state = state,
-                        homeMineState = homeMineState,
+                        homeMineState = null,
                         sessions = trackedSessions,
                         selectedFiat = selectedFiat,
                         btcPriceUsd = btcPriceUsd,
@@ -317,7 +330,7 @@ fun NiceHashToolkitScreen(
                         onUpdateSessionPayout = { id, payoutUsd, status ->
                             persistSessions(
                                 trackedSessions.map { s ->
-                                    if (s.id == id) s.copy(recordedPayoutUsd = payoutUsd, status = status) else s
+                                    if (s.id == id) s.copy(recordedPayoutUsd = payoutUsd, status = status, payoutRecorded = true) else s
                                 }
                             )
                         },

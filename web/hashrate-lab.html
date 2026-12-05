@@ -10,7 +10,7 @@
   <meta property="og:description" content="Live NiceHash Virtual Mining Studio, ViaBTC & Biggest Global Pools first (Foundry USA, AntPool, ViaBTC, F2Pool, NiceHash + 2Miners), 47-rig ASIC leaderboard & My Fleet ROI.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://lg-digital.ca/hashrate-lab">
-  <title>NiceHash, ViaBTC &amp; Top Global Pools Toolkit (CAD/USD) | LG Digital</title>
+  <title>Adaptive Miner | LG Digital</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -316,7 +316,7 @@
       .hl-opt-item { flex-direction: column; align-items: flex-start; }
       .hl-opt-actions { align-items: flex-start; width: 100%; flex-direction: row; justify-content: space-between; }
     }
-  </style>
+    </style>
   <script type="module" src="/hashrate-lab.js"></script>
   <script type="module" src="/walkthrough-player.js"></script>
   <script type="module" src="/lead-funnel.js"></script>
@@ -332,10 +332,10 @@
           <small>LG-DIGITAL.CA</small>
         </span>
       </a>
-      <nav class="main-nav" aria-label="NiceHash toolkit navigation">
-        <a href="/">Trading Desk</a>
+      <nav class="main-nav" aria-label="Adaptive Miner navigation">
+        <a href="/#live-desk">Adaptive Agent</a>
         <a href="/tools">Free Calculators</a>
-        <a href="/hashrate-lab" class="active-nav">NiceHash Toolkit</a>
+        <a href="/hashrate-lab" class="active-nav">Adaptive Miner</a>
         <a href="/partners">Partners</a>
         <a href="/links">Links Hub</a>
       </nav>
@@ -363,9 +363,9 @@
             </a>
             <span class="eyebrow nh-font" style="margin:0;color:#FBC241">NICEHASH, VIABTC &amp; TOP GLOBAL POOLS TOOLKIT v2.5.4 · CAD &amp; USD</span>
           </div>
-          <h1 id="hl-hero-title">NiceHash Virtual Mining, ViaBTC &amp; Biggest Pools Hub</h1>
+          <h1 id="hl-hero-title">Adaptive Miner</h1>
           <p class="legal-meta">
-            All calculators translate automatically into <strong>CAD or USD</strong>. Launch a live <strong>Virtual Mining Studio</strong> with real-time payout charts &amp; direct NiceHash buy links, compare the <strong>world's biggest best-payout pools first</strong> (Foundry USA, AntPool, <strong>ViaBTC Live</strong>, F2Pool, NiceHash, SpiderPool, Luxor, Braiins + 2Miners), and rank <strong>47 flagship ASICs</strong> with <strong>My Fleet ROI</strong>.
+            Compare physical and rented hashpower, review compatible pools and track mining estimates in CAD or USD. NiceHash marketplace and EasyMining links open the provider’s site.
           </p>
           <div class="hl-coin-strip" aria-label="Supported proof-of-work coins">
             <span class="hl-coin-pill"><span class="hl-coin-badge" style="background:#F7931A">BTC</span>SHA256</span>
@@ -397,6 +397,7 @@
             <button type="button" class="btn btn-teal btn-sm" data-walkthrough-id="nicehash-virtual-studio">▶ Watch Setup Video (1:00)</button>
           </div>
           <div class="tools-jump-row">
+            <a href="#hl-strategy" class="btn btn-gold btn-sm">Strategy Lab</a>
             <a href="#hl-virtual-studio" class="btn btn-gold btn-sm">Virtual Mining Studio</a>
             <a href="#hl-movers" class="btn btn-ghost btn-sm">Top Pools &amp; Movers</a>
             <a href="#hl-top-pools" class="btn btn-ghost btn-sm">ViaBTC &amp; Biggest Pools</a>
@@ -433,12 +434,34 @@
       </section>
 
       <!-- Inline Mining & NiceHash Setup Video Strip -->
+      <section id="hl-strategy" class="panel tool-panel" aria-labelledby="hl-strategy-title">
+        <h2 id="hl-strategy-title">Physical vs. rental strategy lab</h2>
+        <p>Enter quotes for the same algorithm and effective hashrate. Compare an ASIC, GPU or CPU with a rental over the same period. The estimate uses a daily average electricity schedule and includes the modeled 3% buyer fee. Inputs start with examples.</p>
+        <form id="hl-strategy-form">
+          <div class="hl-strategy-inputs">
+            <label>Run hours<input type="number" name="hours" step="any" min="0.01" max="240" value="24" required></label>
+            <label>Gross pool estimate (USD/day)<input type="number" name="grossPerDay" step="any" min="0" value="20" required></label>
+            <label>Physical power draw (W)<input type="number" name="watts" step="any" min="0" value="2000" required></label>
+            <label>Peak hours each day<input type="number" name="peakHours" step="any" min="0" max="24" value="8" required></label>
+            <label>Peak electricity (USD/kWh)<input type="number" name="peakRate" step="any" min="0" value="0.2" required></label>
+            <label>Off-peak electricity (USD/kWh)<input type="number" name="offPeakRate" step="any" min="0" value="0.1" required></label>
+            <label>Rental for equivalent hashrate (USD/day)<input type="number" name="rentalPerDay" step="any" min="0" value="10" required></label>
+            <label>Rental setup fee (USD)<input type="number" name="setupFee" step="any" min="0" value="1" required></label>
+            <label>Pool fee (%)<input type="number" name="poolFeePercent" step="any" min="0" max="100" value="2" required></label>
+            <label>Pool payout threshold (USD equivalent)<input type="number" name="payoutThreshold" step="any" min="0" value="100" required></label>
+            <label>Simulation spending cap (USD)<input type="number" name="spendingCap" step="any" min="0" value="25" required></label>
+          </div>
+          <output id="hl-strategy-result" aria-live="polite"></output>
+        </form>
+        <p class="legal-meta">Simulation only. Purchases and recurring orders are disabled. Time to threshold assumes a zero starting balance and steady pool credits.</p>
+      </section>
+
       <section aria-label="NiceHash and mining setup video guides">
         <div class="hl-tut-strip">
           <button type="button" class="hl-tut-btn" data-walkthrough-id="nicehash-virtual-studio">
             <small>▶ VIDEO 05 · 1:00</small>
             <strong>Virtual Mining &amp; Live Chart</strong>
-            <span>CAD/USD toggle, packages &amp; live payout curve</span>
+            <span>CAD/USD toggle, packages &amp; projected payout curve</span>
           </button>
           <button type="button" class="hl-tut-btn" data-walkthrough-id="nicehash-api-workers">
             <small>▶ VIDEO 06 · 1:15</small>
@@ -463,7 +486,7 @@
         <div class="panel-heading">
           <div>
             <p class="eyebrow" style="color:#FBC241">NEW · INTERACTIVE NICEHASH VIRTUAL MINING STUDIO</p>
-            <h2 id="hl-virtual-heading" class="nh-font">Scan Live Packages &amp; Watch Real-Time Payout Progress (<span data-curr-label>CAD</span>)</h2>
+            <h2 id="hl-virtual-heading" class="nh-font">Compare Packages &amp; Simulate Payouts (<span data-curr-label>CAD</span>)</h2>
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center">
             <button type="button" class="hl-chip active" data-vm-mode="rentals">Hashpower Rentals</button>
@@ -472,7 +495,7 @@
           </div>
         </div>
         <p class="tool-note">
-          Pick any live NiceHash rental or EasyMining package below, set your budget in <strong data-curr-label>CAD</strong>, run the real-time virtual payout line chart, or click <strong>Buy on NiceHash →</strong> to open that exact package directly on NiceHash.
+          Pick any live NiceHash rental or EasyMining package below, set your budget in <strong data-curr-label>CAD</strong>, run a payout simulation, or click <strong>Buy on NiceHash →</strong> to open that exact package directly on NiceHash.
         </p>
 
         <div class="tool-grid" style="margin-top:1rem">
@@ -487,7 +510,7 @@
           <div class="tool-result-card">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap">
               <div>
-                <p class="eyebrow" style="margin:0;color:#1CE8D0">VIRTUAL MINING LIVE DASHBOARD</p>
+                <p class="eyebrow" style="margin:0;color:#1CE8D0">VIRTUAL MINING SIMULATION</p>
                 <strong id="hl-vm-selected-title" class="nh-font" style="font-size:1.05rem">SHA256AsicBoost · BTC</strong>
               </div>
               <span id="hl-vm-state-pill" class="venue-pill">Ready</span>
@@ -495,7 +518,7 @@
 
             <div class="hl-kpi-row" style="grid-template-columns:repeat(3,minmax(0,1fr));margin:0.75rem 0">
               <div class="hl-kpi">
-                <small>Accrued Payout</small>
+                <small>Projected Payout</small>
                 <strong id="hl-vm-payout" class="profit-pos">$0.00</strong>
               </div>
               <div class="hl-kpi">
@@ -515,10 +538,10 @@
             <div class="hl-progress-bar"><div id="hl-vm-progress" class="hl-progress-fill" style="width:0%"></div></div>
 
             <div class="hl-chart-frame" style="margin-top:0.75rem">
-              <svg id="hl-vm-chart" viewBox="0 0 600 185" role="img" aria-label="Real-time virtual mining payout vs spend chart"></svg>
+              <svg id="hl-vm-chart" viewBox="0 0 600 185" role="img" aria-label="Simulated mining payout versus spend chart"></svg>
             </div>
             <div class="hl-legend">
-              <span><i class="hl-dot" style="background:#1CE8D0"></i>Real-time payout (<span data-curr-label>CAD</span>)</span>
+              <span><i class="hl-dot" style="background:#1CE8D0"></i>Simulated payout (<span data-curr-label>CAD</span>)</span>
               <span><i class="hl-dot" style="background:#FBC241"></i>Cumulative spend + 3% fee (<span data-curr-label>CAD</span>)</span>
             </div>
 
@@ -529,7 +552,7 @@
             </label>
 
             <div style="display:flex;flex-wrap:wrap;gap:0.5rem;margin-top:0.75rem">
-              <button type="button" id="hl-vm-toggle" class="btn btn-teal btn-sm">▶ Start Live Session</button>
+              <button type="button" id="hl-vm-toggle" class="btn btn-teal btn-sm">Start simulation</button>
               <button type="button" id="hl-vm-ff" class="btn btn-outline btn-sm">+1h Fast-Forward</button>
               <button type="button" id="hl-vm-reset" class="btn btn-ghost btn-sm">Reset</button>
               <a
@@ -742,7 +765,7 @@
               </select>
             </label>
             <label class="tool-field" style="margin:0">
-              <span>Public 2Miners Payout Wallet Address (saved locally · zero API keys)</span>
+              <span>Public 2Miners payout address (this page only)</span>
               <input id="hl-2m-wallet-input" type="text" placeholder="Paste your public 2Miners mining address (no private keys)" autocomplete="off">
             </label>
             <button type="submit" id="hl-2m-track-btn" class="btn btn-teal">Track Live Workers</button>
@@ -774,6 +797,13 @@
           <div class="hl-kpi"><small>ViaBTC Pool Net</small><strong id="hl-pc-via">—</strong><small id="hl-pc-via-sub">4% PPS+ fee + power</small></div>
           <div class="hl-kpi"><small>Winner &amp; Daily Edge</small><strong id="hl-pc-winner">—</strong><small id="hl-pc-delta">Tap Compare Live</small></div>
         </div>
+        <label class="tool-field">
+          <span>Notify on this page when the daily lead reaches (USD)</span>
+          <input type="number" id="hl-pc-alert-target" placeholder="Optional" min="0" step="0.01">
+        </label>
+        <p id="hl-pc-alert" role="status"></p>
+        <svg id="hl-pc-history" viewBox="0 0 600 110" role="img" aria-label="Recent daily net estimates by pool"></svg>
+        <p id="hl-pc-history-status" class="tool-note"></p>
       </section>
 
       <section class="hl-partner-strip" aria-label="Open NiceHash buy flow">

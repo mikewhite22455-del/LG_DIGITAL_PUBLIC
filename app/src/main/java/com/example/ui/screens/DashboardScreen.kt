@@ -174,7 +174,6 @@ fun DashboardScreen(
     onSignedOut: () -> Unit = {},
     onSaveCloudStrategy: ((symbol: String, dcaUsd: Double, cadenceDays: Int, trailPct: Double, tpPct: Double) -> Unit)? = null,
     homeMineState: HomeMineUiState? = null,
-    onNavigateToHomeMine: () -> Unit = onNavigateToMining,
     niceHashState: NiceHashArbitrageUiState = NiceHashArbitrageUiState(),
     onNavigateToNiceHashToolkit: () -> Unit = {}
 ) {
@@ -339,7 +338,6 @@ fun DashboardScreen(
                 val mineRigsOnline = homeMineState?.rigs?.count { homeMineState.telemetryByRigId[it.id]?.online == true } ?: 0
                 val mineWorkersOnline = homeMineState?.remotePoolSnapshots?.values?.filter { it.online }?.sumOf { it.onlineWorkers } ?: 0
                 val mineDailyNet = homeMineState?.economics?.dailyNetProfitUsd
-                val minePeakTemp = homeMineState?.telemetryByRigId?.values?.filter { it.online }?.maxOfOrNull { it.maxTempC } ?: 0.0
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -388,7 +386,7 @@ fun DashboardScreen(
                             }
                         }
                         Text(
-                            text = if (autopilotOn) "Autopilot + Scanner ON" else "Autopilot Paused",
+                            text = "Adaptive Agent",
                             style = MaterialTheme.typography.labelMedium,
                             color = LgColors.InkPrimary,
                             fontWeight = FontWeight.SemiBold,
@@ -396,7 +394,12 @@ fun DashboardScreen(
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = if (autopilotOn) "Stays active in BG · Tap Trade" else "Tap to arm 24/7 scanner",
+                            text = when {
+                                tradeState?.autopilotTelemetry?.drawdownLockActive == true ||
+                                    tradeState?.autopilotTelemetry?.manualEntriesHalted == true -> "Exit-Only"
+                                autopilotOn -> "Autopilot active"
+                                else -> "Autopilot paused"
+                            },
                             style = MaterialTheme.typography.labelSmall,
                             color = LgColors.InkMuted,
                             maxLines = 1,
@@ -416,7 +419,7 @@ fun DashboardScreen(
                                 else LgColors.Gold.copy(alpha = 0.45f),
                                 shape = RoundedCornerShape(14.dp)
                             )
-                            .clickable { onNavigateToHomeMine() }
+                            .clickable { onNavigateToNiceHashToolkit() }
                             .padding(horizontal = 12.dp, vertical = 10.dp)
                             .testTag("home_z15_mine_strip"),
                         verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -427,12 +430,12 @@ fun DashboardScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Filled.Memory,
-                                contentDescription = "Z15 Pro Home Mine",
+                                contentDescription = null,
                                 tint = LgColors.GoldBright,
                                 modifier = Modifier.size(16.dp)
                             )
                             Text(
-                                text = "Z15 PRO MINE",
+                                text = "MINING INTELLIGENCE",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = LgColors.GoldBright,
                                 fontWeight = FontWeight.Bold,
@@ -441,11 +444,7 @@ fun DashboardScreen(
                             )
                         }
                         Text(
-                            text = when {
-                                mineRigsOnline > 0 -> "$mineRigsOnline LAN · ${if (minePeakTemp > 0.0) "${minePeakTemp.toInt()}°C" else "LIVE"}"
-                                mineWorkersOnline > 0 -> "$mineWorkersOnline NiceHash Live"
-                                else -> "Watchdog Armed"
-                            },
+                            text = "Adaptive Miner",
                             style = MaterialTheme.typography.labelMedium,
                             color = LgColors.InkPrimary,
                             fontWeight = FontWeight.SemiBold,
@@ -453,10 +452,11 @@ fun DashboardScreen(
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = if (mineDailyNet != null) {
-                                "Est. ${Formatters.formatUsd(mineDailyNet)}/d · Tap Fleet"
-                            } else {
-                                "Tap for Z15 Pro & NiceHash"
+                            text = when {
+                                mineDailyNet != null -> "Est. ${Formatters.formatUsd(mineDailyNet)}/day"
+                                mineWorkersOnline > 0 -> "$mineWorkersOnline workers online"
+                                mineRigsOnline > 0 -> "$mineRigsOnline rigs online"
+                                else -> "Pools, marketplace and fleet"
                             },
                             style = MaterialTheme.typography.labelSmall,
                             color = LgColors.InkMuted,

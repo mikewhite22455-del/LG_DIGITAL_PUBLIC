@@ -4870,6 +4870,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             com.example.core.AutopilotForegroundService.stop(ctx)
             runCatching { repository.updateAccountConfig(autopilotRunning = false) }
             if (!firebaseUserId.isNullOrBlank()) {
+                com.example.core.NiceHashVirtualMiningStore.clearSessions(ctx, firebaseUserId)
                 runCatching {
                     com.example.data.remote.CloudSyncRepository(ctx)
                         .deleteAllUserCloudData(firebaseUserId)
