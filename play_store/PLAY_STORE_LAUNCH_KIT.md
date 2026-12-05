@@ -47,12 +47,11 @@ IMPORTANT DISCLOSURE
 LG Digital is a non-custodial software tool and does not hold, custody, or transmit user funds, nor does it provide financial, tax, or investment advice. Cryptocurrency trading involves substantial risk of loss. Always configure exchange API keys with withdrawals disabled.
 ```
 
-### What's New (Release Notes — v2.4.6, 442 / 500 chars)
+### What's New (Release Notes — v2.4.9, ~420 / 500 chars)
 ```text
-• Enhanced Adaptive Autopilot and background risk-guard reliability across live and paper trading desks.
-• Added 1-tap shareable PnL summary cards for exporting portfolio snapshots cleanly.
-• Expanded Vault with Canadian CAD on-ramp, trader OpSec security, charting, and mining partner directories.
-• Added optional Exchange Broker-ID support alongside zero-permission CSV exports and Exit-Only drawdown protection.
+• Marketplace Profit Optimizer (Pro/Elite/Founder): live NiceHash public Top 10 seller/buyer ranks plus virtual hashrate-rent compare, order math, and P&L in Labs → Miner.
+• Educational only — no on-device mining; hashrate buys stay on NiceHash.
+• Website marketing preview for the premium desk; Google Play membership unlocks the in-app tool.
 ```
 
 ---

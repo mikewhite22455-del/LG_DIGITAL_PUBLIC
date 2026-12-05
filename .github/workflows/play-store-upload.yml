@@ -1,0 +1,73 @@
+name: Google Play Upload (AAB)
+
+on:
+  workflow_dispatch:
+    inputs:
+      track:
+        description: "Play Console track"
+        required: true
+        default: "internal"
+        type: choice
+        options:
+          - internal
+          - alpha
+          - beta
+          - production
+      status:
+        description: "Release status"
+        required: true
+        default: "draft"
+        type: choice
+        options:
+          - draft
+          - completed
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  upload:
+    name: Upload signed AAB to Google Play
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require Play service account
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          if [ -z "${PLAY_SERVICE_ACCOUNT_JSON:-}" ]; then
+            echo "::error::Missing GitHub Actions secret PLAY_SERVICE_ACCOUNT_JSON (Play Console service-account JSON with Android Publisher access)."
+            exit 1
+          fi
+
+      - name: Download latest signed AAB from CI
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          RUN_ID="$(gh run list --repo "${{ github.repository }}" \
+            --workflow "Android Signed APK & AAB Release Build" \
+            --branch main --status success --limit 1 --json databaseId \
+            --jq '.[0].databaseId')"
+          if [ -z "$RUN_ID" ] || [ "$RUN_ID" = "null" ]; then
+            echo "::error::No successful Android release build found on main."
+            exit 1
+          fi
+          echo "Using Android CI run $RUN_ID"
+          mkdir -p dist-play
+          gh run download "$RUN_ID" -n LG-Digital-release-aab -D dist-play --repo "${{ github.repository }}"
+          AAB="$(find dist-play -name '*.aab' | head -n 1)"
+          test -n "$AAB"
+          echo "AAB=$AAB" >> "$GITHUB_ENV"
+          ls -lh "$AAB"
+
+      - name: Upload to Google Play
+        uses: r0adkll/upload-google-play@v1.1.3
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.aistudio.lgdigital.kxrmqp
+          releaseFiles: ${{ env.AAB }}
+          track: ${{ inputs.track }}
+          status: ${{ inputs.status }}
+          releaseName: "2.4.9 (26)"
+          changesNotSentForReview: true
