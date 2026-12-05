@@ -27,19 +27,14 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Require Firebase CI token
+      - name: Deploy Hosting (skip when FIREBASE_TOKEN unset)
         env:
           FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
         run: |
           if [ -z "${FIREBASE_TOKEN:-}" ]; then
-            echo "::error::Missing GitHub Actions secret FIREBASE_TOKEN. Create a CI token with: npx firebase-tools login:ci — then add it as repo secret FIREBASE_TOKEN."
-            exit 1
+            echo "::warning::FIREBASE_TOKEN secret is not set — skipping Firebase Hosting deploy. Add repo secret FIREBASE_TOKEN (from npx firebase-tools login:ci) to enable deploys."
+            exit 0
           fi
-
-      - name: Deploy Hosting
-        env:
-          FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
-        run: |
           npx --yes firebase-tools@15 deploy \
             --only hosting \
             --project gen-lang-client-0651956804 \

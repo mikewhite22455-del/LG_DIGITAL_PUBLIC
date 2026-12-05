@@ -217,7 +217,7 @@ fun LegalAndDisclosureDialog(
                             )
                             DisclosureSection(
                                 heading = "No On-Device Cryptocurrency Mining",
-                                body = "The Universal Miner tab shows external PoW profitability estimates and, for Pro / Elite / Founder members, educational Marketplace Profit Optimizer rankings plus virtual hashrate-rent math. LG Digital never mines on your phone and never places NiceHash orders for you — buys stay on NiceHash.",
+                                body = "The Universal Miner tab shows external PoW profitability estimates, NiceHash × ViaBTC educational compare (gross/fees/electricity in USD/CAD), optional read-only worker demos, virtual package scanner (Hashpower Rentals / EasyMining toggle), and, for Pro / Elite / Founder members, Marketplace Profit Optimizer rankings plus virtual hashrate-rent math. LG Digital never mines on your phone, never buys hashpower for you, and never auto-switches pools — real hashrate buys stay on NiceHash.",
                                 accent = LgColors.GoldBright
                             )
                             DisclosureSection(

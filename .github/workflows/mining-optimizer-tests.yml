@@ -4,10 +4,13 @@ on:
   push:
     branches:
       - codex/pool-profit-optimizer-20261204
+      - main
   pull_request:
     paths:
-      - 'app/**'
-      - '.github/workflows/mining-optimizer-tests.yml'
+      - "app/**"
+      - "web/**"
+      - ".github/workflows/mining-optimizer-tests.yml"
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -31,6 +34,8 @@ jobs:
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0"
       - name: Run Android unit tests
         run: ./gradlew :app:testDebugUnitTest
+      - name: Web NiceHash + package scanner tests
+        run: node --test web/nicehash-public.test.mjs web/virtual-package-scanner.test.mjs web/pool-profit-compare.test.mjs
       - name: Prepare test-only debug signing
         run: |
           keytool -genkeypair -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
