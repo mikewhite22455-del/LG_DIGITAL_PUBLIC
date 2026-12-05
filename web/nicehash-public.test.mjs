@@ -46,7 +46,8 @@ test("buyer scoring uses live market price and unit conversion", () => {
   assert.equal(row.minPrice, 0.0001);
   assert.equal(row.poolRevenue, 2.0);
   assert.equal(row.edgePct, 100);
-  assert.equal(row.worthIt, true);
+  assert.equal(row.buyerRevenueBasis, "normalized-sample");
+  assert.equal(row.worthIt, false);
 });
 
 test("buyer without live price skips edge", () => {
