@@ -75,7 +75,7 @@ enum class PreviewDestination(
     LABS_ARBITRAGE("Cross-Exchange Arbitrage", "Multi-venue order book VWAP spread scanner", Icons.AutoMirrored.Filled.CompareArrows),
     LABS_SPORTS("Sports Edge & Kelly", "Arbitrage, devig, Kelly sizing, and Poisson simulator", Icons.Filled.SportsScore),
     LABS_EARN_RISK("Earn & Risk Calculators", "Compound APY, impermanent loss, and position risk sizer", Icons.Filled.Savings),
-    LABS_MINING("Crypto Miner Desk", "PoW quotes, NiceHash Hashrate Buyer Lab, and pool partners", Icons.Filled.Memory),
+    LABS_MINING("Crypto Miner Desk", "PoW quotes, premium Marketplace Profit Optimizer, and pool partners", Icons.Filled.Memory),
     VAULT("Vault & Security", "Paper ledger, alerts, cold wallets, and AES-256 keys", Icons.Filled.AccountBalanceWallet),
     HELP("Support & Walkthrough", "Interactive guide and AI copilot onboarding", Icons.Filled.HelpOutline)
 }

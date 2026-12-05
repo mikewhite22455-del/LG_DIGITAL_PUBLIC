@@ -18,8 +18,8 @@ android {
         applicationId = "com.aistudio.lgdigital.kxrmqp"
         minSdk = 26
         targetSdk = 36
-        versionCode = 25
-        versionName = "2.4.8"
+        versionCode = 26
+        versionName = "2.4.9"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -117,6 +117,8 @@ dependencies {
     implementation(libs.androidx.credentials.play.services)
     implementation(libs.googleid)
     implementation(libs.play.billing.ktx)
+
+    testImplementation("junit:junit:4.13.2")
 
     debugImplementation(libs.androidx.compose.ui.tooling)
 }

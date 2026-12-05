@@ -495,6 +495,50 @@ data class MiningQuote(
     val estDailyUsdPerUnit: Double
 )
 
+/** NiceHash public marketplace ranking row (seller payouts or buyer edge). */
+data class MarketplaceOptimizerRow(
+    val rank: Int,
+    val algorithm: String,
+    val title: String,
+    val side: String,
+    val profitScore: Double,
+    val paying: Double? = null,
+    val speed: Double? = null,
+    val ticker: String? = null,
+    val unit: String? = null,
+    val marketPrice: Double? = null,
+    val poolRevenue: Double? = null,
+    val edgePct: Double? = null,
+    val worthIt: Boolean = false,
+    val maxLimit: Double? = null
+)
+
+data class MarketplaceOptimizerScan(
+    val scannedAtMs: Long,
+    val sellerTop: List<MarketplaceOptimizerRow>,
+    val buyerTop: List<MarketplaceOptimizerRow>,
+    val sellerAlgorithmsScanned: Int,
+    val buyerAlgorithmsScanned: Int
+)
+
+/** Educational virtual hashrate-rent P&amp;L sample (no real orders). */
+data class VirtualMiningScenario(
+    val id: String,
+    val ticker: String,
+    val algorithm: String,
+    val unit: String,
+    val marketPriceBtc: Double,
+    val poolRevenueBtc: Double,
+    val availableUnits: Double
+) {
+    val edgePct: Double
+        get() = if (marketPriceBtc > 0.0) {
+            ((poolRevenueBtc - marketPriceBtc) / marketPriceBtc) * 100.0
+        } else {
+            0.0
+        }
+}
+
 data class SportsArbResult(
     val impliedProbTotalPct: Double,
     val edgePct: Double,

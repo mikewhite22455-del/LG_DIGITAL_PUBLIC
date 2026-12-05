@@ -1418,6 +1418,9 @@ fun LgDigitalAppShell(
                             onAnalyzeResearch = viewModel::analyzeResearchCoin,
                             onSaveWatchlist = viewModel::saveToWatchlist,
                             onRefreshMining = viewModel::loadMiningQuotes,
+                            membershipTier = membershipProfile.tier,
+                            onOpenMembershipBilling = { showMembershipScreen = true },
+                            onScanMarketplaceOptimizer = viewModel::scanMarketplaceOptimizer,
                             onOpenCoinInTrade = { sym ->
                                 viewModel.selectTradeSymbol(sym)
                                 navigateToTab(TradeRoute)
