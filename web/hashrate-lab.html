@@ -1,0 +1,592 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#040F14">
+  <meta name="description" content="Preview LG Digital’s Marketplace Profit Optimizer for virtual hashrate mining — the full premium desk lives in the Android app (Pro / Elite / Founder). This page is a public marketing preview only.">
+  <link rel="canonical" href="https://lg-digital.ca/hashrate-lab">
+  <meta property="og:title" content="Marketplace Profit Optimizer Preview | LG Digital">
+  <meta property="og:description" content="Public preview of virtual hashrate mining economics. Unlock live Top 10 scans + in-app rent lab with Pro, Elite, or Founder on Google Play.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://lg-digital.ca/hashrate-lab">
+  <title>Marketplace Profit Optimizer Preview | LG Digital</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=DM+Mono:wght@400;500;700&family=DM+Sans:wght@400;500;600;700&family=Orbitron:wght@600;700;800&display=swap">
+  <link rel="stylesheet" href="/styles.css">
+  <style>
+    .hl-table-wrap { overflow-x: auto; margin-top: 1rem; }
+    .hl-table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+    .hl-table th, .hl-table td { padding: 0.75rem 0.85rem; border-top: 1px solid var(--border); text-align: left; vertical-align: top; }
+    .hl-table th { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-dim); }
+    .hl-table .mono { font-family: var(--font-mono); font-size: 0.82rem; }
+    .hl-table .ink-dim { color: var(--ink-dim); }
+    .hl-compare-grid { display: grid; gap: 1rem; grid-template-columns: 1fr; margin-top: 1.25rem; }
+    @media (min-width: 900px) {
+      .hl-compare-grid { grid-template-columns: 1fr auto 1fr; align-items: stretch; }
+    }
+    .hl-side-card { background: var(--panel-elev); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 1rem; }
+    .hl-vs { display: flex; align-items: center; justify-content: center; font-family: var(--font-mono); color: var(--gold); }
+    .hl-stat-row { display: flex; justify-content: space-between; gap: 0.75rem; font-family: var(--font-mono); font-size: 0.78rem; margin-top: 0.45rem; }
+    .hl-stat-row span:first-child { color: var(--ink-dim); }
+    .hl-hud {
+      position: fixed; right: 1rem; bottom: 1rem; z-index: 40;
+      width: min(22rem, calc(100vw - 2rem));
+      background: rgba(9, 27, 36, 0.96); border: 1px solid var(--border-bright);
+      border-radius: var(--radius); padding: 0.9rem 1rem; backdrop-filter: blur(10px);
+      box-shadow: 0 12px 40px rgba(0,0,0,0.45);
+    }
+    .hl-hud-top { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
+    .hl-chart-frame {
+      margin-top: 1rem; border: 1px solid var(--border); border-radius: var(--radius-sm);
+      background: var(--panel-elev); padding: 0.75rem; overflow: hidden;
+    }
+    .hl-chart-frame svg { width: 100%; height: auto; display: block; }
+    .hl-legend { display: flex; gap: 1rem; flex-wrap: wrap; font-family: var(--font-mono); font-size: 0.75rem; color: var(--ink-dim); margin-top: 0.5rem; }
+    .hl-dot { display: inline-block; width: 0.55rem; height: 0.55rem; border-radius: 50%; margin-right: 0.35rem; }
+    .hl-opt-tabs { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1rem 0 0.75rem; }
+    .hl-opt-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.55rem; }
+    .hl-opt-item {
+      display: flex; justify-content: space-between; gap: 0.75rem; align-items: center;
+      border: 1px solid var(--border); border-radius: var(--radius-sm);
+      background: var(--panel-elev); padding: 0.75rem 0.9rem;
+    }
+    .hl-opt-item.top { border-color: rgba(229, 184, 75, 0.55); background: rgba(229, 184, 75, 0.08); }
+    .hl-opt-item .rank { font-family: var(--font-mono); color: var(--gold); min-width: 2rem; }
+    .hl-opt-meta { font-family: var(--font-mono); font-size: 0.75rem; color: var(--ink-dim); margin-top: 0.2rem; }
+    .hl-opt-score { text-align: right; font-family: var(--font-mono); }
+    .hl-opt-score strong { display: block; color: var(--teal); font-size: 1rem; }
+    .hl-formula {
+      margin: 0; padding: 0.9rem 1rem; border-radius: var(--radius-sm);
+      border: 1px solid var(--border); background: var(--ink);
+      font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.55; color: var(--mist);
+      white-space: pre-wrap;
+    }
+    .hl-reality-grid {
+      display: grid; gap: 1rem; margin-top: 1.25rem;
+      grid-template-columns: 1fr;
+    }
+    @media (min-width: 900px) {
+      .hl-reality-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    .hl-reality-grid article {
+      border: 1px solid var(--border); border-radius: var(--radius-sm);
+      background: var(--panel-elev); padding: 1rem;
+    }
+    .hl-reality-grid h3 {
+      margin: 0 0 0.65rem; font-family: var(--font-display); font-size: 1rem; color: var(--gold);
+    }
+    .hl-reality-grid ul { margin: 0; padding-left: 1.1rem; color: var(--ink-muted); font-size: 0.9rem; }
+    .hl-reality-grid li + li { margin-top: 0.35rem; }
+    .hl-reality-grid p { margin: 0; color: var(--ink-muted); font-size: 0.9rem; line-height: 1.55; }
+    .hl-band {
+      margin-top: 0.75rem; padding: 0.7rem 0.85rem; border-radius: 8px;
+      border: 1px solid var(--border); font-family: var(--font-mono); font-size: 0.75rem;
+    }
+    .hl-band.good { border-color: rgba(28,232,208,0.35); color: var(--teal); background: rgba(28,232,208,0.08); }
+    .hl-band.warn { border-color: rgba(229,184,75,0.35); color: var(--gold); background: rgba(229,184,75,0.08); }
+    .hl-band.bad { border-color: rgba(255,90,110,0.35); color: var(--crimson); background: rgba(255,90,110,0.08); }
+    .hl-hero {
+      position: relative; isolation: isolate; overflow: hidden;
+      display: grid; gap: 1.5rem; align-items: center;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+      padding: 2rem; border: 3px solid rgba(66, 217, 213, 0.55);
+      background:
+        radial-gradient(ellipse at 90% 25%, rgba(18, 72, 79, 0.5), transparent 65%),
+        linear-gradient(135deg, #0b202a, #06131b 68%);
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.28);
+    }
+    .hl-hero::before {
+      content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0.42;
+      background:
+        linear-gradient(100deg, #06131bf7, #06131bd9 50%, #06131b55),
+        url("/assets/lg-turquoise-circuit-background-v1.webp") center / cover;
+    }
+    .hl-hero-copy { min-width: 0; }
+    .hl-brand-row {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 0.85rem 1.1rem; margin-bottom: 1rem;
+    }
+    .hl-nh-logo {
+      display: inline-flex; align-items: center; gap: 0.55rem;
+      padding: 0.35rem 0.7rem 0.35rem 0.4rem;
+      border-radius: 999px; border: 1px solid rgba(251, 194, 65, 0.45);
+      background: rgba(20, 20, 20, 0.72); text-decoration: none; color: inherit;
+    }
+    .hl-nh-logo img { display: block; width: 132px; height: auto; }
+    .hl-nh-mark { width: 28px; height: 28px; border-radius: 7px; }
+    .hl-hero-art {
+      position: relative; margin: 0; width: 100%; max-width: 320px; justify-self: end;
+      aspect-ratio: 1.15; display: grid; place-items: center;
+    }
+    .hl-hero-art img {
+      width: 88%; max-width: 260px; border-radius: 50%;
+      border: 2px solid rgba(66, 217, 213, 0.35);
+      box-shadow: 0 0 40px rgba(28, 232, 208, 0.18);
+    }
+    .hl-hero-art figcaption {
+      position: absolute; bottom: 2%; left: 2%; right: 2%;
+      padding: 0.7rem 0.85rem; text-align: center;
+      border: 1px solid #4a666a; border-radius: 10px;
+      background: #06131bec; box-shadow: 0 12px 30px rgba(0,0,0,0.35);
+      backdrop-filter: blur(12px); font-size: 0.78rem; color: var(--ink-muted);
+    }
+    .hl-buy-row { display: flex; flex-wrap: wrap; gap: 0.65rem; margin-top: 1.1rem; }
+    .hl-opt-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 0.45rem; }
+    .hl-buy-link {
+      display: inline-flex; align-items: center; gap: 0.35rem;
+      font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.04em;
+      text-transform: uppercase; color: #f0ce83; text-decoration: none;
+      border: 1px solid rgba(251, 194, 65, 0.45); border-radius: 999px;
+      padding: 0.35rem 0.7rem; background: rgba(36, 34, 25, 0.9); white-space: nowrap;
+    }
+    .hl-buy-link:hover { border-color: #fbc241; color: #fbc241; }
+    .hl-buy-link img { width: 14px; height: 14px; border-radius: 3px; }
+    .hl-partner-strip {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem;
+      margin-top: 1rem; padding: 0.9rem 1rem;
+      border: 1px solid rgba(251, 194, 65, 0.28); border-radius: var(--radius-sm);
+      background: linear-gradient(120deg, rgba(20,20,20,0.72), rgba(9,27,36,0.85));
+    }
+    .hl-partner-strip p { margin: 0; color: var(--ink-muted); font-size: 0.88rem; max-width: 36rem; }
+    @media (max-width: 860px) {
+      .hl-hero { grid-template-columns: 1fr; padding: 1.25rem; }
+      .hl-hero-art { justify-self: center; max-width: 280px; }
+      .hl-opt-item { flex-direction: column; align-items: flex-start; }
+      .hl-opt-actions { align-items: flex-start; width: 100%; flex-direction: row; justify-content: space-between; }
+    }
+  </style>
+  <script type="module" src="/hashrate-lab.js"></script>
+  <script type="module" src="/lead-funnel.js"></script>
+  <script type="module" src="/analytics.js"></script>
+</head>
+<body class="legal-page">
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="/" class="brand" aria-label="LG Digital home">
+        <img src="/favicon.svg" alt="" width="36" height="36">
+        <span class="brand-text">
+          <strong>LG DIGITAL</strong>
+          <small>LG-DIGITAL.CA</small>
+        </span>
+      </a>
+      <nav class="main-nav" aria-label="Hashrate lab navigation">
+        <a href="/">Trading Desk</a>
+        <a href="/tools">Free Calculators</a>
+        <a href="/hashrate-lab" class="active-nav">Hashrate Lab</a>
+        <a href="/partners">Partners</a>
+        <a href="/links">Links Hub</a>
+      </nav>
+      <div class="nav-actions">
+        <a href="/tools" class="btn btn-outline btn-sm">All tools</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="legal-main">
+    <div class="container tools-container">
+      <section class="panel tools-hero hl-hero" aria-labelledby="hl-hero-title">
+        <div class="hl-hero-copy">
+          <div class="hl-brand-row">
+            <a
+              class="hl-nh-logo"
+              href="https://www.nicehash.com/my/marketplace"
+              target="_blank"
+              rel="noopener noreferrer"
+              data-track-cta="nicehash_logo_hero"
+              data-track-cat="hashrate_lab"
+              aria-label="NiceHash — open marketplace to buy hashrate"
+            >
+              <img src="/assets/nicehash-logo.svg" alt="NiceHash" width="132" height="29">
+            </a>
+            <span class="eyebrow" style="margin:0">PREMIUM IN-APP · WEB PREVIEW ONLY</span>
+          </div>
+          <h1 id="hl-hero-title">Marketplace Profit Optimizer for Virtual Mining</h1>
+          <p class="legal-meta">
+            The live Top&nbsp;10 NiceHash public scans and virtual hashrate-rent lab ship as a
+            <strong>Pro / Elite / Founder</strong> feature inside the LG Digital Android app.
+            This website page is a marketing preview with sample math — not the paid desk.
+          </p>
+          <div class="hl-buy-row">
+            <a
+              href="https://play.google.com/store/apps/details?id=com.aistudio.lgdigital.kxrmqp"
+              class="btn btn-gold btn-sm"
+              target="_blank"
+              rel="noopener noreferrer"
+              data-track-cta="play_store_optimizer_hero"
+              data-track-cat="hashrate_lab"
+            >Open Android app →</a>
+            <a
+              href="https://www.nicehash.com/my/marketplace"
+              class="btn btn-outline btn-sm"
+              target="_blank"
+              rel="noopener noreferrer"
+              data-track-cta="nicehash_buy_hero"
+              data-track-cat="hashrate_lab"
+            >Buy hashrate on NiceHash</a>
+            <a href="#hl-optimizer" class="btn btn-teal btn-sm">Preview sample math</a>
+          </div>
+          <div class="tools-jump-row">
+            <a href="#hl-reality" class="btn btn-ghost btn-sm">Profit reality</a>
+            <a href="#hl-board" class="btn btn-ghost btn-sm">01 · Price vs hashrate board</a>
+            <a href="#hl-compare" class="btn btn-ghost btn-sm">02 · Side-by-side compare</a>
+            <a href="#hl-order" class="btn btn-ghost btn-sm">03 · Order economics</a>
+            <a href="#hl-charts" class="btn btn-ghost btn-sm">04 · Earnings chart</a>
+            <a href="#hl-profit" class="btn btn-ghost btn-sm">05 · P&amp;L calculator</a>
+          </div>
+        </div>
+        <figure class="hl-hero-art">
+          <img
+            src="/assets/mining-circuit-circle.jpg"
+            alt="LG Digital turquoise mining circuit artwork"
+            width="260"
+            height="260"
+            loading="eager"
+          >
+          <figcaption>Same oceanic-gold mining desk visual language as the LG Digital ASIC store.</figcaption>
+        </figure>
+      </section>
+
+      <section class="hl-partner-strip" aria-label="Premium in-app Marketplace Profit Optimizer">
+        <div style="display:flex;align-items:center;gap:0.75rem;min-width:0">
+          <img class="hl-nh-mark" src="/assets/nicehash-mark-yellow.svg" alt="" width="28" height="28">
+          <p>
+            Unlock Marketplace Profit Optimizer in Labs → Miner on Android (Google Play membership).
+            Web stays a preview. Hashrate buys still complete on NiceHash — LG Digital never places orders for you.
+          </p>
+        </div>
+        <a
+          href="https://play.google.com/store/apps/details?id=com.aistudio.lgdigital.kxrmqp"
+          class="btn btn-gold btn-sm"
+          target="_blank"
+          rel="noopener noreferrer"
+          data-track-cta="play_store_optimizer_strip"
+          data-track-cat="hashrate_lab"
+        >Get the app</a>
+      </section>
+
+      <section id="hl-reality" class="panel tool-panel" aria-labelledby="hl-reality-heading">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">BUYING HASHRATE · WHAT PROFITS ARE REALLY LIKE</p>
+            <h2 id="hl-reality-heading">Usually thin — often break-even or a loss after fees</h2>
+          </div>
+          <span class="venue-pill">Not set-and-forget yield</span>
+        </div>
+        <p class="tool-note">
+          NiceHash guarantees hashrate delivery, not that the coin you mine pays more than you spent.
+          Treat buying as a short-term spread trade.
+        </p>
+        <div class="tool-grid" style="margin-top:1rem">
+          <div class="tool-form-card">
+            <p class="eyebrow">REAL PROFIT FORMULA</p>
+            <pre class="hl-formula" id="hl-formula">Profit ≈ pool payout
+  − hashrate spend
+  − NiceHash buyer fee (~3% on spent BTC)
+  − order create fee (0.00001 BTC)
+  − pool fee (~0.5–2%)
+  − withdraw / exchange fees</pre>
+            <p class="tool-note" style="margin-top:0.75rem">
+              Guide-style example after fees: about <strong class="profit-pos">+0.000015 BTC</strong>
+              (~$1.50 if BTC = $100k). That’s a clean small win — not a large yield.
+            </p>
+          </div>
+          <div class="tool-result-card">
+            <div class="profit-box">
+              <small>Typical short / small orders</small>
+              <strong>−5% to +5%</strong>
+              <small>After fees · driven by pool luck</small>
+            </div>
+            <div class="profit-box">
+              <small>Patient bid + longer order</small>
+              <strong>A few % net</strong>
+              <small>Only if bid stays under coin reward</small>
+            </div>
+            <div class="profit-box">
+              <small>Chasing hashrate / bidding wars</small>
+              <strong class="profit-neg">Often a loss</strong>
+              <small>High fill price eats the edge</small>
+            </div>
+          </div>
+        </div>
+        <div class="hl-reality-grid">
+          <article>
+            <h3>Why it’s hard</h3>
+            <ul>
+              <li>3% buyer fee alone needs clear reward &gt; bid</li>
+              <li>Coin price can move while the order runs</li>
+              <li>Network difficulty can rise</li>
+              <li>Short / underfunded orders amplify PPLNS luck</li>
+              <li>Bidding high enough to always get hash usually means overpaying</li>
+            </ul>
+          </article>
+          <article>
+            <h3>Practical rules</h3>
+            <ul>
+              <li>Use actual pool payout — not only a public calculator</li>
+              <li>Include buyer fee, create fee, pool fee, withdraw costs</li>
+              <li>Exclude unused BTC still sitting in the order</li>
+              <li>Prefer longer orders to average variance</li>
+              <li>If the edge is tiny after fees, skip it</li>
+            </ul>
+          </article>
+          <article>
+            <h3>Can I sell home hash and buy my own?</h3>
+            <p>
+              You can be a seller and a buyer at the same time, but you generally
+              <strong>cannot reserve your own home hashrate</strong>. Sold hash enters the open book.
+              Buying “yourself” usually means paying marketplace price + fees for hash you already own —
+              worse than pointing miners straight at your pool.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <section id="hl-optimizer" class="panel tool-panel" aria-labelledby="hl-optimizer-heading">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">00 · NICEHASH PROFIT OPTIMIZER · AUTOPILOT-STYLE SCAN</p>
+            <h2 id="hl-optimizer-heading">Top 10 profit-optimized NiceHash deals</h2>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center">
+            <a
+              class="hl-nh-logo"
+              href="https://www.nicehash.com/"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="NiceHash home"
+              style="padding:0.25rem 0.55rem 0.25rem 0.3rem"
+            >
+              <img src="/assets/nicehash-logo.svg" alt="NiceHash" width="110" height="24">
+            </a>
+            <a
+              href="https://www.nicehash.com/my/marketplace"
+              class="btn btn-outline btn-sm"
+              target="_blank"
+              rel="noopener noreferrer"
+              data-track-cta="nicehash_buy_optimizer"
+              data-track-cat="hashrate_lab"
+            >Buy on NiceHash</a>
+            <button type="button" id="hl-scan-all" class="btn btn-gold btn-sm">Scan All</button>
+          </div>
+        </div>
+        <p class="tool-note">
+          Mirrors LG Digital’s Exchange Profit Optimizer: scan NiceHash public APIs
+          (<a href="https://www.nicehash.com/software-developers" target="_blank" rel="noopener noreferrer">software-developers</a>)
+          and rank the best seller payouts and buyer marketplace edges. Live when the API answers; otherwise shows a clear error — no fake prices.
+          Each row links straight into NiceHash so you can trigger a buy from this page.
+        </p>
+        <p id="hl-optimizer-status" class="tool-note tool-note-tight">Tap Scan All to analyze live NiceHash algorithms.</p>
+        <div class="hl-opt-tabs" role="tablist" aria-label="Optimizer side">
+          <button type="button" class="btn btn-teal btn-sm hl-opt-tab active" data-opt-tab="seller">Seller Top 10 · mine &amp; get paid</button>
+          <button type="button" class="btn btn-outline btn-sm hl-opt-tab" data-opt-tab="buyer">Buyer Top 10 · buy hashrate edge</button>
+        </div>
+        <ol id="hl-optimizer-list" class="hl-opt-list" aria-live="polite"></ol>
+      </section>
+
+      <section id="hl-board" class="panel tool-panel" aria-labelledby="hl-board-heading">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">01 · EASY MINING MARKET BOARD</p>
+            <h2 id="hl-board-heading">Current sample prices vs pool revenue</h2>
+          </div>
+          <span class="venue-pill">Edge = revenue − bid</span>
+        </div>
+        <p class="tool-note">
+          Gross edge before pool luck. “Worth a look” means sample edge above ~3% before your pool fee and variance.
+        </p>
+        <div class="hl-table-wrap">
+          <table class="hl-table">
+            <thead>
+              <tr>
+                <th>Coin / algo</th>
+                <th>Market price</th>
+                <th>Pool revenue</th>
+                <th>Edge</th>
+                <th>Avail. hash</th>
+                <th>Verdict</th>
+                <th>Buy</th>
+              </tr>
+            </thead>
+            <tbody id="hl-board-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="hl-compare" class="panel tool-panel" aria-labelledby="hl-compare-heading">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">02 · CALCULATE &amp; COMPARE</p>
+            <h2 id="hl-compare-heading">Same hashrate budget, two markets</h2>
+          </div>
+        </div>
+        <label class="tool-field">
+          <span>Hash units to compare</span>
+          <input id="hl-units" type="range" min="1" max="80" value="10">
+          <small id="hl-units-label" class="tool-note">10 units / day</small>
+        </label>
+        <div class="hl-compare-grid">
+          <div class="hl-side-card">
+            <label class="tool-field">
+              <span>Left market</span>
+              <select id="hl-left-coin"></select>
+            </label>
+            <div class="hl-stat-row"><span>Using</span><strong id="hl-left-using">—</strong></div>
+            <div class="hl-stat-row"><span>Day cost + 3%</span><strong id="hl-left-cost">—</strong></div>
+            <div class="hl-stat-row"><span>Day revenue</span><strong id="hl-left-revenue" class="profit-pos">—</strong></div>
+            <div class="hl-stat-row"><span>Net / day</span><strong id="hl-left-net">—</strong></div>
+            <div class="hl-stat-row"><span>Gross edge</span><strong id="hl-left-edge">—</strong></div>
+          </div>
+          <div class="hl-vs">VS</div>
+          <div class="hl-side-card">
+            <label class="tool-field">
+              <span>Right market</span>
+              <select id="hl-right-coin"></select>
+            </label>
+            <div class="hl-stat-row"><span>Using</span><strong id="hl-right-using">—</strong></div>
+            <div class="hl-stat-row"><span>Day cost + 3%</span><strong id="hl-right-cost">—</strong></div>
+            <div class="hl-stat-row"><span>Day revenue</span><strong id="hl-right-revenue" class="profit-pos">—</strong></div>
+            <div class="hl-stat-row"><span>Net / day</span><strong id="hl-right-net">—</strong></div>
+            <div class="hl-stat-row"><span>Gross edge</span><strong id="hl-right-edge">—</strong></div>
+          </div>
+        </div>
+        <p id="hl-compare-summary" class="tool-note" style="margin-top:1rem"></p>
+      </section>
+
+      <section id="hl-order" class="panel tool-panel" aria-labelledby="hl-order-heading">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">03 · ORDER ECONOMICS</p>
+            <h2 id="hl-order-heading">Price · limit · amount → duration &amp; spend</h2>
+          </div>
+        </div>
+        <div class="tool-grid">
+          <div class="tool-form-card">
+            <label class="tool-field">
+              <span>Algorithm / coin</span>
+              <select id="hl-order-coin"></select>
+            </label>
+            <label class="tool-field">
+              <span>Price vs market</span>
+              <input id="hl-price-mul" type="range" min="0.85" max="1.2" step="0.01" value="1">
+              <small id="hl-price-mul-label" class="tool-note"></small>
+            </label>
+            <label class="tool-field">
+              <span>Speed limit</span>
+              <input id="hl-limit" type="range" min="1" max="80" step="0.5" value="12">
+              <small id="hl-limit-label" class="tool-note"></small>
+            </label>
+            <label class="tool-field">
+              <span>Order amount (BTC)</span>
+              <input id="hl-amount" type="range" min="0.0005" max="0.02" step="0.0001" value="0.0025">
+              <small id="hl-amount-label" class="tool-note"></small>
+            </label>
+          </div>
+          <div class="tool-result-card">
+            <div class="profit-box">
+              <small>Est. duration</small>
+              <strong id="hl-order-duration">—</strong>
+            </div>
+            <div class="profit-box">
+              <small>Projected spend</small>
+              <strong id="hl-order-spend">—</strong>
+              <small id="hl-order-fee"></small>
+            </div>
+            <div class="profit-box">
+              <small>Theoretical spread</small>
+              <strong id="hl-order-spread">—</strong>
+            </div>
+            <p id="hl-order-band" class="hl-band warn" role="status">Margins are usually thin after the 3% buyer fee.</p>
+            <a
+              id="hl-order-buy"
+              class="btn btn-gold btn-sm"
+              href="https://www.nicehash.com/my/marketplace"
+              target="_blank"
+              rel="noopener noreferrer"
+              style="margin-top:0.85rem;display:inline-flex"
+              data-track-cta="nicehash_buy_order"
+              data-track-cat="hashrate_lab"
+            >Place this buy on NiceHash →</a>
+          </div>
+        </div>
+        <p class="tool-note" style="margin-top:1rem">
+          Theoretical spread ignores pool luck and coin-price moves. Use the P&amp;L calculator with actual pool payout before calling an order profitable.
+        </p>
+      </section>
+
+      <section id="hl-charts" class="panel tool-panel" aria-labelledby="hl-charts-heading">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">04 · HASHRATE → EARNINGS</p>
+            <h2 id="hl-charts-heading">Scale curve across available hashrate</h2>
+          </div>
+          <label class="tool-field" style="min-width:12rem">
+            <span>Coin</span>
+            <select id="hl-chart-coin"></select>
+          </label>
+        </div>
+        <div class="hl-chart-frame">
+          <svg id="hl-chart-svg" viewBox="0 0 640 220" role="img" aria-label="Earnings versus cost chart"></svg>
+        </div>
+        <div class="hl-legend">
+          <span><i class="hl-dot" style="background:#1CE8D0"></i>Pool earnings</span>
+          <span><i class="hl-dot" style="background:#E5B84B"></i>Buy cost + 3% fee</span>
+        </div>
+      </section>
+
+      <section id="hl-profit" class="panel tool-panel" aria-labelledby="hl-profit-heading">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">05 · REAL P&amp;L</p>
+            <h2 id="hl-profit-heading">Spent hashrate vs actual pool payout</h2>
+          </div>
+        </div>
+        <div class="tool-grid">
+          <div class="tool-form-card">
+            <label class="tool-field"><span>Order cost spent (BTC)</span><input id="hl-profit-spent" type="number" step="0.00001" value="0.0016"></label>
+            <label class="tool-field"><span>Pool payout (BTC equiv.)</span><input id="hl-profit-payout" type="number" step="0.00001" value="0.001685"></label>
+            <label class="tool-field"><span>Pool fee rate</span><input id="hl-profit-poolfee" type="number" step="0.001" min="0" max="0.05" value="0.01"></label>
+            <label class="tool-field"><span>Other fees</span><input id="hl-profit-other" type="number" step="0.000001" value="0.000005"></label>
+            <label class="tool-field"><span>BTC price (USD)</span><input id="hl-profit-btc-usd" type="number" step="100" value="100000"></label>
+            <p class="tool-note">
+              Defaults match the NiceHash buying-guide style example (spend 0.0016 BTC, payout 0.001685 BTC, 1% pool fee).
+              Includes 3% buyer fee on spent BTC + 0.00001 BTC create fee.
+            </p>
+          </div>
+          <div class="tool-result-card">
+            <div class="profit-box">
+              <small>Final result</small>
+              <strong id="hl-profit-result">—</strong>
+              <small id="hl-profit-usd"></small>
+            </div>
+            <div class="hl-stat-row"><span>Buyer fee</span><strong id="hl-profit-buyer-fee">—</strong></div>
+            <div class="hl-stat-row"><span>Total cost</span><strong id="hl-profit-total-cost">—</strong></div>
+            <div class="hl-stat-row"><span>Net received</span><strong id="hl-profit-net">—</strong></div>
+            <p id="hl-profit-band" class="hl-band warn" role="status">Real buyer profits are usually small after fees.</p>
+          </div>
+        </div>
+        <p class="tool-note" style="margin-top:1rem">
+          Checklist: actual pool payout · include 3% buyer fee · subtract pool/withdraw fees · exclude unused order BTC · value coins at the right time.
+        </p>
+      </section>
+
+      <section class="panel" style="margin-top:1rem">
+        <div data-lead-funnel="compact"></div>
+      </section>
+    </div>
+  </main>
+
+  <aside id="hl-hud" class="hl-hud" hidden>
+    <div class="hl-hud-top">
+      <small id="hl-hud-source" class="eyebrow">Live P&amp;L</small>
+      <button type="button" id="hl-hud-close" class="btn btn-ghost btn-sm" aria-label="Hide live P&amp;L">Hide</button>
+    </div>
+    <div class="tool-note tool-note-tight" id="hl-hud-ticker">—</div>
+    <strong id="hl-hud-profit" style="font-size:1.4rem">—</strong>
+    <div class="hl-stat-row"><span>Spent</span><strong id="hl-hud-spent">—</strong></div>
+    <div class="hl-stat-row"><span>Payout</span><strong id="hl-hud-payout">—</strong></div>
+    <div class="hl-stat-row"><span>Create fee</span><strong id="hl-hud-create-fee">—</strong></div>
+  </aside>
+</body>
+</html>

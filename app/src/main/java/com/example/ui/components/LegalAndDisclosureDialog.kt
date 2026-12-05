@@ -217,7 +217,7 @@ fun LegalAndDisclosureDialog(
                             )
                             DisclosureSection(
                                 heading = "No On-Device Cryptocurrency Mining",
-                                body = "The Universal Miner tab displays external PoW hardware profitability estimates, hashrate math, and power-cost calculators only. LG Digital performs zero background or foreground cryptocurrency mining on your Android device.",
+                                body = "The Universal Miner tab shows external PoW profitability estimates and, for Pro / Elite / Founder members, educational Marketplace Profit Optimizer rankings plus virtual hashrate-rent math. LG Digital never mines on your phone and never places NiceHash orders for you — buys stay on NiceHash.",
                                 accent = LgColors.GoldBright
                             )
                             DisclosureSection(

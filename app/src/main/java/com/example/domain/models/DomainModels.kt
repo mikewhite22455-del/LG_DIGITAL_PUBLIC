@@ -250,8 +250,6 @@ data class ResearchProjection(
     val regimeLabel: String
 )
 
-private const val RISK_UNLIMITED_NOTIONAL_USD = 1_000_000_000.0
-
 enum class RiskProfile(
     val label: String,
     val maxOrderUsd: Double,
@@ -260,13 +258,13 @@ enum class RiskProfile(
     val description: String
 ) {
     // Order/daily notional caps removed — sizing is limited only by available cash/equity.
-    LOW("LOW", RISK_UNLIMITED_NOTIONAL_USD, RISK_UNLIMITED_NOTIONAL_USD, 2.5, "Conservative stop distance, no notional cap"),
-    MEDIUM("MEDIUM", RISK_UNLIMITED_NOTIONAL_USD, RISK_UNLIMITED_NOTIONAL_USD, 4.0, "Balanced adaptive momentum, no notional cap"),
-    HIGH("HIGH", RISK_UNLIMITED_NOTIONAL_USD, RISK_UNLIMITED_NOTIONAL_USD, 6.5, "Aggressive trend capture, no notional cap");
+    LOW("LOW", 1_000_000_000.0, 1_000_000_000.0, 2.5, "Conservative stop distance, no notional cap"),
+    MEDIUM("MEDIUM", 1_000_000_000.0, 1_000_000_000.0, 4.0, "Balanced adaptive momentum, no notional cap"),
+    HIGH("HIGH", 1_000_000_000.0, 1_000_000_000.0, 6.5, "Aggressive trend capture, no notional cap");
 
     companion object {
         /** Sentinel: treat as uncapped; autopilot/live sizing uses available cash only. */
-        const val UNLIMITED_NOTIONAL_USD = RISK_UNLIMITED_NOTIONAL_USD
+        const val UNLIMITED_NOTIONAL_USD = 1_000_000_000.0
 
         fun isUnlimited(notionalUsd: Double): Boolean = notionalUsd >= UNLIMITED_NOTIONAL_USD / 2.0
     }
@@ -496,6 +494,50 @@ data class MiningQuote(
     val blockReward: Double,
     val estDailyUsdPerUnit: Double
 )
+
+/** NiceHash public marketplace ranking row (seller payouts or buyer edge). */
+data class MarketplaceOptimizerRow(
+    val rank: Int,
+    val algorithm: String,
+    val title: String,
+    val side: String,
+    val profitScore: Double,
+    val paying: Double? = null,
+    val speed: Double? = null,
+    val ticker: String? = null,
+    val unit: String? = null,
+    val marketPrice: Double? = null,
+    val poolRevenue: Double? = null,
+    val edgePct: Double? = null,
+    val worthIt: Boolean = false,
+    val maxLimit: Double? = null
+)
+
+data class MarketplaceOptimizerScan(
+    val scannedAtMs: Long,
+    val sellerTop: List<MarketplaceOptimizerRow>,
+    val buyerTop: List<MarketplaceOptimizerRow>,
+    val sellerAlgorithmsScanned: Int,
+    val buyerAlgorithmsScanned: Int
+)
+
+/** Educational virtual hashrate-rent P&amp;L sample (no real orders). */
+data class VirtualMiningScenario(
+    val id: String,
+    val ticker: String,
+    val algorithm: String,
+    val unit: String,
+    val marketPriceBtc: Double,
+    val poolRevenueBtc: Double,
+    val availableUnits: Double
+) {
+    val edgePct: Double
+        get() = if (marketPriceBtc > 0.0) {
+            ((poolRevenueBtc - marketPriceBtc) / marketPriceBtc) * 100.0
+        } else {
+            0.0
+        }
+}
 
 data class SportsArbResult(
     val impliedProbTotalPct: Double,

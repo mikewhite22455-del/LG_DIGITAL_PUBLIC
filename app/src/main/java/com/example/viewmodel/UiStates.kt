@@ -28,6 +28,7 @@ import com.example.domain.models.IndicatorBacktestConfig
 import com.example.domain.models.IndicatorBacktestResult
 import com.example.domain.models.MarketBreadth
 import com.example.domain.models.MarketTicker
+import com.example.domain.models.MarketplaceOptimizerScan
 import com.example.domain.models.MiningQuote
 import com.example.domain.models.NewsItem
 import com.example.domain.models.PriceHistoryPoint
@@ -137,6 +138,12 @@ data class ArbitrageUiState(
     val bannerMessage: String? = null
 )
 
+data class MarketplaceOptimizerUi(
+    val scanning: Boolean = false,
+    val scan: MarketplaceOptimizerScan? = null,
+    val error: String? = null
+)
+
 data class LabsUiState(
     val breakoutCandidates: List<BreakoutCandidate> = emptyList(),
     val breakoutLoading: Boolean = false,
@@ -146,6 +153,7 @@ data class LabsUiState(
     val researchSymbol: String = "BTC",
     val researchProjection: UiState<ResearchProjection> = UiState.Loading,
     val miningQuotes: UiState<List<MiningQuote>> = UiState.Loading,
+    val marketplaceOptimizer: MarketplaceOptimizerUi = MarketplaceOptimizerUi(),
     val dcaSymbol: String = "BTC",
     val dcaLiveTicker: MarketTicker? = null,
     val dcaLoading: Boolean = false,

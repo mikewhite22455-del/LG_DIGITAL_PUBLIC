@@ -107,6 +107,7 @@ enum class MembershipTier(
             "Everything in Starter Desk + live exchange API execution",
             "Adaptive Autopilot with Exit-Only drawdown protection",
             "Kraken exchange-native resting stop-loss & spread guard",
+            "Marketplace Profit Optimizer for virtual hashrate mining",
             "AI Quant Advisor briefings & private Google Cloud Sync"
         )
     ),
@@ -120,7 +121,8 @@ enum class MembershipTier(
             "Everything in Pro Trader + multi-exchange rotation tools",
             "Background Autopilot continuous exit monitoring service",
             "Expanded volatility regime & AI portfolio risk diagnostics",
-            "Multi-rig miner calculators & priority member support"
+            "Full Marketplace Profit Optimizer + multi-rig miner calculators",
+            "Priority member support"
         )
     ),
     FOUNDER(
@@ -133,7 +135,7 @@ enum class MembershipTier(
         features = listOf(
             "All Elite Desk features unlocked forever — zero recurring fees",
             "Pay once via Google Play non-consumable purchase & restore anytime",
-            "Includes every future exchange adapter & Pro risk guard update",
+            "Includes Marketplace Profit Optimizer & every future exchange adapter",
             "Verified Founder Pass crest & priority operator support"
         )
     );

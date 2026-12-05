@@ -7,6 +7,7 @@ import {
   getLiveExchangeStatus,
 } from "./live-exchange.mjs";
 import { createGrowthStore } from "./growth-store.mjs";
+import { scanNiceHashProfitOptimizer } from "./nicehash-public.mjs";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
 const files = {
@@ -28,6 +29,8 @@ const files = {
   "/partners.html": ["partners.html", "text/html; charset=utf-8"],
   "/tools": ["tools.html", "text/html; charset=utf-8"],
   "/tools.html": ["tools.html", "text/html; charset=utf-8"],
+  "/hashrate-lab": ["hashrate-lab.html", "text/html; charset=utf-8"],
+  "/hashrate-lab.html": ["hashrate-lab.html", "text/html; charset=utf-8"],
   "/owner": ["owner.html", "text/html; charset=utf-8"],
   "/owner.html": ["owner.html", "text/html; charset=utf-8"],
   "/app.js": ["app.js", "text/javascript; charset=utf-8"],
@@ -38,6 +41,9 @@ const files = {
   "/enterprise.js": ["enterprise.js", "text/javascript; charset=utf-8"],
   "/partners.js": ["partners.js", "text/javascript; charset=utf-8"],
   "/tools.js": ["tools.js", "text/javascript; charset=utf-8"],
+  "/hashrate-lab.js": ["hashrate-lab.js", "text/javascript; charset=utf-8"],
+  "/hashrate-lab.mjs": ["hashrate-lab.mjs", "text/javascript; charset=utf-8"],
+  "/nicehash-public.mjs": ["nicehash-public.mjs", "text/javascript; charset=utf-8"],
   "/lead-funnel.js": ["lead-funnel.js", "text/javascript; charset=utf-8"],
   "/analytics.js": ["analytics.js", "text/javascript; charset=utf-8"],
   "/owner.js": ["owner.js", "text/javascript; charset=utf-8"],
@@ -48,6 +54,14 @@ const files = {
   "/qr.mjs": ["qr.mjs", "text/javascript; charset=utf-8"],
   "/styles.css": ["styles.css", "text/css; charset=utf-8"],
   "/favicon.svg": ["favicon.svg", "image/svg+xml; charset=utf-8"],
+  "/assets/nicehash-logo.svg": ["assets/nicehash-logo.svg", "image/svg+xml; charset=utf-8"],
+  "/assets/nicehash-mark-yellow.svg": ["assets/nicehash-mark-yellow.svg", "image/svg+xml; charset=utf-8"],
+  "/assets/nicehash-mark.svg": ["assets/nicehash-mark.svg", "image/svg+xml; charset=utf-8"],
+  "/assets/nicehash-favicon.png": ["assets/nicehash-favicon.png", "image/png"],
+  "/assets/lg-turquoise-circuit-background-v1.webp": ["assets/lg-turquoise-circuit-background-v1.webp", "image/webp"],
+  "/assets/lg-turquoise-circuit-background-mobile-v1.webp": ["assets/lg-turquoise-circuit-background-mobile-v1.webp", "image/webp"],
+  "/assets/mining-circuit-circle.jpg": ["assets/mining-circuit-circle.jpg", "image/jpeg"],
+  "/assets/lg-ae2-miner-status-v1.jpg": ["assets/lg-ae2-miner-status-v1.jpg", "image/jpeg"],
   "/robots.txt": ["robots.txt", "text/plain; charset=utf-8"],
   "/sitemap.xml": ["sitemap.xml", "application/xml; charset=utf-8"],
 };
@@ -341,6 +355,7 @@ export function createApp({
   fetchCoinbase = fetch,
   fetchLive = fetch,
   fetchWebhook = fetch,
+  fetchNiceHash = fetch,
   env = process.env,
   now = Date.now,
   growthPersist = true,
@@ -350,6 +365,8 @@ export function createApp({
   let pending;
   let cachedExchanges;
   let pendingExchanges;
+  let cachedNiceHash;
+  let pendingNiceHash;
   const growth = createGrowthStore({
     dataFile: growthDataFile,
     persist: growthPersist,
@@ -613,6 +630,32 @@ export function createApp({
         console.error("Exchange API request failed:", error.message);
         res.writeHead(502, { "Content-Type": "application/json", "Cache-Control": "no-store" });
         res.end(JSON.stringify({ error: "KuCoin and Coinbase APIs are currently unavailable." }));
+      }
+      return;
+    }
+    if (path === "/api/nicehash/optimizer") {
+      try {
+        if (cachedNiceHash && now() - cachedNiceHash.scannedAtMs < 60_000) {
+          res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+          res.end(JSON.stringify(cachedNiceHash.payload));
+          return;
+        }
+        if (!pendingNiceHash) {
+          pendingNiceHash = (async () => {
+            const payload = await scanNiceHashProfitOptimizer(fetchNiceHash, { limit: 10 });
+            cachedNiceHash = { scannedAtMs: now(), payload };
+            return payload;
+          })().finally(() => { pendingNiceHash = undefined; });
+        }
+        const payload = await pendingNiceHash;
+        res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+        res.end(JSON.stringify(payload));
+      } catch (error) {
+        console.error("NiceHash optimizer scan failed:", error.message);
+        res.writeHead(502, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+        res.end(JSON.stringify({
+          error: "NiceHash public API is unavailable. Try Scan All again shortly.",
+        }));
       }
       return;
     }

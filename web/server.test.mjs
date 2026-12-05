@@ -62,6 +62,81 @@ test("market provider failures are reported rather than returning fake prices", 
   });
 });
 
+test("NiceHash profit optimizer scans public APIs and returns top-10 boards", async () => {
+  let calls = 0;
+  let clock = 10_000;
+  const app = createApp({
+    now: () => clock,
+    fetchNiceHash: async (url) => {
+      calls += 1;
+      const u = String(url);
+      if (u.includes("simplemultialgo")) {
+        return {
+          ok: true,
+          json: async () => ({
+            miningAlgorithms: [
+              { algorithm: "SCRYPT", title: "Scrypt", paying: 0.0001, speed: 500 },
+              { algorithm: "KAWPOW", title: "KawPow", paying: 0.00025, speed: 40 },
+            ],
+          }),
+        };
+      }
+      if (u.includes("buy/info")) {
+        return {
+          ok: true,
+          json: async () => ({
+            miningAlgorithms: [
+              {
+                name: "Scrypt",
+                min_price: 0.001,
+                max_price: 1,
+                min_amount: 0.005,
+                min_limit: 0.01,
+                max_limit: 100,
+                speed_text: "TH",
+              },
+            ],
+          }),
+        };
+      }
+      if (u.includes("mining/algorithms")) {
+        return {
+          ok: true,
+          json: async () => ({
+            miningAlgorithms: [
+              { algorithm: "SCRYPT", title: "Scrypt", order: 0 },
+              { algorithm: "KAWPOW", title: "KawPow", order: 1 },
+            ],
+          }),
+        };
+      }
+      if (u.includes("stats/global/current")) {
+        return {
+          ok: true,
+          json: async () => ({ algos: [{ a: 0, p: 0.0001, s: 500, r: 9, o: 2 }] }),
+        };
+      }
+      return { ok: false, status: 404 };
+    },
+  });
+
+  await usingServer(app, async (base) => {
+    const first = await fetch(`${base}/api/nicehash/optimizer`);
+    assert.equal(first.status, 200);
+    const body = await first.json();
+    assert.equal(body.source, "nicehash-public");
+    assert.ok(body.sellerTop10.length >= 1);
+    assert.equal(body.sellerTop10[0].rank, 1);
+    assert.ok(body.buyerTop10.length >= 1);
+    const callsAfterFirst = calls;
+    await fetch(`${base}/api/nicehash/optimizer`);
+    assert.equal(calls, callsAfterFirst, "optimizer responses should cache briefly");
+    clock += 61_000;
+    await fetch(`${base}/api/nicehash/optimizer`);
+    assert.ok(calls > callsAfterFirst);
+  });
+});
+
 test("exchanges endpoint aggregates live KuCoin and Coinbase API quotes with caching and partial outage resilience", async () => {
   let kcCalls = 0;
   let cbCalls = 0;
@@ -305,7 +380,7 @@ test("compliance pages, SEO files, healthz, security headers, and Kraken Pro liv
     assert.equal(healthBody.status, "ok");
     assert.equal(healthBody.version, "2.4.6");
 
-    for (const route of ["/privacy", "/terms", "/delete-account", "/how-it-works", "/how-it-works.html", "/links", "/links.html", "/links.js", "/enterprise", "/enterprise.html", "/enterprise.js", "/partners", "/partners.html", "/partners.js", "/tools", "/tools.html", "/tools.js", "/owner", "/owner.html", "/owner.js", "/lead-funnel.js", "/analytics.js", "/walkthrough-player.js", "/affiliates.js", "/legal.js", "/robots.txt", "/sitemap.xml"]) {
+    for (const route of ["/privacy", "/terms", "/delete-account", "/how-it-works", "/how-it-works.html", "/links", "/links.html", "/links.js", "/enterprise", "/enterprise.html", "/enterprise.js", "/partners", "/partners.html", "/partners.js", "/tools", "/tools.html", "/tools.js", "/hashrate-lab", "/hashrate-lab.html", "/hashrate-lab.js", "/hashrate-lab.mjs", "/nicehash-public.mjs", "/assets/nicehash-logo.svg", "/assets/mining-circuit-circle.jpg", "/assets/lg-turquoise-circuit-background-v1.webp", "/owner", "/owner.html", "/owner.js", "/lead-funnel.js", "/analytics.js", "/walkthrough-player.js", "/affiliates.js", "/legal.js", "/robots.txt", "/sitemap.xml"]) {
       const res = await fetch(`${base}${route}`);
       assert.equal(res.status, 200, `Expected 200 for ${route}`);
     }

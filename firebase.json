@@ -5,6 +5,35 @@
       "rules": "firestore.rules"
     }
   ],
+  "hosting": {
+    "public": "web",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**",
+      "**/*.test.mjs",
+      "**/server.mjs",
+      "**/package*.json"
+    ],
+    "cleanUrls": true,
+    "rewrites": [
+      { "source": "/hashrate-lab", "destination": "/hashrate-lab.html" },
+      { "source": "/tools", "destination": "/tools.html" },
+      { "source": "/partners", "destination": "/partners.html" },
+      { "source": "/links", "destination": "/links.html" },
+      { "source": "/privacy", "destination": "/privacy.html" },
+      { "source": "/terms", "destination": "/terms.html" },
+      { "source": "/owner", "destination": "/owner.html" }
+    ],
+    "headers": [
+      {
+        "source": "**/*.@(js|css|webp|svg|png|jpg|jpeg|woff2)",
+        "headers": [
+          { "key": "Cache-Control", "value": "public,max-age=3600" }
+        ]
+      }
+    ]
+  },
   "emulators": {
     "firestore": {
       "host": "127.0.0.1",

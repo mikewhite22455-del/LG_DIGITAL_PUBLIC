@@ -15,6 +15,7 @@ import com.example.data.remote.AiAdvisorRepository
 import com.example.data.remote.ExchangePingService
 import com.example.data.remote.LiveTradingClient
 import com.example.data.remote.MarketApiClient
+import com.example.data.remote.NiceHashOptimizerClient
 import com.example.domain.engine.AdaptiveAutopilotEngine
 import com.example.domain.engine.ArbitrageEngine
 import com.example.domain.engine.AutopilotAdvancedConfig
@@ -69,6 +70,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = TradingRepository(db.appDao())
     private val credentialStore = EncryptedExchangeCredentialStore(application)
     private val apiClient = MarketApiClient()
+    private val niceHashOptimizerClient = NiceHashOptimizerClient()
     private val liveTradingClient = LiveTradingClient()
     private val exchangePingService = ExchangePingService(credentialStore, liveTradingClient)
     private val aiRepository = AiAdvisorRepository()
@@ -3801,6 +3803,42 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 .onFailure { err ->
                     _labsState.update {
                         it.copy(miningQuotes = UiState.Error(err.localizedMessage ?: "CoinSpectrum feed unreachable"))
+                    }
+                }
+        }
+    }
+
+    fun scanMarketplaceOptimizer() {
+        viewModelScope.launch {
+            _labsState.update {
+                it.copy(
+                    marketplaceOptimizer = it.marketplaceOptimizer.copy(
+                        scanning = true,
+                        error = null
+                    )
+                )
+            }
+            niceHashOptimizerClient.scanTop(limit = 10)
+                .onSuccess { scan ->
+                    _labsState.update {
+                        it.copy(
+                            marketplaceOptimizer = MarketplaceOptimizerUi(
+                                scanning = false,
+                                scan = scan,
+                                error = null
+                            )
+                        )
+                    }
+                }
+                .onFailure { err ->
+                    _labsState.update {
+                        it.copy(
+                            marketplaceOptimizer = it.marketplaceOptimizer.copy(
+                                scanning = false,
+                                error = err.localizedMessage
+                                    ?: "NiceHash public API unreachable. Try Scan All again."
+                            )
+                        )
                     }
                 }
         }

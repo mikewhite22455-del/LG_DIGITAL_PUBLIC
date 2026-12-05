@@ -64,6 +64,7 @@ import com.example.ui.components.CyberFrameCard
 import com.example.ui.components.ExchangeLogo
 import com.example.ui.components.GlassPanelCard
 import com.example.ui.components.GoldMetallicButton
+import com.example.ui.components.MarketplaceProfitOptimizerSection
 import com.example.ui.components.MetricTile
 import com.example.ui.components.MiningPairingCard
 import com.example.ui.components.StatusPill
@@ -108,6 +109,9 @@ fun LabsScreen(
     onAnalyzeResearch: (String) -> Unit,
     onSaveWatchlist: (String, Double, String, String) -> Unit,
     onRefreshMining: () -> Unit,
+    membershipTier: MembershipTier = MembershipTier.STARTER,
+    onOpenMembershipBilling: () -> Unit = {},
+    onScanMarketplaceOptimizer: () -> Unit = {},
     onOpenCoinInTrade: (String) -> Unit,
     tickers: List<com.example.domain.models.MarketTicker> = emptyList(),
     onSelectDcaSymbol: (String) -> Unit = {},
@@ -405,6 +409,15 @@ fun LabsScreen(
                                     }
                                 }
                             }
+                        }
+
+                        item {
+                            MarketplaceProfitOptimizerSection(
+                                membershipTier = membershipTier,
+                                optimizer = state.marketplaceOptimizer,
+                                onScan = onScanMarketplaceOptimizer,
+                                onOpenMembership = onOpenMembershipBilling
+                            )
                         }
 
                         // Mining Pools & ASIC Colocation Hosting Partners
