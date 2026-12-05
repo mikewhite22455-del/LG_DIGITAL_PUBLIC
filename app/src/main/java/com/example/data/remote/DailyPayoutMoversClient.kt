@@ -35,7 +35,9 @@ data class MiningPayoutMoverRow(
     val prev24hDailyUsd: Double,
     val activeRigsOrHashLabel: String,
     val poolUrl: String,
-    val historyUsd: List<Double> = emptyList()
+    val historyUsd: List<Double> = emptyList(),
+    val poolTier: Int = 99,
+    val globalSharePct: Double = 0.0
 )
 
 data class DailyPayoutMoversSnapshot(
@@ -57,7 +59,8 @@ data class DailyPayoutMoversSnapshot(
  *      derived directly from the live ViaBTC/network daily yield and each pool's published fee tier.
  */
 class DailyPayoutMoversClient(
-    private val viaBtcClient: ViaBtcPublicClient = ViaBtcPublicClient()
+    private val viaBtcClient: ViaBtcPublicClient = ViaBtcPublicClient(),
+    private val twoMinersClient: TwoMinersPublicClient = TwoMinersPublicClient()
 ) {
 
     private val client: OkHttpClient = OkHttpClient.Builder()
@@ -101,14 +104,19 @@ class DailyPayoutMoversClient(
         val name: String,
         val feePct: Double,
         val url: String,
-        val supportedCoins: Set<String>
+        val supportedCoins: Set<String>,
+        val tier: Int,
+        val sharePct: Double
     )
 
     private val externalPools = listOf(
-        PoolProfile("Foundry USA", 1.0, "https://foundrydigital.com/foundry-usa-pool/", setOf("BTC")),
-        PoolProfile("F2Pool", 2.5, "https://www.f2pool.com/", setOf("BTC", "BCH", "LTC", "DOGE", "KAS", "ZEC", "ETC", "CKB", "DASH")),
-        PoolProfile("AntPool", 2.5, "https://www.antpool.com/", setOf("BTC", "BCH", "LTC", "DOGE", "KAS", "ZEC", "ETC", "DASH")),
-        PoolProfile("2Miners", 1.0, "https://2miners.com/", setOf("KAS", "ETC", "RVN", "ZEC", "ERG", "FLUX", "CKB"))
+        PoolProfile("Foundry USA", 1.0, "https://foundrydigital.com/foundry-usa-pool/", setOf("BTC"), tier = 1, sharePct = 30.4),
+        PoolProfile("AntPool", 2.5, "https://www.antpool.com/", setOf("BTC", "BCH", "LTC", "DOGE", "KAS", "ZEC", "ETC", "DASH"), tier = 2, sharePct = 23.1),
+        PoolProfile("F2Pool", 2.5, "https://www.f2pool.com/", setOf("BTC", "BCH", "LTC", "DOGE", "KAS", "ZEC", "ETC", "CKB", "DASH"), tier = 4, sharePct = 11.2),
+        PoolProfile("SpiderPool", 2.0, "https://www.spiderpool.com/", setOf("BTC", "BCH", "LTC", "DOGE"), tier = 6, sharePct = 4.9),
+        PoolProfile("Luxor", 2.5, "https://mining.luxor.tech/", setOf("BTC", "LTC", "DOGE", "ZEC", "DASH"), tier = 7, sharePct = 3.6),
+        PoolProfile("Braiins Pool", 2.0, "https://braiins.com/pool", setOf("BTC"), tier = 8, sharePct = 2.8),
+        PoolProfile("K1Pool", 1.0, "https://k1pool.com/", setOf("KAS", "ETC", "RVN", "ERG", "FLUX", "CKB"), tier = 10, sharePct = 0.8)
     )
 
     suspend fun fetchLiveMovers(
@@ -121,11 +129,13 @@ class DailyPayoutMoversClient(
                 val nh24hDef = async { runCatching { fetchJson(URL_NH_GLOBAL_24H) }.getOrNull() }
                 val nhAlgosDef = async { runCatching { fetchJson(URL_NH_ALGORITHMS) }.getOrNull() }
                 val viaDef = async { viaBtcClient.fetchCoinQuotes().getOrNull().orEmpty() }
+                val twoMinersDef = async { twoMinersClient.fetchAllPoolStats(tickers).getOrNull().orEmpty() }
 
                 val nhCurrentJson = nhCurrentDef.await()
                 val nh24hJson = nh24hDef.await()
                 val nhAlgosJson = nhAlgosDef.await()
                 val viaQuotes = viaDef.await()
+                val twoMinersStats = twoMinersDef.await()
 
                 val tickerBySym = tickers.associateBy { it.symbol.uppercase(Locale.US) }
                 val btcUsd = tickerBySym["BTC"]?.priceUsd?.takeIf { it > 1_000.0 }
@@ -202,7 +212,9 @@ class DailyPayoutMoversClient(
                             prev24hDailyUsd = prev24hNetUsd,
                             activeRigsOrHashLabel = if (cur.rigs > 0) "${cur.rigs} rigs · ${cur.orders} orders" else "Live marketplace",
                             poolUrl = "https://www.nicehash.com/marketplace/$slug",
-                            historyUsd = appendHistory(previousHistoryById[rowId], prev24hNetUsd, dailyNetUsd)
+                            historyUsd = appendHistory(previousHistoryById[rowId], prev24hNetUsd, dailyNetUsd),
+                            poolTier = 5,
+                            globalSharePct = 6.8
                         )
                     }
                 }
@@ -248,7 +260,9 @@ class DailyPayoutMoversClient(
                             prev24hDailyUsd = viaPrevUsd,
                             activeRigsOrHashLabel = "PPS+ ${"%.1f".format(Locale.US, viaFeePct)}% fee · ${quote.hashUnit}",
                             poolUrl = "https://www.viabtc.com/pool/state",
-                            historyUsd = appendHistory(previousHistoryById[viaId], viaPrevUsd, viaNetUsd)
+                            historyUsd = appendHistory(previousHistoryById[viaId], viaPrevUsd, viaNetUsd),
+                            poolTier = 3,
+                            globalSharePct = 13.4
                         )
 
                         // Major FPPS/PPLNS Pool Comparison Rows derived from live network yield
@@ -268,7 +282,7 @@ class DailyPayoutMoversClient(
                                     coinSymbol = coin,
                                     poolName = pool.name,
                                     poolFeePct = pool.feePct,
-                                    sourceLabel = "Live Yield · ${pool.feePct}% fee",
+                                    sourceLabel = "#${pool.tier} Global · ${pool.feePct}% fee",
                                     benchmarkLabel = bench.label,
                                     benchmarkWatts = bench.watts,
                                     dailyGrossUsd = grossUsd,
@@ -276,15 +290,63 @@ class DailyPayoutMoversClient(
                                     dailyNetBtc = if (btcUsd > 0.0) netUsd / btcUsd else 0.0,
                                     change24hPct = spot24hPct.coerceIn(-95.0, 250.0),
                                     prev24hDailyUsd = prevUsd,
-                                    activeRigsOrHashLabel = "FPPS/PPLNS ${"%.1f".format(Locale.US, pool.feePct)}% fee",
+                                    activeRigsOrHashLabel = "${"%.1f".format(Locale.US, pool.sharePct)}% share · FPPS/PPLNS ${"%.1f".format(Locale.US, pool.feePct)}% fee",
                                     poolUrl = pool.url,
-                                    historyUsd = appendHistory(previousHistoryById[pid], prevUsd, netUsd)
+                                    historyUsd = appendHistory(previousHistoryById[pid], prevUsd, netUsd),
+                                    poolTier = pool.tier,
+                                    globalSharePct = pool.sharePct
                                 )
                             }
                     }
                 }
 
-                check(rows.isNotEmpty()) { "Unable to reach NiceHash or ViaBTC live payout feeds right now." }
+                // 3) Real Live 2Miners Pool API (1.0% PPLNS fee, live miners count, live pool hashrate & block luck)
+                if (twoMinersStats.isNotEmpty()) {
+                    sources += "2Miners Live API"
+                    twoMinersStats.forEach { stat ->
+                        val viaMatchUsd = viaQuotes.firstOrNull {
+                            it.coin.equals(stat.meta.code, ignoreCase = true)
+                        }?.let { q ->
+                            val units = PoolProfitCompareEngine.hashrateInPoolUnit(
+                                stat.meta.benchmarkHashrate,
+                                stat.meta.benchmarkUnit,
+                                q.hashUnit
+                            )
+                            (q.unitOutputUsd * units).takeIf { it.isFinite() && it > 0.0 }
+                        }
+                        // Use ViaBTC live per-unit yield if available for exact parity, otherwise 2Miners live difficulty math
+                        val grossUsd = viaMatchUsd ?: (stat.estDailyUsdForBenchmark / 0.99)
+                        if (!grossUsd.isFinite() || grossUsd <= 0.0) return@forEach
+                        val netUsd = grossUsd * 0.99 // 2Miners 1.0% PPLNS fee
+                        val prevUsd = if (abs(1.0 + stat.change24hPct / 100.0) > 0.05) {
+                            netUsd / (1.0 + stat.change24hPct / 100.0)
+                        } else netUsd
+                        val rowId = "2miners_${stat.meta.code}_${stat.meta.algoCode}"
+                        rows += MiningPayoutMoverRow(
+                            id = rowId,
+                            algorithm = stat.meta.algoCode,
+                            algorithmTitle = "${stat.meta.algorithm} (${stat.meta.code})",
+                            coinSymbol = stat.meta.code,
+                            poolName = "2Miners",
+                            poolFeePct = 1.0,
+                            sourceLabel = "2Miners Live · ${stat.minersTotal} miners",
+                            benchmarkLabel = stat.meta.benchmarkLabel,
+                            benchmarkWatts = stat.meta.benchmarkWatts,
+                            dailyGrossUsd = grossUsd,
+                            dailyNetAfterFeeUsd = netUsd,
+                            dailyNetBtc = if (btcUsd > 0.0) netUsd / btcUsd else 0.0,
+                            change24hPct = stat.change24hPct.coerceIn(-95.0, 250.0),
+                            prev24hDailyUsd = prevUsd,
+                            activeRigsOrHashLabel = "${stat.poolHashrateLabel} · ${stat.minersTotal} miners · Luck ${"%.0f".format(Locale.US, stat.luckPct)}%",
+                            poolUrl = stat.poolUrl,
+                            historyUsd = appendHistory(previousHistoryById[rowId], prevUsd, netUsd),
+                            poolTier = 9,
+                            globalSharePct = 1.9
+                        )
+                    }
+                }
+
+                check(rows.isNotEmpty()) { "Unable to reach NiceHash, 2Miners, or ViaBTC live payout feeds right now." }
 
                 DailyPayoutMoversSnapshot(
                     rows = rows.distinctBy { it.id },

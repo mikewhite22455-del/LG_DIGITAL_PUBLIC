@@ -10,6 +10,13 @@ import { createGrowthStore } from "./growth-store.mjs";
 import { scanNiceHashProfitOptimizer } from "./nicehash-public.mjs";
 import { HARDWARE_PROFILES, scanPoolProfitCompare } from "./pool-profit-compare.mjs";
 import { scanVirtualPackages } from "./virtual-package-scanner.mjs";
+import {
+  fetchDailyPayoutMovers,
+  fetchTwoMinersOverview,
+  fetchTwoMinersWallet,
+  fetchViaBtcOverview,
+  rankAsicCatalog,
+} from "./mining-hub-live.mjs";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
 const files = {
@@ -48,6 +55,7 @@ const files = {
   "/nicehash-public.mjs": ["nicehash-public.mjs", "text/javascript; charset=utf-8"],
   "/pool-profit-compare.mjs": ["pool-profit-compare.mjs", "text/javascript; charset=utf-8"],
   "/virtual-package-scanner.mjs": ["virtual-package-scanner.mjs", "text/javascript; charset=utf-8"],
+  "/mining-hub-live.mjs": ["mining-hub-live.mjs", "text/javascript; charset=utf-8"],
   "/lead-funnel.js": ["lead-funnel.js", "text/javascript; charset=utf-8"],
   "/analytics.js": ["analytics.js", "text/javascript; charset=utf-8"],
   "/owner.js": ["owner.js", "text/javascript; charset=utf-8"],
@@ -198,8 +206,12 @@ function getFounderPassLink(env = {}) {
 const WALKTHROUGH_VIDEO_CATALOG = [
   { id: "paper-start", name: "Start Risk-Free in Paper Mode", envKey: "VIDEO_PAPER_URL", officialUrl: "" },
   { id: "connect-exchanges", name: "Connect Any of 6 Exchanges Safely", envKey: "VIDEO_API_URL", officialUrl: "" },
-  { id: "risk-guards", name: "Set Up Exit-Only Drawdown & Stop-Loss", envKey: "VIDEO_RISK_URL", officialUrl: "" },
+  { id: "autopilot-guards", name: "Set Up Exit-Only Drawdown & Stop-Loss", envKey: "VIDEO_RISK_URL", officialUrl: "" },
   { id: "csv-cloud-sync", name: "Export CSV Ledger & Cloud Sync", envKey: "VIDEO_CSV_URL", officialUrl: "" },
+  { id: "nicehash-virtual-studio", name: "NiceHash Virtual Mining & Live Payout Chart", envKey: "VIDEO_NICEHASH_VIRTUAL_URL", officialUrl: "" },
+  { id: "nicehash-api-workers", name: "Connect NiceHash Read-Only API & Rig Monitor", envKey: "VIDEO_NICEHASH_API_URL", officialUrl: "" },
+  { id: "viabtc-top-pools", name: "ViaBTC, Biggest Global Pools & 2Miners Setup", envKey: "VIDEO_VIABTC_POOLS_URL", officialUrl: "" },
+  { id: "asic-fleet-movers", name: "Payout Movers, 47 ASICs & My Fleet ROI Builder", envKey: "VIDEO_ASIC_FLEET_URL", officialUrl: "" },
 ];
 
 const SOCIAL_CHANNEL_CATALOG = [
@@ -371,6 +383,12 @@ export function createApp({
   let pendingExchanges;
   let cachedNiceHash;
   let pendingNiceHash;
+  let cachedMovers;
+  let pendingMovers;
+  let cachedViaBtc;
+  let pendingViaBtc;
+  let cachedTwoMiners;
+  let pendingTwoMiners;
   const growth = createGrowthStore({
     dataFile: growthDataFile,
     persist: growthPersist,
@@ -538,7 +556,7 @@ export function createApp({
 
     if (path === "/healthz") {
       res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
-      res.end(JSON.stringify({ status: "ok", version: "2.4.7", domain: "lg-digital.ca" }));
+      res.end(JSON.stringify({ status: "ok", version: "2.5.4", domain: "lg-digital.ca" }));
       return;
     }
     if (path === "/api/owner/auth/status") {
@@ -708,6 +726,103 @@ export function createApp({
         res.writeHead(502, { "Content-Type": "application/json", "Cache-Control": "no-store" });
         res.end(JSON.stringify({ error: "NiceHash or ViaBTC public feed unavailable." }));
       }
+      return;
+    }
+    if (path === "/api/mining/movers") {
+      try {
+        const btcUsd = Number(urlObj.searchParams.get("btcUsd") || 100000);
+        const safeBtc = Number.isFinite(btcUsd) && btcUsd > 5000 ? btcUsd : 100000;
+        if (cachedMovers && now() - cachedMovers.fetchedAt < 45_000 && Math.abs(cachedMovers.btcUsd - safeBtc) < 500) {
+          res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+          res.end(JSON.stringify(cachedMovers));
+          return;
+        }
+        if (!pendingMovers) {
+          pendingMovers = fetchDailyPayoutMovers({ fetchImpl: fetchNiceHash, btcUsd: safeBtc })
+            .then((payload) => {
+              cachedMovers = payload;
+              return payload;
+            })
+            .finally(() => { pendingMovers = undefined; });
+        }
+        const payload = await pendingMovers;
+        res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+        res.end(JSON.stringify(payload));
+      } catch (error) {
+        console.error("Mining movers scan failed:", error.message);
+        res.writeHead(502, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+        res.end(JSON.stringify({ error: "Mining payout feeds unavailable." }));
+      }
+      return;
+    }
+    if (path === "/api/mining/viabtc") {
+      try {
+        if (cachedViaBtc && now() - cachedViaBtc.fetchedAt < 45_000) {
+          res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+          res.end(JSON.stringify(cachedViaBtc));
+          return;
+        }
+        if (!pendingViaBtc) {
+          pendingViaBtc = fetchViaBtcOverview({ fetchImpl: fetchNiceHash })
+            .then((payload) => {
+              cachedViaBtc = payload;
+              return payload;
+            })
+            .finally(() => { pendingViaBtc = undefined; });
+        }
+        const payload = await pendingViaBtc;
+        res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+        res.end(JSON.stringify(payload));
+      } catch (error) {
+        console.error("ViaBTC public pool scan failed:", error.message);
+        res.writeHead(502, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+        res.end(JSON.stringify({ error: "ViaBTC public API unavailable." }));
+      }
+      return;
+    }
+    if (path === "/api/mining/2miners") {
+      try {
+        const coin = urlObj.searchParams.get("coin");
+        const wallet = urlObj.searchParams.get("wallet");
+        if (wallet) {
+          const payload = await fetchTwoMinersWallet(coin || "zec", wallet, { fetchImpl: fetchNiceHash });
+          res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+          res.end(JSON.stringify(payload));
+          return;
+        }
+        if (cachedTwoMiners && now() - cachedTwoMiners.fetchedAt < 45_000) {
+          res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+          res.end(JSON.stringify(cachedTwoMiners));
+          return;
+        }
+        if (!pendingTwoMiners) {
+          pendingTwoMiners = fetchTwoMinersOverview({ fetchImpl: fetchNiceHash })
+            .then((payload) => {
+              cachedTwoMiners = payload;
+              return payload;
+            })
+            .finally(() => { pendingTwoMiners = undefined; });
+        }
+        const payload = await pendingTwoMiners;
+        res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+        res.end(JSON.stringify(payload));
+      } catch (error) {
+        const code = Number.isInteger(error.statusCode) ? error.statusCode : 502;
+        res.writeHead(code, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+        res.end(JSON.stringify({ error: error.message || "2Miners public API unavailable." }));
+      }
+      return;
+    }
+    if (path === "/api/mining/asics") {
+      const kwh = Number(urlObj.searchParams.get("kwh") || 0.08);
+      const items = rankAsicCatalog({ kwhRateUsd: Number.isFinite(kwh) && kwh >= 0 ? kwh : 0.08 });
+      res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+      res.end(JSON.stringify({
+        count: items.length,
+        kwhRateUsd: Number.isFinite(kwh) && kwh >= 0 ? kwh : 0.08,
+        items,
+        disclaimer: "Hardware street prices and daily estimates are educational references only.",
+      }));
       return;
     }
     const file = files[path];

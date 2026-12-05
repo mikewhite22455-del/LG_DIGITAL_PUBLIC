@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -7,14 +8,25 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -39,6 +51,7 @@ import java.util.Locale
 
 private enum class AsicSortMode(val label: String) {
     NET_PROFIT("Top Profit/Day"),
+    FASTEST_ROI("Fastest ROI"),
     GROSS_REV("Top Revenue"),
     EFFICIENCY("Most Efficient"),
     TOP_GAINER("Top 24h Gainer")
@@ -58,7 +71,7 @@ private enum class AsicFilter(val label: String) {
 
 /**
  * Live ASICMinerValue-style Top Daily Earning Machines leaderboard ranked dynamically
- * from real-time NiceHash & ViaBTC algorithm payout rates in CAD or USD.
+ * from real-time NiceHash, 2Miners & ViaBTC algorithm payout rates in CAD or USD.
  */
 @Composable
 fun TopAsicMinersLeaderboard(
@@ -67,26 +80,40 @@ fun TopAsicMinersLeaderboard(
     selectedFiat: BaseFiatCurrency,
     fx: Double,
     kwhUsd: Double,
+    onAddToFleet: ((String) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     var sortMode by remember { mutableStateOf(AsicSortMode.NET_PROFIT) }
     var filter by remember { mutableStateOf(AsicFilter.ALL) }
+    var searchQuery by remember { mutableStateOf("") }
     var expandedId by remember { mutableStateOf<String?>(null) }
 
-    val visibleMachines = remember(machines, sortMode, filter) {
-        val filtered = when (filter) {
-            AsicFilter.ALL -> machines
-            AsicFilter.SHA256 -> machines.filter { it.spec.algorithm == "SHA256" }
-            AsicFilter.SCRYPT -> machines.filter { it.spec.algorithm == "SCRYPT" }
-            AsicFilter.EQUIHASH -> machines.filter { it.spec.algorithm == "EQUIHASH" }
-            AsicFilter.KHEAVYHASH -> machines.filter { it.spec.algorithm == "KHEAVYHASH" }
-            AsicFilter.BLAKE3 -> machines.filter { it.spec.algorithm == "BLAKE3" }
-            AsicFilter.ETCHASH -> machines.filter { it.spec.algorithm == "ETCHASH" }
-            AsicFilter.HYDRO -> machines.filter { it.spec.cooling.equals("Hydro", ignoreCase = true) }
-            AsicFilter.SILENT -> machines.filter { it.spec.cooling.equals("Silent", ignoreCase = true) }
+    val visibleMachines = remember(machines, sortMode, filter, searchQuery) {
+        val q = searchQuery.trim().lowercase(Locale.US)
+        val filtered = machines.filter { row ->
+            val matchesFilter = when (filter) {
+                AsicFilter.ALL -> true
+                AsicFilter.SHA256 -> row.spec.algorithm == "SHA256"
+                AsicFilter.SCRYPT -> row.spec.algorithm == "SCRYPT"
+                AsicFilter.EQUIHASH -> row.spec.algorithm == "EQUIHASH"
+                AsicFilter.KHEAVYHASH -> row.spec.algorithm == "KHEAVYHASH"
+                AsicFilter.BLAKE3 -> row.spec.algorithm == "BLAKE3"
+                AsicFilter.ETCHASH -> row.spec.algorithm == "ETCHASH"
+                AsicFilter.HYDRO -> row.spec.cooling.equals("Hydro", ignoreCase = true) ||
+                    row.spec.cooling.equals("Immersion", ignoreCase = true)
+                AsicFilter.SILENT -> row.spec.cooling.equals("Silent", ignoreCase = true)
+            }
+            val matchesQuery = q.isEmpty() ||
+                row.spec.model.lowercase(Locale.US).contains(q) ||
+                row.spec.brand.lowercase(Locale.US).contains(q) ||
+                row.spec.coinSymbol.lowercase(Locale.US).contains(q) ||
+                row.spec.algoDisplay.lowercase(Locale.US).contains(q) ||
+                row.bestPoolName.lowercase(Locale.US).contains(q)
+            matchesFilter && matchesQuery
         }
         when (sortMode) {
             AsicSortMode.NET_PROFIT -> filtered.sortedByDescending { it.dailyNetProfitUsd }
+            AsicSortMode.FASTEST_ROI -> filtered.sortedBy { it.paybackDays ?: Int.MAX_VALUE }
             AsicSortMode.GROSS_REV -> filtered.sortedByDescending { it.dailyGrossUsd }
             AsicSortMode.EFFICIENCY -> filtered.sortedByDescending { it.efficiencyScore }
             AsicSortMode.TOP_GAINER -> filtered.sortedByDescending { it.change24hPct }
@@ -168,11 +195,12 @@ fun TopAsicMinersLeaderboard(
                             color = if (isProfit) NiceHashColors.ProfitTeal else NiceHashColors.LossRed
                         )
                         Text(
-                            text = String.format(Locale.US, "%+.1f%% (24h)", topMachine.change24hPct),
+                            text = topMachine.paybackDays?.let { "~${it}d ROI" }
+                                ?: String.format(Locale.US, "%+.1f%% (24h)", topMachine.change24hPct),
                             fontFamily = DmMonoFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 10.5.sp,
-                            color = if (topMachine.change24hPct >= 0.0) NiceHashColors.ProfitTeal else NiceHashColors.LossRed
+                            color = NiceHashColors.YellowBright
                         )
                     }
                 }
@@ -194,17 +222,17 @@ fun TopAsicMinersLeaderboard(
                         color = NiceHashColors.InkMuted
                     )
                     Text(
-                        text = "30d ${NiceHashProfitLabEngine.formatFiatAmount(profitFiat * 30.0, selectedFiat, signed = true)}",
+                        text = "BE $${"%.3f".format(Locale.US, topMachine.breakEvenKwhUsd)}/kWh",
                         fontFamily = DmMonoFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 10.5.sp,
-                        color = if (isProfit) NiceHashColors.ProfitTeal else NiceHashColors.LossRed
+                        color = NiceHashColors.ProfitTeal
                     )
                 }
             }
         }
 
-        // FILTER & SORT CONTROLS + FULL RANKED ASIC TABLE
+        // SEARCH, FILTER & SORT CONTROLS + FULL RANKED ASIC TABLE
         NiceHashBrandedCard {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -225,6 +253,25 @@ fun TopAsicMinersLeaderboard(
                     color = NiceHashColors.InkMuted
                 )
             }
+
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                leadingIcon = {
+                    Icon(Icons.Filled.Search, contentDescription = "Search ASICs", tint = NiceHashColors.Yellow, modifier = Modifier.size(18.dp))
+                },
+                placeholder = { Text("Search Z15, L9, S21, IceRiver, 2Miners…", fontSize = 12.sp) },
+                singleLine = true,
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = NiceHashColors.Yellow,
+                    unfocusedBorderColor = NiceHashColors.BorderHairline,
+                    focusedTextColor = NiceHashColors.InkWhite,
+                    unfocusedTextColor = NiceHashColors.InkWhite
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("asic_search_input")
+            )
 
             // Sort chips
             Row(
@@ -290,8 +337,8 @@ fun TopAsicMinersLeaderboard(
 
             if (visibleMachines.isEmpty()) {
                 Text(
-                    text = if (isLoading) "Computing live ASIC profitability across NiceHash & ViaBTC..."
-                    else "No machines match this filter yet. Tap Live above or choose All ASICs.",
+                    text = if (isLoading) "Computing live ASIC profitability across NiceHash, 2Miners & ViaBTC..."
+                    else "No machines match this filter yet. Clear search or choose All ASICs.",
                     fontFamily = NiceHashFontFamily,
                     fontSize = 12.sp,
                     color = NiceHashColors.InkMuted
@@ -306,7 +353,8 @@ fun TopAsicMinersLeaderboard(
                         expanded = expandedId == row.spec.id,
                         onToggleExpand = {
                             expandedId = if (expandedId == row.spec.id) null else row.spec.id
-                        }
+                        },
+                        onAddToFleet = onAddToFleet
                     )
                 }
             }
@@ -321,7 +369,8 @@ private fun AsicLeaderboardRow(
     selectedFiat: BaseFiatCurrency,
     fx: Double,
     expanded: Boolean,
-    onToggleExpand: () -> Unit
+    onToggleExpand: () -> Unit,
+    onAddToFleet: ((String) -> Unit)?
 ) {
     val netFiat = row.dailyNetProfitUsd * fx
     val revFiat = row.dailyNetBeforePowerUsd * fx
@@ -460,31 +509,75 @@ private fun AsicLeaderboardRow(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = "Monthly (30d): ${NiceHashProfitLabEngine.formatFiatAmount(netFiat * 30.0, selectedFiat, signed = true)}",
+                        text = "Monthly: ${NiceHashProfitLabEngine.formatFiatAmount(netFiat * 30.0, selectedFiat, signed = true)}",
                         fontFamily = DmMonoFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 11.sp,
                         color = profitColor
                     )
                     Text(
-                        text = "Yearly: ${NiceHashProfitLabEngine.formatFiatAmount(netFiat * 365.0, selectedFiat, signed = true)}",
+                        text = "Break-even: $${"%.3f".format(Locale.US, row.breakEvenKwhUsd)}/kWh",
                         fontFamily = DmMonoFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 11.sp,
-                        color = profitColor
+                        color = NiceHashColors.Yellow
                     )
                 }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
+                    val priceLabel = if (row.spec.estHardwareUsd > 0.0) {
+                        "Est. Rig ${NiceHashProfitLabEngine.formatFiatAmount(row.spec.estHardwareUsd * fx, selectedFiat)}"
+                    } else "Est. Rig —"
+                    val roiLabel = row.paybackDays?.let { "ROI ~$it days (${"%.0f".format(Locale.US, row.annualRoiPct ?: 0.0)}%/yr)" }
+                        ?: "Unprofitable at current power"
                     Text(
-                        text = "${row.spec.algoDisplay} · ${row.spec.efficiencyLabel} · ${row.spec.noiseDb} dB · ${row.spec.releaseYear}",
+                        text = priceLabel,
                         fontFamily = DmMonoFontFamily,
                         fontSize = 10.sp,
-                        color = NiceHashColors.InkMuted
+                        color = NiceHashColors.InkSecondary
                     )
+                    Text(
+                        text = roiLabel,
+                        fontFamily = DmMonoFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 10.sp,
+                        color = if (row.paybackDays != null) NiceHashColors.ProfitTeal else NiceHashColors.LossRed
+                    )
+                }
+                Text(
+                    text = "${row.spec.algoDisplay} · ${row.spec.efficiencyLabel} · ${row.spec.noiseDb} dB · ${row.spec.releaseYear}",
+                    fontFamily = DmMonoFontFamily,
+                    fontSize = 10.sp,
+                    color = NiceHashColors.InkMuted
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (onAddToFleet != null) {
+                        OutlinedButton(
+                            onClick = { onAddToFleet(row.spec.id) },
+                            border = BorderStroke(1.dp, NiceHashColors.ProfitTeal.copy(alpha = 0.75f)),
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                            modifier = Modifier
+                                .heightIn(min = 38.dp)
+                                .testTag("asic_add_to_fleet_${row.spec.id}")
+                        ) {
+                            Icon(Icons.Filled.Add, contentDescription = "Add to My Fleet", tint = NiceHashColors.ProfitTeal, modifier = Modifier.size(15.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text(
+                                text = "My Fleet",
+                                fontFamily = NiceHashFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 11.sp,
+                                color = NiceHashColors.ProfitTeal
+                            )
+                        }
+                    }
+                    Spacer(Modifier.weight(1f))
                     NiceHashBrandedLinkButton(
                         text = "Mine on ${row.bestPoolName}",
                         url = row.bestPoolUrl,

@@ -619,16 +619,16 @@ function renderPhonePreview() {
     const s21 = MINER_PRODUCTS[0];
     const est = estimateMinerDaily(s21, state.pricesMap, state.kwhRateUsd);
     const card = el("div", "mini-card");
-    card.append(el("div", "mini-label", "UNIVERSAL POW MINER MONITOR"));
-    card.append(el("div", "mini-big", "234 TH/s · 3,510 W"));
+    card.append(el("div", "mini-label", "RESEARCH → MINER v2.5.4 · CAD / USD"));
+    card.append(el("div", "mini-big", "ViaBTC · Top Pools · NiceHash"));
     stage.append(card);
 
     const detail = el("div", "mini-card");
     const items = [
-      ["Active Fleet Unit", "Antminer S21 Pro"],
-      ["Est. Daily Gross", formatCurrency(est.grossUsd, state.currency)],
-      ["Daily Power ($" + state.kwhRateUsd.toFixed(2) + ")", "-" + formatCurrency(est.powerCostUsd, state.currency)],
-      ["Est. Daily Net", formatCurrency(est.netDailyUsd, state.currency)],
+      ["Top Rig (#1)", `Antminer S21 Pro · ${formatCurrency(est.netDailyUsd, state.currency)}/d`],
+      ["Biggest Pools", "Foundry · AntPool · ViaBTC · F2Pool + 2Miners"],
+      ["ViaBTC Live", "BTC · LTC+DOGE Merged · KAS · BCH · ZEC"],
+      ["Virtual Mining", "Live Payout Chart + Direct NiceHash Buy"],
     ];
     for (const [k, v] of items) {
       const r = el("div", "mini-coin-row");

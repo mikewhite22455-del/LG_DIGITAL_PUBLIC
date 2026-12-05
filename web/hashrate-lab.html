@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#141414">
-  <meta name="description" content="NiceHash Mining Profit Optimizing Toolkit by LG Digital: Top-10 live algorithm optimizer, CAD/USD profit calculators, order simulator, hashrate-to-earnings curve, and real net P&L with 3% buyer fees.">
+  <meta name="description" content="NiceHash & ViaBTC Mining Profit Optimizing Toolkit v2.5.4 by LG Digital: Virtual Mining Studio & live payout chart, Biggest Global Pools (Foundry USA, AntPool, ViaBTC, F2Pool, NiceHash + 2Miners), 47-rig Top ASICs & My Fleet ROI in CAD/USD.">
   <link rel="canonical" href="https://lg-digital.ca/hashrate-lab">
-  <meta property="og:title" content="NiceHash Mining Profit Optimizing Toolkit — CAD/USD Calculators | LG Digital">
-  <meta property="og:description" content="Live NiceHash Top-10 seller & buyer profit optimizer, CAD/USD edge board, side-by-side algo compare, order economics, earnings charts, and real net P&L.">
+  <meta property="og:title" content="NiceHash, ViaBTC & Top Global Pools Toolkit (CAD/USD) | LG Digital">
+  <meta property="og:description" content="Live NiceHash Virtual Mining Studio, ViaBTC & Biggest Global Pools first (Foundry USA, AntPool, ViaBTC, F2Pool, NiceHash + 2Miners), 47-rig ASIC leaderboard & My Fleet ROI.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://lg-digital.ca/hashrate-lab">
-  <title>NiceHash Mining Profit Optimizing Toolkit — CAD/USD Calculators | LG Digital</title>
+  <title>NiceHash, ViaBTC &amp; Top Global Pools Toolkit (CAD/USD) | LG Digital</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -218,6 +218,98 @@
       background: linear-gradient(120deg, rgba(20,20,20,0.9), rgba(31,27,18,0.85));
     }
     .hl-partner-strip p { margin: 0; color: var(--ink-muted); font-size: 0.88rem; max-width: 38rem; }
+    .hl-tut-strip {
+      display: grid; gap: 0.75rem; margin-top: 1rem;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .hl-tut-btn {
+      display: flex; flex-direction: column; align-items: flex-start; gap: 0.35rem;
+      padding: 0.85rem 0.95rem; border-radius: var(--radius-sm); cursor: pointer; text-align: left;
+      border: 1px solid rgba(251, 194, 65, 0.38);
+      background: linear-gradient(135deg, rgba(26, 27, 31, 0.95), rgba(16, 20, 26, 0.95));
+      color: #f6f8fa; transition: transform 0.14s ease, border-color 0.14s ease;
+    }
+    .hl-tut-btn:hover { transform: translateY(-2px); border-color: var(--nh-yellow); }
+    .hl-tut-btn small { font-family: var(--font-mono); font-size: 0.68rem; color: var(--nh-yellow); letter-spacing: 0.06em; }
+    .hl-tut-btn strong { font-family: var(--nh-font); font-size: 0.86rem; line-height: 1.3; }
+    .hl-tut-btn span { font-size: 0.76rem; color: var(--ink-dim); }
+    .hl-filter-row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0.85rem 0; }
+    .hl-chip {
+      font-family: var(--nh-font); font-weight: 700; font-size: 0.78rem;
+      padding: 0.42rem 0.82rem; border-radius: 999px; cursor: pointer;
+      border: 1px solid var(--border); background: var(--panel-elev); color: var(--ink-muted);
+    }
+    .hl-chip.active { background: var(--nh-yellow); color: var(--nh-charcoal); border-color: var(--nh-yellow); }
+    .hl-chip.teal.active { background: var(--teal); color: #041016; border-color: var(--teal); }
+    .hl-kpi-row {
+      display: grid; gap: 0.75rem; margin: 0.9rem 0;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .hl-kpi {
+      background: var(--panel-elev); border: 1px solid var(--border); border-radius: var(--radius-sm);
+      padding: 0.75rem 0.9rem;
+    }
+    .hl-kpi small { display: block; font-family: var(--font-mono); font-size: 0.68rem; text-transform: uppercase; color: var(--ink-dim); }
+    .hl-kpi strong { display: block; margin-top: 0.25rem; font-family: var(--nh-font); font-size: 1.15rem; color: #f6f8fa; }
+    .hl-progress-bar {
+      width: 100%; height: 9px; border-radius: 999px; background: rgba(255,255,255,0.08);
+      overflow: hidden; margin-top: 0.5rem;
+    }
+    .hl-progress-fill {
+      height: 100%; border-radius: 999px;
+      background: linear-gradient(90deg, var(--nh-yellow), #1CE8D0);
+      transition: width 0.25s ease;
+    }
+    .hl-2m-grid {
+      display: grid; gap: 0.75rem; margin-top: 0.9rem;
+      grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+    }
+    .hl-2m-card {
+      background: var(--panel-elev); border: 1px solid var(--border); border-radius: var(--radius-sm);
+      padding: 0.85rem; display: flex; flex-direction: column; gap: 0.35rem;
+    }
+    .hl-2m-card.live { border-color: rgba(28, 232, 208, 0.38); }
+    .hl-2m-wallet-form {
+      display: grid; gap: 0.75rem; margin-top: 1rem; padding: 1rem;
+      border-radius: var(--radius-sm); border: 1px solid rgba(28, 232, 208, 0.35);
+      background: rgba(8, 20, 28, 0.75);
+      grid-template-columns: 150px minmax(0, 1fr) auto;
+      align-items: end;
+    }
+    .hl-fleet-drawer {
+      margin-top: 1rem; padding: 1rem; border-radius: var(--radius-sm);
+      border: 1.5px solid rgba(251, 194, 65, 0.45);
+      background: linear-gradient(135deg, rgba(26,27,31,0.95), rgba(14,19,26,0.95));
+    }
+    .hl-fleet-list { display: grid; gap: 0.5rem; margin-top: 0.75rem; }
+    .hl-fleet-item {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.65rem;
+      padding: 0.6rem 0.8rem; border-radius: 8px; background: var(--panel-elev); border: 1px solid var(--border);
+    }
+    .hl-qty-box { display: inline-flex; align-items: center; gap: 0.4rem; }
+    .hl-qty-btn {
+      width: 28px; height: 28px; border-radius: 6px; border: 1px solid var(--border);
+      background: var(--nh-card); color: #fff; font-weight: 800; cursor: pointer;
+    }
+    .hl-delta-pill {
+      display: inline-block; padding: 0.22rem 0.55rem; border-radius: 999px;
+      font-family: var(--font-mono); font-size: 0.75rem; font-weight: 700;
+    }
+    .hl-delta-pill.up { background: rgba(28, 232, 208, 0.14); color: #1CE8D0; border: 1px solid rgba(28, 232, 208, 0.35); }
+    .hl-delta-pill.down { background: rgba(255, 90, 110, 0.14); color: #FF5A6E; border: 1px solid rgba(255, 90, 110, 0.35); }
+    .hl-delta-pill.flat { background: rgba(251, 194, 65, 0.12); color: #FBC241; border: 1px solid rgba(251, 194, 65, 0.35); }
+    .hl-search-row {
+      display: grid; gap: 0.75rem; margin-top: 0.75rem;
+      grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.9fr) minmax(0, 0.9fr);
+      align-items: end;
+    }
+    @media (max-width: 900px) {
+      .hl-tut-strip, .hl-kpi-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .hl-2m-wallet-form, .hl-search-row { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 560px) {
+      .hl-tut-strip, .hl-kpi-row { grid-template-columns: 1fr; }
+    }
     @media (max-width: 860px) {
       .hl-hero { grid-template-columns: 1fr; padding: 1.25rem; }
       .hl-hero-art { justify-self: center; max-width: 280px; }
@@ -226,6 +318,7 @@
     }
   </style>
   <script type="module" src="/hashrate-lab.js"></script>
+  <script type="module" src="/walkthrough-player.js"></script>
   <script type="module" src="/lead-funnel.js"></script>
   <script type="module" src="/analytics.js"></script>
 </head>
@@ -268,12 +361,11 @@
             >
               <img src="/assets/nicehash-logo.svg" alt="NiceHash" width="132" height="29">
             </a>
-            <span class="eyebrow nh-font" style="margin:0;color:#FBC241">NICEHASH MINING PROFIT OPTIMIZING TOOLKIT · CAD &amp; USD</span>
+            <span class="eyebrow nh-font" style="margin:0;color:#FBC241">NICEHASH, VIABTC &amp; TOP GLOBAL POOLS TOOLKIT v2.5.4 · CAD &amp; USD</span>
           </div>
-          <h1 id="hl-hero-title">NiceHash Mining Profit Optimizing Toolkit</h1>
+          <h1 id="hl-hero-title">NiceHash Virtual Mining, ViaBTC &amp; Biggest Pools Hub</h1>
           <p class="legal-meta">
-            Calculate &amp; compare NiceHash seller payouts and buyer spreads directly in <strong>CAD or USD</strong> (no mental BTC conversions).
-            Scan live Top-10 algorithms, simulate order duration &amp; 3% buyer fees, chart hashrate-to-earnings curves, and jump straight into NiceHash.
+            All calculators translate automatically into <strong>CAD or USD</strong>. Launch a live <strong>Virtual Mining Studio</strong> with real-time payout charts &amp; direct NiceHash buy links, compare the <strong>world's biggest best-payout pools first</strong> (Foundry USA, AntPool, <strong>ViaBTC Live</strong>, F2Pool, NiceHash, SpiderPool, Luxor, Braiins + 2Miners), and rank <strong>47 flagship ASICs</strong> with <strong>My Fleet ROI</strong>.
           </p>
           <div class="hl-coin-strip" aria-label="Supported proof-of-work coins">
             <span class="hl-coin-pill"><span class="hl-coin-badge" style="background:#F7931A">BTC</span>SHA256</span>
@@ -281,6 +373,7 @@
             <span class="hl-coin-pill"><span class="hl-coin-badge" style="background:#C2A633">DOGE</span>Scrypt</span>
             <span class="hl-coin-pill"><span class="hl-coin-badge" style="background:#49EACB;color:#082026">KAS</span>kHeavyHash</span>
             <span class="hl-coin-pill"><span class="hl-coin-badge" style="background:#F4B728;color:#141414">ZEC</span>Equihash</span>
+            <span class="hl-coin-pill"><span class="hl-coin-badge" style="background:#328332">ETC</span>Etchash</span>
             <span class="hl-coin-pill"><span class="hl-coin-badge" style="background:#FF6600">XMR</span>RandomX</span>
             <span class="hl-coin-pill"><span class="hl-coin-badge" style="background:#384182">RVN</span>KawPow</span>
           </div>
@@ -301,15 +394,17 @@
               data-track-cta="nicehash_market_hero"
               data-track-cat="hashrate_lab"
             ><img src="/assets/nicehash-mark-yellow.svg" alt="" width="18" height="18">NiceHash EasyMining</a>
-            <a href="#hl-optimizer" class="btn btn-teal btn-sm">00 · Top-10 Profit Optimizer</a>
+            <button type="button" class="btn btn-teal btn-sm" data-walkthrough-id="nicehash-virtual-studio">▶ Watch Setup Video (1:00)</button>
           </div>
           <div class="tools-jump-row">
-            <a href="#hl-reality" class="btn btn-ghost btn-sm">Profit reality</a>
-            <a href="#hl-board" class="btn btn-ghost btn-sm">01 · Edge board</a>
-            <a href="#hl-compare" class="btn btn-ghost btn-sm">02 · Compare (CAD/USD)</a>
-            <a href="#hl-order" class="btn btn-ghost btn-sm">03 · Order economics</a>
-            <a href="#hl-charts" class="btn btn-ghost btn-sm">04 · Earnings chart</a>
-            <a href="#hl-profit" class="btn btn-ghost btn-sm">05 · P&amp;L calculator</a>
+            <a href="#hl-virtual-studio" class="btn btn-gold btn-sm">Virtual Mining Studio</a>
+            <a href="#hl-movers" class="btn btn-ghost btn-sm">Top Pools &amp; Movers</a>
+            <a href="#hl-top-pools" class="btn btn-ghost btn-sm">ViaBTC &amp; Biggest Pools</a>
+            <a href="#hl-asics" class="btn btn-ghost btn-sm">47 Top ASICs &amp; Fleet</a>
+            <a href="#hl-pool-compare" class="btn btn-ghost btn-sm">NiceHash vs ViaBTC</a>
+            <a href="#hl-optimizer" class="btn btn-ghost btn-sm">Top-10 Optimizer</a>
+            <a href="#hl-order" class="btn btn-ghost btn-sm">Order Sim</a>
+            <a href="#hl-profit" class="btn btn-ghost btn-sm">Real P&amp;L</a>
           </div>
         </div>
         <figure class="hl-hero-art">
@@ -334,6 +429,350 @@
         <div class="hl-rate-meta">
           <span id="hl-btc-fiat-ref">1 BTC ≈ $138,000 CAD ($100,000 USD)</span>
           <span style="color:var(--ink-dim)">· BTC shown as reference</span>
+        </div>
+      </section>
+
+      <!-- Inline Mining & NiceHash Setup Video Strip -->
+      <section aria-label="NiceHash and mining setup video guides">
+        <div class="hl-tut-strip">
+          <button type="button" class="hl-tut-btn" data-walkthrough-id="nicehash-virtual-studio">
+            <small>▶ VIDEO 05 · 1:00</small>
+            <strong>Virtual Mining &amp; Live Chart</strong>
+            <span>CAD/USD toggle, packages &amp; live payout curve</span>
+          </button>
+          <button type="button" class="hl-tut-btn" data-walkthrough-id="nicehash-api-workers">
+            <small>▶ VIDEO 06 · 1:15</small>
+            <strong>NiceHash Read-Only API Setup</strong>
+            <span>Org ID + Key + Secret in AES-256 vault</span>
+          </button>
+          <button type="button" class="hl-tut-btn" data-walkthrough-id="viabtc-top-pools">
+            <small>▶ VIDEO 07 · 1:00</small>
+            <strong>ViaBTC &amp; Biggest Pools Setup</strong>
+            <span>Foundry, AntPool, ViaBTC, F2Pool + 2Miners</span>
+          </button>
+          <button type="button" class="hl-tut-btn" data-walkthrough-id="asic-fleet-movers">
+            <small>▶ VIDEO 08 · 1:00</small>
+            <strong>Movers, 47 ASICs &amp; My Fleet</strong>
+            <span>10-pool movers, Fastest ROI &amp; 240V stress test</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- NEW 00A: Interactive NiceHash Virtual Mining Studio & Real-Time Payout Chart -->
+      <section id="hl-virtual-studio" class="panel tool-panel" aria-labelledby="hl-virtual-heading" style="border-color:rgba(251,194,65,0.5)">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow" style="color:#FBC241">NEW · INTERACTIVE NICEHASH VIRTUAL MINING STUDIO</p>
+            <h2 id="hl-virtual-heading" class="nh-font">Scan Live Packages &amp; Watch Real-Time Payout Progress (<span data-curr-label>CAD</span>)</h2>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center">
+            <button type="button" class="hl-chip active" data-vm-mode="rentals">Hashpower Rentals</button>
+            <button type="button" class="hl-chip" data-vm-mode="easymining">EasyMining Packages</button>
+            <button type="button" id="hl-vm-refresh" class="btn btn-gold btn-sm nh-font">Scan Live</button>
+          </div>
+        </div>
+        <p class="tool-note">
+          Pick any live NiceHash rental or EasyMining package below, set your budget in <strong data-curr-label>CAD</strong>, run the real-time virtual payout line chart, or click <strong>Buy on NiceHash →</strong> to open that exact package directly on NiceHash.
+        </p>
+
+        <div class="tool-grid" style="margin-top:1rem">
+          <div class="tool-form-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;margin-bottom:0.5rem">
+              <p class="eyebrow" style="margin:0;color:#FBC241">LIVE PACKAGES (TAP TO SIMULATE)</p>
+              <small id="hl-vm-status" class="mono" style="color:var(--ink-dim)">Loading live packages…</small>
+            </div>
+            <ol id="hl-vm-list" class="hl-opt-list" aria-live="polite"></ol>
+          </div>
+
+          <div class="tool-result-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap">
+              <div>
+                <p class="eyebrow" style="margin:0;color:#1CE8D0">VIRTUAL MINING LIVE DASHBOARD</p>
+                <strong id="hl-vm-selected-title" class="nh-font" style="font-size:1.05rem">SHA256AsicBoost · BTC</strong>
+              </div>
+              <span id="hl-vm-state-pill" class="venue-pill">Ready</span>
+            </div>
+
+            <div class="hl-kpi-row" style="grid-template-columns:repeat(3,minmax(0,1fr));margin:0.75rem 0">
+              <div class="hl-kpi">
+                <small>Accrued Payout</small>
+                <strong id="hl-vm-payout" class="profit-pos">$0.00</strong>
+              </div>
+              <div class="hl-kpi">
+                <small>Hash Spend + 3%</small>
+                <strong id="hl-vm-spend">$0.00</strong>
+              </div>
+              <div class="hl-kpi">
+                <small>Net P&amp;L</small>
+                <strong id="hl-vm-net">$0.00</strong>
+              </div>
+            </div>
+
+            <div style="display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:0.74rem;color:var(--ink-dim)">
+              <span id="hl-vm-elapsed">Elapsed: 0.0h / 12.0h</span>
+              <span id="hl-vm-roi">ROI: 0.0%</span>
+            </div>
+            <div class="hl-progress-bar"><div id="hl-vm-progress" class="hl-progress-fill" style="width:0%"></div></div>
+
+            <div class="hl-chart-frame" style="margin-top:0.75rem">
+              <svg id="hl-vm-chart" viewBox="0 0 600 185" role="img" aria-label="Real-time virtual mining payout vs spend chart"></svg>
+            </div>
+            <div class="hl-legend">
+              <span><i class="hl-dot" style="background:#1CE8D0"></i>Real-time payout (<span data-curr-label>CAD</span>)</span>
+              <span><i class="hl-dot" style="background:#FBC241"></i>Cumulative spend + 3% fee (<span data-curr-label>CAD</span>)</span>
+            </div>
+
+            <label class="tool-field" style="margin-top:0.75rem">
+              <span>Virtual session budget (<span data-curr-label>CAD</span>)</span>
+              <input id="hl-vm-budget" type="range" min="25" max="1500" step="25" value="250">
+              <small id="hl-vm-budget-label" class="tool-note">$250.00 CAD · 12h target window</small>
+            </label>
+
+            <div style="display:flex;flex-wrap:wrap;gap:0.5rem;margin-top:0.75rem">
+              <button type="button" id="hl-vm-toggle" class="btn btn-teal btn-sm">▶ Start Live Session</button>
+              <button type="button" id="hl-vm-ff" class="btn btn-outline btn-sm">+1h Fast-Forward</button>
+              <button type="button" id="hl-vm-reset" class="btn btn-ghost btn-sm">Reset</button>
+              <a
+                id="hl-vm-buy-link"
+                href="https://www.nicehash.com/my/marketplace"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="hl-nh-btn"
+                style="padding:0.45rem 0.85rem;font-size:0.78rem;margin-left:auto"
+              ><img src="/assets/nicehash-mark-yellow.svg" alt="" width="15" height="15"><span>Buy This Option on NiceHash →</span></a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- NEW 00B: Real-Time Daily Payout Movers (Top Gainers & Losers across 10 Pools) -->
+      <section id="hl-movers" class="panel tool-panel" aria-labelledby="hl-movers-heading">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow" style="color:#1CE8D0">NEW · REAL-TIME DAILY PAYOUT MOVERS (10 POOLS)</p>
+            <h2 id="hl-movers-heading" class="nh-font">Algorithm &amp; Pool Top Gainers / Losers (<span data-curr-label>CAD</span>/day)</h2>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center">
+            <label style="display:inline-flex;align-items:center;gap:0.4rem;font-family:var(--font-mono);font-size:0.75rem;color:var(--ink-dim);cursor:pointer">
+              <input id="hl-movers-auto" type="checkbox" checked> Auto-refresh 30s
+            </label>
+            <button type="button" id="hl-movers-refresh" class="btn btn-teal btn-sm">Refresh Live</button>
+          </div>
+        </div>
+        <p id="hl-movers-status" class="tool-note">Ranking biggest global pools with best payouts first (Foundry USA, AntPool, ViaBTC, F2Pool, NiceHash, SpiderPool, Luxor, Braiins + 2Miners)…</p>
+        <div class="hl-filter-row" role="tablist" aria-label="Payout movers sort">
+          <button type="button" class="hl-chip teal active" data-mover-filter="biggest">Biggest &amp; Best Payouts</button>
+          <button type="button" class="hl-chip teal" data-mover-filter="gainers">Top Gainers (24h)</button>
+          <button type="button" class="hl-chip teal" data-mover-filter="losers">Top Losers (24h)</button>
+          <button type="button" class="hl-chip teal" data-mover-filter="viabtc">ViaBTC Live</button>
+          <button type="button" class="hl-chip teal" data-mover-filter="nicehash">NiceHash Live</button>
+          <button type="button" class="hl-chip teal" data-mover-filter="2miners">2Miners Altcoins</button>
+        </div>
+        <div class="hl-table-wrap">
+          <table class="hl-table">
+            <thead>
+              <tr>
+                <th>Algorithm / Coin</th>
+                <th>Pool</th>
+                <th>Est. Payout (<span data-curr-label>CAD</span>)</th>
+                <th>24h Change</th>
+                <th>Feed</th>
+                <th>Open</th>
+              </tr>
+            </thead>
+            <tbody id="hl-movers-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- NEW 00C: Top 47 ASIC Miners Leaderboard + My Fleet ROI Builder -->
+      <section id="hl-asics" class="panel tool-panel" aria-labelledby="hl-asics-heading">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow" style="color:#FBC241">NEW · TOP 47 ASIC MINERS LEADERBOARD &amp; MY FLEET ROI</p>
+            <h2 id="hl-asics-heading" class="nh-font">Daily Earning Machines, Fastest ROI &amp; Break-Even $/kWh (<span data-curr-label>CAD</span>)</h2>
+          </div>
+          <span id="hl-asic-count-pill" class="venue-pill">47 Flagship Machines</span>
+        </div>
+
+        <div class="hl-search-row">
+          <label class="tool-field" style="margin:0">
+            <span>Search model, maker, or coin</span>
+            <input id="hl-asic-search" type="search" placeholder="e.g. S21 Pro, L9, KS5, Z15, Avalon, Hydro…">
+          </label>
+          <label class="tool-field" style="margin:0">
+            <span>Sort machines</span>
+            <select id="hl-asic-sort">
+              <option value="net">Highest Daily Net Profit</option>
+              <option value="roi">Fastest ROI (Payback Days)</option>
+              <option value="breakeven">Highest Break-Even $/kWh</option>
+              <option value="efficiency">Best Efficiency (J/unit)</option>
+            </select>
+          </label>
+          <label class="tool-field" style="margin:0">
+            <span>Electricity rate: <strong id="hl-asic-kwh-label">$0.08/kWh USD</strong></span>
+            <input id="hl-asic-kwh" type="range" min="0.03" max="0.22" step="0.01" value="0.08">
+          </label>
+        </div>
+
+        <div class="hl-filter-row" role="group" aria-label="Filter ASIC algorithm">
+          <button type="button" class="hl-chip active" data-asic-algo="ALL">All (47)</button>
+          <button type="button" class="hl-chip" data-asic-algo="SHA256">SHA-256 (BTC)</button>
+          <button type="button" class="hl-chip" data-asic-algo="SCRYPT">Scrypt (LTC/DOGE)</button>
+          <button type="button" class="hl-chip" data-asic-algo="KHEAVYHASH">kHeavyHash (KAS)</button>
+          <button type="button" class="hl-chip" data-asic-algo="EQUIHASH">Equihash (ZEC)</button>
+          <button type="button" class="hl-chip" data-asic-algo="ETCHASH">Etchash (ETC)</button>
+          <button type="button" class="hl-chip" data-asic-algo="QUIET">Quiet Home</button>
+        </div>
+
+        <div class="hl-table-wrap" style="max-height:460px;overflow-y:auto">
+          <table class="hl-table">
+            <thead>
+              <tr>
+                <th># / Machine</th>
+                <th>Hashrate &amp; Power</th>
+                <th>Daily Gross</th>
+                <th>Daily Net (<span data-curr-label>CAD</span>)</th>
+                <th>ROI / Break-Even</th>
+                <th>Fleet</th>
+              </tr>
+            </thead>
+            <tbody id="hl-asics-body"></tbody>
+          </table>
+        </div>
+
+        <!-- Built-in My Fleet ROI Builder + Electricity Stress-Test Chart -->
+        <div class="hl-fleet-drawer" id="hl-fleet-panel">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0.75rem">
+            <div>
+              <p class="eyebrow" style="margin:0;color:#FBC241">MY FLEET ROI BUILDER · SAVED LOCALLY</p>
+              <h3 class="nh-font" style="margin:0.2rem 0 0;font-size:1.08rem">Combined Rig Profit, 240V Breaker Load &amp; Power Stress Test</h3>
+            </div>
+            <button type="button" id="hl-fleet-clear" class="btn btn-ghost btn-sm">Clear Fleet</button>
+          </div>
+
+          <div class="hl-kpi-row">
+            <div class="hl-kpi">
+              <small>Fleet Daily / Yearly Net</small>
+              <strong id="hl-fleet-net">$0.00 / day</strong>
+              <small id="hl-fleet-yearly">$0 / yr</small>
+            </div>
+            <div class="hl-kpi">
+              <small>Total Load &amp; 240V Amps</small>
+              <strong id="hl-fleet-power">0.00 kW</strong>
+              <small id="hl-fleet-amps">0.0 A @ 240V</small>
+            </div>
+            <div class="hl-kpi">
+              <small>Hardware CapEx</small>
+              <strong id="hl-fleet-capex">$0</strong>
+              <small id="hl-fleet-units">0 rigs</small>
+            </div>
+            <div class="hl-kpi">
+              <small>Blended Payback ROI</small>
+              <strong id="hl-fleet-roi">—</strong>
+              <small id="hl-fleet-breakeven">Break-even —/kWh</small>
+            </div>
+          </div>
+
+          <div id="hl-fleet-list" class="hl-fleet-list"></div>
+
+          <div class="hl-chart-frame" style="margin-top:0.85rem">
+            <svg id="hl-fleet-stress-svg" viewBox="0 0 640 165" role="img" aria-label="Fleet electricity rate stress test chart"></svg>
+          </div>
+        </div>
+      </section>
+
+      <!-- NEW 00D: Biggest Global Pools Hub — ViaBTC Live First + Tier-1 Pools (+ 2Miners Altcoin Monitor) -->
+      <section id="hl-top-pools" class="panel tool-panel" aria-labelledby="hl-pools-heading" style="border-color:rgba(28,232,208,0.45)">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow" style="color:#1CE8D0">NEW · BIGGEST GLOBAL POOLS FIRST · VIABTC LIVE + TIER-1 RANKINGS + 2MINERS</p>
+            <h2 id="hl-pools-heading" class="nh-font">ViaBTC Live Multi-Coin Hub &amp; Biggest Best-Payout Pools (<span data-curr-label>CAD</span>)</h2>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center">
+            <button type="button" class="btn btn-outline btn-sm" data-walkthrough-id="viabtc-top-pools">▶ 60s Pool Setup Video</button>
+            <button type="button" id="hl-viabtc-refresh" class="btn btn-teal btn-sm">Sync ViaBTC &amp; Pools</button>
+          </div>
+        </div>
+        <p id="hl-viabtc-status" class="tool-note">Loading live ViaBTC multi-coin payouts (BTC, LTC+DOGE merged, KAS, BCH, ETC, ZEC, CKB, DASH) and Tier-1 global pool rankings…</p>
+
+        <!-- Sub-block 1: World's Biggest Global Pools Ranked First -->
+        <p class="eyebrow" style="margin:1rem 0 0.45rem;color:#FBC241">1 · WORLD'S BIGGEST POOLS RANKED BY HASHRATE SHARE &amp; BEST PAYOUTS</p>
+        <div class="hl-table-wrap" style="margin-top:0.25rem">
+          <table class="hl-table">
+            <thead>
+              <tr>
+                <th>Rank / Pool</th>
+                <th>Global Share</th>
+                <th>Fee &amp; Payout Style</th>
+                <th>Top Coins</th>
+                <th>Link</th>
+              </tr>
+            </thead>
+            <tbody id="hl-biggest-pools-body"></tbody>
+          </table>
+        </div>
+
+        <!-- Sub-block 2: ViaBTC Live Multi-Coin Pool Desk -->
+        <p class="eyebrow" style="margin:1.35rem 0 0.45rem;color:#1CE8D0">2 · VIABTC LIVE MULTI-COIN PAYOUTS &amp; STRATUM SETUP (LTC+DOGE MERGED)</p>
+        <div id="hl-viabtc-grid" class="hl-2m-grid"></div>
+
+        <!-- Sub-block 3: 2Miners Live Altcoin Pool & Wallet Worker Monitor (alongside the bigger pools) -->
+        <div id="hl-twominers" style="margin-top:1.5rem;padding-top:1.15rem;border-top:1px solid var(--border)">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0.5rem">
+            <div>
+              <p class="eyebrow" style="margin:0;color:var(--ink-dim)">3 · ALSO INCLUDED: 2MINERS ALTCOIN POOLS &amp; PUBLIC WALLET WORKER TRACKER</p>
+              <p id="hl-2m-status" class="tool-note" style="margin:0.25rem 0 0">Loading live 2Miners altcoin stats (ZEC, KAS, ETC, RVN, ERG, FLUX, CKB)…</p>
+            </div>
+            <button type="button" id="hl-2m-refresh" class="btn btn-outline btn-sm">Sync 2Miners</button>
+          </div>
+          <div id="hl-2m-grid" class="hl-2m-grid"></div>
+
+          <form id="hl-2m-wallet-form" class="hl-2m-wallet-form">
+            <label class="tool-field" style="margin:0">
+              <span>2Miners Coin</span>
+              <select id="hl-2m-coin">
+                <option value="zec">ZEC (Equihash)</option>
+                <option value="kas">KAS (kHeavyHash)</option>
+                <option value="etc">ETC (Etchash)</option>
+                <option value="rvn">RVN (KawPow)</option>
+                <option value="erg">ERG (Autolykos2)</option>
+                <option value="flux">FLUX (ZelHash)</option>
+                <option value="ckb">CKB (Eaglesong)</option>
+              </select>
+            </label>
+            <label class="tool-field" style="margin:0">
+              <span>Public 2Miners Payout Wallet Address (saved locally · zero API keys)</span>
+              <input id="hl-2m-wallet-input" type="text" placeholder="Paste your public 2Miners mining address (no private keys)" autocomplete="off">
+            </label>
+            <button type="submit" id="hl-2m-track-btn" class="btn btn-teal">Track Live Workers</button>
+          </form>
+          <div id="hl-2m-wallet-result" style="margin-top:0.85rem" hidden></div>
+        </div>
+      </section>
+
+      <!-- NEW 00E: Live NiceHash vs ViaBTC Hardware Pool Compare -->
+      <section id="hl-pool-compare" class="panel tool-panel" aria-labelledby="hl-pc-heading">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow" style="color:#FBC241">LIVE POOL COMPARE · NICEHASH SELLER VS VIABTC PPS+</p>
+            <h2 id="hl-pc-heading" class="nh-font">Side-by-Side Hardware Daily Net Estimate (<span data-curr-label>CAD</span>)</h2>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center">
+            <select id="hl-pc-profile" style="min-width:13rem">
+              <option value="antminer-s21-pro">Antminer S21 Pro (234 TH/s · SHA256)</option>
+              <option value="antminer-l9">Antminer L9 (16 GH/s · Scrypt)</option>
+              <option value="antminer-z15-pro">Antminer Z15 Pro (840 kSol/s · Equihash)</option>
+              <option value="gpu-rtx-4090">RTX 4090 (46 MH/s · KawPow)</option>
+              <option value="cpu-ryzen-9-7950x">Ryzen 9 7950X (16.5 kH/s · RandomX)</option>
+            </select>
+            <button type="button" id="hl-pc-run" class="btn btn-gold btn-sm">Compare Live</button>
+          </div>
+        </div>
+        <div id="hl-pc-result" class="hl-kpi-row" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+          <div class="hl-kpi"><small>NiceHash Seller Net</small><strong id="hl-pc-nh">—</strong><small id="hl-pc-nh-sub">2% miner fee + power</small></div>
+          <div class="hl-kpi"><small>ViaBTC Pool Net</small><strong id="hl-pc-via">—</strong><small id="hl-pc-via-sub">4% PPS+ fee + power</small></div>
+          <div class="hl-kpi"><small>Winner &amp; Daily Edge</small><strong id="hl-pc-winner">—</strong><small id="hl-pc-delta">Tap Compare Live</small></div>
         </div>
       </section>
 

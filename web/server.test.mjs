@@ -378,9 +378,9 @@ test("compliance pages, SEO files, healthz, security headers, and Kraken Pro liv
     assert.equal(health.headers.get("referrer-policy"), "strict-origin-when-cross-origin");
     const healthBody = await health.json();
     assert.equal(healthBody.status, "ok");
-    assert.equal(healthBody.version, "2.4.7");
+    assert.equal(healthBody.version, "2.5.4");
 
-    for (const route of ["/privacy", "/terms", "/delete-account", "/how-it-works", "/how-it-works.html", "/links", "/links.html", "/links.js", "/enterprise", "/enterprise.html", "/enterprise.js", "/partners", "/partners.html", "/partners.js", "/tools", "/tools.html", "/tools.js", "/hashrate-lab", "/hashrate-lab.html", "/hashrate-lab.js", "/hashrate-lab.mjs", "/nicehash-public.mjs", "/assets/nicehash-logo.svg", "/assets/mining-circuit-circle.jpg", "/assets/lg-turquoise-circuit-background-v1.webp", "/owner", "/owner.html", "/owner.js", "/lead-funnel.js", "/analytics.js", "/walkthrough-player.js", "/affiliates.js", "/legal.js", "/robots.txt", "/sitemap.xml"]) {
+    for (const route of ["/privacy", "/terms", "/delete-account", "/how-it-works", "/how-it-works.html", "/links", "/links.html", "/links.js", "/enterprise", "/enterprise.html", "/enterprise.js", "/partners", "/partners.html", "/partners.js", "/tools", "/tools.html", "/tools.js", "/hashrate-lab", "/hashrate-lab.html", "/hashrate-lab.js", "/hashrate-lab.mjs", "/mining-hub-live.mjs", "/nicehash-public.mjs", "/assets/nicehash-logo.svg", "/assets/mining-circuit-circle.jpg", "/assets/lg-turquoise-circuit-background-v1.webp", "/owner", "/owner.html", "/owner.js", "/lead-funnel.js", "/analytics.js", "/walkthrough-player.js", "/affiliates.js", "/legal.js", "/robots.txt", "/sitemap.xml"]) {
       const res = await fetch(`${base}${route}`);
       assert.equal(res.status, 200, `Expected 200 for ${route}`);
     }
@@ -462,7 +462,9 @@ test("compliance pages, SEO files, healthz, security headers, and Kraken Pro liv
     assert.equal(asicCall.affiliateActive, false);
     assert.equal(affBody.founderPassUrl, "https://buy.stripe.com/lg-digital-founder-lifetime");
     assert.equal(affBody.playStoreUrl, "https://play.google.com/store/apps/details?id=com.aistudio.lgdigital.kxrmqp");
-    assert.equal(affBody.walkthroughVideos.length, 4);
+    assert.equal(affBody.walkthroughVideos.length, 8);
+    assert.ok(affBody.walkthroughVideos.some(v => v.id === "nicehash-virtual-studio"));
+    assert.ok(affBody.walkthroughVideos.some(v => v.id === "viabtc-top-pools"));
     const paperVid = affBody.walkthroughVideos.find(v => v.id === "paper-start");
     assert.equal(paperVid.url, "https://youtube.com/shorts/abc123xyz");
     assert.equal(paperVid.affiliateActive, true);
@@ -761,3 +763,80 @@ test("exchange broker tags attach Kraken userref, KuCoin KC-API-PARTNER headers,
     assert.equal(status.venues.kucoin.brokerTagActive, false);
   });
 });
+
+test("mining hub APIs serve ViaBTC + biggest pools first, 47 ASICs, and 2Miners wallet validation", async () => {
+  const mockFetch = async (url) => {
+    const u = String(url);
+    if (u.includes("viabtc.com/res/pool/state/new")) {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          code: 0,
+          data: [
+            { coin: "BTC", hash_unit: "TH/s", unit_output_currency: 0.061, pool_hashrate: 1.05e20, active_workers: 410000, profit_change_24h: 2.8 },
+            { coin: "LTC", hash_unit: "GH/s", unit_output_currency: 1.62, pool_hashrate: 4.6e14, active_workers: 150000, profit_change_24h: 4.1 },
+          ],
+        }),
+      };
+    }
+    if (u.includes("2miners.com/api/stats")) {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          hashrate: 2500000000,
+          minersTotal: 4200,
+          maturedTotal: 144,
+          luck: { "64": { luck: 0.94 } },
+          nodes: [{ height: 2900000, difficulty: 90000000 }],
+          stats: { lastBlockFound: 1730000000 },
+        }),
+      };
+    }
+    return { ok: false, status: 404, json: async () => ({}) };
+  };
+
+  const app = createApp({ fetchMiningHub: mockFetch });
+  await usingServer(app, async base => {
+    // 1. /api/mining/viabtc returns biggest pools ranked #1 Foundry USA -> #3 ViaBTC -> #9 2Miners + live ViaBTC coins
+    const viaRes = await fetch(`${base}/api/mining/viabtc`);
+    assert.equal(viaRes.status, 200);
+    const viaBody = await viaRes.json();
+    assert.equal(viaBody.isLive, true);
+    assert.equal(viaBody.biggestPools[0].name, "Foundry USA");
+    assert.equal(viaBody.biggestPools[1].name, "AntPool");
+    assert.equal(viaBody.biggestPools[2].name, "ViaBTC");
+    assert.ok(viaBody.biggestPools.some(p => p.name === "2Miners"));
+    assert.equal(viaBody.coins.length, 8);
+    assert.equal(viaBody.coins[0].coin, "BTC");
+    assert.equal(viaBody.coins[0].status, "live");
+
+    // 2. /api/mining/movers ranks biggest Tier-1 pools first with ViaBTC & 2Miners included
+    const movRes = await fetch(`${base}/api/mining/movers?btcUsd=100000`);
+    assert.equal(movRes.status, 200);
+    const movBody = await movRes.json();
+    assert.ok(movBody.items.length >= 10);
+    assert.equal(movBody.items[0].pool, "Foundry USA");
+    assert.ok(movBody.items.some(i => i.pool === "ViaBTC"));
+    assert.ok(movBody.items.some(i => i.pool === "2Miners"));
+
+    // 3. /api/mining/asics returns all 47 flagship machines with payback ROI & break-even $/kWh
+    const asicRes = await fetch(`${base}/api/mining/asics?kwh=0.08`);
+    assert.equal(asicRes.status, 200);
+    const asicBody = await asicRes.json();
+    assert.equal(asicBody.count, 47);
+    assert.equal(asicBody.items.length, 47);
+    assert.ok(typeof asicBody.items[0].breakEvenKwhUsd === "number");
+
+    // 4. /api/mining/2miners serves overview and rejects invalid wallet characters
+    const tmRes = await fetch(`${base}/api/mining/2miners`);
+    assert.equal(tmRes.status, 200);
+    const tmBody = await tmRes.json();
+    assert.equal(tmBody.pools.length, 7);
+
+    const badWallet = await fetch(`${base}/api/mining/2miners?coin=zec&wallet=${encodeURIComponent("../etc/passwd")}`);
+    assert.equal(badWallet.status, 400);
+  });
+});
+

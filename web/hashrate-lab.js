@@ -114,6 +114,24 @@ function setText(id, value) {
   if (el) el.textContent = value;
 }
 
+function escHtml(raw) {
+  return String(raw ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function usdToFiat(usd) {
+  if (!Number.isFinite(usd)) return NaN;
+  return usd * fiatMultiplier();
+}
+
+function fmtUsdAsFiat(usd, opts = {}) {
+  return fmtFiat(usdToFiat(usd), opts);
+}
+
 function updateCurrencyChrome() {
   document.querySelectorAll("[data-curr-label]").forEach((el) => {
     el.textContent = state.currency;
@@ -494,6 +512,16 @@ function renderAllViews() {
   renderChart();
   renderProfit();
   renderOptimizerList();
+  renderVirtualPackagesList();
+  renderVirtualSession();
+  renderMoversTable();
+  renderAsicsTable();
+  renderFleetPanel();
+  renderBiggestPoolsTable();
+  renderViaBtcGrid();
+  renderTwoMinersGrid();
+  renderTwoMinersWallet();
+  renderPoolCompareResult();
 }
 
 function switchCurrency(nextCurrency) {
@@ -590,6 +618,937 @@ async function scanNiceHashOptimizer() {
   }
 }
 
+/* =========================================================================
+   v2.5.4 Upgrades: Virtual Mining Studio, Payout Movers, 47 ASICs + Fleet,
+   2Miners Live Pool & Wallet Monitor, and NiceHash vs ViaBTC Pool Compare
+   ========================================================================= */
+
+const FLEET_STORAGE_KEY = "lgd_my_asic_fleet_v1";
+const TWOMINERS_WALLET_KEY = "lgd_2miners_wallet_v1";
+
+const vmState = {
+  mode: "rentals", // "rentals" | "easymining"
+  offers: [],
+  selectedIdx: 0,
+  running: false,
+  timerId: null,
+  elapsedHours: 0,
+  targetHours: 12,
+  budgetFiat: 250,
+  points: [{ h: 0, payout: 0, spend: 0 }],
+};
+
+const moversState = {
+  items: [],
+  filter: "biggest",
+  timerId: null,
+  liveSources: [],
+};
+
+const asicsState = {
+  items: [],
+  kwhUsd: 0.08,
+  algo: "ALL",
+  sort: "net",
+  search: "",
+  fleet: loadSavedFleet(), // { [id]: qty }
+};
+
+const viaBtcState = {
+  biggestPools: [],
+  coins: [],
+  isLive: false,
+  liveCount: 0,
+};
+
+const twoMinersState = {
+  pools: [],
+  liveCount: 0,
+  walletData: null,
+  walletError: null,
+};
+
+let poolComparePayload = null;
+
+function loadSavedFleet() {
+  try {
+    const raw = window.localStorage.getItem(FLEET_STORAGE_KEY);
+    if (!raw) return { "s21-pro": 1, "antminer-l9-16": 1 };
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch {
+    return { "s21-pro": 1 };
+  }
+}
+
+function saveFleet() {
+  try {
+    window.localStorage.setItem(FLEET_STORAGE_KEY, JSON.stringify(asicsState.fleet));
+  } catch {
+    // Ignore storage restrictions
+  }
+}
+
+function activeVmOffer() {
+  if (vmState.offers.length) {
+    return vmState.offers[Math.min(vmState.selectedIdx, vmState.offers.length - 1)];
+  }
+  return {
+    mode: vmState.mode,
+    title: "SHA256AsicBoost · BTC",
+    algorithm: "SHA256AsicBoost",
+    detail: "Live marketplace benchmark",
+    costBtc: 0.000412,
+    expectedEdgePct: 4.6,
+    profitScore: 54.6,
+  };
+}
+
+function vmBuyUrl(offer) {
+  if (offer?.mode === "easymining") return "https://www.nicehash.com/my/easymining";
+  return nicehashBuyUrl(offer?.algorithm || "SHA256AsicBoost");
+}
+
+function renderVirtualPackagesList() {
+  const list = $("hl-vm-list");
+  if (!list) return;
+  if (!vmState.offers.length) {
+    list.innerHTML = `<li class="tool-note">Scanning NiceHash ${vmState.mode === "easymining" ? "EasyMining packages" : "Hashpower rentals"}…</li>`;
+    return;
+  }
+  list.innerHTML = vmState.offers
+    .slice(0, 6)
+    .map((offer, idx) => {
+      const sym = inferTickerFromAlgo(offer.algorithm, "BTC");
+      const active = idx === vmState.selectedIdx;
+      const edgeText =
+        offer.expectedEdgePct == null
+          ? `Score ${offer.profitScore}`
+          : `${offer.expectedEdgePct >= 0 ? "+" : ""}${Number(offer.expectedEdgePct).toFixed(1)}% est. edge`;
+      const costText = Number(offer.costBtc) > 0 ? fmtBtcAsFiat(Number(offer.costBtc)) : "Market";
+      return `<li class="hl-opt-item ${active ? "top" : ""}" style="cursor:pointer" data-vm-select="${idx}">
+        <div class="hl-coin-cell">
+          <span class="rank">#${offer.rank || idx + 1}</span>
+          ${coinBadgeHtml(sym)}
+          <div>
+            <div><strong class="nh-font">${escHtml(offer.title || offer.algorithm)}</strong></div>
+            <div class="hl-opt-meta">${costText} · ${escHtml(edgeText)} · ${escHtml(offer.detail || "")}</div>
+          </div>
+        </div>
+        <div class="hl-opt-actions">
+          <a class="hl-buy-link" href="${vmBuyUrl(offer)}" target="_blank" rel="noopener noreferrer" data-vm-buy-stop="1">
+            <img src="/assets/nicehash-mark-yellow.svg" alt="" width="14" height="14">Buy
+          </a>
+        </div>
+      </li>`;
+    })
+    .join("");
+}
+
+function stepVirtualSession(deltaHours) {
+  const offer = activeVmOffer();
+  const nextH = Math.min(vmState.targetHours, vmState.elapsedHours + deltaHours);
+  const edgePct = Number.isFinite(offer.expectedEdgePct) ? Math.max(-18, Math.min(18, offer.expectedEdgePct)) : 3.2;
+  const progress = nextH / vmState.targetHours;
+  const spend = vmState.budgetFiat * progress * (1 + BUYER_FEE_RATE);
+  // Deterministic subtle pool-luck oscillation around expected payout curve
+  const luckWave = 1 + Math.sin(nextH * 1.45 + vmState.selectedIdx) * 0.025;
+  const payout = vmState.budgetFiat * progress * (1 + edgePct / 100) * luckWave;
+  vmState.elapsedHours = nextH;
+  vmState.points.push({ h: nextH, payout, spend });
+  if (vmState.points.length > 48) vmState.points = vmState.points.slice(-48);
+  if (vmState.elapsedHours >= vmState.targetHours) {
+    stopVirtualTimer();
+  }
+  renderVirtualSession();
+}
+
+function stopVirtualTimer() {
+  if (vmState.timerId) {
+    window.clearInterval(vmState.timerId);
+    vmState.timerId = null;
+  }
+  vmState.running = false;
+}
+
+function resetVirtualSession() {
+  stopVirtualTimer();
+  vmState.elapsedHours = 0;
+  vmState.points = [{ h: 0, payout: 0, spend: 0 }];
+  renderVirtualSession();
+}
+
+function renderVirtualSession() {
+  const offer = activeVmOffer();
+  setText("hl-vm-selected-title", `${offer.title || offer.algorithm} (${vmState.mode === "easymining" ? "EasyMining" : "Hashpower Rental"})`);
+  setText("hl-vm-budget-label", `${fmtFiat(vmState.budgetFiat)} · ${vmState.targetHours}h simulated window`);
+  const buyLink = $("hl-vm-buy-link");
+  if (buyLink) {
+    buyLink.href = vmBuyUrl(offer);
+    const span = buyLink.querySelector("span");
+    if (span) span.textContent = `Buy ${offer.mode === "easymining" ? "EasyMining Pack" : inferTickerFromAlgo(offer.algorithm)} on NiceHash →`;
+  }
+
+  const last = vmState.points[vmState.points.length - 1] || { h: 0, payout: 0, spend: 0 };
+  const net = last.payout - last.spend;
+  const roi = last.spend > 0 ? (net / last.spend) * 100 : 0;
+  const pct = Math.min(100, (vmState.elapsedHours / vmState.targetHours) * 100);
+
+  setText("hl-vm-payout", fmtFiat(last.payout));
+  setText("hl-vm-spend", fmtFiat(last.spend));
+  const netEl = $("hl-vm-net");
+  if (netEl) {
+    netEl.textContent = fmtFiat(net, { signed: true });
+    netEl.className = net >= 0 ? "profit-pos" : "profit-neg";
+  }
+  setText("hl-vm-elapsed", `Elapsed: ${vmState.elapsedHours.toFixed(1)}h / ${vmState.targetHours.toFixed(1)}h`);
+  setText("hl-vm-roi", `ROI: ${roi >= 0 ? "+" : ""}${roi.toFixed(1)}%`);
+  const bar = $("hl-vm-progress");
+  if (bar) bar.style.width = `${pct.toFixed(1)}%`;
+
+  const pill = $("hl-vm-state-pill");
+  if (pill) {
+    pill.textContent = vmState.running
+      ? "● Streaming Live"
+      : vmState.elapsedHours >= vmState.targetHours
+        ? "Completed"
+        : vmState.elapsedHours > 0
+          ? "Paused"
+          : "Ready";
+  }
+  const toggleBtn = $("hl-vm-toggle");
+  if (toggleBtn) {
+    toggleBtn.textContent = vmState.running ? "⏸ Pause Session" : vmState.elapsedHours > 0 && vmState.elapsedHours < vmState.targetHours ? "▶ Resume Session" : "▶ Start Live Session";
+  }
+
+  // Render real-time dual-line SVG chart
+  const svg = $("hl-vm-chart");
+  if (!svg) return;
+  const w = 600;
+  const h = 185;
+  const pad = 32;
+  const maxY = Math.max(vmState.budgetFiat * 1.15, ...vmState.points.flatMap((p) => [p.payout, p.spend]), 10);
+  const x = (hrs) => pad + (hrs / vmState.targetHours) * (w - pad * 2);
+  const y = (val) => h - pad - (val / maxY) * (h - pad * 2);
+  const pathFor = (key) =>
+    vmState.points
+      .map((p, idx) => `${idx === 0 ? "M" : "L"}${x(p.h).toFixed(1)} ${y(p[key]).toFixed(1)}`)
+      .join(" ");
+  const payoutPath = pathFor("payout");
+  const spendPath = pathFor("spend");
+  const lastX = x(last.h).toFixed(1);
+  const lastPayoutY = y(last.payout).toFixed(1);
+  const lastSpendY = y(last.spend).toFixed(1);
+
+  svg.innerHTML = `
+    <rect x="0" y="0" width="${w}" height="${h}" fill="transparent"></rect>
+    <line x1="${pad}" y1="${h - pad}" x2="${w - pad}" y2="${h - pad}" stroke="rgba(255,255,255,0.12)" stroke-width="1"></line>
+    <line x1="${pad}" y1="${pad}" x2="${w - pad}" y2="${pad}" stroke="rgba(255,255,255,0.06)" stroke-dasharray="4 4"></line>
+    <path d="${spendPath}" fill="none" stroke="#FBC241" stroke-width="2.4" stroke-dasharray="5 3"></path>
+    <path d="${payoutPath}" fill="none" stroke="#1CE8D0" stroke-width="2.8"></path>
+    <circle cx="${lastX}" cy="${lastPayoutY}" r="4.5" fill="#1CE8D0"></circle>
+    <circle cx="${lastX}" cy="${lastSpendY}" r="3.5" fill="#FBC241"></circle>
+    <text x="${pad}" y="17" fill="#FBC241" font-size="11" font-family="Open Sans, sans-serif" font-weight="700">Live Payout vs Spend · ${escHtml(offer.title || offer.algorithm)} (${state.currency})</text>
+    <text x="${w - pad}" y="17" text-anchor="end" fill="#1CE8D0" font-size="10.5" font-family="DM Mono, monospace">Target ${fmtFiat(maxY, { showCode: false })}</text>
+    <text x="${pad}" y="${h - 9}" fill="#799AA6" font-size="10" font-family="DM Mono, monospace">0h</text>
+    <text x="${w / 2}" y="${h - 9}" text-anchor="middle" fill="#799AA6" font-size="10" font-family="DM Mono, monospace">${(vmState.targetHours / 2).toFixed(0)}h</text>
+    <text x="${w - pad}" y="${h - 9}" text-anchor="end" fill="#799AA6" font-size="10" font-family="DM Mono, monospace">${vmState.targetHours}h</text>
+  `;
+}
+
+async function fetchVirtualPackages(mode = vmState.mode) {
+  vmState.mode = mode;
+  setText("hl-vm-status", `Scanning NiceHash ${mode === "easymining" ? "EasyMining" : "Rentals"}…`);
+  try {
+    const res = await fetch(`/api/mining/virtual-packages?mode=${encodeURIComponent(mode)}`, {
+      headers: { Accept: "application/json" },
+    });
+    const body = await res.json();
+    if (!res.ok) throw new Error(body.error || "Feed unavailable");
+    vmState.offers = Array.isArray(body.offers) ? body.offers : [];
+    vmState.selectedIdx = 0;
+    setText("hl-vm-status", `${vmState.offers.length} live ${mode === "easymining" ? "EasyMining packs" : "rental markets"}`);
+  } catch {
+    // Keep interactive sample rows if NiceHash blocks container egress
+    vmState.offers = COINS.map((c, idx) => ({
+      rank: idx + 1,
+      mode,
+      title: `${c.algorithm} · ${c.ticker}`,
+      algorithm: c.algorithm,
+      detail: `~${c.available} ${c.unit} available`,
+      costBtc: c.marketPrice,
+      expectedEdgePct: ((c.poolRevenue - c.marketPrice) / c.marketPrice) * 100,
+      profitScore: 55 - idx * 3,
+    }));
+    vmState.selectedIdx = 0;
+    setText("hl-vm-status", "Using benchmark spread snapshot");
+  }
+  resetVirtualSession();
+  renderVirtualPackagesList();
+}
+
+/* ---- Daily Payout Movers (Biggest Global Pools First + Live Feeds) ---- */
+function renderMoversTable() {
+  const body = $("hl-movers-body");
+  if (!body) return;
+  let rows = [...moversState.items];
+  if (moversState.filter === "losers") {
+    rows.sort((a, b) => a.change24hPct - b.change24hPct);
+  } else if (moversState.filter === "gainers") {
+    rows.sort((a, b) => b.change24hPct - a.change24hPct);
+  } else if (moversState.filter === "viabtc") {
+    rows = rows.filter((r) => r.pool === "ViaBTC");
+    rows.sort((a, b) => b.usdPerUnitDay - a.usdPerUnitDay);
+  } else if (moversState.filter === "2miners") {
+    rows = rows.filter((r) => r.pool === "2Miners");
+    rows.sort((a, b) => b.usdPerUnitDay - a.usdPerUnitDay);
+  } else if (moversState.filter === "nicehash") {
+    rows = rows.filter((r) => r.pool === "NiceHash");
+    rows.sort((a, b) => b.usdPerUnitDay - a.usdPerUnitDay);
+  } else {
+    // Default: World's Biggest Pools with Best Payouts First
+    rows.sort((a, b) => {
+      const ta = Number(a.poolTier) || 99;
+      const tb = Number(b.poolTier) || 99;
+      if (ta !== tb) return ta - tb;
+      return b.usdPerUnitDay - a.usdPerUnitDay;
+    });
+  }
+  if (!rows.length) {
+    body.innerHTML = `<tr><td colspan="6" class="tool-note">No payout movers loaded yet. Tap Refresh Live.</td></tr>`;
+    return;
+  }
+  body.innerHTML = rows
+    .slice(0, 20)
+    .map((r) => {
+      const tone = r.change24hPct > 0.2 ? "up" : r.change24hPct < -0.2 ? "down" : "flat";
+      const sign = r.change24hPct > 0 ? "+" : "";
+      const sym = r.ticker || inferTickerFromAlgo(r.algorithm);
+      const safeUrl = /^https:\/\//i.test(String(r.url || "")) ? r.url : "https://www.nicehash.com/my/marketplace";
+      const tierTag = Number(r.poolTier) >= 1 && Number(r.poolTier) <= 9 ? `#${r.poolTier} ` : "";
+      const shareSub = Number(r.sharePct) > 0 ? `${r.sharePct}% share · ` : "";
+      const feeSub = r.feePct != null ? `${r.feePct}% fee` : "Live pool";
+      return `<tr>
+        <td>
+          <div class="hl-coin-cell">
+            ${coinBadgeHtml(sym)}
+            <div>
+              <strong>${escHtml(r.algorithm)}</strong>
+              <div class="tool-note tool-note-tight">${escHtml(sym)} · per ${escHtml(r.unit)}</div>
+            </div>
+          </div>
+        </td>
+        <td>
+          <strong>${escHtml(tierTag + r.pool)}</strong>
+          <div class="tool-note tool-note-tight">${escHtml(shareSub + feeSub)}</div>
+        </td>
+        <td class="mono"><strong>${fmtUsdAsFiat(r.usdPerUnitDay)}</strong> <span class="ink-dim">/${escHtml(r.unit)}/d</span></td>
+        <td><span class="hl-delta-pill ${tone}">${sign}${Number(r.change24hPct).toFixed(2)}%</span></td>
+        <td><span class="venue-pill">${r.live ? "LIVE API" : "TIER-1"}</span></td>
+        <td><a class="hl-buy-link" href="${escHtml(safeUrl)}" target="_blank" rel="noopener noreferrer">${r.pool === "NiceHash" ? "NiceHash →" : r.pool === "ViaBTC" ? "ViaBTC →" : "Pool →"}</a></td>
+      </tr>`;
+    })
+    .join("");
+}
+
+async function fetchMovers() {
+  try {
+    const res = await fetch(`/api/mining/movers?btcUsd=${encodeURIComponent(state.btcUsd)}`, {
+      headers: { Accept: "application/json" },
+    });
+    const body = await res.json();
+    if (!res.ok) throw new Error(body.error || "Movers unavailable");
+    moversState.items = Array.isArray(body.items) ? body.items : [];
+    moversState.liveSources = Array.isArray(body.liveSources) ? body.liveSources : [];
+    const srcText = moversState.liveSources.length ? `Live feeds: ${moversState.liveSources.join(", ")}` : "Benchmark rates loaded";
+    setText(
+      "hl-movers-status",
+      `${moversState.items.length} algorithm/pool pairs across ${body.totalPools || 10} pools · ${srcText} · Updated ${new Date().toLocaleTimeString()}`,
+    );
+    renderMoversTable();
+  } catch {
+    setText("hl-movers-status", "Could not reach live payout feeds. Tap Refresh Live to retry.");
+  }
+}
+
+/* ---- Top 47 ASIC Miners Leaderboard + My Fleet ROI Builder ---- */
+function renderAsicsTable() {
+  const body = $("hl-asics-body");
+  if (!body) return;
+  const q = asicsState.search.trim().toLowerCase();
+  let list = asicsState.items.filter((rig) => {
+    if (asicsState.algo === "QUIET") {
+      if (rig.cooling !== "Quiet Home") return false;
+    } else if (asicsState.algo !== "ALL" && rig.algo !== asicsState.algo) {
+      return false;
+    }
+    if (!q) return true;
+    return `${rig.model} ${rig.maker} ${rig.coin} ${rig.algo} ${rig.cooling}`.toLowerCase().includes(q);
+  });
+
+  if (asicsState.sort === "roi") {
+    list.sort((a, b) => (a.paybackDays ?? 999999) - (b.paybackDays ?? 999999));
+  } else if (asicsState.sort === "breakeven") {
+    list.sort((a, b) => b.breakEvenKwhUsd - a.breakEvenKwhUsd);
+  } else if (asicsState.sort === "efficiency") {
+    list.sort((a, b) => a.efficiency - b.efficiency);
+  } else {
+    list.sort((a, b) => b.dailyNetUsd - a.dailyNetUsd);
+  }
+
+  setText("hl-asic-count-pill", `${list.length} of ${asicsState.items.length} Machines`);
+  if (!list.length) {
+    body.innerHTML = `<tr><td colspan="6" class="tool-note">No ASIC machines match that filter.</td></tr>`;
+    return;
+  }
+
+  body.innerHTML = list
+    .map((rig, idx) => {
+      const qty = asicsState.fleet[rig.id] || 0;
+      const netCls = rig.dailyNetUsd >= 0 ? "profit-pos" : "profit-neg";
+      const roiLabel = rig.paybackDays ? `${rig.paybackDays}d (${rig.annualRoiPct}%/yr)` : "Unprofitable";
+      return `<tr>
+        <td>
+          <div class="hl-coin-cell">
+            <span class="rank" style="min-width:1.6rem">#${idx + 1}</span>
+            ${coinBadgeHtml(rig.coin)}
+            <div>
+              <strong>${escHtml(rig.model)}</strong>
+              <div class="tool-note tool-note-tight">${escHtml(rig.maker)} · ${escHtml(rig.algo)} · ${escHtml(rig.cooling)} · Est. ${fmtUsdAsFiat(rig.priceUsd)}</div>
+            </div>
+          </div>
+        </td>
+        <td class="mono">
+          <strong>${rig.hashrate} ${escHtml(rig.unit)}</strong>
+          <span class="hl-sub-btc">${rig.watts.toLocaleString()} W · ${rig.efficiency} J/${escHtml(rig.unit.split("/")[0])}</span>
+        </td>
+        <td class="mono">
+          ${fmtUsdAsFiat(rig.dailyGrossUsd)}
+          <span class="hl-sub-btc">Power -${fmtUsdAsFiat(rig.dailyPowerUsd)}</span>
+        </td>
+        <td class="mono ${netCls}"><strong>${fmtUsdAsFiat(rig.dailyNetUsd, { signed: true })}</strong>/d</td>
+        <td class="mono">
+          <strong>${escHtml(roiLabel)}</strong>
+          <span class="hl-sub-btc">Break-even $${rig.breakEvenKwhUsd.toFixed(3)}/kWh</span>
+        </td>
+        <td>
+          <button type="button" class="hl-chip ${qty > 0 ? "active" : ""}" data-fleet-add="${escHtml(rig.id)}">
+            ${qty > 0 ? `In Fleet (${qty}) +` : "+ My Fleet"}
+          </button>
+        </td>
+      </tr>`;
+    })
+    .join("");
+}
+
+function renderFleetPanel() {
+  const listEl = $("hl-fleet-list");
+  if (!listEl) return;
+  const byId = new Map(asicsState.items.map((r) => [r.id, r]));
+  const entries = Object.entries(asicsState.fleet)
+    .filter(([id, qty]) => qty > 0 && byId.has(id))
+    .map(([id, qty]) => ({ rig: byId.get(id), qty }));
+
+  let totalGrossUsd = 0;
+  let totalPowerUsd = 0;
+  let totalWatts = 0;
+  let totalCapexUsd = 0;
+  let totalUnits = 0;
+
+  for (const { rig, qty } of entries) {
+    totalGrossUsd += rig.dailyGrossUsd * qty;
+    totalPowerUsd += rig.dailyPowerUsd * qty;
+    totalWatts += rig.watts * qty;
+    totalCapexUsd += rig.priceUsd * qty;
+    totalUnits += qty;
+  }
+
+  const totalNetUsd = totalGrossUsd - totalPowerUsd;
+  const totalKw = totalWatts / 1000;
+  const amps240 = totalWatts / 240;
+  const blendedRoiDays = totalNetUsd > 0 ? Math.round(totalCapexUsd / totalNetUsd) : null;
+  const breakEvenKwh = totalWatts > 0 ? totalGrossUsd / ((totalWatts / 1000) * 24) : 0;
+
+  const netEl = $("hl-fleet-net");
+  if (netEl) {
+    netEl.textContent = `${fmtUsdAsFiat(totalNetUsd, { signed: true })}/d`;
+    netEl.className = totalNetUsd >= 0 ? "profit-pos" : "profit-neg";
+  }
+  setText("hl-fleet-yearly", `${fmtUsdAsFiat(totalNetUsd * 365, { signed: true })} / yr`);
+  setText("hl-fleet-power", `${totalKw.toFixed(2)} kW`);
+  setText("hl-fleet-amps", `${amps240.toFixed(1)} A @ 240V (${Math.ceil(amps240 / 24)}× 30A circuits)`);
+  setText("hl-fleet-capex", fmtUsdAsFiat(totalCapexUsd));
+  setText("hl-fleet-units", `${totalUnits} ${totalUnits === 1 ? "rig" : "rigs"} selected`);
+  setText("hl-fleet-roi", blendedRoiDays ? `${blendedRoiDays} days` : "—");
+  setText("hl-fleet-breakeven", totalWatts > 0 ? `Break-even $${breakEvenKwh.toFixed(3)}/kWh` : "Add rigs above");
+
+  if (!entries.length) {
+    listEl.innerHTML = `<p class="tool-note" style="margin:0">Tap <strong>+ My Fleet</strong> on any of the 47 machines above to calculate combined profit, 240V breaker load, and electricity stress tests.</p>`;
+  } else {
+    listEl.innerHTML = entries
+      .map(({ rig, qty }) => `<div class="hl-fleet-item">
+        <div>
+          <strong>${escHtml(rig.model)}</strong>
+          <span class="hl-sub-btc">${rig.hashrate * qty} ${escHtml(rig.unit)} · ${((rig.watts * qty) / 1000).toFixed(2)} kW · Net ${fmtUsdAsFiat(rig.dailyNetUsd * qty, { signed: true })}/d</span>
+        </div>
+        <div class="hl-qty-box">
+          <button type="button" class="hl-qty-btn" data-fleet-dec="${escHtml(rig.id)}" aria-label="Remove one">−</button>
+          <strong class="mono">${qty}</strong>
+          <button type="button" class="hl-qty-btn" data-fleet-add="${escHtml(rig.id)}" aria-label="Add one">+</button>
+        </div>
+      </div>`)
+      .join("");
+  }
+
+  // Electricity Rate Stress-Test SVG Chart ($0.04 to $0.20/kWh)
+  const svg = $("hl-fleet-stress-svg");
+  if (!svg) return;
+  const w = 640;
+  const h = 165;
+  const pad = 34;
+  const rates = [0.04, 0.06, 0.08, 0.1, 0.12, 0.14, 0.16, 0.18, 0.2];
+  const pts = rates.map((rate) => {
+    const netUsd = totalGrossUsd - (totalWatts / 1000) * 24 * rate;
+    return { rate, netFiat: usdToFiat(netUsd) };
+  });
+  const vals = pts.map((p) => p.netFiat);
+  const maxAbs = Math.max(Math.abs(Math.max(...vals, 1)), Math.abs(Math.min(...vals, -1)), 10);
+  const zeroY = pad + (h - pad * 2) * 0.55;
+  const x = (idx) => pad + (idx / (pts.length - 1)) * (w - pad * 2);
+  const y = (val) => Math.max(pad, Math.min(h - pad, zeroY - (val / maxAbs) * ((h - pad * 2) * 0.45)));
+  const d = pts.map((p, i) => `${i === 0 ? "M" : "L"}${x(i).toFixed(1)} ${y(p.netFiat).toFixed(1)}`).join(" ");
+  const bars = pts
+    .map((p, i) => {
+      const cx = x(i);
+      const cy = y(p.netFiat);
+      const col = p.netFiat >= 0 ? "#1CE8D0" : "#FF5A6E";
+      return `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="4" fill="${col}"></circle>
+        <text x="${cx.toFixed(1)}" y="${h - 9}" text-anchor="middle" fill="#799AA6" font-size="9.5" font-family="DM Mono, monospace">$${p.rate.toFixed(2)}</text>`;
+    })
+    .join("");
+
+  svg.innerHTML = `
+    <rect x="0" y="0" width="${w}" height="${h}" fill="transparent"></rect>
+    <line x1="${pad}" y1="${zeroY.toFixed(1)}" x2="${w - pad}" y2="${zeroY.toFixed(1)}" stroke="rgba(255,255,255,0.2)" stroke-dasharray="4 4"></line>
+    <path d="${d}" fill="none" stroke="#FBC241" stroke-width="2.5"></path>
+    ${bars}
+    <text x="${pad}" y="17" fill="#FBC241" font-size="11" font-family="Open Sans, sans-serif" font-weight="700">My Fleet Electricity Stress Test · Daily Net (${state.currency}) from $0.04 to $0.20/kWh</text>
+    <text x="${w - pad}" y="${(zeroY - 5).toFixed(1)}" text-anchor="end" fill="#799AA6" font-size="9.5" font-family="DM Mono, monospace">Break-even ($0)</text>
+  `;
+}
+
+async function fetchAsics() {
+  try {
+    const res = await fetch(`/api/mining/asics?kwh=${encodeURIComponent(asicsState.kwhUsd)}`, {
+      headers: { Accept: "application/json" },
+    });
+    const body = await res.json();
+    if (!res.ok) throw new Error(body.error || "ASIC feed unavailable");
+    asicsState.items = Array.isArray(body.items) ? body.items : [];
+    renderAsicsTable();
+    renderFleetPanel();
+  } catch {
+    setText("hl-asic-count-pill", "Sync error");
+  }
+}
+
+/* ---- World's Biggest Global Pools + ViaBTC Live Multi-Coin Hub ---- */
+function renderBiggestPoolsTable() {
+  const body = $("hl-biggest-pools-body");
+  if (!body) return;
+  if (!viaBtcState.biggestPools.length) {
+    body.innerHTML = `<tr><td colspan="5" class="tool-note">Loading world's biggest pools ranked by hashrate share &amp; best payouts…</td></tr>`;
+    return;
+  }
+  body.innerHTML = viaBtcState.biggestPools
+    .map((p) => {
+      const safeUrl = /^https:\/\//i.test(String(p.url || "")) ? p.url : "https://www.viabtc.com/";
+      const badge = p.liveApi
+        ? `<span class="venue-pill" style="margin-left:0.4rem;border-color:rgba(28,232,208,0.55);color:#1CE8D0;font-size:0.64rem">LIVE API</span>`
+        : `<span class="venue-pill" style="margin-left:0.4rem;font-size:0.64rem">TIER ${Number(p.tier) || 1}</span>`;
+      return `<tr>
+        <td>
+          <strong>#${Number(p.rank)} ${escHtml(p.name)}</strong>${badge}
+          <div class="tool-note tool-note-tight">${escHtml(p.payoutStyle)}</div>
+        </td>
+        <td class="mono"><strong>${Number(p.sharePct).toFixed(1)}%</strong></td>
+        <td>${escHtml(p.feeLabel)}</td>
+        <td><span class="tool-note tool-note-tight" style="color:#d6e4ea">${escHtml(p.coins)}</span></td>
+        <td><a class="hl-buy-link" href="${escHtml(safeUrl)}" target="_blank" rel="noopener noreferrer">Open →</a></td>
+      </tr>`;
+    })
+    .join("");
+}
+
+function renderViaBtcGrid() {
+  const grid = $("hl-viabtc-grid");
+  if (!grid) return;
+  if (!viaBtcState.coins.length) {
+    grid.innerHTML = `<p class="tool-note">Loading ViaBTC live multi-coin payouts…</p>`;
+    return;
+  }
+  grid.innerHTML = viaBtcState.coins
+    .map((c) => {
+      const safeUrl = /^https:\/\//i.test(String(c.url || "")) ? c.url : "https://www.viabtc.com/pool/state";
+      const tone = c.change24hPct > 0.2 ? "up" : c.change24hPct < -0.2 ? "down" : "flat";
+      const sign = c.change24hPct > 0 ? "+" : "";
+      return `<article class="hl-2m-card ${c.status === "live" ? "live" : ""}">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:0.4rem">
+          <div class="hl-coin-cell">
+            ${coinBadgeHtml(c.coin)}
+            <strong>${escHtml(c.coin)}</strong>
+          </div>
+          <span class="hl-delta-pill ${tone}" style="font-size:0.66rem;padding:0.14rem 0.45rem">${sign}${Number(c.change24hPct).toFixed(1)}%</span>
+        </div>
+        <div class="tool-note tool-note-tight">${escHtml(c.name)} · ${escHtml(c.algorithm)}</div>
+        <div class="hl-stat-row"><span>Daily / ${escHtml(c.hashUnit)}</span><strong class="profit-pos">${fmtUsdAsFiat(c.unitUsd)}</strong></div>
+        <div class="hl-stat-row"><span>Pool speed</span><strong>${escHtml(c.poolHashText)}</strong></div>
+        <div class="hl-stat-row"><span>Workers</span><strong>${Number(c.workers || 0).toLocaleString()}</strong></div>
+        <div class="hl-stat-row"><span>Fees</span><strong style="font-size:0.74rem">${escHtml(c.feeText)}</strong></div>
+        <div class="tool-note tool-note-tight mono" style="font-size:0.68rem;word-break:break-all">${escHtml(c.stratum)}</div>
+        <a href="${escHtml(safeUrl)}" target="_blank" rel="noopener noreferrer" class="hl-buy-link" style="margin-top:0.35rem;justify-content:center">Mine ${escHtml(c.coin)} on ViaBTC →</a>
+      </article>`;
+    })
+    .join("");
+}
+
+async function fetchViaBtcPools() {
+  try {
+    const res = await fetch("/api/mining/viabtc", { headers: { Accept: "application/json" } });
+    const body = await res.json();
+    if (!res.ok) throw new Error(body.error || "ViaBTC unavailable");
+    viaBtcState.biggestPools = Array.isArray(body.biggestPools) ? body.biggestPools : [];
+    viaBtcState.coins = Array.isArray(body.coins) ? body.coins : [];
+    viaBtcState.isLive = Boolean(body.isLive);
+    viaBtcState.liveCount = Number(body.liveCount) || 0;
+    const modeLabel = viaBtcState.isLive
+      ? `ViaBTC Live API (${viaBtcState.liveCount}/${viaBtcState.coins.length} coins live)`
+      : `ViaBTC + ${viaBtcState.biggestPools.length} Biggest Global Pools benchmark synced`;
+    setText(
+      "hl-viabtc-status",
+      `${modeLabel} · Foundry USA, AntPool, ViaBTC, F2Pool, NiceHash, SpiderPool, Luxor, Braiins + 2Miners · Updated ${new Date().toLocaleTimeString()}`,
+    );
+    renderBiggestPoolsTable();
+    renderViaBtcGrid();
+  } catch {
+    setText("hl-viabtc-status", "ViaBTC public API temporarily unavailable. Tap Sync ViaBTC & Pools to retry.");
+  }
+}
+
+/* ---- 2Miners Live 7-Coin Pool Hub & Saved Wallet Worker Monitor ---- */
+function renderTwoMinersGrid() {
+  const grid = $("hl-2m-grid");
+  if (!grid) return;
+  if (!twoMinersState.pools.length) {
+    grid.innerHTML = `<p class="tool-note">Loading 2Miners live pool stats…</p>`;
+    return;
+  }
+  grid.innerHTML = twoMinersState.pools
+    .map((p) => {
+      const luckLabel = p.luck64Pct != null ? `${p.luck64Pct}% luck` : "Syncing luck";
+      const luckColor = p.luck64Pct != null && p.luck64Pct <= 100 ? "profit-pos" : "";
+      return `<article class="hl-2m-card ${p.status === "live" ? "live" : ""}">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:0.4rem">
+          <div class="hl-coin-cell">
+            ${coinBadgeHtml(p.ticker)}
+            <strong>${escHtml(p.ticker)}</strong>
+          </div>
+          <span class="venue-pill" style="font-size:0.65rem">${p.status === "live" ? "LIVE" : "CACHED"}</span>
+        </div>
+        <div class="tool-note tool-note-tight">${escHtml(p.name)} · ${escHtml(p.algorithm)}</div>
+        <div class="hl-stat-row"><span>Pool speed</span><strong>${escHtml(p.poolHashrateText)}</strong></div>
+        <div class="hl-stat-row"><span>Miners online</span><strong>${Number(p.minersTotal || 0).toLocaleString()}</strong></div>
+        <div class="hl-stat-row"><span>64-blk luck</span><strong class="${luckColor}">${escHtml(luckLabel)}</strong></div>
+        <div class="hl-stat-row"><span>Est. / ${escHtml(p.unit)}/d</span><strong class="profit-pos">${fmtUsdAsFiat(p.estUsdPerUnitDay)}</strong></div>
+        <a href="${escHtml(p.poolUrl)}" target="_blank" rel="noopener noreferrer" class="hl-buy-link" style="margin-top:0.35rem;justify-content:center">Open ${escHtml(p.ticker)}.2Miners →</a>
+      </article>`;
+    })
+    .join("");
+}
+
+function renderTwoMinersWallet() {
+  const box = $("hl-2m-wallet-result");
+  if (!box) return;
+  if (twoMinersState.walletError) {
+    box.hidden = false;
+    box.innerHTML = `<p class="hl-band bad">${escHtml(twoMinersState.walletError)}</p>`;
+    return;
+  }
+  const d = twoMinersState.walletData;
+  if (!d) {
+    box.hidden = true;
+    return;
+  }
+  box.hidden = false;
+  const workerRows = (d.workers || [])
+    .slice(0, 10)
+    .map(
+      (w) => `<div class="hl-fleet-item">
+        <span><strong>${escHtml(w.name)}</strong> · <span class="${w.online ? "profit-pos" : "profit-neg"}">${w.online ? "ONLINE" : "OFFLINE"}</span></span>
+        <span class="mono">Now ${escHtml(w.hrText)} · 24h ${escHtml(w.hr24Text)}</span>
+      </div>`,
+    )
+    .join("");
+
+  box.innerHTML = `<div class="hl-fleet-drawer" style="border-color:rgba(28,232,208,0.45)">
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0.5rem">
+      <div>
+        <p class="eyebrow" style="margin:0;color:#1CE8D0">LIVE 2MINERS WALLET · ${escHtml(d.ticker)} (${escHtml(d.algorithm)})</p>
+        <strong class="mono" style="font-size:0.84rem;word-break:break-all">${escHtml(d.wallet)}</strong>
+      </div>
+      <a href="${escHtml(d.poolUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm">Open on 2Miners →</a>
+    </div>
+    <div class="hl-kpi-row">
+      <div class="hl-kpi"><small>Current / 24h Speed</small><strong>${escHtml(d.currentHashrateText)}</strong><small>24h avg ${escHtml(d.hashrate24hText)}</small></div>
+      <div class="hl-kpi"><small>Workers Status</small><strong class="${d.workersOffline > 0 ? "profit-neg" : "profit-pos"}">${d.workersOnline} Online</strong><small>${d.workersOffline} Offline</small></div>
+      <div class="hl-kpi"><small>24h Earnings</small><strong class="profit-pos">${fmtUsdAsFiat(d.reward24hUsd)}</strong><small>${d.reward24hCoin} ${escHtml(d.ticker)}</small></div>
+      <div class="hl-kpi"><small>Unpaid Balance</small><strong>${fmtUsdAsFiat(d.unpaidUsd)}</strong><small>${d.unpaidCoin} ${escHtml(d.ticker)} (${d.payoutProgressPct}% to payout)</small></div>
+    </div>
+    <div class="hl-progress-bar"><div class="hl-progress-fill" style="width:${d.payoutProgressPct}%"></div></div>
+    ${workerRows ? `<div class="hl-fleet-list">${workerRows}</div>` : `<p class="tool-note" style="margin-top:0.65rem">No individual active workers reported for this address yet.</p>`}
+  </div>`;
+}
+
+async function fetchTwoMinersPools() {
+  try {
+    const res = await fetch("/api/mining/2miners", { headers: { Accept: "application/json" } });
+    const body = await res.json();
+    if (!res.ok) throw new Error(body.error || "2Miners unavailable");
+    twoMinersState.pools = Array.isArray(body.pools) ? body.pools : [];
+    twoMinersState.liveCount = body.liveCount || 0;
+    setText(
+      "hl-2m-status",
+      `${twoMinersState.liveCount}/${twoMinersState.pools.length} live 2Miners PoW pools synced · Updated ${new Date().toLocaleTimeString()}`,
+    );
+    renderTwoMinersGrid();
+  } catch {
+    setText("hl-2m-status", "2Miners API temporarily unavailable. Tap Sync 2Miners to retry.");
+  }
+}
+
+async function trackTwoMinersWallet(coin, wallet) {
+  const clean = String(wallet || "").trim();
+  if (!clean) return;
+  twoMinersState.walletError = null;
+  const btn = $("hl-2m-track-btn");
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "Tracking…";
+  }
+  try {
+    window.localStorage.setItem(TWOMINERS_WALLET_KEY, JSON.stringify({ coin, wallet: clean }));
+  } catch {
+    // Ignore storage restriction
+  }
+  try {
+    const res = await fetch(`/api/mining/2miners?coin=${encodeURIComponent(coin)}&wallet=${encodeURIComponent(clean)}`, {
+      headers: { Accept: "application/json" },
+    });
+    const body = await res.json();
+    if (!res.ok) throw new Error(body.error || "Wallet lookup failed");
+    twoMinersState.walletData = body;
+  } catch (err) {
+    twoMinersState.walletData = null;
+    twoMinersState.walletError = err.message || "Could not load 2Miners wallet stats.";
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = "Track Live Workers";
+    }
+    renderTwoMinersWallet();
+  }
+}
+
+/* ---- Live NiceHash vs ViaBTC Pool Compare ---- */
+function renderPoolCompareResult() {
+  if (!poolComparePayload) return;
+  const nh = poolComparePayload.niceHash;
+  const via = poolComparePayload.viaBtc;
+  const nhEl = $("hl-pc-nh");
+  if (nhEl && nh) {
+    nhEl.textContent = `${fmtUsdAsFiat(nh.netUsdPerDay, { signed: true })}/d`;
+    nhEl.className = nh.netUsdPerDay >= 0 ? "profit-pos" : "profit-neg";
+  }
+  const viaEl = $("hl-pc-via");
+  if (viaEl) {
+    if (via) {
+      viaEl.textContent = `${fmtUsdAsFiat(via.netUsdPerDay, { signed: true })}/d`;
+      viaEl.className = via.netUsdPerDay >= 0 ? "profit-pos" : "profit-neg";
+      setText("hl-pc-via-sub", `4% PPS+ fee · power -${fmtUsdAsFiat(via.powerCostUsdPerDay)}/d`);
+    } else {
+      viaEl.textContent = "N/A on ViaBTC";
+      viaEl.className = "";
+      setText("hl-pc-via-sub", "NiceHash only for this algo");
+    }
+  }
+  if (nh) setText("hl-pc-nh-sub", `2% miner fee · power -${fmtUsdAsFiat(nh.powerCostUsdPerDay)}/d`);
+  setText("hl-pc-winner", poolComparePayload.betterVenue || "Tie");
+  setText(
+    "hl-pc-delta",
+    via
+      ? `Edge: +${fmtUsdAsFiat(poolComparePayload.netDeltaUsdPerDay)}/day at $${asicsState.kwhUsd.toFixed(2)}/kWh`
+      : "Direct NiceHash benchmark",
+  );
+}
+
+async function runPoolCompare() {
+  const profile = $("hl-pc-profile")?.value || "antminer-s21-pro";
+  try {
+    const res = await fetch(
+      `/api/mining/pool-compare?profile=${encodeURIComponent(profile)}&kwh=${encodeURIComponent(asicsState.kwhUsd)}&btcUsd=${encodeURIComponent(state.btcUsd)}`,
+      { headers: { Accept: "application/json" } },
+    );
+    const body = await res.json();
+    if (!res.ok) throw new Error(body.error || "Compare failed");
+    poolComparePayload = body;
+    renderPoolCompareResult();
+  } catch {
+    setText("hl-pc-delta", "Live pool compare temporarily unavailable.");
+  }
+}
+
+function bindV254Features() {
+  // Virtual Mining Studio controls
+  document.querySelectorAll("[data-vm-mode]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const mode = btn.getAttribute("data-vm-mode") || "rentals";
+      document.querySelectorAll("[data-vm-mode]").forEach((b) => b.classList.toggle("active", b === btn));
+      fetchVirtualPackages(mode);
+    });
+  });
+  $("hl-vm-refresh")?.addEventListener("click", () => fetchVirtualPackages(vmState.mode));
+  $("hl-vm-list")?.addEventListener("click", (e) => {
+    if (e.target.closest("[data-vm-buy-stop]")) return;
+    const item = e.target.closest("[data-vm-select]");
+    if (!item) return;
+    vmState.selectedIdx = Number(item.getAttribute("data-vm-select")) || 0;
+    resetVirtualSession();
+    renderVirtualPackagesList();
+  });
+  $("hl-vm-budget")?.addEventListener("input", () => {
+    vmState.budgetFiat = Number($("hl-vm-budget").value) || 250;
+    resetVirtualSession();
+  });
+  $("hl-vm-toggle")?.addEventListener("click", () => {
+    if (vmState.running) {
+      stopVirtualTimer();
+      renderVirtualSession();
+      return;
+    }
+    if (vmState.elapsedHours >= vmState.targetHours) {
+      vmState.elapsedHours = 0;
+      vmState.points = [{ h: 0, payout: 0, spend: 0 }];
+    }
+    vmState.running = true;
+    stepVirtualSession(0.25);
+    vmState.timerId = window.setInterval(() => stepVirtualSession(0.25), 1200);
+  });
+  $("hl-vm-ff")?.addEventListener("click", () => stepVirtualSession(1.0));
+  $("hl-vm-reset")?.addEventListener("click", resetVirtualSession);
+
+  // Payout Movers controls
+  document.querySelectorAll("[data-mover-filter]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      moversState.filter = btn.getAttribute("data-mover-filter") || "biggest";
+      document.querySelectorAll("[data-mover-filter]").forEach((b) => b.classList.toggle("active", b === btn));
+      renderMoversTable();
+    });
+  });
+  $("hl-movers-refresh")?.addEventListener("click", fetchMovers);
+  const autoBox = $("hl-movers-auto");
+  const syncMoversTimer = () => {
+    if (moversState.timerId) {
+      window.clearInterval(moversState.timerId);
+      moversState.timerId = null;
+    }
+    if (autoBox?.checked) {
+      moversState.timerId = window.setInterval(fetchMovers, 30_000);
+    }
+  };
+  autoBox?.addEventListener("change", syncMoversTimer);
+  syncMoversTimer();
+
+  // Top 47 ASICs & My Fleet controls
+  $("hl-asic-search")?.addEventListener("input", () => {
+    asicsState.search = $("hl-asic-search").value || "";
+    renderAsicsTable();
+  });
+  $("hl-asic-sort")?.addEventListener("change", () => {
+    asicsState.sort = $("hl-asic-sort").value || "net";
+    renderAsicsTable();
+  });
+  $("hl-asic-kwh")?.addEventListener("input", () => {
+    asicsState.kwhUsd = Number($("hl-asic-kwh").value) || 0.08;
+    setText("hl-asic-kwh-label", `$${asicsState.kwhUsd.toFixed(2)}/kWh USD`);
+    fetchAsics();
+    runPoolCompare();
+  });
+  document.querySelectorAll("[data-asic-algo]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      asicsState.algo = btn.getAttribute("data-asic-algo") || "ALL";
+      document.querySelectorAll("[data-asic-algo]").forEach((b) => b.classList.toggle("active", b === btn));
+      renderAsicsTable();
+    });
+  });
+  document.addEventListener("click", (e) => {
+    const addBtn = e.target.closest("[data-fleet-add]");
+    if (addBtn) {
+      const id = addBtn.getAttribute("data-fleet-add");
+      asicsState.fleet[id] = (asicsState.fleet[id] || 0) + 1;
+      saveFleet();
+      renderAsicsTable();
+      renderFleetPanel();
+      return;
+    }
+    const decBtn = e.target.closest("[data-fleet-dec]");
+    if (decBtn) {
+      const id = decBtn.getAttribute("data-fleet-dec");
+      const next = (asicsState.fleet[id] || 0) - 1;
+      if (next <= 0) delete asicsState.fleet[id];
+      else asicsState.fleet[id] = next;
+      saveFleet();
+      renderAsicsTable();
+      renderFleetPanel();
+    }
+  });
+  $("hl-fleet-clear")?.addEventListener("click", () => {
+    asicsState.fleet = {};
+    saveFleet();
+    renderAsicsTable();
+    renderFleetPanel();
+  });
+
+  // ViaBTC & Biggest Global Pools Hub + 2Miners Altcoin Wallet Monitor
+  $("hl-viabtc-refresh")?.addEventListener("click", fetchViaBtcPools);
+  $("hl-2m-refresh")?.addEventListener("click", fetchTwoMinersPools);
+  $("hl-2m-wallet-form")?.addEventListener("submit", (e) => {
+    e.preventDefault();
+    trackTwoMinersWallet($("hl-2m-coin")?.value || "zec", $("hl-2m-wallet-input")?.value || "");
+  });
+  try {
+    const saved = JSON.parse(window.localStorage.getItem(TWOMINERS_WALLET_KEY) || "null");
+    if (saved?.wallet) {
+      if ($("hl-2m-coin") && saved.coin) $("hl-2m-coin").value = saved.coin;
+      if ($("hl-2m-wallet-input")) $("hl-2m-wallet-input").value = saved.wallet;
+      trackTwoMinersWallet(saved.coin || "zec", saved.wallet);
+    }
+  } catch {
+    // Ignore invalid storage
+  }
+
+  // NiceHash vs ViaBTC Pool Compare
+  $("hl-pc-run")?.addEventListener("click", runPoolCompare);
+  $("hl-pc-profile")?.addEventListener("change", runPoolCompare);
+
+  // Initial live scans
+  fetchVirtualPackages("rentals");
+  fetchMovers();
+  fetchAsics();
+  fetchViaBtcPools();
+  fetchTwoMinersPools();
+  runPoolCompare();
+}
+
 function bind() {
   fillCoinSelects();
   renderAllViews();
@@ -658,8 +1617,9 @@ function bind() {
     });
   });
 
-  // Auto-scan once on load so the Top 10 is waiting like autopilot results.
+  // Auto-scan once on load so the Top 10 and all v2.5.4 modules are live immediately.
   scanNiceHashOptimizer();
+  bindV254Features();
 }
 
 if (document.readyState === "loading") {

@@ -73,6 +73,7 @@ enum class PayoutBoardView(val label: String) {
 }
 
 private enum class MoverSortMode(val label: String) {
+    BIGGEST_BEST("Biggest & Best"),
     GAINERS("Top Gainers"),
     LOSERS("Top Losers"),
     HIGHEST_PAYOUT("Highest Payout")
@@ -90,12 +91,13 @@ fun DailyPayoutMoversSection(
     onRefresh: () -> Unit,
     onToggleAutoRefresh: (Boolean) -> Unit,
     initialView: PayoutBoardView = PayoutBoardView.MOVERS,
+    onAddAsicToFleet: ((String) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val fx = if (selectedFiat == BaseFiatCurrency.CAD) usdToCadRate.takeIf { it in 0.8..2.5 } ?: 1.38 else 1.0
     var activeView by remember(initialView) { mutableStateOf(initialView) }
     var kwhUsd by remember { mutableDoubleStateOf(0.08) }
-    var moverSort by remember { mutableStateOf(MoverSortMode.GAINERS) }
+    var moverSort by remember { mutableStateOf(MoverSortMode.BIGGEST_BEST) }
     var selectedPool by remember { mutableStateOf("All") }
     var rigScale by remember { mutableDoubleStateOf(1.0) }
     var expandedRowId by remember { mutableStateOf<String?>(null) }
@@ -110,7 +112,12 @@ fun DailyPayoutMoversSection(
     }
 
     val pools = remember(state.rows) {
-        listOf("All") + state.rows.map { it.poolName }.distinct()
+        val rankedPools = state.rows
+            .groupBy { it.poolName }
+            .entries
+            .sortedBy { (_, list) -> list.minOfOrNull { it.poolTier } ?: 99 }
+            .map { it.key }
+        listOf("All") + rankedPools
     }
 
     val filteredMovers = remember(state.rows, moverSort, selectedPool) {
@@ -120,6 +127,10 @@ fun DailyPayoutMoversSection(
             state.rows.filter { it.poolName.equals(selectedPool, ignoreCase = true) }
         }
         when (moverSort) {
+            MoverSortMode.BIGGEST_BEST -> base.sortedWith(
+                compareBy<MiningPayoutMoverRow> { it.poolTier }
+                    .thenByDescending { it.dailyNetAfterFeeUsd }
+            )
             MoverSortMode.GAINERS -> base.sortedByDescending { it.change24hPct }
             MoverSortMode.LOSERS -> base.sortedBy { it.change24hPct }
             MoverSortMode.HIGHEST_PAYOUT -> base.sortedByDescending { it.dailyNetAfterFeeUsd }
@@ -333,7 +344,8 @@ fun DailyPayoutMoversSection(
                 isLoading = state.isLoading,
                 selectedFiat = selectedFiat,
                 fx = fx,
-                kwhUsd = kwhUsd
+                kwhUsd = kwhUsd,
+                onAddToFleet = onAddAsicToFleet
             )
         } else {
             // HERO TOP GAINER & TOP LOSER SPOTLIGHT CARDS
@@ -361,10 +373,12 @@ fun DailyPayoutMoversSection(
                 }
             }
 
-            // SORT TABS (TOP GAINERS / TOP LOSERS / HIGHEST PAYOUT) + POOL & SCALE FILTERS
+            // SORT TABS (BIGGEST & BEST / TOP GAINERS / TOP LOSERS / HIGHEST PAYOUT) + POOL & SCALE FILTERS
             NiceHashBrandedCard {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     MoverSortMode.entries.forEach { mode ->
@@ -384,6 +398,7 @@ fun DailyPayoutMoversSection(
                             },
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = when (mode) {
+                                    MoverSortMode.BIGGEST_BEST -> NiceHashColors.Yellow
                                     MoverSortMode.GAINERS -> NiceHashColors.ProfitTeal
                                     MoverSortMode.LOSERS -> NiceHashColors.LossRed
                                     MoverSortMode.HIGHEST_PAYOUT -> NiceHashColors.Yellow
@@ -392,9 +407,7 @@ fun DailyPayoutMoversSection(
                                 containerColor = NiceHashColors.CardElevated,
                                 labelColor = NiceHashColors.InkWhite
                             ),
-                            modifier = Modifier
-                                .weight(1f)
-                                .testTag("mover_sort_${mode.name.lowercase(Locale.US)}")
+                            modifier = Modifier.testTag("mover_sort_${mode.name.lowercase(Locale.US)}")
                         )
                     }
                 }

@@ -164,12 +164,21 @@ fun LabsScreen(
     onRefreshDailyPayoutMovers: () -> Unit = {},
     onToggleDailyPayoutAutoRefresh: (Boolean) -> Unit = {}
 ) {
+    val labsContext = androidx.compose.ui.platform.LocalContext.current
     var dexQueryInput by remember(state.dexQuery) { mutableStateOf(state.dexQuery) }
     var showDexSub by remember { mutableStateOf(false) }
     var quickAlertSymbol by remember { mutableStateOf("BTC") }
-    var minerSubTab by remember { mutableStateOf("MOVERS") } // MOVERS, TOP_ASICS, COMPARE, HUB
+    var minerSubTab by remember { mutableStateOf("MOVERS") } // MOVERS, TOP_ASICS, TOP_POOLS, MY_FLEET, COMPARE, HUB
     var minerFiat by remember(tradeState.baseCurrency) { mutableStateOf(tradeState.baseCurrency) }
+    var myFleetQuantities by remember { mutableStateOf(com.example.ui.components.MyAsicFleetStore.load(labsContext)) }
     val uriHandler = LocalUriHandler.current
+
+    fun updateFleetQty(machineId: String, newQty: Int) {
+        val next = myFleetQuantities.toMutableMap()
+        if (newQty <= 0) next.remove(machineId) else next[machineId] = newQty
+        myFleetQuantities = next
+        com.example.ui.components.MyAsicFleetStore.save(labsContext, next)
+    }
 
     Column(
         modifier = Modifier
@@ -411,9 +420,12 @@ fun LabsScreen(
                                     }
 
                                     LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        val fleetTotalUnits = myFleetQuantities.values.sum()
                                         val minerTabs = listOf(
                                             "MOVERS" to "Payout Movers",
+                                            "TOP_POOLS" to "Top Pools · ViaBTC",
                                             "TOP_ASICS" to "Top ASICs",
+                                            "MY_FLEET" to "My Fleet ($fleetTotalUnits)",
                                             "COMPARE" to "Pool Compare",
                                             "HUB" to "PoW & Partners"
                                         )
@@ -451,7 +463,11 @@ fun LabsScreen(
                                         usdToCadRate = tradeState.usdToCadRate,
                                         onRefresh = onRefreshDailyPayoutMovers,
                                         onToggleAutoRefresh = onToggleDailyPayoutAutoRefresh,
-                                        initialView = com.example.ui.components.PayoutBoardView.MOVERS
+                                        initialView = com.example.ui.components.PayoutBoardView.MOVERS,
+                                        onAddAsicToFleet = { id ->
+                                            updateFleetQty(id, (myFleetQuantities[id] ?: 0) + 1)
+                                            minerSubTab = "MY_FLEET"
+                                        }
                                     )
                                 }
                             }
@@ -464,7 +480,49 @@ fun LabsScreen(
                                         usdToCadRate = tradeState.usdToCadRate,
                                         onRefresh = onRefreshDailyPayoutMovers,
                                         onToggleAutoRefresh = onToggleDailyPayoutAutoRefresh,
-                                        initialView = com.example.ui.components.PayoutBoardView.TOP_ASICS
+                                        initialView = com.example.ui.components.PayoutBoardView.TOP_ASICS,
+                                        onAddAsicToFleet = { id ->
+                                            updateFleetQty(id, (myFleetQuantities[id] ?: 0) + 1)
+                                            minerSubTab = "MY_FLEET"
+                                        }
+                                    )
+                                }
+                            }
+
+                            "TOP_POOLS" -> {
+                                item {
+                                    com.example.ui.components.TopGlobalPoolsHubSection(
+                                        tickers = tickers,
+                                        selectedFiat = minerFiat,
+                                        usdToCadRate = tradeState.usdToCadRate
+                                    )
+                                }
+                            }
+
+                            "MY_FLEET" -> {
+                                item {
+                                    val fleetFx = if (minerFiat == com.example.domain.models.BaseFiatCurrency.CAD) {
+                                        tradeState.usdToCadRate.takeIf { it in 0.8..2.5 } ?: 1.38
+                                    } else 1.0
+                                    val fleetKwh = state.homeMine.electricityRateUsdPerKwh.takeIf { it in 0.0..1.0 } ?: 0.08
+                                    val rankedForFleet = remember(state.dailyPayoutMovers.rows, fleetKwh) {
+                                        com.example.domain.engine.AsicMinerValueRanker.rankMachines(
+                                            state.dailyPayoutMovers.rows,
+                                            kwhUsd = fleetKwh
+                                        )
+                                    }
+                                    androidx.compose.runtime.LaunchedEffect(Unit) {
+                                        if (state.dailyPayoutMovers.rows.isEmpty() && !state.dailyPayoutMovers.isLoading) {
+                                            onRefreshDailyPayoutMovers()
+                                        }
+                                    }
+                                    com.example.ui.components.MyFleetRoiBuilderCard(
+                                        fleetQuantities = myFleetQuantities,
+                                        rankedMachines = rankedForFleet,
+                                        selectedFiat = minerFiat,
+                                        fx = fleetFx,
+                                        kwhUsd = fleetKwh,
+                                        onUpdateQuantity = ::updateFleetQty
                                     )
                                 }
                             }
