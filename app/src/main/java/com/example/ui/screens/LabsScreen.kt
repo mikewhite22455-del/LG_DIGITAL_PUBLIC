@@ -65,6 +65,7 @@ import com.example.ui.components.ExchangeLogo
 import com.example.ui.components.GlassPanelCard
 import com.example.ui.components.GoldMetallicButton
 import com.example.ui.components.MarketplaceProfitOptimizerSection
+import com.example.ui.components.MiningDeskCompareSection
 import com.example.ui.components.MetricTile
 import com.example.ui.components.StatusPill
 import com.example.ui.components.circuitTextFieldBackdrop
@@ -111,6 +112,11 @@ fun LabsScreen(
     membershipTier: MembershipTier = MembershipTier.STARTER,
     onOpenMembershipBilling: () -> Unit = {},
     onScanMarketplaceOptimizer: () -> Unit = {},
+    onSelectMiningProfile: (String) -> Unit = {},
+    onRefreshMiningDeskCompare: (Double) -> Unit = {},
+    onRefreshMiningWorkers: () -> Unit = {},
+    onAddMiningProfitAlert: (String, String, Double) -> Unit = { _, _, _ -> },
+    onDeleteMiningProfitAlert: (String) -> Unit = {},
     onOpenCoinInTrade: (String) -> Unit,
     tickers: List<com.example.domain.models.MarketTicker> = emptyList(),
     onSelectDcaSymbol: (String) -> Unit = {},
@@ -344,9 +350,9 @@ fun LabsScreen(
                                     )
                                 }
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    MetricTile("Hardware", "Any ASIC / GPU", LgColors.Gold, Modifier.weight(1f))
-                                    MetricTile("Algorithms", "Multi-Algo", LgColors.Turquoise, Modifier.weight(1f))
-                                    MetricTile("Coverage", "All PoW Coins", LgColors.CyanGlow, Modifier.weight(1f))
+                                    MetricTile("Hardware", "Z15 Pro · ASIC/GPU/CPU", LgColors.Gold, Modifier.weight(1f))
+                                    MetricTile("Compare", "NiceHash × ViaBTC", LgColors.Turquoise, Modifier.weight(1f))
+                                    MetricTile("Fiat", "USD · CAD net", LgColors.CyanGlow, Modifier.weight(1f))
                                 }
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
@@ -414,6 +420,17 @@ fun LabsScreen(
                                 optimizer = state.marketplaceOptimizer,
                                 onScan = onScanMarketplaceOptimizer,
                                 onOpenMembership = onOpenMembershipBilling
+                            )
+                        }
+
+                        item {
+                            MiningDeskCompareSection(
+                                desk = state.miningDesk,
+                                onSelectProfile = onSelectMiningProfile,
+                                onRefreshCompare = onRefreshMiningDeskCompare,
+                                onRefreshWorkers = onRefreshMiningWorkers,
+                                onAddAlert = onAddMiningProfitAlert,
+                                onDeleteAlert = onDeleteMiningProfitAlert
                             )
                         }
 

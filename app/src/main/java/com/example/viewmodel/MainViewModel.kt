@@ -15,7 +15,13 @@ import com.example.data.remote.AiAdvisorRepository
 import com.example.data.remote.ExchangePingService
 import com.example.data.remote.LiveTradingClient
 import com.example.data.remote.MarketApiClient
+import com.example.core.MiningProfitAlertStore
+import com.example.data.local.EncryptedNiceHashCredentialStore
 import com.example.data.remote.NiceHashOptimizerClient
+import com.example.data.remote.NiceHashWorkerMonitorClient
+import com.example.data.remote.ViaBtcPublicClient
+import com.example.domain.engine.MinerHardwareCatalog
+import com.example.domain.engine.PoolProfitCompareEngine
 import com.example.domain.engine.AdaptiveAutopilotEngine
 import com.example.domain.engine.ArbitrageEngine
 import com.example.domain.engine.AutopilotAdvancedConfig
@@ -71,6 +77,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val credentialStore = EncryptedExchangeCredentialStore(application)
     private val apiClient = MarketApiClient()
     private val niceHashOptimizerClient = NiceHashOptimizerClient()
+    private val viaBtcPublicClient = ViaBtcPublicClient()
+    private val niceHashWorkerMonitorClient = NiceHashWorkerMonitorClient()
+    private val niceHashCredentialStore = EncryptedNiceHashCredentialStore(application)
     private val liveTradingClient = LiveTradingClient()
     private val exchangePingService = ExchangePingService(credentialStore, liveTradingClient)
     private val aiRepository = AiAdvisorRepository()
@@ -126,6 +135,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         scanBreakouts()
         searchDexPairs("SOL")
         loadMiningQuotes()
+        loadMiningDeskAlerts()
+        refreshMiningWorkers()
         initWatchlistsAlertsAndWidgets()
         startAutoLiveTelemetryLoop()
         observeLiveAdvisorContext()
@@ -3842,6 +3853,121 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     }
                 }
         }
+    }
+
+    fun selectMiningProfile(profileId: String) {
+        _labsState.update {
+            it.copy(
+                miningDesk = it.miningDesk.copy(selectedProfileId = profileId, error = null)
+            )
+        }
+    }
+
+    fun refreshMiningDeskCompare(kwhRateUsd: Double = PoolProfitCompareEngine.DEFAULT_KWH_USD) {
+        viewModelScope.launch {
+            _labsState.update {
+                it.copy(miningDesk = it.miningDesk.copy(comparing = true, error = null))
+            }
+            val profile = MinerHardwareCatalog.byId(_labsState.value.miningDesk.selectedProfileId)
+            val nhQuotes = niceHashOptimizerClient.fetchPayingQuotes().getOrElse { emptyMap() }
+            val via = profile.viaBtcCoin?.let { coin ->
+                viaBtcPublicClient.quoteForCoin(coin).getOrNull()
+            }
+            val btcUsd = runCatching {
+                apiClient.fetchMiningQuotes().getOrNull()
+                    ?.firstOrNull { it.symbol.equals("BTC", true) }
+                    ?.priceUsd
+            }.getOrNull()?.takeIf { it > 0.0 } ?: 90_000.0
+            val usdCad = runCatching {
+                apiClient.fetchUsdToCadRate().getOrNull()
+            }.getOrNull()?.takeIf { it > 0.0 } ?: PoolProfitCompareEngine.DEFAULT_USD_TO_CAD
+
+            val nh = nhQuotes[profile.niceHashAlgorithm.uppercase()]
+                ?: nhQuotes.entries.firstOrNull {
+                    it.key.contains(profile.niceHashAlgorithm, ignoreCase = true)
+                }?.value
+
+            val compare = PoolProfitCompareEngine.compare(
+                profile = profile,
+                niceHash = nh,
+                viaBtc = via,
+                btcUsd = btcUsd,
+                kwhRateUsd = kwhRateUsd,
+                usdToCad = usdCad
+            )
+
+            val alerts = MiningProfitAlertStore.load(getApplication())
+            var nextAlerts = alerts
+            alerts.forEach { rule ->
+                val (fired, summary) = PoolProfitCompareEngine.evaluateAlert(rule, compare)
+                if (fired) {
+                    nextAlerts = MiningProfitAlertStore.markTriggered(
+                        getApplication(),
+                        rule.id,
+                        summary,
+                        System.currentTimeMillis()
+                    )
+                    com.example.core.AlertNotificationManager.postAlertNotification(
+                        context = getApplication(),
+                        notificationId = ("mining-" + rule.id).hashCode(),
+                        title = "Mining profit floor",
+                        body = summary
+                    )
+                }
+            }
+
+            _labsState.update {
+                it.copy(
+                    miningDesk = it.miningDesk.copy(
+                        comparing = false,
+                        compare = compare,
+                        alerts = nextAlerts,
+                        error = if (nh == null && via == null) {
+                            "No live NiceHash paying or ViaBTC quote for ${profile.name}."
+                        } else {
+                            null
+                        }
+                    )
+                )
+            }
+        }
+    }
+
+    fun refreshMiningWorkers() {
+        viewModelScope.launch {
+            val creds = runCatching { niceHashCredentialStore.load() }.getOrNull()
+            niceHashWorkerMonitorClient.listWorkers(creds)
+                .onSuccess { workers ->
+                    _labsState.update {
+                        it.copy(miningDesk = it.miningDesk.copy(workers = workers, error = null))
+                    }
+                }
+                .onFailure { err ->
+                    _labsState.update {
+                        it.copy(
+                            miningDesk = it.miningDesk.copy(
+                                workers = NiceHashWorkerMonitorClient.demoWorkers(),
+                                error = err.localizedMessage ?: "Worker monitor unavailable — showing demo."
+                            )
+                        )
+                    }
+                }
+        }
+    }
+
+    fun addMiningProfitAlert(profileId: String, venue: String, minNetUsd: Double) {
+        val rules = MiningProfitAlertStore.add(getApplication(), profileId, venue, minNetUsd)
+        _labsState.update { it.copy(miningDesk = it.miningDesk.copy(alerts = rules)) }
+    }
+
+    fun deleteMiningProfitAlert(id: String) {
+        val rules = MiningProfitAlertStore.delete(getApplication(), id)
+        _labsState.update { it.copy(miningDesk = it.miningDesk.copy(alerts = rules)) }
+    }
+
+    fun loadMiningDeskAlerts() {
+        val rules = MiningProfitAlertStore.load(getApplication())
+        _labsState.update { it.copy(miningDesk = it.miningDesk.copy(alerts = rules)) }
     }
 
     // --- Watch-only Wallets & Vault ---

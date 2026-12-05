@@ -1,5 +1,6 @@
 package com.example.data.remote
 
+import com.example.domain.engine.PoolProfitCompareEngine
 import com.example.domain.models.MarketplaceOptimizerRow
 import com.example.domain.models.MarketplaceOptimizerScan
 import kotlinx.coroutines.Dispatchers
@@ -16,6 +17,15 @@ import kotlin.math.max
 /**
  * Public NiceHash developer APIs only (no credentials). Used by the in-app
  * Marketplace Profit Optimizer for educational virtual-mining rankings.
+ *
+ * Official public surface (https://www.nicehash.com/software-developers):
+ * - GET /main/public/simplemultialgo/info
+ * - GET /main/public/buy/info
+ * - GET /main/public/mining/algorithms
+ * - GET /main/public/stats/global/current
+ *
+ * Private miner endpoints (HMAC X-Auth, VMDS) are handled separately and never
+ * used to place orders or switch pools from this client.
  */
 class NiceHashOptimizerClient {
 
@@ -48,6 +58,31 @@ class NiceHashOptimizerClient {
         "EH" to 1e18,
         "SOL" to 1.0
     )
+
+    /** Live seller paying map keyed by NiceHash algorithm id (e.g. SHA256). */
+    suspend fun fetchPayingQuotes(): Result<Map<String, PoolProfitCompareEngine.NiceHashPayingQuote>> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val simple = fetchJson(URL_SIMPLE)
+                val rows = simple.optJSONArray("miningAlgorithms")
+                    ?: throw IllegalStateException("NiceHash simplemultialgo missing miningAlgorithms")
+                buildMap {
+                    for (i in 0 until rows.length()) {
+                        val row = rows.optJSONObject(i) ?: continue
+                        val algo = row.optString("algorithm").uppercase()
+                        if (algo.isBlank()) continue
+                        put(
+                            algo,
+                            PoolProfitCompareEngine.NiceHashPayingQuote(
+                                algorithm = algo,
+                                paying = num(row.opt("paying")),
+                                title = row.optString("title").ifBlank { algo }
+                            )
+                        )
+                    }
+                }
+            }
+        }
 
     suspend fun scanTop(limit: Int = 10): Result<MarketplaceOptimizerScan> = withContext(Dispatchers.IO) {
         runCatching {

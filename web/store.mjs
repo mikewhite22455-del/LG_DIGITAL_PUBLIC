@@ -172,6 +172,27 @@ export const MINER_CATEGORIES = [
 
 export const MINER_PRODUCTS = [
   {
+    id: "antminer-z15-pro",
+    name: "Bitmain Antminer Z15 Pro",
+    brand: "Bitmain",
+    category: "equihash",
+    tags: ["equihash", "zec"],
+    algorithm: "Equihash 192,7",
+    coinId: "zcash",
+    coinSymbol: "ZEC",
+    hashrate: "840 kSol/s",
+    wattage: 2780,
+    efficiency: "3.3 J/kSol",
+    noiseDb: "75 dB",
+    voltage: "220-277V",
+    priceUsd: 2890,
+    stockStatus: "In Stock · Ships from Canada",
+    badge: "ZEC ASIC",
+    visualType: "rack-asic",
+    dailyCoinYield: 0.0325,
+    summary: "Dedicated Equihash 192,7 Zcash ASIC — paired with NiceHash × ViaBTC compare in the Android Miner desk.",
+  },
+  {
     id: "antminer-s21-pro",
     name: "Bitmain Antminer S21 Pro",
     brand: "Bitmain",
@@ -392,6 +413,7 @@ export const FALLBACK_PRICES_USD = {
   dogecoin: 0.24,
   cardano: 0.85,
   xrp: 2.35,
+  zcash: 840,
 };
 
 export function convertPrice(usdAmount, currency = "USD") {

@@ -1421,6 +1421,11 @@ fun LgDigitalAppShell(
                             membershipTier = membershipProfile.tier,
                             onOpenMembershipBilling = { showMembershipScreen = true },
                             onScanMarketplaceOptimizer = viewModel::scanMarketplaceOptimizer,
+                            onSelectMiningProfile = viewModel::selectMiningProfile,
+                            onRefreshMiningDeskCompare = viewModel::refreshMiningDeskCompare,
+                            onRefreshMiningWorkers = viewModel::refreshMiningWorkers,
+                            onAddMiningProfitAlert = viewModel::addMiningProfitAlert,
+                            onDeleteMiningProfitAlert = viewModel::deleteMiningProfitAlert,
                             onOpenCoinInTrade = { sym ->
                                 viewModel.selectTradeSymbol(sym)
                                 navigateToTab(TradeRoute)
