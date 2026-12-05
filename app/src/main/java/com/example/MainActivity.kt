@@ -574,7 +574,7 @@ fun LgDigitalAppShell(
             label = "MINER",
             selectedIcon = Icons.Filled.Bolt,
             unselectedIcon = Icons.Filled.Bolt,
-            testTag = "nav_nicehash",
+            testTag = "nav_adaptive_miner",
             customDrawableRes = R.drawable.ic_nicehash_mark_pure
         ),
         TopNavItem(AdvisorRoute, "AI", Icons.Filled.AutoAwesome, Icons.Outlined.AutoAwesome, "nav_advisor"),

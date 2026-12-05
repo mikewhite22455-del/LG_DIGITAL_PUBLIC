@@ -51,7 +51,7 @@ import com.example.domain.models.BaseFiatCurrency
 import com.example.domain.models.MarketTicker
 import com.example.ui.components.NICEHASH_EASYMINING_URL
 import com.example.ui.components.NICEHASH_MY_MARKETPLACE_URL
-import com.example.ui.components.MiningStrategyLab
+import com.example.ui.components.AdaptiveMinerStrategyLabSection
 import com.example.ui.components.NiceHashArbitrageSection
 import com.example.ui.components.NiceHashBrandedCard
 import com.example.ui.components.NiceHashBrandedLinkButton
@@ -264,7 +264,7 @@ fun NiceHashToolkitScreen(
 
         when (activeTab) {
             NiceHashToolkitTab.STRATEGY -> {
-                item { MiningStrategyLab(selectedFiat, fx, onOpenFleet, onOpenPoolCompare) }
+                item { AdaptiveMinerStrategyLabSection(selectedFiat, fx, onOpenFleet, onOpenPoolCompare) }
             }
 
             NiceHashToolkitTab.STUDIO -> {

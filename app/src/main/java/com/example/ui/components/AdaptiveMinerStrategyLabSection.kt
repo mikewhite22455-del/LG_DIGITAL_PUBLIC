@@ -22,7 +22,7 @@ import com.example.ui.theme.LgColors
 import java.util.Locale
 
 @Composable
-fun MiningStrategyLab(
+fun AdaptiveMinerStrategyLabSection(
     fiat: BaseFiatCurrency,
     usdToCad: Double,
     onOpenFleet: () -> Unit,

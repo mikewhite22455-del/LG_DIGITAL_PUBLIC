@@ -105,9 +105,9 @@ enum class MembershipTier(
         annualUsd = 287.90,
         features = listOf(
             "Everything in Starter Desk + live exchange API execution",
-            "Adaptive Autopilot with Exit-Only drawdown protection",
+            "Adaptive Agent Autopilot with Exit-Only drawdown protection",
             "Kraken exchange-native resting stop-loss & spread guard",
-            "Marketplace Profit Optimizer for virtual hashrate mining",
+            "Adaptive Miner Strategy Lab + NiceHash marketplace intel",
             "AI Quant Advisor briefings & private Google Cloud Sync"
         )
     ),
@@ -119,9 +119,9 @@ enum class MembershipTier(
         annualUsd = 767.90,
         features = listOf(
             "Everything in Pro Trader + multi-exchange rotation tools",
-            "Background Autopilot continuous exit monitoring service",
+            "Background Adaptive Agent continuous exit monitoring",
             "Expanded volatility regime & AI portfolio risk diagnostics",
-            "Full Marketplace Profit Optimizer + multi-rig miner calculators",
+            "Full Adaptive Miner + multi-rig miner calculators",
             "Priority member support"
         )
     ),

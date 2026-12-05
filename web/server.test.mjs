@@ -870,5 +870,13 @@ test("Adaptive Miner serves cached FX data and declines duplicate mining order a
       body: JSON.stringify({ simulated: false }),
     });
     assert.deepEqual((await Promise.all([attempt(), attempt()])).map(response => response.status), [405, 405]);
+    const disabledQuotes = await Promise.all([
+      fetch(`${base}/api/mining/quote`, { method: "POST", body: JSON.stringify({ accountId: "test" }) }),
+      fetch(`${base}/api/mining/quote?quoteId=test&accountId=test`),
+    ]);
+    for (const response of disabledQuotes) {
+      assert.equal(response.status, 403);
+      assert.deepEqual(await response.json(), { status: "EXECUTE_DISABLED", livePurchasesEnabled: false });
+    }
   });
 });

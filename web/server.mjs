@@ -18,6 +18,8 @@ import {
   rankAsicCatalog,
 } from "./mining-hub-live.mjs";
 
+import { comparePhysicalVsRental } from "./adaptive-miner-lab.mjs";
+
 const root = fileURLToPath(new URL(".", import.meta.url));
 const files = {
   "/": ["index.html", "text/html; charset=utf-8"],
@@ -53,6 +55,7 @@ const files = {
   "/hashrate-lab.js": ["hashrate-lab.js", "text/javascript; charset=utf-8"],
   "/hashrate-lab.mjs": ["hashrate-lab.mjs", "text/javascript; charset=utf-8"],
   "/adaptive-agent.mjs": ["adaptive-agent.mjs", "text/javascript; charset=utf-8"],
+  "/adaptive-miner-lab.mjs": ["adaptive-miner-lab.mjs", "text/javascript; charset=utf-8"],
   "/adaptive-miner.mjs": ["adaptive-miner.mjs", "text/javascript; charset=utf-8"],
   "/nicehash-public.mjs": ["nicehash-public.mjs", "text/javascript; charset=utf-8"],
   "/pool-profit-compare.mjs": ["pool-profit-compare.mjs", "text/javascript; charset=utf-8"],
@@ -502,6 +505,12 @@ export function createApp({
     const urlObj = new URL(req.url, "http://localhost");
     const path = urlObj.pathname;
 
+    if (path === "/api/mining/quote") {
+      res.writeHead(403, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+      res.end(JSON.stringify({ status: "EXECUTE_DISABLED", livePurchasesEnabled: false }));
+      return;
+    }
+
     const clientIp = String(req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "unknown").split(",")[0].trim();
 
     if (req.method === "POST") {
@@ -862,6 +871,35 @@ export function createApp({
         items,
         disclaimer: "Hardware street prices and daily estimates are educational references only.",
       }));
+      return;
+    }
+    if (path === "/api/mining/strategy-lab") {
+      const btcUsd = Number(urlObj.searchParams.get("btcUsd") || 100000);
+      const plan = comparePhysicalVsRental({
+        physical: {
+          profileId: "antminer-s21-pro",
+          name: "Antminer S21 Pro (owned)",
+          algorithm: "SHA256",
+          hashrate: 234,
+          hashrateUnit: "TH/s",
+          powerWatts: 3510,
+          grossRevenueUsdPerDay: Number(urlObj.searchParams.get("grossUsd") || 18),
+          poolFeePercent: 2,
+        },
+        rental: {
+          label: "NiceHash SHA256 rental",
+          algorithm: "SHA256",
+          units: 0.234,
+          unitLabel: "PH/s",
+          marketPriceBtcPerUnitDay: 0.000412,
+          poolRevenueBtcPerUnitDay: 0.000445,
+          durationHours: 24,
+          isEasyMining: false,
+        },
+        btcUsd: Number.isFinite(btcUsd) && btcUsd > 1000 ? btcUsd : 100000,
+      });
+      res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+      res.end(JSON.stringify({ ...plan, source: "illustrative benchmark" }));
       return;
     }
     const file = files[path];

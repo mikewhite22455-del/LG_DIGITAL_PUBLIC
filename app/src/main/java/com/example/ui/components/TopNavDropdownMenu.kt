@@ -249,15 +249,15 @@ fun GroupedTopTabsDropdownMenu(
             ),
             TopNavGroupSection(
                 group = TopNavMenuGroup.NICEHASH_TOOLKIT,
-                title = "NICEHASH TOOLKIT",
+                title = "ADAPTIVE MINER",
                 icon = Icons.Filled.Bolt,
-                tag = "dropdown_group_nicehash_toolkit",
+                tag = "dropdown_group_adaptive_miner",
                 items = listOf(
                     TopNavSubItem(
-                        label = "NiceHash Profit Optimizing Toolkit",
+                        label = "Adaptive Miner · NiceHash Strategy Lab",
                         icon = Icons.Filled.Bolt,
                         selected = isNiceHashActive,
-                        tag = "dropdown_tab_nicehash",
+                        tag = "dropdown_tab_adaptive_miner",
                         onClick = onSelectNiceHash
                     )
                 )

@@ -625,7 +625,7 @@ fun LabsScreen(
                                         ) {
                                             com.example.ui.components.NiceHashMarkLogo(size = 18.dp)
                                             Spacer(Modifier.size(8.dp))
-                                            Text("Open Adaptive Miner", fontWeight = FontWeight.Bold)
+                                            Text("Open Adaptive Miner Tab →", fontWeight = FontWeight.Bold)
                                         }
                                     }
                                 }
