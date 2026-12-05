@@ -59,8 +59,8 @@ data class AdaptiveMinerStrategyPlan(
 ) {
     companion object {
         const val DISCLAIMER =
-            "Advisory estimates only. Adaptive Miner authorizes checkout via official NiceHash links " +
-                "after quote + spend-cap checks — LG never calls NiceHash private order, pool-switch, or withdrawal APIs."
+            "Advisory estimates only. Adaptive Miner does not place NiceHash orders, switch pools, or withdraw funds. " +
+                "Live hashpower purchases are disabled pending business approval."
     }
 }
 

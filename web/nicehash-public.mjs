@@ -142,7 +142,8 @@ export function scoreBuyerOpportunity(buyRow, meta = {}) {
     edgePct,
     side: "buyer",
     profitScore: edgeScore * 10 + liqBoost,
-    worthIt: edgePct != null && edgePct > 3,
+    buyerRevenueBasis: poolRevenue != null && livePrice != null ? "normalized-sample" : null,
+    worthIt: false, // A sample payout is never a buy recommendation.
   };
 }
 

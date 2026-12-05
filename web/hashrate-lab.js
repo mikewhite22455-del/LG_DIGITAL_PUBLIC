@@ -8,6 +8,7 @@ import {
   calcOrderEconomics,
   calcProfit,
   compareHashBudget,
+  estimateBuyerFees,
 } from "./hashrate-lab.mjs";
 import {
   LIVE_PURCHASES_ENABLED,
@@ -15,6 +16,7 @@ import {
   createMiningOrderQuote,
   executeMiningOrderQuote,
 } from "./adaptive-miner-lab.mjs";
+import { scanNiceHashProfitOptimizer } from "./nicehash-public.mjs";
 
 const NH_BUY_URL = "https://www.nicehash.com/my/marketplace";
 const NH_MARKET_BASE = "https://www.nicehash.com/marketplace";
@@ -52,7 +54,7 @@ function btcToFiat(btc) {
 
 function fiatToBtc(fiat) {
   const rate = state.btcUsd * fiatMultiplier();
-  if (!Number.isFinite(fiat) || rate <= 0) return 0;
+  if (!Number.isFinite(fiat) || !Number.isFinite(rate) || rate <= 0) return NaN;
   return fiat / rate;
 }
 
@@ -187,8 +189,8 @@ function renderBoard() {
       </td>
       <td class="mono ${row.edgePct >= 0 ? "profit-pos" : "profit-neg"}">${row.edgePct >= 0 ? "+" : ""}${row.edgePct.toFixed(1)}%</td>
       <td class="mono">~${row.available} ${row.unit}</td>
-      <td><span class="venue-pill">${row.worthIt ? "Worth a look" : "Thin / skip"}</span></td>
-      <td>${buyLinkHtml(row.algorithm, "Buy")}</td>
+      <td><span class="venue-pill">${"Sample only"}</span></td>
+      <td>${buyLinkHtml(row.algorithm, "View market")}</td>
     </tr>`,
     )
     .join("");
@@ -330,11 +332,16 @@ function renderOrder() {
   });
 }
 
+function numberInput(id) {
+  const value = $(id)?.value?.trim();
+  return value ? Number(value) : NaN;
+}
+
 function renderProfit() {
-  const spentFiat = Number($("hl-profit-spent").value);
-  const payoutFiat = Number($("hl-profit-payout").value);
-  const poolFee = Number($("hl-profit-poolfee").value);
-  const otherFiat = Number($("hl-profit-other").value);
+  const spentFiat = numberInput("hl-profit-spent");
+  const payoutFiat = numberInput("hl-profit-payout");
+  const poolFee = numberInput("hl-profit-poolfee");
+  const otherFiat = numberInput("hl-profit-other");
   const btcUsdInput = Number($("hl-profit-btc-usd").value);
   if (Number.isFinite(btcUsdInput) && btcUsdInput > 1000) {
     state.btcUsd = btcUsdInput;
@@ -344,6 +351,22 @@ function renderProfit() {
   const spentBtc = fiatToBtc(spentFiat);
   const payoutBtc = fiatToBtc(payoutFiat);
   const otherBtc = fiatToBtc(otherFiat);
+  if (![spentBtc, payoutBtc, poolFee, otherBtc].every(Number.isFinite)
+      || spentBtc <= 0 || payoutBtc < 0 || poolFee < 0 || poolFee > 1 || otherBtc < 0) {
+    for (const id of ["hl-profit-result", "hl-profit-usd", "hl-profit-buyer-fee", "hl-profit-total-cost", "hl-profit-net"]) {
+      setText(id, "—");
+    }
+    const output = $("hl-profit-result");
+    if (output) output.className = "";
+    const band = $("hl-profit-band");
+    if (band) {
+      band.className = "hl-band warn";
+      band.textContent = "Enter a positive spend, a payout, and both fees. Enter 0 for a fee that does not apply.";
+    }
+    const hud = $("hl-hud");
+    if (hud && $("hl-hud-source")?.textContent?.includes("P&L calc")) hud.hidden = true;
+    return;
+  }
 
   const result = calcProfit({
     orderSpent: spentBtc,
@@ -466,7 +489,7 @@ function renderOptimizerList() {
   }
   const rows =
     optimizerTab === "buyer"
-      ? optimizerPayload.buyerTop10 || []
+      ? [...(optimizerPayload.buyerTop10 || [])].sort((a, b) => String(a.title || a.algorithm).localeCompare(String(b.title || b.algorithm)))
       : optimizerPayload.sellerTop10 || [];
   if (!rows.length) {
     list.innerHTML = `<li class="tool-note">No ranked opportunities in this scan.</li>`;
@@ -477,23 +500,27 @@ function renderOptimizerList() {
       const buy = buyLinkHtml(row.algorithm, optimizerTab === "buyer" ? "Buy on NiceHash" : "Open NiceHash");
       const sym = inferTickerFromAlgo(row.algorithm, row.ticker);
       if (optimizerTab === "buyer") {
-        const edge =
-          row.edgePct == null
-            ? "No pool hint"
-            : `${row.edgePct >= 0 ? "+" : ""}${row.edgePct.toFixed(1)}% edge`;
-        return `<li class="hl-opt-item ${idx === 0 ? "top" : ""}">
+        const sample = row.buyerRevenueBasis === "normalized-sample"
+          ? estimateBuyerFees({
+              marketPrice: row.marketPrice,
+              poolRevenue: row.poolRevenue,
+              orderSpent: fiatToBtc(numberInput("hl-profit-spent")),
+              poolFeeRate: numberInput("hl-profit-poolfee"),
+              otherFees: fiatToBtc(numberInput("hl-profit-other")),
+            })
+          : null;
+        const details = sample
+          ? `Sample net <strong>${fmtBtcAsFiat(sample.profit, { signed: true })}</strong> (${sample.netPct.toFixed(1)}%) · service ${fmtBtcAsFiat(sample.buyerFee)} · create ${fmtBtcAsFiat(ORDER_CREATE_FEE)} · pool ${fmtBtcAsFiat(sample.poolFee)} · withdrawal/other ${fmtFiat(numberInput("hl-profit-other"))}`
+          : "Net unavailable: requires comparable market and pool inputs plus fees.";
+        return `<li class="hl-opt-item">
           <div class="hl-coin-cell">
-            <span class="rank">#${row.rank}</span>
             ${coinBadgeHtml(sym)}
             <div>
-              <div><strong class="nh-font">${row.title || row.algorithm}</strong> · ${row.ticker || sym}</div>
-              <div class="hl-opt-meta">Min bid <strong>${fmtBtcAsFiat(row.minPrice)}</strong>/${row.unit}/d (${fmtBtc(row.minPrice, 8)} BTC) · ${edge} · lim ${row.maxLimit}</div>
+              <div><strong class="nh-font">${escHtml(row.title || row.algorithm || "")}</strong> · ${escHtml(row.ticker || sym)}</div>
+              <div class="hl-opt-meta">${details}</div>
             </div>
           </div>
-          <div class="hl-opt-actions">
-            <div class="hl-opt-score"><strong>${row.profitScore}</strong><span>score</span></div>
-            ${buy}
-          </div>
+          <div class="hl-opt-actions"><span class="venue-pill">No buy signal</span></div>
         </li>`;
       }
       const payingFiat = Number.isFinite(row.paying) ? fmtBtcAsFiat(row.paying) : "—";
@@ -613,9 +640,21 @@ async function scanNiceHashOptimizer() {
   }
   setText("hl-optimizer-status", "Scanning NiceHash public algorithms…");
   try {
-    const res = await fetch("/api/nicehash/optimizer", { headers: { Accept: "application/json" } });
-    const body = await res.json();
-    if (!res.ok) throw new Error(body.error || "Scan failed");
+    let body;
+    try {
+      const res = await fetch("/api/nicehash/optimizer", { headers: { Accept: "application/json" } });
+      body = await res.json();
+      if (!res.ok || !Array.isArray(body.sellerTop10)) throw new Error("Scan unavailable");
+      // Older endpoints do not attest to a comparable price basis for buyer rows.
+      if (body.buyerTop10?.length && !body.buyerTop10.some(row => row.buyerRevenueBasis === "normalized-sample")) {
+        try {
+          const publicScan = await scanNiceHashProfitOptimizer();
+          if (publicScan.buyerTop10?.length) body.buyerTop10 = publicScan.buyerTop10;
+        } catch { /* Keep sellers and withhold unverified net estimates. */ }
+      }
+    } catch {
+      body = await scanNiceHashProfitOptimizer();
+    }
     optimizerPayload = body;
     const scanned = body.marketsScanned || {};
     setText(
@@ -1654,7 +1693,8 @@ function bind() {
       }
       renderProfit();
     });
-    $(id)?.addEventListener("change", renderProfit);
+    $(id)?.addEventListener("input", renderOptimizerList);
+    $(id)?.addEventListener("change", () => { renderProfit(); renderOptimizerList(); });
   }
   $("hl-chart-coin")?.addEventListener("change", renderChart);
   $("hl-hud-close")?.addEventListener("click", () => {
