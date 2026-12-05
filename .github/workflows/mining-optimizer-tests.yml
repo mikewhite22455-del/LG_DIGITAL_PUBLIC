@@ -3,11 +3,8 @@ name: Mining optimizer Android unit tests
 on:
   push:
     branches:
+      - codex/pool-profit-optimizer-20261204
       - main
-    paths:
-      - "app/**"
-      - "web/**"
-      - ".github/workflows/mining-optimizer-tests.yml"
   pull_request:
     paths:
       - "app/**"
@@ -39,3 +36,21 @@ jobs:
         run: ./gradlew :app:testDebugUnitTest
       - name: Web NiceHash + package scanner tests
         run: node --test web/nicehash-public.test.mjs web/virtual-package-scanner.test.mjs web/pool-profit-compare.test.mjs
+      - name: Prepare test-only debug signing
+        run: |
+          keytool -genkeypair -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
+      - name: Assemble test-only debug APK
+        run: ./gradlew :app:assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mining-optimizer-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mining-optimizer-test-results
+          path: app/build/test-results/testDebugUnitTest/*.xml
+          if-no-files-found: warn
+          retention-days: 14
