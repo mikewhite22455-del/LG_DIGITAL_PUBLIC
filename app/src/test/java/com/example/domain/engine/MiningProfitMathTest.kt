@@ -18,6 +18,18 @@ class MiningProfitMathTest {
         assertNull(MiningProfitMath.estimateDaily(1.0, 100.0, 0.1, 2.0, 0.0, 25.0))
         assertEquals(-23.02, MiningProfitMath.estimateDaily(1.0, 5000.0, 0.2, 2.0, 0.0)!!.net, 0.00001)
     }
+    @Test fun quoteExpiryRejectsFutureAndExpiredObservations() {
+        assertTrue(MiningProfitMath.isFreshQuote(1000, 121000))
+        assertFalse(MiningProfitMath.isFreshQuote(1000, 121001))
+        assertFalse(MiningProfitMath.isFreshQuote(1000, 999))
+        assertFalse(MiningProfitMath.isFreshQuote(0, 1000))
+    }
+    @Test fun delayedNetworkResultsCannotCrossAccountBoundaries() {
+        assertTrue(MiningProfitMath.mayApplyAccountResult("owner-a", "owner-a"))
+        assertFalse(MiningProfitMath.mayApplyAccountResult("owner-a", "owner-b"))
+        assertFalse(MiningProfitMath.mayApplyAccountResult("owner-a", null))
+        assertFalse(MiningProfitMath.mayApplyAccountResult(null, "owner-b"))
+    }
     @Test fun niceHashRatesNormalizeHashAndSolutionUnits() {
         assertEquals(0.0000588, MiningProfitMath.niceHashDailyBtc(0.07, 840.0, "kSol/s")!!, 0.000000001)
         assertEquals(0.0000588, MiningProfitMath.niceHashDailyBtc(0.07, 0.84, "MSol/s")!!, 0.000000001)

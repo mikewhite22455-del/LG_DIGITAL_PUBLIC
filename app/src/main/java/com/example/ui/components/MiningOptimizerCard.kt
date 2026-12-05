@@ -16,7 +16,7 @@ import com.example.ui.theme.LgColors
 import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import java.security.MessageDigest
+import com.example.data.local.MiningOptimizerAccountStore
 import java.text.DateFormat
 import java.util.Date
 import java.util.Locale
@@ -34,32 +34,20 @@ private val miningAlgorithms = mapOf(
     "GPU" to listOf("KAWPOW", "ETCHASH", "AUTOLYKOS"),
     "CPU" to listOf("RANDOMXMONERO")
 )
-private fun miningScope(uid: String): String =
-    MessageDigest.getInstance("SHA-256").digest(uid.toByteArray())
-        .joinToString("") { "%02x".format(it) }
-
 @Composable
 fun MiningOptimizerCard(measuredPowerWatts: Double?, pairingScope: String) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val firebase = remember { runCatching { FirebaseAuth.getInstance() }.getOrNull() }
     var accountId by remember { mutableStateOf(firebase?.currentUser?.uid) }
-    DisposableEffect(firebase, pairingScope) {
-        var previous = accountId
-        val listener = FirebaseAuth.AuthStateListener { auth ->
-            val next = auth.currentUser?.uid
-            if (previous != null && previous != next) {
-                context.getSharedPreferences("mining_" + miningScope(previous!!), Context.MODE_PRIVATE)
-                    .edit().clear().apply()
-            }
-            previous = next
-            accountId = next
-        }
+    DisposableEffect(firebase) {
+        MiningOptimizerAccountStore.startTracking(context, firebase)
+        val listener = FirebaseAuth.AuthStateListener { accountId = it.currentUser?.uid }
         firebase?.addAuthStateListener(listener)
         onDispose { firebase?.removeAuthStateListener(listener) }
     }
     val preferences = remember(accountId, pairingScope) {
-        accountId?.let { context.getSharedPreferences("mining_" + miningScope(it), Context.MODE_PRIVATE) }
+        accountId?.let { context.getSharedPreferences(MiningOptimizerAccountStore.preferenceName(it), Context.MODE_PRIVATE) }
     }
     var state by remember(accountId, pairingScope) {
         mutableStateOf(MiningOptimizerHistory.read(preferences?.getString("state", null)))
@@ -77,7 +65,14 @@ fun MiningOptimizerCard(measuredPowerWatts: Double?, pairingScope: String) {
     var quoteAt by remember(accountId, pairingScope) { mutableStateOf(state.inputs["niceQuoteAt"]?.toLongOrNull()) }
     var clock by remember { mutableStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) { while (true) { delay(30_000); clock = System.currentTimeMillis() } }
-    val quoteExpired = quoteAt?.let { clock - it > 120_000 } ?: false
+    LaunchedEffect(quoteAt) {
+        quoteAt?.let {
+            val remaining = 120_001L - (System.currentTimeMillis() - it)
+            if (remaining > 0) delay(remaining)
+            clock = System.currentTimeMillis()
+        }
+    }
+    val quoteExpired = quoteAt?.let { !MiningProfitMath.isFreshQuote(it, maxOf(clock, System.currentTimeMillis())) } ?: false
     val hours = number("hours")
     val power = number("power")
     fun result(prefix: String): MiningDailyProfit? {
@@ -160,9 +155,11 @@ fun MiningOptimizerCard(measuredPowerWatts: Double?, pairingScope: String) {
             val algorithm = input("algorithm").uppercase(Locale.US)
             val hashrate = number("hashrate") ?: return@Button
             val unit = input("unit")
+            val requestAccount = accountId
             scope.launch {
                 loading = true
                 market.fetch(algorithm).onSuccess { quote ->
+                    if (!MiningProfitMath.mayApplyAccountResult(requestAccount, firebase?.currentUser?.uid)) return@onSuccess
                     if (input("algorithm").uppercase(Locale.US) != algorithm || number("hashrate") != hashrate || input("unit") != unit) {
                         marketStatus = "Hardware inputs changed during refresh. Refresh again."
                         return@onSuccess
