@@ -840,3 +840,43 @@ test("mining hub APIs serve ViaBTC + biggest pools first, 47 ASICs, and 2Miners 
   });
 });
 
+
+test("Adaptive Miner serves cached FX data and declines duplicate mining order attempts", async () => {
+  let requests = 0;
+  const app = createApp({
+    fetchMarket: async () => {
+      requests++;
+      return { ok: true, json: async () => ({ bitcoin: { usd: 100_000, cad: 138_000 } }) };
+    },
+    fetchNiceHash: async () => assert.fail("A purchase attempt contacted a provider"),
+    now: () => 123_456,
+    growthPersist: false,
+  });
+  await usingServer(app, async base => {
+    assert.equal((await fetch(`${base}/adaptive-miner.mjs`)).status, 200);
+    const responses = await Promise.all([
+      fetch(`${base}/api/mining/fx`), fetch(`${base}/api/mining/fx`),
+    ]);
+    for (const response of responses) {
+      assert.equal(response.status, 200);
+      assert.deepEqual(await response.json(), {
+        btcUsd: 100_000, usdToCad: 1.38, observedAt: 123_456, source: "CoinGecko",
+      });
+    }
+    assert.equal(requests, 1);
+    const attempt = () => fetch(`${base}/api/mining/orders`, {
+      method: "POST",
+      headers: { "Idempotency-Key": "test-duplicate", "Content-Type": "application/json" },
+      body: JSON.stringify({ simulated: false }),
+    });
+    assert.deepEqual((await Promise.all([attempt(), attempt()])).map(response => response.status), [405, 405]);
+    const disabledQuotes = await Promise.all([
+      fetch(`${base}/api/mining/quote`, { method: "POST", body: JSON.stringify({ accountId: "test" }) }),
+      fetch(`${base}/api/mining/quote?quoteId=test&accountId=test`),
+    ]);
+    for (const response of disabledQuotes) {
+      assert.equal(response.status, 403);
+      assert.deepEqual(await response.json(), { status: "EXECUTE_DISABLED", livePurchasesEnabled: false });
+    }
+  });
+});

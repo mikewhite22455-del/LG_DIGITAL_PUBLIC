@@ -198,12 +198,23 @@ export function createMiningOrderQuote(request, nowMs = Date.now(), dailySpendCa
     return rejected;
   }
 
-  const existing = quoteStore.get(idempotencyKey);
-  if (existing && existing.accountId === accountId) {
+  const key = JSON.stringify([accountId, idempotencyKey]);
+  for (const [storedKey, quote] of quoteStore) {
+    if (quote.expiresAtMs <= nowMs) quoteStore.delete(storedKey);
+  }
+  const existing = quoteStore.get(key);
+  if (existing) {
+    if (existing.algorithm !== algorithm || existing.packageOrMarketId !== packageOrMarketId ||
+        existing.spendUsd !== spendUsd || existing.currency !== currency) {
+      return { status: "REJECTED_INVALID", message: "Quote inputs changed", livePurchasesEnabled: false };
+    }
     audit(accountId, existing.quoteId, "DUPLICATE_IDEMPOTENCY", "Returned existing quote", nowMs);
     return { ...existing, status: "DUPLICATE_IDEMPOTENCY", livePurchasesEnabled: LIVE_PURCHASES_ENABLED };
   }
 
+  if (spendUsd > dailySpendCapUsd) {
+    return { status: "REJECTED_CAP", message: "Quote exceeds the spending cap", livePurchasesEnabled: false };
+  }
   const quote = {
     quoteId: `mq_${Math.random().toString(16).slice(2)}${nowMs.toString(16)}`.slice(0, 20),
     accountId,
@@ -220,7 +231,7 @@ export function createMiningOrderQuote(request, nowMs = Date.now(), dailySpendCa
     livePurchasesEnabled: LIVE_PURCHASES_ENABLED,
     dailySpendCapUsd,
   };
-  quoteStore.set(idempotencyKey, quote);
+  quoteStore.set(key, quote);
   audit(accountId, quote.quoteId, "QUOTED", `spend=${spendUsd} ${currency}`, nowMs);
   return quote;
 }
@@ -229,7 +240,7 @@ export function executeMiningOrderQuote(quoteId, accountId, nowMs = Date.now()) 
   const account = String(accountId || "").trim();
   let found = null;
   for (const q of quoteStore.values()) {
-    if (q.quoteId === quoteId && q.accountId === account) {
+    if (q.quoteId === quoteId && q.accountId === account && q.expiresAtMs > nowMs) {
       found = q;
       break;
     }

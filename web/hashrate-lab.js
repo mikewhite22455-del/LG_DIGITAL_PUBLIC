@@ -1,3 +1,4 @@
+import { compareMiningStrategy, snapshotStatus } from "./adaptive-miner.mjs";
 import {
   BUYER_FEE_RATE,
   COINS,
@@ -8,12 +9,6 @@ import {
   calcProfit,
   compareHashBudget,
 } from "./hashrate-lab.mjs";
-import {
-  LIVE_PURCHASES_ENABLED,
-  comparePhysicalVsRental,
-  createMiningOrderQuote,
-  executeMiningOrderQuote,
-} from "./adaptive-miner-lab.mjs";
 
 const NH_BUY_URL = "https://www.nicehash.com/my/marketplace";
 const NH_MARKET_BASE = "https://www.nicehash.com/marketplace";
@@ -36,6 +31,8 @@ const state = {
   currency: "CAD", // "CAD" or "USD"
   btcUsd: 100000,
   usdToCad: 1.38,
+  fxObservedAt: null,
+  btcWasEdited: false,
 };
 
 function fiatMultiplier() {
@@ -148,9 +145,11 @@ function updateCurrencyChrome() {
     btn.setAttribute("aria-pressed", String(active));
   });
   const btcCad = state.btcUsd * state.usdToCad;
+  const fxStatus = state.btcWasEdited ? "Manual BTC price" : state.fxObservedAt === null ? "Example rates"
+    : `${snapshotStatus(state.fxObservedAt, Date.now())} CoinGecko rates`;
   setText(
     "hl-btc-fiat-ref",
-    `1 BTC ≈ $${Math.round(btcCad).toLocaleString("en-CA")} CAD ($${Math.round(state.btcUsd).toLocaleString("en-US")} USD)`,
+    `1 BTC ≈ $${Math.round(btcCad).toLocaleString("en-CA")} CAD ($${Math.round(state.btcUsd).toLocaleString("en-US")} USD) · ${fxStatus}`,
   );
   setText("hl-example-fiat", fmtBtcAsFiat(0.000015, { signed: true }));
 }
@@ -510,7 +509,28 @@ function renderOptimizerList() {
     .join("");
 }
 
+function renderMiningStrategy() {
+  const form = $("hl-strategy-form");
+  if (!form) return;
+  const fields = Object.fromEntries(
+    Array.from(new FormData(form), ([key, value]) => [key, value === "" ? NaN : Number(value)]),
+  );
+  const result = compareMiningStrategy(fields);
+  if (!result) {
+    setText("hl-strategy-result", "Enter valid non-negative values and a run time of up to 240 hours.");
+    return;
+  }
+  const days = result.payoutDays === null ? "unavailable" : `${result.payoutDays.toFixed(1)} days`;
+  setText("hl-strategy-result", [
+    `Estimated gross ${fmtUsdAsFiat(result.gross)}`,
+    `Physical net ${fmtUsdAsFiat(result.physicalNet)} (power ${fmtUsdAsFiat(result.power)})`,
+    `Rental net ${fmtUsdAsFiat(result.rentalNet)} (cost ${fmtUsdAsFiat(result.rental)}, ${result.withinCap ? "within cap" : "above cap"})`,
+    `Payout threshold ${days}`,
+  ].join(" · "));
+}
+
 function renderAllViews() {
+  renderMiningStrategy();
   updateCurrencyChrome();
   renderBoard();
   renderCompare();
@@ -561,30 +581,19 @@ function switchCurrency(nextCurrency) {
 
 async function fetchLiveBtcRate() {
   try {
-    const res = await fetch("/api/prices", { headers: { Accept: "application/json" } });
+    const res = await fetch("/api/mining/fx", { headers: { Accept: "application/json" } });
     if (!res.ok) return;
-    const data = await res.json();
-    const btcPrice =
-      Number(data?.BTC?.usd) ||
-      Number(data?.bitcoin?.usd) ||
-      Number(data?.prices?.BTC?.usd) ||
-      Number(data?.prices?.BTC);
-    if (Number.isFinite(btcPrice) && btcPrice > 5000) {
-      state.btcUsd = Math.round(btcPrice);
+    const { btcUsd, usdToCad, observedAt } = await res.json();
+    state.usdToCad = usdToCad;
+    state.fxObservedAt = observedAt;
+    if (!state.btcWasEdited) {
+      state.btcUsd = btcUsd;
       const input = $("hl-profit-btc-usd");
-      if (input) input.value = String(state.btcUsd);
-    }
-    const btcCad =
-      Number(data?.BTC?.cad) ||
-      Number(data?.bitcoin?.cad) ||
-      Number(data?.prices?.BTC?.cad);
-    if (Number.isFinite(btcCad) && btcCad > 5000 && state.btcUsd > 5000) {
-      const fx = btcCad / state.btcUsd;
-      if (fx > 1.1 && fx < 1.8) state.usdToCad = fx;
+      if (input) input.value = String(btcUsd);
     }
     renderAllViews();
   } catch {
-    // Keep default BTC/USD & USD/CAD conversion rate cleanly.
+    // The currency bar labels sample or stale rates.
   }
 }
 
@@ -605,7 +614,7 @@ async function scanNiceHashOptimizer() {
     const scanned = body.marketsScanned || {};
     setText(
       "hl-optimizer-status",
-      `Scanned ${scanned.sellerAlgorithms || 0} seller algos · ${scanned.buyerAlgorithms || 0} buyer markets · ${new Date(body.scannedAt).toLocaleTimeString()} · Showing ${state.currency}`,
+      `${snapshotStatus(Date.parse(body.scannedAt), Date.now())} market snapshot · ${scanned.sellerAlgorithms || 0} seller algos · ${scanned.buyerAlgorithms || 0} buyer markets · ${new Date(body.scannedAt).toLocaleTimeString()} · Showing ${state.currency}`,
     );
     renderOptimizerList();
   } catch (error) {
@@ -630,7 +639,6 @@ async function scanNiceHashOptimizer() {
    ========================================================================= */
 
 const FLEET_STORAGE_KEY = "lgd_my_asic_fleet_v1";
-const TWOMINERS_WALLET_KEY = "lgd_2miners_wallet_v1";
 
 const vmState = {
   mode: "rentals", // "rentals" | "easymining"
@@ -675,6 +683,9 @@ const twoMinersState = {
 };
 
 let poolComparePayload = null;
+let poolCompareRequest = 0;
+const poolHistory = new Map();
+
 
 function loadSavedFleet() {
   try {
@@ -815,7 +826,7 @@ function renderVirtualSession() {
   const pill = $("hl-vm-state-pill");
   if (pill) {
     pill.textContent = vmState.running
-      ? "● Streaming Live"
+      ? "Simulation running"
       : vmState.elapsedHours >= vmState.targetHours
         ? "Completed"
         : vmState.elapsedHours > 0
@@ -824,7 +835,7 @@ function renderVirtualSession() {
   }
   const toggleBtn = $("hl-vm-toggle");
   if (toggleBtn) {
-    toggleBtn.textContent = vmState.running ? "⏸ Pause Session" : vmState.elapsedHours > 0 && vmState.elapsedHours < vmState.targetHours ? "▶ Resume Session" : "▶ Start Live Session";
+    toggleBtn.textContent = vmState.running ? "⏸ Pause Session" : vmState.elapsedHours > 0 && vmState.elapsedHours < vmState.targetHours ? "▶ Resume Session" : "Start simulation";
   }
 
   // Render real-time dual-line SVG chart
@@ -1341,11 +1352,7 @@ async function trackTwoMinersWallet(coin, wallet) {
     btn.disabled = true;
     btn.textContent = "Tracking…";
   }
-  try {
-    window.localStorage.setItem(TWOMINERS_WALLET_KEY, JSON.stringify({ coin, wallet: clean }));
-  } catch {
-    // Ignore storage restriction
-  }
+
   try {
     const res = await fetch(`/api/mining/2miners?coin=${encodeURIComponent(coin)}&wallet=${encodeURIComponent(clean)}`, {
       headers: { Accept: "application/json" },
@@ -1367,38 +1374,72 @@ async function trackTwoMinersWallet(coin, wallet) {
 
 /* ---- Live NiceHash vs ViaBTC Pool Compare ---- */
 function renderPoolCompareResult() {
-  if (!poolComparePayload) return;
-  const nh = poolComparePayload.niceHash;
-  const via = poolComparePayload.viaBtc;
-  const nhEl = $("hl-pc-nh");
-  if (nhEl && nh) {
-    nhEl.textContent = `${fmtUsdAsFiat(nh.netUsdPerDay, { signed: true })}/d`;
-    nhEl.className = nh.netUsdPerDay >= 0 ? "profit-pos" : "profit-neg";
+  const profile = $("hl-pc-profile")?.value;
+  const payload = poolComparePayload?.profile?.id === profile ? poolComparePayload : null;
+  const freshness = snapshotStatus(Date.parse(payload?.observedAt), Date.now());
+  const sides = [
+    ["nh", payload?.niceHash, true],
+    ["via", payload?.viaBtc, !!payload?.profile?.viaBtcCoin],
+  ];
+  for (const [key, side, compatible] of sides) {
+    const value = $(`hl-pc-${key}`);
+    if (!value) continue;
+    value.textContent = side ? `${fmtUsdAsFiat(side.netUsdPerDay, { signed: true })}/d` : "—";
+    value.className = side ? (side.netUsdPerDay >= 0 ? "profit-pos" : "profit-neg") : "";
+    setText(`hl-pc-${key}-sub`, side
+      ? `Gross ${fmtBtcAsFiat(side.grossBtcPerDay)} · Fee ${fmtBtcAsFiat(side.feeBtcPerDay)} · Power ${fmtUsdAsFiat(side.powerCostUsdPerDay)}`
+      : (payload && !compatible ? "Unsupported for this profile" : "Quote unavailable"));
   }
-  const viaEl = $("hl-pc-via");
-  if (viaEl) {
-    if (via) {
-      viaEl.textContent = `${fmtUsdAsFiat(via.netUsdPerDay, { signed: true })}/d`;
-      viaEl.className = via.netUsdPerDay >= 0 ? "profit-pos" : "profit-neg";
-      setText("hl-pc-via-sub", `4% PPS+ fee · power -${fmtUsdAsFiat(via.powerCostUsdPerDay)}/d`);
-    } else {
-      viaEl.textContent = "N/A on ViaBTC";
-      viaEl.className = "";
-      setText("hl-pc-via-sub", "NiceHash only for this algo");
-    }
+  const comparable = !!(payload?.niceHash && payload?.viaBtc);
+  setText("hl-pc-winner", comparable && freshness === "Recent" ? (payload.betterVenue || "Tie") : "—");
+  setText("hl-pc-delta", payload
+    ? `${freshness} · ${new Date(payload.observedAt).toLocaleTimeString()}${comparable ? ` · Gap ${fmtUsdAsFiat(payload.netDeltaUsdPerDay)}/day` : ""}`
+    : "Quote unavailable");
+  const targetInput = $("hl-pc-alert-target");
+  const target = targetInput?.value === "" ? NaN : Number(targetInput?.value);
+  const winner = freshness === "Recent" && comparable && payload.betterVenue;
+  setText("hl-pc-alert", winner && Number.isFinite(target) && target >= 0 && payload.netDeltaUsdPerDay >= target
+    ? `${winner} leads by ${fmtUsdAsFiat(payload.netDeltaUsdPerDay)}/day. Your threshold was met.` : "");
+
+  const chart = $("hl-pc-history");
+  if (!chart) return;
+  const history = poolHistory.get(profile) ?? [];
+  const empty = "Run comparisons to collect recent observations for this profile.";
+  if (history.length < 2) {
+    chart.replaceChildren();
+    setText("hl-pc-history-status", empty);
+    return;
   }
-  if (nh) setText("hl-pc-nh-sub", `2% miner fee · power -${fmtUsdAsFiat(nh.powerCostUsdPerDay)}/d`);
-  setText("hl-pc-winner", poolComparePayload.betterVenue || "Tie");
-  setText(
-    "hl-pc-delta",
-    via
-      ? `Edge: +${fmtUsdAsFiat(poolComparePayload.netDeltaUsdPerDay)}/day at $${asicsState.kwhUsd.toFixed(2)}/kWh`
-      : "Direct NiceHash benchmark",
-  );
+  const values = history.flatMap(({ niceHash, viaBtc }) => [niceHash?.netUsdPerDay, viaBtc?.netUsdPerDay]).filter(Number.isFinite);
+  const min = Math.min(0, ...values);
+  const span = Math.max(1, Math.max(0, ...values) - min);
+  const start = Date.parse(history[0].observedAt);
+  const duration = Math.max(1, Date.parse(history.at(-1).observedAt) - start);
+  chart.replaceChildren();
+  for (const [provider, color] of [["niceHash", "#fbc241"], ["viaBtc", "#1ce8d0"]]) {
+    let penDown = false;
+    const pathData = history.map((row) => {
+      const value = row[provider]?.netUsdPerDay;
+      if (!Number.isFinite(value)) { penDown = false; return ""; }
+      const x = 16 + 568 * (Date.parse(row.observedAt) - start) / duration;
+      const y = 100 - 86 * (value - min) / span;
+      const step = `${penDown ? "L" : "M"} ${x} ${y}`;
+      penDown = true;
+      return step;
+    }).join(" ");
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("d", pathData);
+    path.setAttribute("fill", "none");
+    path.setAttribute("stroke", color);
+    path.setAttribute("stroke-width", "2");
+    chart.append(path);
+  }
+  setText("hl-pc-history-status", `${history.length} estimates · ${fmtUsdAsFiat(min)} to ${fmtUsdAsFiat(min + span)}/day · NiceHash (gold), ViaBTC (turquoise)`);
 }
 
 async function runPoolCompare() {
   const profile = $("hl-pc-profile")?.value || "antminer-s21-pro";
+  const request = ++poolCompareRequest;
   try {
     const res = await fetch(
       `/api/mining/pool-compare?profile=${encodeURIComponent(profile)}&kwh=${encodeURIComponent(asicsState.kwhUsd)}&btcUsd=${encodeURIComponent(state.btcUsd)}`,
@@ -1406,11 +1447,19 @@ async function runPoolCompare() {
     );
     const body = await res.json();
     if (!res.ok) throw new Error(body.error || "Compare failed");
+    if (request !== poolCompareRequest) return;
     poolComparePayload = body;
-    renderPoolCompareResult();
+    if (body.niceHash || body.viaBtc) {
+      const history = poolHistory.get(profile) ?? [];
+      if (history.at(-1)?.kwhRateUsd !== body.kwhRateUsd) history.length = 0;
+      history.push(body);
+      poolHistory.set(profile, history.slice(-48));
+    }
   } catch {
-    setText("hl-pc-delta", "Live pool compare temporarily unavailable.");
+    if (request !== poolCompareRequest) return;
+    if (poolComparePayload?.profile?.id !== profile) poolComparePayload = null;
   }
+  renderPoolCompareResult();
 }
 
 function bindV254Features() {
@@ -1531,20 +1580,15 @@ function bindV254Features() {
     e.preventDefault();
     trackTwoMinersWallet($("hl-2m-coin")?.value || "zec", $("hl-2m-wallet-input")?.value || "");
   });
-  try {
-    const saved = JSON.parse(window.localStorage.getItem(TWOMINERS_WALLET_KEY) || "null");
-    if (saved?.wallet) {
-      if ($("hl-2m-coin") && saved.coin) $("hl-2m-coin").value = saved.coin;
-      if ($("hl-2m-wallet-input")) $("hl-2m-wallet-input").value = saved.wallet;
-      trackTwoMinersWallet(saved.coin || "zec", saved.wallet);
-    }
-  } catch {
-    // Ignore invalid storage
-  }
-
   // NiceHash vs ViaBTC Pool Compare
   $("hl-pc-run")?.addEventListener("click", runPoolCompare);
-  $("hl-pc-profile")?.addEventListener("change", runPoolCompare);
+  $("hl-pc-profile")?.addEventListener("change", () => {
+    poolComparePayload = null;
+    renderPoolCompareResult();
+    runPoolCompare();
+  });
+  $("hl-pc-alert-target")?.addEventListener("input", renderPoolCompareResult);
+  window.setInterval(renderPoolCompareResult, 30_000);
 
   // Initial live scans
   fetchVirtualPackages("rentals");
@@ -1552,13 +1596,15 @@ function bindV254Features() {
   fetchAsics();
   fetchViaBtcPools();
   fetchTwoMinersPools();
-  runPoolCompare();
+  fetchLiveBtcRate().then(runPoolCompare);
 }
 
 function bind() {
+  $("hl-strategy-form")?.addEventListener("input", renderMiningStrategy);
+  $("hl-strategy-form")?.addEventListener("submit", (event) => event.preventDefault());
+
   fillCoinSelects();
   renderAllViews();
-  fetchLiveBtcRate();
 
   document.querySelectorAll("[data-hl-currency]").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -1595,6 +1641,7 @@ function bind() {
         const v = Number($("hl-profit-btc-usd").value);
         if (Number.isFinite(v) && v > 1000) {
           state.btcUsd = v;
+          state.btcWasEdited = true;
           renderAllViews();
           return;
         }
@@ -1626,72 +1673,6 @@ function bind() {
   // Auto-scan once on load so the Top 10 and all v2.5.4 modules are live immediately.
   scanNiceHashOptimizer();
   bindV254Features();
-  bindAdaptiveMinerStrategyLab();
-}
-
-function bindAdaptiveMinerStrategyLab() {
-  const refresh = () => {
-    const plan = comparePhysicalVsRental({
-      physical: {
-        profileId: "antminer-s21-pro",
-        name: "Antminer S21 Pro (owned)",
-        algorithm: "SHA256",
-        hashrate: 234,
-        hashrateUnit: "TH/s",
-        powerWatts: 3510,
-        grossRevenueUsdPerDay: 18,
-        poolFeePercent: 2,
-      },
-      rental: {
-        label: "NiceHash SHA256 rental",
-        algorithm: "SHA256",
-        units: 1,
-        unitLabel: "PH/s",
-        marketPriceBtcPerUnitDay: 0.000412,
-        poolRevenueBtcPerUnitDay: 0.000445,
-        durationHours: 24,
-        isEasyMining: false,
-      },
-      btcUsd: state.btcUsd,
-    });
-    const quote = createMiningOrderQuote({
-      accountId: "web_guest",
-      algorithm: "SHA256",
-      packageOrMarketId: "marketplace",
-      spendUsd: 25,
-      idempotencyKey: "web-strategy-lab-preview",
-    });
-    const exec = executeMiningOrderQuote(quote.quoteId, "web_guest");
-    const rec = $("hl-strategy-rec");
-    const delta = $("hl-strategy-delta");
-    const gate = $("hl-strategy-gate");
-    const prov = $("hl-strategy-prov");
-    const list = $("hl-strategy-list");
-    const disclaimer = $("hl-strategy-disclaimer");
-    if (rec) rec.textContent = plan.recommended?.title || "—";
-    if (delta) delta.textContent = fmtFiat(plan.physicalVsRentalDeltaUsd * fiatMultiplier(), { signed: true });
-    if (gate) gate.textContent = LIVE_PURCHASES_ENABLED ? "LIVE ON" : `${exec.status}`;
-    if (prov) prov.textContent = plan.recommended?.provenance?.label || "ESTIMATE";
-    if (disclaimer) disclaimer.textContent = plan.disclaimer;
-    if (list) {
-      list.innerHTML = plan.ranked
-        .map(
-          (row, i) => `<li class="hl-opt-item${i === 0 ? " top" : ""}">
-            <div>
-              <div><span class="rank">#${i + 1}</span> <strong class="nh-font">${row.title}</strong></div>
-              <div class="hl-opt-meta">${row.kind} · ${row.provenance?.label || "ESTIMATE"} · ${row.notes}</div>
-            </div>
-            <div class="hl-opt-score">
-              <strong>${fmtFiat(row.dailyNetUsd * fiatMultiplier(), { signed: true })}/d</strong>
-              <span class="hl-opt-meta">edge ${row.edgePct.toFixed(1)}%</span>
-            </div>
-          </li>`
-        )
-        .join("");
-    }
-  };
-  $("hl-strategy-refresh")?.addEventListener("click", refresh);
-  refresh();
 }
 
 if (document.readyState === "loading") {

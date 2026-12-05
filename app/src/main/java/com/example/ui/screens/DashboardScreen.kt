@@ -174,7 +174,6 @@ fun DashboardScreen(
     onSignedOut: () -> Unit = {},
     onSaveCloudStrategy: ((symbol: String, dcaUsd: Double, cadenceDays: Int, trailPct: Double, tpPct: Double) -> Unit)? = null,
     homeMineState: HomeMineUiState? = null,
-    onNavigateToHomeMine: () -> Unit = onNavigateToMining,
     niceHashState: NiceHashArbitrageUiState = NiceHashArbitrageUiState(),
     onNavigateToNiceHashToolkit: () -> Unit = {}
 ) {
@@ -331,7 +330,7 @@ fun DashboardScreen(
                 )
             }
 
-            // 1B. Flagship dual engines: Adaptive Agent (trading) + Adaptive Miner (NiceHash)
+            // 1B. Compact LIVE Autopilot + Z15 Pro Home Mine Quick-Command Strip
             item {
                 val isLiveMode = tradeState?.isLiveMode == true
                 val autopilotOn = vaultState.account.autopilotRunning
@@ -339,14 +338,12 @@ fun DashboardScreen(
                 val mineRigsOnline = homeMineState?.rigs?.count { homeMineState.telemetryByRigId[it.id]?.online == true } ?: 0
                 val mineWorkersOnline = homeMineState?.remotePoolSnapshots?.values?.filter { it.online }?.sumOf { it.onlineWorkers } ?: 0
                 val mineDailyNet = homeMineState?.economics?.dailyNetProfitUsd
-                val minePeakTemp = homeMineState?.telemetryByRigId?.values?.filter { it.online }?.maxOfOrNull { it.maxTempC } ?: 0.0
-                val exitOnly = tradeState?.autopilotTelemetry?.drawdownLockActive == true
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    // Left: Adaptive Agent (Trading Autopilot)
+                    // Left: LIVE / PAPER Autopilot & Optimizer Scanner status
                     Column(
                         modifier = Modifier
                             .weight(1f)
@@ -360,7 +357,7 @@ fun DashboardScreen(
                             )
                             .clickable { onNavigateToTrade() }
                             .padding(horizontal = 12.dp, vertical = 10.dp)
-                            .testTag("home_adaptive_agent_strip"),
+                            .testTag("home_live_autopilot_strip"),
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Row(
@@ -374,12 +371,12 @@ fun DashboardScreen(
                             ) {
                                 Icon(
                                     imageVector = Icons.Filled.Bolt,
-                                    contentDescription = "Adaptive Agent",
+                                    contentDescription = "Autopilot Status",
                                     tint = if (isLiveMode) LgColors.Turquoise else LgColors.GoldBright,
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Text(
-                                    text = "ADAPTIVE AGENT",
+                                    text = if (isLiveMode) "LIVE · $routeBadge" else "PAPER DESK",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = if (isLiveMode) LgColors.Turquoise else LgColors.GoldBright,
                                     fontWeight = FontWeight.Bold,
@@ -389,11 +386,7 @@ fun DashboardScreen(
                             }
                         }
                         Text(
-                            text = when {
-                                exitOnly -> "Exit-Only · Protecting"
-                                autopilotOn -> "Autopilot ON · $routeBadge"
-                                else -> if (isLiveMode) "LIVE desk ready" else "Paper Autopilot"
-                            },
+                            text = "Adaptive Agent",
                             style = MaterialTheme.typography.labelMedium,
                             color = LgColors.InkPrimary,
                             fontWeight = FontWeight.SemiBold,
@@ -401,7 +394,12 @@ fun DashboardScreen(
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = if (autopilotOn) "Risk caps armed · Tap Trade" else "Trade smarter · Tap to arm",
+                            text = when {
+                                tradeState?.autopilotTelemetry?.drawdownLockActive == true ||
+                                    tradeState?.autopilotTelemetry?.manualEntriesHalted == true -> "Exit-Only"
+                                autopilotOn -> "Autopilot active"
+                                else -> "Autopilot paused"
+                            },
                             style = MaterialTheme.typography.labelSmall,
                             color = LgColors.InkMuted,
                             maxLines = 1,
@@ -409,7 +407,7 @@ fun DashboardScreen(
                         )
                     }
 
-                    // Right: Adaptive Miner (NiceHash-powered)
+                    // Right: Z15 Pro Home Mine & NiceHash telemetry shortcut
                     Column(
                         modifier = Modifier
                             .weight(1f)
@@ -423,7 +421,7 @@ fun DashboardScreen(
                             )
                             .clickable { onNavigateToNiceHashToolkit() }
                             .padding(horizontal = 12.dp, vertical = 10.dp)
-                            .testTag("home_adaptive_miner_strip"),
+                            .testTag("home_z15_mine_strip"),
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Row(
@@ -432,12 +430,12 @@ fun DashboardScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Filled.Memory,
-                                contentDescription = "Adaptive Miner",
+                                contentDescription = null,
                                 tint = LgColors.GoldBright,
                                 modifier = Modifier.size(16.dp)
                             )
                             Text(
-                                text = "ADAPTIVE MINER",
+                                text = "MINING INTELLIGENCE",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = LgColors.GoldBright,
                                 fontWeight = FontWeight.Bold,
@@ -446,11 +444,7 @@ fun DashboardScreen(
                             )
                         }
                         Text(
-                            text = when {
-                                mineRigsOnline > 0 -> "$mineRigsOnline LAN · ${if (minePeakTemp > 0.0) "${minePeakTemp.toInt()}°C" else "LIVE"}"
-                                mineWorkersOnline > 0 -> "$mineWorkersOnline NiceHash Live"
-                                else -> "Strategy Lab Ready"
-                            },
+                            text = "Adaptive Miner",
                             style = MaterialTheme.typography.labelMedium,
                             color = LgColors.InkPrimary,
                             fontWeight = FontWeight.SemiBold,
@@ -458,10 +452,11 @@ fun DashboardScreen(
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = if (mineDailyNet != null) {
-                                "Est. ${Formatters.formatUsd(mineDailyNet)}/d · Mine smarter"
-                            } else {
-                                "NiceHash intel · Purchases OFF"
+                            text = when {
+                                mineDailyNet != null -> "Est. ${Formatters.formatUsd(mineDailyNet)}/day"
+                                mineWorkersOnline > 0 -> "$mineWorkersOnline workers online"
+                                mineRigsOnline > 0 -> "$mineRigsOnline rigs online"
+                                else -> "Pools, marketplace and fleet"
                             },
                             style = MaterialTheme.typography.labelSmall,
                             color = LgColors.InkMuted,

@@ -90,4 +90,28 @@ class AdaptiveMinerRoadmapTest {
         assertTrue(actions.contains("QUOTED"))
         assertTrue(actions.contains("EXECUTE_DISABLED"))
     }
+    @Test
+    fun quoteKeysAreScopedByAccountAndExpire() {
+        val request = MiningOrderQuoteRequest(
+            accountId = "test-alpha", algorithm = "SHA256", packageOrMarketId = "marketplace",
+            spendUsd = 25.0, idempotencyKey = "shared"
+        )
+        val first = MiningOrderQuoteService.createQuote(request, nowMs = 100)
+        val other = MiningOrderQuoteService.createQuote(request.copy(accountId = "test-beta"), nowMs = 100)
+        assertTrue(first.quoteId != other.quoteId)
+        assertEquals(first.quoteId, MiningOrderQuoteService.createQuote(request, nowMs = 101).quoteId)
+        assertEquals(
+            MiningOrderQuoteStatus.REJECTED_INVALID,
+            MiningOrderQuoteService.createQuote(request.copy(spendUsd = 30.0), nowMs = 101).status
+        )
+        assertEquals(
+            MiningOrderQuoteStatus.REJECTED_INVALID,
+            MiningOrderQuoteService.executeQuote(first.quoteId, "test-beta", nowMs = 101).status
+        )
+        assertEquals(
+            MiningOrderQuoteStatus.REJECTED_INVALID,
+            MiningOrderQuoteService.executeQuote(first.quoteId, "test-alpha", nowMs = first.expiresAtMs).status
+        )
+    }
+
 }
