@@ -45,7 +45,7 @@ function btcToFiat(btc) {
 
 function fiatToBtc(fiat) {
   const rate = state.btcUsd * fiatMultiplier();
-  if (!Number.isFinite(fiat) || rate <= 0) return 0;
+  if (!Number.isFinite(fiat) || !Number.isFinite(rate) || rate <= 0) return NaN;
   return fiat / rate;
 }
 
@@ -321,11 +321,16 @@ function renderOrder() {
   });
 }
 
+function numberInput(id) {
+  const value = $(id)?.value?.trim();
+  return value ? Number(value) : NaN;
+}
+
 function renderProfit() {
-  const spentFiat = Number($("hl-profit-spent").value);
-  const payoutFiat = Number($("hl-profit-payout").value);
-  const poolFee = Number($("hl-profit-poolfee").value);
-  const otherFiat = Number($("hl-profit-other").value);
+  const spentFiat = numberInput("hl-profit-spent");
+  const payoutFiat = numberInput("hl-profit-payout");
+  const poolFee = numberInput("hl-profit-poolfee");
+  const otherFiat = numberInput("hl-profit-other");
   const btcUsdInput = Number($("hl-profit-btc-usd").value);
   if (Number.isFinite(btcUsdInput) && btcUsdInput > 1000) {
     state.btcUsd = btcUsdInput;
@@ -335,6 +340,22 @@ function renderProfit() {
   const spentBtc = fiatToBtc(spentFiat);
   const payoutBtc = fiatToBtc(payoutFiat);
   const otherBtc = fiatToBtc(otherFiat);
+  if (![spentBtc, payoutBtc, poolFee, otherBtc].every(Number.isFinite)
+      || spentBtc <= 0 || payoutBtc < 0 || poolFee < 0 || poolFee > 1 || otherBtc < 0) {
+    for (const id of ["hl-profit-result", "hl-profit-usd", "hl-profit-buyer-fee", "hl-profit-total-cost", "hl-profit-net"]) {
+      setText(id, "—");
+    }
+    const output = $("hl-profit-result");
+    if (output) output.className = "";
+    const band = $("hl-profit-band");
+    if (band) {
+      band.className = "hl-band warn";
+      band.textContent = "Enter a positive spend, a payout, and both fees. Enter 0 for a fee that does not apply.";
+    }
+    const hud = $("hl-hud");
+    if (hud && $("hl-hud-source")?.textContent?.includes("P&L calc")) hud.hidden = true;
+    return;
+  }
 
   const result = calcProfit({
     orderSpent: spentBtc,
@@ -468,21 +489,17 @@ function renderOptimizerList() {
       const buy = buyLinkHtml(row.algorithm, optimizerTab === "buyer" ? "Buy on NiceHash" : "Open NiceHash");
       const sym = inferTickerFromAlgo(row.algorithm, row.ticker);
       if (optimizerTab === "buyer") {
-        const input = (id) => {
-          const value = $(id)?.value?.trim();
-          return value ? Number(value) : NaN;
-        };
         const sample = row.buyerRevenueBasis === "normalized-sample"
           ? estimateBuyerFees({
               marketPrice: row.marketPrice,
               poolRevenue: row.poolRevenue,
-              orderSpent: fiatToBtc(input("hl-profit-spent")),
-              poolFeeRate: input("hl-profit-poolfee"),
-              otherFees: fiatToBtc(input("hl-profit-other")),
+              orderSpent: fiatToBtc(numberInput("hl-profit-spent")),
+              poolFeeRate: numberInput("hl-profit-poolfee"),
+              otherFees: fiatToBtc(numberInput("hl-profit-other")),
             })
           : null;
         const details = sample
-          ? `Sample net <strong>${fmtBtcAsFiat(sample.profit, { signed: true })}</strong> (${sample.netPct.toFixed(1)}%) · service ${fmtBtcAsFiat(sample.buyerFee)} · create ${fmtBtcAsFiat(ORDER_CREATE_FEE)} · pool ${fmtBtcAsFiat(sample.poolFee)} · withdrawal/other ${fmtFiat(input("hl-profit-other"))}`
+          ? `Sample net <strong>${fmtBtcAsFiat(sample.profit, { signed: true })}</strong> (${sample.netPct.toFixed(1)}%) · service ${fmtBtcAsFiat(sample.buyerFee)} · create ${fmtBtcAsFiat(ORDER_CREATE_FEE)} · pool ${fmtBtcAsFiat(sample.poolFee)} · withdrawal/other ${fmtFiat(numberInput("hl-profit-other"))}`
           : "Net unavailable: requires comparable market and pool inputs plus fees.";
         return `<li class="hl-opt-item">
           <div class="hl-coin-cell">
