@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#040F14">
-  <meta name="description" content="Preview LG Digital’s Marketplace Profit Optimizer for virtual hashrate mining — the full premium desk lives in the Android app (Pro / Elite / Founder). This page is a public marketing preview only.">
+  <meta name="description" content="LG Digital NiceHash Marketplace Desk — live Top 10 algorithm scanner with coin logos, buyer/seller rankings, and one-tap buy links into NiceHash. Built on NiceHash public developer APIs.">
   <link rel="canonical" href="https://lg-digital.ca/hashrate-lab">
-  <meta property="og:title" content="Marketplace Profit Optimizer Preview | LG Digital">
-  <meta property="og:description" content="Public preview of virtual hashrate mining economics. Unlock live Top 10 scans + in-app rent lab with Pro, Elite, or Founder on Google Play.">
+  <meta property="og:title" content="NiceHash Marketplace Desk | LG Digital">
+  <meta property="og:description" content="Flagship NiceHash lab: live public marketplace scans, coin logos beside every algorithm, calculate & compare, and buy hashrate on NiceHash.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://lg-digital.ca/hashrate-lab">
-  <title>Marketplace Profit Optimizer Preview | LG Digital</title>
+  <title>NiceHash Marketplace Desk | LG Digital</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -143,6 +143,12 @@
     }
     .hl-buy-link:hover { border-color: #fbc241; color: #fbc241; }
     .hl-buy-link img { width: 14px; height: 14px; border-radius: 3px; }
+    .hl-algo-title { display: flex; align-items: center; gap: 0.7rem; min-width: 0; }
+    .hl-coin-logo {
+      width: 28px; height: 28px; border-radius: 50%; flex: 0 0 28px;
+      border: 1.5px solid rgba(229, 184, 75, 0.65);
+      background: rgba(9, 27, 36, 0.9); object-fit: cover;
+    }
     .hl-partner-strip {
       display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem;
       margin-top: 1rem; padding: 0.9rem 1rem;
@@ -174,7 +180,7 @@
       <nav class="main-nav" aria-label="Hashrate lab navigation">
         <a href="/">Trading Desk</a>
         <a href="/tools">Free Calculators</a>
-        <a href="/hashrate-lab" class="active-nav">Hashrate Lab</a>
+        <a href="/hashrate-lab" class="active-nav">NiceHash Lab</a>
         <a href="/partners">Partners</a>
         <a href="/links">Links Hub</a>
       </nav>
@@ -200,32 +206,32 @@
             >
               <img src="/assets/nicehash-logo.svg" alt="NiceHash" width="132" height="29">
             </a>
-            <span class="eyebrow" style="margin:0">PREMIUM IN-APP · WEB PREVIEW ONLY</span>
+            <span class="eyebrow" style="margin:0">FLAGSHIP FEATURE · LIVE PUBLIC APIs</span>
           </div>
-          <h1 id="hl-hero-title">Marketplace Profit Optimizer for Virtual Mining</h1>
+          <h1 id="hl-hero-title">NiceHash Marketplace Desk</h1>
           <p class="legal-meta">
-            The live Top&nbsp;10 NiceHash public scans and virtual hashrate-rent lab ship as a
-            <strong>Pro / Elite / Founder</strong> feature inside the LG Digital Android app.
-            This website page is a marketing preview with sample math — not the paid desk.
+            LG Digital’s flagship NiceHash lab: live Top&nbsp;10 seller payouts and buyer edges,
+            <strong>coin logos beside every matching algorithm</strong>, calculate &amp; compare,
+            and one-tap buy links into NiceHash. Educational rankings only — orders complete on NiceHash.
           </p>
           <div class="hl-buy-row">
-            <a
-              href="https://play.google.com/store/apps/details?id=com.aistudio.lgdigital.kxrmqp"
-              class="btn btn-gold btn-sm"
-              target="_blank"
-              rel="noopener noreferrer"
-              data-track-cta="play_store_optimizer_hero"
-              data-track-cat="hashrate_lab"
-            >Open Android app →</a>
+            <a href="#hl-optimizer" class="btn btn-gold btn-sm">Scan live Top 10</a>
             <a
               href="https://www.nicehash.com/my/marketplace"
-              class="btn btn-outline btn-sm"
+              class="btn btn-teal btn-sm"
               target="_blank"
               rel="noopener noreferrer"
               data-track-cta="nicehash_buy_hero"
               data-track-cat="hashrate_lab"
             >Buy hashrate on NiceHash</a>
-            <a href="#hl-optimizer" class="btn btn-teal btn-sm">Preview sample math</a>
+            <a
+              href="https://play.google.com/store/apps/details?id=com.aistudio.lgdigital.kxrmqp"
+              class="btn btn-outline btn-sm"
+              target="_blank"
+              rel="noopener noreferrer"
+              data-track-cta="play_store_optimizer_hero"
+              data-track-cat="hashrate_lab"
+            >Open Android NiceHash tab</a>
           </div>
           <div class="tools-jump-row">
             <a href="#hl-reality" class="btn btn-ghost btn-sm">Profit reality</a>
@@ -248,12 +254,12 @@
         </figure>
       </section>
 
-      <section class="hl-partner-strip" aria-label="Premium in-app Marketplace Profit Optimizer">
+      <section class="hl-partner-strip" aria-label="NiceHash partnership and Android desk">
         <div style="display:flex;align-items:center;gap:0.75rem;min-width:0">
           <img class="hl-nh-mark" src="/assets/nicehash-mark-yellow.svg" alt="" width="28" height="28">
           <p>
-            Unlock Marketplace Profit Optimizer in Labs → Miner on Android (Google Play membership).
-            Web stays a preview. Hashrate buys still complete on NiceHash — LG Digital never places orders for you.
+            Built for NiceHash marketplace buyers &amp; sellers. Live public API scans + Android Labs → Mining → NiceHash tab.
+            LG Digital never places orders or holds funds — buys deep-link to NiceHash. Partnership inquiries: partners@lg-digital.ca
           </p>
         </div>
         <a
@@ -379,8 +385,10 @@
         </p>
         <p id="hl-optimizer-status" class="tool-note tool-note-tight">Tap Scan All to analyze live NiceHash algorithms.</p>
         <div class="hl-opt-tabs" role="tablist" aria-label="Optimizer side">
-          <button type="button" class="btn btn-teal btn-sm hl-opt-tab active" data-opt-tab="seller">Seller Top 10 · mine &amp; get paid</button>
-          <button type="button" class="btn btn-outline btn-sm hl-opt-tab" data-opt-tab="buyer">Buyer Top 10 · buy hashrate edge</button>
+          <button type="button" class="btn btn-outline btn-sm hl-opt-tab" data-opt-tab="seller">Seller Top 10 · mine &amp; get paid</button>
+          <button type="button" class="btn btn-teal btn-sm hl-opt-tab active" data-opt-tab="buyer">Buyer Top 10 · buy hashrate edge</button>
+          <button type="button" id="hl-worth-it" class="btn btn-outline btn-sm" aria-pressed="false">Worth-it filter</button>
+          <button type="button" id="hl-auto-refresh" class="btn btn-outline btn-sm" aria-pressed="true">Auto-refresh 60s · ON</button>
         </div>
         <ol id="hl-optimizer-list" class="hl-opt-list" aria-live="polite"></ol>
       </section>

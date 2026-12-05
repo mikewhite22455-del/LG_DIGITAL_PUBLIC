@@ -155,6 +155,7 @@ fun DashboardScreen(
     onAskCopilotForCoin: (MarketTicker) -> Unit,
     onNavigateToAdvisor: () -> Unit,
     onNavigateToMining: () -> Unit,
+    onNavigateToNiceHash: () -> Unit = {},
     onNavigateToTrade: () -> Unit,
     onOpenAllPagesPreview: () -> Unit,
     onOpenWalkthrough: () -> Unit = onOpenAllPagesPreview,
@@ -868,6 +869,62 @@ private fun PortfolioHeroM3Card(
                     MetricTile("Risk Profile", vaultState.account.riskProfile, MaterialTheme.colorScheme.secondary, Modifier.weight(1f))
                     MetricTile("Paper Drawdown", "-${"%.2f".format(vaultState.currentDrawdownPct)}%", MaterialTheme.colorScheme.error, Modifier.weight(1f))
                     MetricTile("Strategy", vaultState.account.selectedStrategyId.replace('_', ' ').uppercase(), MaterialTheme.colorScheme.primary, Modifier.weight(1f))
+                }
+
+                // NiceHash Marketplace desk — text-box style home link
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .circuitTextFieldBackdrop(cornerRadius = 12.dp)
+                        .clickable(onClick = onNavigateToNiceHash)
+                        .padding(10.dp)
+                        .testTag("home_nicehash_desk_link"),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Image(
+                        painter = painterResource(id = R.drawable.nicehash_mark),
+                        contentDescription = "NiceHash Marketplace Desk",
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier
+                            .size(58.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .border(1.4.dp, LgColors.GoldBright, RoundedCornerShape(10.dp))
+                            .padding(8.dp)
+                    )
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Text(
+                            text = "NICEHASH MARKETPLACE DESK",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = LgColors.GoldBright,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                        Text(
+                            text = "Open the NiceHash tab — coin logos beside each algorithm, live Top 10 scan, and buy links.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = LgColors.InkSecondary,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    FilledTonalIconButton(
+                        onClick = {
+                            runCatching { uriHandler.openUri("https://lg-digital.ca/hashrate-lab") }
+                        },
+                        colors = IconButtonDefaults.filledTonalIconButtonColors(
+                            containerColor = LgColors.Turquoise.copy(alpha = 0.2f),
+                            contentColor = LgColors.GoldBright
+                        ),
+                        modifier = Modifier.testTag("home_nicehash_web_link")
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+                            contentDescription = "Open NiceHash Hashrate Lab on the web"
+                        )
+                    }
                 }
 
                 // Command Center Digital Walkthrough Feature Card (uses exact walkthrough image + opens guide + website link)

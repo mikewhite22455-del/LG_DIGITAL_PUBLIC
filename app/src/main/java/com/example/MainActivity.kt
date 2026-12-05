@@ -683,6 +683,10 @@ fun LgDigitalAppShell(
                         selectedLabsTool = LabsTool.MINING
                         navigateToTab(LabsRoute)
                     }
+                    PreviewDestination.LABS_NICEHASH -> {
+                        selectedLabsTool = LabsTool.NICEHASH
+                        navigateToTab(LabsRoute)
+                    }
                     PreviewDestination.VAULT -> navigateToTab(VaultRoute)
                     PreviewDestination.HELP -> showHelpSheet = true
                 }
@@ -1083,6 +1087,16 @@ fun LgDigitalAppShell(
                                 }
 
                                 TabDropdownItem(
+                                    label = "NICEHASH",
+                                    icon = Icons.Filled.Memory,
+                                    selected = currentDest?.hasRoute(LabsRoute::class) == true && selectedLabsTool == LabsTool.NICEHASH,
+                                    tag = "dropdown_tab_nicehash"
+                                ) {
+                                    selectedLabsTool = LabsTool.NICEHASH
+                                    navigateToTab(LabsRoute)
+                                }
+
+                                TabDropdownItem(
                                     label = "BREAKOUTS",
                                     icon = Icons.Filled.TrendingUp,
                                     selected = currentDest?.hasRoute(LabsRoute::class) == true && selectedLabsTool == LabsTool.BREAKOUT,
@@ -1288,6 +1302,10 @@ fun LgDigitalAppShell(
                             onNavigateToAdvisor = { navigateToTab(AdvisorRoute) },
                             onNavigateToMining = {
                                 selectedLabsTool = LabsTool.MINING
+                                navigateToTab(LabsRoute)
+                            },
+                            onNavigateToNiceHash = {
+                                selectedLabsTool = LabsTool.NICEHASH
                                 navigateToTab(LabsRoute)
                             },
                             onNavigateToTrade = { navigateToTab(TradeRoute) },

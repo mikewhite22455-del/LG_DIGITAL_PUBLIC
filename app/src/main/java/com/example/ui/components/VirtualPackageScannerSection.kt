@@ -12,14 +12,17 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.domain.engine.NiceHashCoinIcons
 import com.example.domain.engine.VirtualPackageScannerMath
 import com.example.domain.engine.VirtualPackageScannerMath.RankedOffer
 import com.example.ui.theme.LgColors
@@ -90,6 +93,9 @@ fun VirtualPackageScannerSection(
 
 @Composable
 private fun OfferRow(offer: RankedOffer) {
+    val uriHandler = LocalUriHandler.current
+    val symbol = NiceHashCoinIcons.displayTicker(offer.algorithm, null)
+    val buyUrl = NiceHashCoinIcons.marketplaceBuyUrl(offer.algorithm)
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -106,15 +112,26 @@ private fun OfferRow(offer: RankedOffer) {
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                "#${offer.rank} ${offer.title}",
-                style = MaterialTheme.typography.titleMedium,
-                color = LgColors.GoldBright,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.weight(1f)
-            )
+            Row(
+                modifier = Modifier.weight(1f),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                CoinAvatar(
+                    symbol = symbol,
+                    size = 30.dp,
+                    logoUrl = NiceHashCoinIcons.iconUrl(offer.algorithm, null)
+                )
+                Text(
+                    "#${offer.rank} ${offer.title}",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = LgColors.GoldBright,
+                    fontWeight = FontWeight.Bold
+                )
+            }
             StatusPill(
                 if (offer.worthIt) "EDGE+" else offer.algorithm.take(12),
                 if (offer.worthIt) LgColors.Turquoise else LgColors.Gold
@@ -133,6 +150,12 @@ private fun OfferRow(offer: RankedOffer) {
                 offer.expectedEdgePct?.let { "%+.1f".format(it) } ?: "—",
                 modifier = Modifier.weight(1f)
             )
+        }
+        OutlinedButton(
+            onClick = { runCatching { uriHandler.openUri(buyUrl) } },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Buy $symbol on NiceHash")
         }
         Text(offer.disclaimer, style = MaterialTheme.typography.labelSmall, color = LgColors.InkMuted)
     }

@@ -8,12 +8,65 @@ import {
   calcProfit,
   compareHashBudget,
 } from "./hashrate-lab.mjs";
+import { scanNiceHashProfitOptimizer } from "./nicehash-public.mjs";
 
 const fmtBtc = (n, digits = 6) =>
   Number.isFinite(n) ? n.toFixed(digits) : "—";
 
 const NH_BUY_URL = "https://www.nicehash.com/my/marketplace";
 const NH_MARKET_BASE = "https://www.nicehash.com/marketplace";
+const COIN_ICON_CDN =
+  "https://cdn.jsdelivr.net/gh/spothq/cryptocurrency-icons@master/32/color";
+
+const ALGO_TO_SYMBOL = {
+  SHA256: "btc",
+  SHA256ASICBOOST: "btc",
+  SCRYPT: "ltc",
+  KAWPOW: "rvn",
+  RANDOMX: "xmr",
+  RANDOMXMONERO: "xmr",
+  KHEAVYHASH: "kas",
+  EQUIHASH: "zec",
+  ZELHASH: "flux",
+  DAGGERHASHIMOTO: "eth",
+  ETCHASH: "etc",
+  AUTOLYKOS: "erg",
+  OCTOPUS: "cfx",
+};
+
+const TICKER_TO_SYMBOL = {
+  BTC: "btc",
+  LTC: "ltc",
+  DOGE: "doge",
+  "LTC/DOGE": "ltc",
+  XMR: "xmr",
+  RVN: "rvn",
+  KAS: "kas",
+  ZEC: "zec",
+  ETC: "etc",
+  ERG: "erg",
+  CFX: "cfx",
+  FLUX: "flux",
+  ETH: "eth",
+};
+
+function coinSymbol(algorithm, ticker) {
+  const fromTicker = ticker
+    ? TICKER_TO_SYMBOL[String(ticker).toUpperCase()]
+    : null;
+  if (fromTicker) return fromTicker;
+  const key = String(algorithm || "")
+    .toUpperCase()
+    .replace(/[\s/]+/g, "");
+  return ALGO_TO_SYMBOL[key] || "btc";
+}
+
+function coinLogoHtml(algorithm, ticker, label) {
+  const symbol = coinSymbol(algorithm, ticker);
+  const src = `${COIN_ICON_CDN}/${symbol}.png`;
+  const alt = label || String(ticker || symbol).toUpperCase();
+  return `<img class="hl-coin-logo" src="${src}" alt="${alt}" width="28" height="28" loading="lazy" onerror="this.src='/assets/nicehash-mark-yellow.svg'">`;
+}
 
 function nicehashAlgoSlug(algorithm) {
   return String(algorithm || "")
@@ -51,8 +104,13 @@ function renderBoard() {
       (row) => `
     <tr data-coin="${row.id}">
       <td>
-        <strong>${row.ticker}</strong>
-        <div class="tool-note tool-note-tight">${row.algorithm}</div>
+        <div class="hl-algo-title">
+          ${coinLogoHtml(row.algorithm, row.ticker, row.ticker)}
+          <div>
+            <strong>${row.ticker}</strong>
+            <div class="tool-note tool-note-tight">${row.algorithm}</div>
+          </div>
+        </div>
       </td>
       <td class="mono">${fmtBtc(row.marketPrice, 8)} <span class="ink-dim">/${row.unit}/d</span></td>
       <td class="mono profit-pos">${fmtBtc(row.poolRevenue, 8)}</td>
@@ -293,8 +351,11 @@ function updateHud(result, meta) {
 }
 
 let optimizerPayload = null;
-let optimizerTab = "seller";
+let optimizerTab = "buyer";
 let scanning = false;
+let worthItOnly = false;
+let autoRefresh = true;
+let autoRefreshTimer = null;
 
 function renderOptimizerList() {
   const list = $("hl-optimizer-list");
@@ -303,10 +364,13 @@ function renderOptimizerList() {
     list.innerHTML = "";
     return;
   }
-  const rows =
+  let rows =
     optimizerTab === "buyer"
       ? optimizerPayload.buyerTop10 || []
       : optimizerPayload.sellerTop10 || [];
+  if (worthItOnly && optimizerTab === "buyer") {
+    rows = rows.filter((row) => row.worthIt);
+  }
   if (!rows.length) {
     list.innerHTML = `<li class="tool-note">No ranked opportunities in this scan.</li>`;
     return;
@@ -314,15 +378,19 @@ function renderOptimizerList() {
   list.innerHTML = rows
     .map((row, idx) => {
       const buy = buyLinkHtml(row.algorithm, optimizerTab === "buyer" ? "Buy now" : "Open market");
+      const logo = coinLogoHtml(row.algorithm, row.ticker, row.ticker || row.algorithm);
       if (optimizerTab === "buyer") {
         const edge =
           row.edgePct == null
             ? "No pool hint"
             : `${row.edgePct >= 0 ? "+" : ""}${row.edgePct.toFixed(1)}% edge`;
         return `<li class="hl-opt-item ${idx === 0 ? "top" : ""}">
-          <div>
-            <div><span class="rank">#${row.rank}</span> <strong>${row.title || row.algorithm}</strong> · ${row.ticker}</div>
-            <div class="hl-opt-meta">Min bid ${fmtBtc(row.minPrice, 8)} BTC/${row.unit}/day · ${edge} · lim ${row.maxLimit}</div>
+          <div class="hl-algo-title">
+            ${logo}
+            <div>
+              <div><span class="rank">#${row.rank}</span> <strong>${row.title || row.algorithm}</strong> · ${row.ticker || ""}</div>
+              <div class="hl-opt-meta">Min bid ${fmtBtc(row.minPrice, 8)} BTC/${row.unit}/day · ${edge} · lim ${row.maxLimit}</div>
+            </div>
           </div>
           <div class="hl-opt-actions">
             <div class="hl-opt-score"><strong>${row.profitScore}</strong><span>score</span></div>
@@ -331,9 +399,12 @@ function renderOptimizerList() {
         </li>`;
       }
       return `<li class="hl-opt-item ${idx === 0 ? "top" : ""}">
-        <div>
-          <div><span class="rank">#${row.rank}</span> <strong>${row.title || row.algorithm}</strong></div>
-          <div class="hl-opt-meta">Paying ${fmtBtc(row.paying, 10)} · speed ${Number(row.speed).toExponential(2)}${row.rigs != null ? ` · ${row.rigs} rigs` : ""}${row.orders != null ? ` · ${row.orders} orders` : ""}</div>
+        <div class="hl-algo-title">
+          ${logo}
+          <div>
+            <div><span class="rank">#${row.rank}</span> <strong>${row.title || row.algorithm}</strong></div>
+            <div class="hl-opt-meta">Paying ${fmtBtc(row.paying, 10)} · speed ${Number(row.speed).toExponential(2)}${row.rigs != null ? ` · ${row.rigs} rigs` : ""}${row.orders != null ? ` · ${row.orders} orders` : ""}</div>
+          </div>
         </div>
         <div class="hl-opt-actions">
           <div class="hl-opt-score"><strong>${row.profitScore}</strong><span>score</span></div>
@@ -355,9 +426,18 @@ async function scanNiceHashOptimizer() {
   }
   setText("hl-optimizer-status", "Scanning NiceHash public algorithms…");
   try {
-    const res = await fetch("/api/nicehash/optimizer", { headers: { Accept: "application/json" } });
-    const body = await res.json();
-    if (!res.ok) throw new Error(body.error || "Scan failed");
+    let body = null;
+    try {
+      const res = await fetch("/api/nicehash/optimizer", {
+        headers: { Accept: "application/json" },
+      });
+      if (res.ok) body = await res.json();
+    } catch (_) {
+      /* Firebase hosting has no /api — fall through to browser scan */
+    }
+    if (!body) {
+      body = await scanNiceHashProfitOptimizer(fetch, { limit: 10 });
+    }
     optimizerPayload = body;
     const scanned = body.marketsScanned || {};
     setText(
@@ -426,7 +506,7 @@ function bind() {
   });
   document.querySelectorAll(".hl-opt-tab").forEach((tab) => {
     tab.addEventListener("click", () => {
-      optimizerTab = tab.getAttribute("data-opt-tab") || "seller";
+      optimizerTab = tab.getAttribute("data-opt-tab") || "buyer";
       document.querySelectorAll(".hl-opt-tab").forEach((el) => {
         el.classList.toggle("active", el === tab);
         el.classList.toggle("btn-teal", el === tab);
@@ -435,6 +515,40 @@ function bind() {
       renderOptimizerList();
     });
   });
+  $("hl-worth-it")?.addEventListener("click", () => {
+    worthItOnly = !worthItOnly;
+    const btn = $("hl-worth-it");
+    if (btn) {
+      btn.setAttribute("aria-pressed", worthItOnly ? "true" : "false");
+      btn.classList.toggle("btn-teal", worthItOnly);
+      btn.classList.toggle("btn-outline", !worthItOnly);
+      btn.textContent = worthItOnly ? "Worth-it filter · ON" : "Worth-it filter";
+    }
+    renderOptimizerList();
+  });
+  const syncAutoRefresh = () => {
+    if (autoRefreshTimer) {
+      clearInterval(autoRefreshTimer);
+      autoRefreshTimer = null;
+    }
+    const btn = $("hl-auto-refresh");
+    if (btn) {
+      btn.setAttribute("aria-pressed", autoRefresh ? "true" : "false");
+      btn.classList.toggle("btn-teal", autoRefresh);
+      btn.classList.toggle("btn-outline", !autoRefresh);
+      btn.textContent = autoRefresh ? "Auto-refresh 60s · ON" : "Auto-refresh 60s · OFF";
+    }
+    if (autoRefresh) {
+      autoRefreshTimer = setInterval(() => {
+        if (!scanning) scanNiceHashOptimizer();
+      }, 60_000);
+    }
+  };
+  $("hl-auto-refresh")?.addEventListener("click", () => {
+    autoRefresh = !autoRefresh;
+    syncAutoRefresh();
+  });
+  syncAutoRefresh();
 
   // Auto-scan once on load so the Top 10 is waiting like autopilot results.
   scanNiceHashOptimizer();

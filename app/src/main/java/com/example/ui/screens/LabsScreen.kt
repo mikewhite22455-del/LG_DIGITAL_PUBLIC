@@ -23,11 +23,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.BookmarkAdd
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
@@ -66,6 +70,7 @@ import com.example.ui.components.GlassPanelCard
 import com.example.ui.components.GoldMetallicButton
 import com.example.ui.components.MarketplaceProfitOptimizerSection
 import com.example.ui.components.MiningDeskCompareSection
+import com.example.ui.components.NiceHashMarketplaceDeskSection
 import com.example.ui.components.VirtualPackageScannerSection
 import com.example.domain.engine.VirtualPackageScannerMath
 import com.example.ui.components.MetricTile
@@ -92,8 +97,50 @@ enum class LabsTool(val label: String) {
     DEX_RESEARCH("DEX & Coin"),
     WIDGETS("Widgets"),
     MINING("Miner"),
+    NICEHASH("NiceHash"),
     EARN_RISK("Earn & Risk"),
-    SPORTS("Sports")
+    SPORTS("Sports");
+
+    val category: LabsCategory
+        get() = LabsCategory.entries.first { this in it.tools }
+}
+
+/** Top-level Labs groups — fewer tabs, each expands into categorized sub-tools. */
+enum class LabsCategory(val label: String, val tools: List<LabsTool>) {
+    RESEARCH(
+        "Research",
+        listOf(
+            LabsTool.ANALYSIS,
+            LabsTool.SCREENER,
+            LabsTool.ALERTS,
+            LabsTool.BREAKOUT,
+            LabsTool.DEX_RESEARCH
+        )
+    ),
+    PORTFOLIO(
+        "Portfolio",
+        listOf(
+            LabsTool.DCA_SIM,
+            LabsTool.REBALANCER,
+            LabsTool.TAX_LOTS,
+            LabsTool.WIDGETS
+        )
+    ),
+    MARKETS(
+        "Markets",
+        listOf(
+            LabsTool.ARBITRAGE,
+            LabsTool.EARN_RISK,
+            LabsTool.SPORTS
+        )
+    ),
+    MINING(
+        "Mining",
+        listOf(
+            LabsTool.MINING,
+            LabsTool.NICEHASH
+        )
+    )
 }
 
 @Composable
@@ -151,42 +198,58 @@ fun LabsScreen(
     var dexQueryInput by remember(state.dexQuery) { mutableStateOf(state.dexQuery) }
     var showDexSub by remember { mutableStateOf(false) }
     var quickAlertSymbol by remember { mutableStateOf("BTC") }
+    var openCategoryMenu by remember { mutableStateOf<LabsCategory?>(null) }
     val uriHandler = LocalUriHandler.current
+    val activeCategory = activeTool.category
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(Color.Transparent)
     ) {
-        // 4x2 Research Hub Selector Header
+        // Four category tabs — each opens a dropdown of sub-tools
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            val rows = LabsTool.entries.chunked(4)
-            rows.forEach { rowTools ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    rowTools.forEach { tool ->
-                        val selected = tool == activeTool
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                LabsCategory.entries.forEach { category ->
+                    Box(modifier = Modifier.weight(1f)) {
                         FilterChip(
-                            selected = selected,
+                            selected = category == activeCategory,
                             onClick = {
-                                onSelectTool(tool)
-                                if (tool == LabsTool.BREAKOUT && state.breakoutCandidates.isEmpty()) {
-                                    onScanBreakouts()
+                                if (category == activeCategory) {
+                                    openCategoryMenu = if (openCategoryMenu == category) null else category
+                                } else {
+                                    val first = category.tools.first()
+                                    onSelectTool(first)
+                                    if (first == LabsTool.BREAKOUT && state.breakoutCandidates.isEmpty()) {
+                                        onScanBreakouts()
+                                    }
+                                    openCategoryMenu = category
                                 }
                             },
                             label = {
-                                Text(
-                                    text = tool.label.uppercase(),
-                                    style = TabLabelTextStyle,
-                                    maxLines = 1
-                                )
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                                ) {
+                                    Text(
+                                        text = category.label.uppercase(),
+                                        style = TabLabelTextStyle,
+                                        maxLines = 1
+                                    )
+                                    Icon(
+                                        imageVector = Icons.Filled.KeyboardArrowDown,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
                             },
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = LgColors.Turquoise.copy(alpha = 0.22f),
@@ -195,13 +258,78 @@ fun LabsScreen(
                                 labelColor = LgColors.InkSecondary
                             ),
                             modifier = Modifier
-                                .weight(1f)
-                                .testTag("labs_tool_${tool.name.lowercase()}")
+                                .fillMaxWidth()
+                                .testTag("labs_category_${category.name.lowercase()}")
                         )
+                        DropdownMenu(
+                            expanded = openCategoryMenu == category,
+                            onDismissRequest = { openCategoryMenu = null },
+                            modifier = Modifier
+                                .width(220.dp)
+                                .testTag("labs_category_menu_${category.name.lowercase()}")
+                        ) {
+                            category.tools.forEach { tool ->
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            tool.label,
+                                            color = if (tool == activeTool) LgColors.GoldBright else LgColors.InkPrimary,
+                                            fontWeight = if (tool == activeTool) FontWeight.Bold else FontWeight.Normal
+                                        )
+                                    },
+                                    onClick = {
+                                        onSelectTool(tool)
+                                        if (tool == LabsTool.BREAKOUT && state.breakoutCandidates.isEmpty()) {
+                                            onScanBreakouts()
+                                        }
+                                        openCategoryMenu = null
+                                    },
+                                    modifier = Modifier.testTag("labs_tool_${tool.name.lowercase()}")
+                                )
+                            }
+                        }
                     }
-                    repeat((4 - rowTools.size).coerceAtLeast(0)) {
-                        Spacer(modifier = Modifier.weight(1f))
-                    }
+                }
+            }
+
+            // Active sub-tool strip inside the selected category
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(activeCategory.tools, key = { it.name }) { tool ->
+                    FilterChip(
+                        selected = tool == activeTool,
+                        onClick = {
+                            onSelectTool(tool)
+                            if (tool == LabsTool.BREAKOUT && state.breakoutCandidates.isEmpty()) {
+                                onScanBreakouts()
+                            }
+                        },
+                        label = {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                if (tool == LabsTool.NICEHASH) {
+                                    Image(
+                                        painter = painterResource(id = R.drawable.nicehash_mark),
+                                        contentDescription = null,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                }
+                                Text(
+                                    text = tool.label.uppercase(),
+                                    style = TabLabelTextStyle,
+                                    maxLines = 1
+                                )
+                            }
+                        },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = LgColors.Gold.copy(alpha = 0.22f),
+                            selectedLabelColor = LgColors.GoldBright,
+                            containerColor = LgColors.ElevatedSlate.copy(alpha = 0.85f),
+                            labelColor = LgColors.InkSecondary
+                        ),
+                        modifier = Modifier.testTag("labs_subtool_${tool.name.lowercase()}")
+                    )
                 }
             }
         }
@@ -422,12 +550,21 @@ fun LabsScreen(
                         }
 
                         item {
-                            MarketplaceProfitOptimizerSection(
-                                membershipTier = membershipTier,
-                                optimizer = state.marketplaceOptimizer,
-                                onScan = onScanMarketplaceOptimizer,
-                                onOpenMembership = onOpenMembershipBilling
-                            )
+                            OutlinedButton(
+                                onClick = { onSelectTool(LabsTool.NICEHASH) },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("miner_open_nicehash_tab")
+                            ) {
+                                Image(
+                                    painter = painterResource(id = R.drawable.nicehash_mark),
+                                    contentDescription = null,
+                                    modifier = Modifier
+                                        .size(18.dp)
+                                        .padding(end = 8.dp)
+                                )
+                                Text("Open NiceHash Marketplace Desk")
+                            }
                         }
 
                         item {
@@ -438,14 +575,6 @@ fun LabsScreen(
                                 onRefreshWorkers = onRefreshMiningWorkers,
                                 onAddAlert = onAddMiningProfitAlert,
                                 onDeleteAlert = onDeleteMiningProfitAlert
-                            )
-                        }
-
-                        item {
-                            VirtualPackageScannerSection(
-                                state = state.virtualPackageScanner,
-                                onSelectMode = onSelectVirtualPackageMode,
-                                onScan = onScanVirtualPackages
                             )
                         }
 
@@ -593,6 +722,32 @@ fun LabsScreen(
                                     color = LgColors.InkMuted
                                 )
                             }
+                        }
+                    }
+
+                    LabsTool.NICEHASH -> {
+                        item {
+                            NiceHashMarketplaceDeskSection(
+                                optimizer = state.marketplaceOptimizer,
+                                onScanOptimizer = onScanMarketplaceOptimizer
+                            )
+                        }
+
+                        item {
+                            VirtualPackageScannerSection(
+                                state = state.virtualPackageScanner,
+                                onSelectMode = onSelectVirtualPackageMode,
+                                onScan = onScanVirtualPackages
+                            )
+                        }
+
+                        item {
+                            MarketplaceProfitOptimizerSection(
+                                membershipTier = membershipTier,
+                                optimizer = state.marketplaceOptimizer,
+                                onScan = onScanMarketplaceOptimizer,
+                                onOpenMembership = onOpenMembershipBilling
+                            )
                         }
                     }
 
