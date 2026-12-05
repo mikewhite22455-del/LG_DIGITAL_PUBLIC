@@ -24,8 +24,8 @@ object MiningProfitMath {
     fun isFreshQuote(fetchedAtMs: Long, nowMs: Long): Boolean =
         fetchedAtMs > 0 && nowMs >= fetchedAtMs && nowMs - fetchedAtMs <= 120_000L
 
-    fun mayApplyAccountResult(accountAtRequest: String?, currentAccount: String?): Boolean =
-        accountAtRequest == currentAccount
+    fun mayApplyAccountResult(accountAtRequest: String?, currentAccount: String?, requestGeneration: Long = 0, currentGeneration: Long = 0): Boolean =
+        accountAtRequest == currentAccount && requestGeneration == currentGeneration
 
     fun niceHashDailyBtc(rateBtcGhDay: Double, hashrate: Double, unit: String): Double? {
         val factor = mapOf("H/s" to 1.0, "kH/s" to 1e3, "MH/s" to 1e6, "GH/s" to 1e9, "TH/s" to 1e12,

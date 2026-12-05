@@ -29,6 +29,7 @@ class MiningProfitMathTest {
         assertFalse(MiningProfitMath.mayApplyAccountResult("owner-a", "owner-b"))
         assertFalse(MiningProfitMath.mayApplyAccountResult("owner-a", null))
         assertFalse(MiningProfitMath.mayApplyAccountResult(null, "owner-b"))
+        assertFalse(MiningProfitMath.mayApplyAccountResult("owner-a", "owner-a", 1, 3))
     }
     @Test fun niceHashRatesNormalizeHashAndSolutionUnits() {
         assertEquals(0.0000588, MiningProfitMath.niceHashDailyBtc(0.07, 840.0, "kSol/s")!!, 0.000000001)

@@ -54,6 +54,7 @@ fun MiningOptimizerCard(measuredPowerWatts: Double?, pairingScope: String) {
     }
     fun input(key: String) = state.inputs[key] ?: miningDefaults[key].orEmpty()
     fun save(next: MiningOptimizerState) {
+        if (accountId != firebase?.currentUser?.uid) return
         state = next
         preferences?.edit()?.putString("state", MiningOptimizerHistory.write(next))?.apply()
     }
@@ -156,10 +157,11 @@ fun MiningOptimizerCard(measuredPowerWatts: Double?, pairingScope: String) {
             val hashrate = number("hashrate") ?: return@Button
             val unit = input("unit")
             val requestAccount = accountId
+            val requestGeneration = MiningOptimizerAccountStore.sessionGeneration
             scope.launch {
                 loading = true
                 market.fetch(algorithm).onSuccess { quote ->
-                    if (!MiningProfitMath.mayApplyAccountResult(requestAccount, firebase?.currentUser?.uid)) return@onSuccess
+                    if (!MiningProfitMath.mayApplyAccountResult(requestAccount, firebase?.currentUser?.uid, requestGeneration, MiningOptimizerAccountStore.sessionGeneration)) return@onSuccess
                     if (input("algorithm").uppercase(Locale.US) != algorithm || number("hashrate") != hashrate || input("unit") != unit) {
                         marketStatus = "Hardware inputs changed during refresh. Refresh again."
                         return@onSuccess
