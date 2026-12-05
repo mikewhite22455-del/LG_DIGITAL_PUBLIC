@@ -66,6 +66,8 @@ import com.example.ui.components.GlassPanelCard
 import com.example.ui.components.GoldMetallicButton
 import com.example.ui.components.MarketplaceProfitOptimizerSection
 import com.example.ui.components.MiningDeskCompareSection
+import com.example.ui.components.VirtualPackageScannerSection
+import com.example.domain.engine.VirtualPackageScannerMath
 import com.example.ui.components.MetricTile
 import com.example.ui.components.StatusPill
 import com.example.ui.components.circuitTextFieldBackdrop
@@ -117,6 +119,8 @@ fun LabsScreen(
     onRefreshMiningWorkers: () -> Unit = {},
     onAddMiningProfitAlert: (String, String, Double) -> Unit = { _, _, _ -> },
     onDeleteMiningProfitAlert: (String) -> Unit = {},
+    onSelectVirtualPackageMode: (VirtualPackageScannerMath.Mode) -> Unit = {},
+    onScanVirtualPackages: () -> Unit = {},
     onOpenCoinInTrade: (String) -> Unit,
     tickers: List<com.example.domain.models.MarketTicker> = emptyList(),
     onSelectDcaSymbol: (String) -> Unit = {},
@@ -431,6 +435,14 @@ fun LabsScreen(
                                 onRefreshWorkers = onRefreshMiningWorkers,
                                 onAddAlert = onAddMiningProfitAlert,
                                 onDeleteAlert = onDeleteMiningProfitAlert
+                            )
+                        }
+
+                        item {
+                            VirtualPackageScannerSection(
+                                state = state.virtualPackageScanner,
+                                onSelectMode = onSelectVirtualPackageMode,
+                                onScan = onScanVirtualPackages
                             )
                         }
 

@@ -9,6 +9,7 @@ import {
 import { createGrowthStore } from "./growth-store.mjs";
 import { scanNiceHashProfitOptimizer } from "./nicehash-public.mjs";
 import { HARDWARE_PROFILES, scanPoolProfitCompare } from "./pool-profit-compare.mjs";
+import { scanVirtualPackages } from "./virtual-package-scanner.mjs";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
 const files = {
@@ -46,6 +47,7 @@ const files = {
   "/hashrate-lab.mjs": ["hashrate-lab.mjs", "text/javascript; charset=utf-8"],
   "/nicehash-public.mjs": ["nicehash-public.mjs", "text/javascript; charset=utf-8"],
   "/pool-profit-compare.mjs": ["pool-profit-compare.mjs", "text/javascript; charset=utf-8"],
+  "/virtual-package-scanner.mjs": ["virtual-package-scanner.mjs", "text/javascript; charset=utf-8"],
   "/lead-funnel.js": ["lead-funnel.js", "text/javascript; charset=utf-8"],
   "/analytics.js": ["analytics.js", "text/javascript; charset=utf-8"],
   "/owner.js": ["owner.js", "text/javascript; charset=utf-8"],
@@ -658,6 +660,23 @@ export function createApp({
         res.end(JSON.stringify({
           error: "NiceHash public API is unavailable. Try Scan All again shortly.",
         }));
+      }
+      return;
+    }
+    if (path === "/api/mining/virtual-packages") {
+      try {
+        const url = new URL(req.url, "http://127.0.0.1");
+        const mode = url.searchParams.get("mode") === "easymining" ? "easymining" : "rentals";
+        const payload = await scanVirtualPackages(mode, { fetchImpl: fetchNiceHash, limit: 10 });
+        res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+        res.end(JSON.stringify({
+          ...payload,
+          disclaimer: "Educational virtual-mining estimates only. No orders or EasyMining tickets are placed.",
+        }));
+      } catch (error) {
+        console.error("Virtual package scan failed:", error.message);
+        res.writeHead(502, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+        res.end(JSON.stringify({ error: "NiceHash public package feeds unavailable." }));
       }
       return;
     }

@@ -18,10 +18,12 @@ import com.example.data.remote.MarketApiClient
 import com.example.core.MiningProfitAlertStore
 import com.example.data.local.EncryptedNiceHashCredentialStore
 import com.example.data.remote.NiceHashOptimizerClient
+import com.example.data.remote.NiceHashVirtualPackageClient
 import com.example.data.remote.NiceHashWorkerMonitorClient
 import com.example.data.remote.ViaBtcPublicClient
 import com.example.domain.engine.MinerHardwareCatalog
 import com.example.domain.engine.PoolProfitCompareEngine
+import com.example.domain.engine.VirtualPackageScannerMath
 import com.example.domain.engine.AdaptiveAutopilotEngine
 import com.example.domain.engine.ArbitrageEngine
 import com.example.domain.engine.AutopilotAdvancedConfig
@@ -77,6 +79,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val credentialStore = EncryptedExchangeCredentialStore(application)
     private val apiClient = MarketApiClient()
     private val niceHashOptimizerClient = NiceHashOptimizerClient()
+    private val niceHashVirtualPackageClient = NiceHashVirtualPackageClient()
     private val viaBtcPublicClient = ViaBtcPublicClient()
     private val niceHashWorkerMonitorClient = NiceHashWorkerMonitorClient()
     private val niceHashCredentialStore = EncryptedNiceHashCredentialStore(application)
@@ -3968,6 +3971,56 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun loadMiningDeskAlerts() {
         val rules = MiningProfitAlertStore.load(getApplication())
         _labsState.update { it.copy(miningDesk = it.miningDesk.copy(alerts = rules)) }
+    }
+
+    fun selectVirtualPackageMode(mode: VirtualPackageScannerMath.Mode) {
+        _labsState.update {
+            it.copy(
+                virtualPackageScanner = it.virtualPackageScanner.copy(
+                    mode = mode,
+                    offers = emptyList(),
+                    error = null
+                )
+            )
+        }
+    }
+
+    fun scanVirtualPackages() {
+        viewModelScope.launch {
+            val mode = _labsState.value.virtualPackageScanner.mode
+            _labsState.update {
+                it.copy(
+                    virtualPackageScanner = it.virtualPackageScanner.copy(
+                        scanning = true,
+                        error = null
+                    )
+                )
+            }
+            niceHashVirtualPackageClient.scan(mode, limit = 10)
+                .onSuccess { offers ->
+                    _labsState.update {
+                        it.copy(
+                            virtualPackageScanner = VirtualPackageScannerUi(
+                                mode = mode,
+                                scanning = false,
+                                offers = offers,
+                                error = if (offers.isEmpty()) "No public offers returned for ${mode.label}." else null
+                            )
+                        )
+                    }
+                }
+                .onFailure { err ->
+                    _labsState.update {
+                        it.copy(
+                            virtualPackageScanner = it.virtualPackageScanner.copy(
+                                scanning = false,
+                                error = err.localizedMessage
+                                    ?: "NiceHash public package feed unreachable."
+                            )
+                        )
+                    }
+                }
+        }
     }
 
     // --- Watch-only Wallets & Vault ---

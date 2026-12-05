@@ -33,6 +33,7 @@ import com.example.domain.models.MiningProfitAlertRule
 import com.example.domain.models.MiningQuote
 import com.example.domain.models.MiningWorkerSnapshot
 import com.example.domain.models.NewsItem
+import com.example.domain.engine.VirtualPackageScannerMath
 import com.example.domain.models.PoolProfitCompareResult
 import com.example.domain.models.PriceHistoryPoint
 import com.example.domain.models.ResearchProjection
@@ -156,6 +157,13 @@ data class MiningDeskUi(
     val error: String? = null
 )
 
+data class VirtualPackageScannerUi(
+    val mode: VirtualPackageScannerMath.Mode = VirtualPackageScannerMath.Mode.HASHPOWER_RENTALS,
+    val scanning: Boolean = false,
+    val offers: List<VirtualPackageScannerMath.RankedOffer> = emptyList(),
+    val error: String? = null
+)
+
 data class LabsUiState(
     val breakoutCandidates: List<BreakoutCandidate> = emptyList(),
     val breakoutLoading: Boolean = false,
@@ -167,6 +175,7 @@ data class LabsUiState(
     val miningQuotes: UiState<List<MiningQuote>> = UiState.Loading,
     val marketplaceOptimizer: MarketplaceOptimizerUi = MarketplaceOptimizerUi(),
     val miningDesk: MiningDeskUi = MiningDeskUi(),
+    val virtualPackageScanner: VirtualPackageScannerUi = VirtualPackageScannerUi(),
     val dcaSymbol: String = "BTC",
     val dcaLiveTicker: MarketTicker? = null,
     val dcaLoading: Boolean = false,
