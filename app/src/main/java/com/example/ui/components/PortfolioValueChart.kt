@@ -60,8 +60,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.core.Formatters
 import com.example.domain.engine.PortfolioAnalyticsEngine
+import com.example.domain.models.ExecutionMode
 import com.example.domain.models.MarketTicker
 import com.example.ui.theme.LgColors
+import com.example.viewmodel.TradeUiState
 import com.example.viewmodel.VaultUiState
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -277,7 +279,76 @@ fun computePortfolioVolatility(points: List<PortfolioValuePoint>): PortfolioVola
 }
 
 /**
- * Reconstructs a real daily portfolio value series from the paper account's current balances,
+ * Projects a live exchange account snapshot (e.g. Live Kraken Pro) into a VaultUiState
+ * so all portfolio charts, RSI/Bollinger/SMA overlays, daily P&L, volatility, drawdown,
+ * and correlation analytics operate natively on real live balances without paper data bleed.
+ */
+fun projectLiveVaultStateForAnalytics(
+    vaultState: VaultUiState,
+    tradeState: TradeUiState?,
+    tickers: List<MarketTicker>
+): VaultUiState {
+    if (tradeState?.executionMode != ExecutionMode.LIVE) return vaultState
+    val liveSnap = tradeState.liveAccountSnapshot
+    val tickerBySym = tickers.associateBy { it.symbol.uppercase(Locale.US) }
+
+    val liveHoldings = liveSnap?.holdings.orEmpty().map { h ->
+        val sym = h.symbol.uppercase(Locale.US)
+        val t = tickerBySym[sym]
+        val livePx = t?.priceUsd?.takeIf { it > 0.0 && it.isFinite() }
+            ?: if (h.quantity > 0.0) h.valueUsd / h.quantity else 0.0
+        val chg24h = t?.change24hPct?.takeIf { it.isFinite() && it > -99.0 && it < 500.0 } ?: 0.0
+        val refEntryPx = if (livePx > 0.0) livePx / (1.0 + chg24h / 100.0) else 0.0
+        com.example.data.local.PaperHoldingEntity(
+            symbol = sym,
+            quantity = h.quantity,
+            avgEntryPrice = refEntryPx,
+            updatedAtMs = liveSnap?.syncedAtMs ?: System.currentTimeMillis()
+        )
+    }
+
+    var live24hDeltaUsd = 0.0
+    var prevHoldingsTotalUsd = 0.0
+    liveSnap?.holdings.orEmpty().forEach { h ->
+        val t = tickerBySym[h.symbol.uppercase(Locale.US)]
+        val chg = t?.change24hPct?.takeIf { it.isFinite() && it > -99.0 && it < 500.0 } ?: 0.0
+        val prevVal = h.valueUsd / (1.0 + chg / 100.0)
+        prevHoldingsTotalUsd += prevVal
+        live24hDeltaUsd += (h.valueUsd - prevVal)
+    }
+
+    val cashUsd = (liveSnap?.availableCashUsd ?: 0.0).coerceAtLeast(0.0)
+    val holdingsUsd = (liveSnap?.holdingsValueUsd ?: 0.0).coerceAtLeast(0.0)
+    val totalEqUsd = (liveSnap?.totalEquityUsd ?: (cashUsd + holdingsUsd)).coerceAtLeast(0.0)
+    val prevEqUsd = (cashUsd + prevHoldingsTotalUsd).coerceAtLeast(0.0)
+    val dailyPct = if (prevEqUsd > 0.0) (live24hDeltaUsd / prevEqUsd) * 100.0 else 0.0
+
+    val liveTradeLog = vaultState.tradeLog.filter { entry ->
+        entry.strategyId.contains("LIVE", ignoreCase = true) ||
+            entry.reason.contains("LIVE", ignoreCase = true) ||
+            entry.reason.contains("KRAKEN", ignoreCase = true)
+    }
+    val cutoff24h = System.currentTimeMillis() - DAY_MS
+    val realized24h = liveTradeLog
+        .filter { it.timestampMs >= cutoff24h && it.side.equals("SELL", ignoreCase = true) }
+        .sumOf { it.pnlUsd }
+
+    return vaultState.copy(
+        account = vaultState.account.copy(usdBalance = cashUsd),
+        holdings = liveHoldings,
+        tradeLog = liveTradeLog,
+        totalPortfolioEquityUsd = totalEqUsd,
+        holdingsValueUsd = holdingsUsd,
+        dailyPnlUsd = live24hDeltaUsd,
+        dailyPnlPct = dailyPct,
+        unrealizedPnlUsd = live24hDeltaUsd,
+        realizedTodayPnlUsd = realized24h,
+        totalReturnUsd = live24hDeltaUsd
+    )
+}
+
+/**
+ * Reconstructs a real daily portfolio value series from the active account's current balances,
  * holdings, recorded trade log, and live ticker quotes, with 1-day lookback for accurate daily P&L.
  */
 fun buildPortfolioValueSeries(
@@ -446,6 +517,8 @@ fun PortfolioValueLineChart(
     tickers: List<MarketTicker>,
     showExtendedAnalytics: Boolean = false,
     onSaveCloudStrategy: ((symbol: String, dcaUsd: Double, cadenceDays: Int, trailPct: Double, tpPct: Double) -> Unit)? = null,
+    isLiveMode: Boolean = false,
+    venueLabel: String = "KRAKEN",
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -513,10 +586,12 @@ fun PortfolioValueLineChart(
         else -> rsiLineColor
     }
 
-    val minVal = remember(points) { minOf(points.minOf { it.totalValueUsd }, PAPER_BASELINE_USD) }
-    val maxVal = remember(points) { maxOf(points.maxOf { it.totalValueUsd }, PAPER_BASELINE_USD) }
+    val baselineAnchor = if (isLiveMode) points.first().totalValueUsd else PAPER_BASELINE_USD
+    val minVal = remember(points, baselineAnchor) { minOf(points.minOf { it.totalValueUsd }, baselineAnchor) }
+    val maxVal = remember(points, baselineAnchor) { maxOf(points.maxOf { it.totalValueUsd }, baselineAnchor) }
     val rawSpan = maxVal - minVal
-    val pad = if (rawSpan > 1.0) rawSpan * 0.22 else 250.0
+    val minFallbackPad = if (isLiveMode) (maxVal * 0.05).coerceAtLeast(1.0) else 250.0
+    val pad = if (rawSpan > 0.5) rawSpan * 0.22 else minFallbackPad
     val domainMin = (minVal - pad).coerceAtLeast(0.0)
     val domainMax = maxVal + pad
     val domainSpan = (domainMax - domainMin).coerceAtLeast(1.0)
@@ -539,9 +614,9 @@ fun PortfolioValueLineChart(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "PORTFOLIO VALUE CURVE",
+                    text = if (isLiveMode) "LIVE $venueLabel PORTFOLIO CURVE" else "PORTFOLIO VALUE CURVE",
                     style = MaterialTheme.typography.labelSmall,
-                    color = LgColors.GoldBright,
+                    color = if (isLiveMode) LgColors.Turquoise else LgColors.GoldBright,
                     fontWeight = FontWeight.Bold
                 )
                 Text(

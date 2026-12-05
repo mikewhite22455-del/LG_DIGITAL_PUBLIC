@@ -1,6 +1,6 @@
 # LG Digital — NiceHash × ViaBTC Miner Desk (implementation notes)
 
-Educational, read-only integration. **Does not** purchase hashpower, place marketplace orders, or auto-switch pools. **Not** production-deployed by this change set.
+Educational analytics plus **authorized external checkout** to official NiceHash marketplace / EasyMining URLs (quote + spend-cap + audit). **Does not** call NiceHash private order, pool-switch, or withdrawal APIs.
 
 ## Official API sources
 

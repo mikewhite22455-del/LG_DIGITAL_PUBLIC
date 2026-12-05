@@ -49,9 +49,13 @@ fun ResearchAnalysisHubContent(
     onSignedOut: () -> Unit = {},
     onAnalyzeResearch: (String) -> Unit,
     onSaveWatchlist: (String, Double, String, String) -> Unit,
-    onOpenCoinInTrade: (String) -> Unit
+    onOpenCoinInTrade: (String) -> Unit,
+    tradeState: com.example.viewmodel.TradeUiState? = null
 ) {
     val context = LocalContext.current
+    val effectiveVaultState = remember(vaultState, tradeState, tickers) {
+        projectLiveVaultStateForAnalytics(vaultState, tradeState, tickers)
+    }
     val catalog = ExchangeCoinCatalogStore.snapshot
     val allKrakenSymbols = remember(catalog.triExchangeCoins, catalog.coins, tickers) {
         val merged = LinkedHashSet<String>()
@@ -61,20 +65,20 @@ fun ResearchAnalysisHubContent(
     }
 
     val (points, _) = remember(
-        vaultState.account.usdBalance,
-        vaultState.totalPortfolioEquityUsd,
-        vaultState.dailyPnlUsd,
-        vaultState.holdings,
-        vaultState.tradeLog,
+        effectiveVaultState.account.usdBalance,
+        effectiveVaultState.totalPortfolioEquityUsd,
+        effectiveVaultState.dailyPnlUsd,
+        effectiveVaultState.holdings,
+        effectiveVaultState.tradeLog,
         tickers
     ) {
-        attachPortfolioRsi(buildPortfolioValueSeries(vaultState, tickers, 30), period = 14)
+        attachPortfolioRsi(buildPortfolioValueSeries(effectiveVaultState, tickers, 30), period = 14)
     }
 
     val volatility = remember(points) { computePortfolioVolatility(points) }
     val drawdownSummary = remember(points) { PortfolioAnalyticsEngine.computeDrawdownAndRatios(points) }
-    val heldSymbols = remember(vaultState.holdings) {
-        vaultState.holdings.map { it.symbol.uppercase(Locale.US) }.toSet()
+    val heldSymbols = remember(effectiveVaultState.holdings) {
+        effectiveVaultState.holdings.map { it.symbol.uppercase(Locale.US) }.toSet()
     }
     val correlationMatrix = remember(tickers, heldSymbols) {
         PortfolioAnalyticsEngine.computeCorrelationMatrix(tickers, heldSymbols, maxAssets = 6)
@@ -82,8 +86,8 @@ fun ResearchAnalysisHubContent(
     val volatilityHeatmap = remember(points) {
         buildPortfolioVolatilityHeatmap(points, rollingWindow = 5)
     }
-    val assetVolume = remember(vaultState.tradeLog) {
-        buildAssetVolumeSeries(vaultState, 30)
+    val assetVolume = remember(effectiveVaultState.tradeLog) {
+        buildAssetVolumeSeries(effectiveVaultState, 30)
     }
 
     Column(

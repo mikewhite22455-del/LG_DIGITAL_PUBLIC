@@ -3,6 +3,7 @@ package com.example.core
 import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
+import java.security.MessageDigest
 import java.util.UUID
 
 /**
@@ -23,7 +24,8 @@ data class TrackedVirtualMiningSession(
     val startedAtMs: Long = System.currentTimeMillis(),
     val estimatedReturnUsd: Double = 0.0,
     val recordedPayoutUsd: Double = 0.0,
-    val status: String = "ACTIVE" // ACTIVE, COMPLETED, BLOCK_CAUGHT
+    val status: String = "ACTIVE", // ACTIVE, COMPLETED, BLOCK_CAUGHT
+    val payoutRecorded: Boolean = recordedPayoutUsd > 0.0
 ) {
     fun elapsedMillis(nowMs: Long = System.currentTimeMillis()): Long =
         (nowMs - startedAtMs).coerceAtLeast(0L)
@@ -48,13 +50,12 @@ data class TrackedVirtualMiningSession(
 
     /**
      * Real-time accrued value in USD:
-     * - If the user has logged a realized payout (or caught a block), uses recordedPayoutUsd.
+     * - If the user has logged a realized payout (or caught a block), uses the recorded payout.
      * - Otherwise accrues smoothly along the live session progress using estimatedReturnUsd.
      */
     fun liveAccruedPayoutUsd(nowMs: Long = System.currentTimeMillis()): Double {
-        if (recordedPayoutUsd > 0.0) return recordedPayoutUsd
-        val baseEstimate = if (estimatedReturnUsd > 0.0) estimatedReturnUsd else costUsd * 0.94
-        return baseEstimate * progressFraction(nowMs).toDouble()
+        if (payoutRecorded) return recordedPayoutUsd
+        return estimatedReturnUsd * progressFraction(nowMs).toDouble()
     }
 }
 
@@ -74,9 +75,15 @@ object NiceHashVirtualMiningStore {
     private const val PREFS_NAME = "lg_nicehash_virtual_mining_v1"
     private const val KEY_SESSIONS = "tracked_sessions_json"
 
-    fun loadSessions(context: Context): List<TrackedVirtualMiningSession> {
+    internal fun sessionKey(accountId: String): String {
+        require(accountId.isNotBlank())
+        val hash = MessageDigest.getInstance("SHA-256").digest(accountId.toByteArray(Charsets.UTF_8))
+        return "$KEY_SESSIONS:${hash.joinToString("") { "%02x".format(it) }}"
+    }
+
+    fun loadSessions(context: Context, accountId: String): List<TrackedVirtualMiningSession> {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        val raw = prefs.getString(KEY_SESSIONS, null).orEmpty()
+        val raw = prefs.getString(sessionKey(accountId), null).orEmpty()
         if (raw.isBlank()) return emptyList()
         return runCatching {
             val arr = JSONArray(raw)
@@ -97,7 +104,8 @@ object NiceHashVirtualMiningStore {
                             startedAtMs = o.optLong("startedAtMs", System.currentTimeMillis()),
                             estimatedReturnUsd = o.optDouble("estimatedReturnUsd", 0.0).takeIf { it.isFinite() } ?: 0.0,
                             recordedPayoutUsd = o.optDouble("recordedPayoutUsd", 0.0).takeIf { it.isFinite() } ?: 0.0,
-                            status = o.optString("status", "ACTIVE")
+                            status = o.optString("status", "ACTIVE"),
+                            payoutRecorded = o.optBoolean("payoutRecorded", o.optDouble("recordedPayoutUsd", 0.0) > 0.0)
                         )
                     )
                 }
@@ -105,7 +113,12 @@ object NiceHashVirtualMiningStore {
         }.getOrDefault(emptyList())
     }
 
-    fun saveSessions(context: Context, sessions: List<TrackedVirtualMiningSession>) {
+    fun clearSessions(context: Context, accountId: String) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit().remove(sessionKey(accountId)).apply()
+    }
+
+    fun saveSessions(context: Context, accountId: String, sessions: List<TrackedVirtualMiningSession>) {
         val arr = JSONArray()
         sessions.take(30).forEach { s ->
             arr.put(
@@ -122,13 +135,14 @@ object NiceHashVirtualMiningStore {
                     put("startedAtMs", s.startedAtMs)
                     put("estimatedReturnUsd", s.estimatedReturnUsd)
                     put("recordedPayoutUsd", s.recordedPayoutUsd)
+                    put("payoutRecorded", s.payoutRecorded)
                     put("status", s.status)
                 }
             )
         }
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit()
-            .putString(KEY_SESSIONS, arr.toString())
+            .putString(sessionKey(accountId), arr.toString())
             .apply()
     }
 }

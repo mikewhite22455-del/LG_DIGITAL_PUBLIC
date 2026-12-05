@@ -93,7 +93,7 @@ data class TradeUiState(
     val adaptiveOpportunities: List<AdaptiveOpportunity> = emptyList(),
     val exchangeScanSummary: String? = null,
     val lastExchangeScanMs: Long = 0L,
-    val executionMode: com.example.domain.models.ExecutionMode = com.example.domain.models.ExecutionMode.PAPER,
+    val executionMode: com.example.domain.models.ExecutionMode = com.example.domain.models.ExecutionMode.LIVE,
     val liveExecutionRoute: com.example.domain.models.LiveExecutionRoute = com.example.domain.models.LiveExecutionRoute.KRAKEN_DIRECT,
     val liveConnectors: List<com.example.domain.models.LiveConnectorStatus> = emptyList(),
     val isSubmittingLiveOrder: Boolean = false,

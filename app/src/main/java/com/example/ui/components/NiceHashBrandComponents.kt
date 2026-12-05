@@ -336,9 +336,17 @@ fun NiceHashToolkitHomePreviewCard(
     val featuredCoins = listOf("BTC", "LTC", "DOGE", "KAS", "ZEC", "XMR", "RVN")
 
     NiceHashBrandedCard(
-        modifier = modifier.testTag("home_nicehash_toolkit_preview_card"),
+        modifier = modifier.testTag("home_adaptive_miner_preview_card"),
         highlightBorder = true
     ) {
+        Text(
+            text = "ADAPTIVE MINER",
+            fontFamily = NiceHashFontFamily,
+            fontWeight = FontWeight.ExtraBold,
+            fontSize = 12.sp,
+            letterSpacing = 1.1.sp,
+            color = NiceHashColors.Yellow
+        )
         // Header with authentic NiceHash logo lockup & badge
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -348,7 +356,7 @@ fun NiceHashToolkitHomePreviewCard(
             NiceHashWordmark(
                 markSize = 36.dp,
                 fontSize = 21.sp,
-                subtitle = "MINING PROFIT OPTIMIZING TOOLKIT"
+                subtitle = "NICEHASH-POWERED MINING INTELLIGENCE"
             )
             Box(
                 modifier = Modifier
@@ -358,7 +366,7 @@ fun NiceHashToolkitHomePreviewCard(
                     .padding(horizontal = 9.dp, vertical = 4.dp)
             ) {
                 Text(
-                    text = "LIVE API v2",
+                    text = "CHECKOUT ON",
                     fontFamily = DmMonoFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 10.sp,
@@ -368,7 +376,7 @@ fun NiceHashToolkitHomePreviewCard(
         }
 
         Text(
-            text = "Interactive Virtual Mining Studio in CAD/USD: pick a coin, preview EasyMining odds or hashpower spreads with 3% fee math, buy directly on NiceHash, and track live payout progress on a real-time line chart.",
+            text = "Mine smarter with Adaptive Miner: physical-vs-rental Strategy Lab, Virtual Mining Studio, Top-10 optimizer, TOU electricity, and ACTUAL/ESTIMATE/STALE tags — live checkout opens official NiceHash with spend caps (no private order API).",
             fontFamily = NiceHashFontFamily,
             fontSize = 12.5.sp,
             lineHeight = 18.sp,

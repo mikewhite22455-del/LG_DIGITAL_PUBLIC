@@ -256,7 +256,10 @@ fun DashboardScreen(
                         .heightIn(min = 48.dp)
                 ) {
                     Icon(Icons.Filled.CandlestickChart, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
-                    Text("Open Chart & Paper Desk", fontWeight = FontWeight.Bold)
+                    Text(
+                        if (tradeState?.isLiveMode == true) "Open Chart & Live Kraken Desk" else "Open Chart & Paper Desk",
+                        fontWeight = FontWeight.Bold
+                    )
                 }
 
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -328,7 +331,7 @@ fun DashboardScreen(
                 )
             }
 
-            // 1B. Compact LIVE Autopilot + Z15 Pro Home Mine Quick-Command Strip
+            // 1B. Flagship dual engines: Adaptive Agent (trading) + Adaptive Miner (NiceHash)
             item {
                 val isLiveMode = tradeState?.isLiveMode == true
                 val autopilotOn = vaultState.account.autopilotRunning
@@ -337,12 +340,13 @@ fun DashboardScreen(
                 val mineWorkersOnline = homeMineState?.remotePoolSnapshots?.values?.filter { it.online }?.sumOf { it.onlineWorkers } ?: 0
                 val mineDailyNet = homeMineState?.economics?.dailyNetProfitUsd
                 val minePeakTemp = homeMineState?.telemetryByRigId?.values?.filter { it.online }?.maxOfOrNull { it.maxTempC } ?: 0.0
+                val exitOnly = tradeState?.autopilotTelemetry?.drawdownLockActive == true
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    // Left: LIVE / PAPER Autopilot & Optimizer Scanner status
+                    // Left: Adaptive Agent (Trading Autopilot)
                     Column(
                         modifier = Modifier
                             .weight(1f)
@@ -356,7 +360,7 @@ fun DashboardScreen(
                             )
                             .clickable { onNavigateToTrade() }
                             .padding(horizontal = 12.dp, vertical = 10.dp)
-                            .testTag("home_live_autopilot_strip"),
+                            .testTag("home_adaptive_agent_strip"),
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Row(
@@ -370,12 +374,12 @@ fun DashboardScreen(
                             ) {
                                 Icon(
                                     imageVector = Icons.Filled.Bolt,
-                                    contentDescription = "Autopilot Status",
+                                    contentDescription = "Adaptive Agent",
                                     tint = if (isLiveMode) LgColors.Turquoise else LgColors.GoldBright,
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Text(
-                                    text = if (isLiveMode) "LIVE · $routeBadge" else "PAPER DESK",
+                                    text = "ADAPTIVE AGENT",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = if (isLiveMode) LgColors.Turquoise else LgColors.GoldBright,
                                     fontWeight = FontWeight.Bold,
@@ -385,7 +389,11 @@ fun DashboardScreen(
                             }
                         }
                         Text(
-                            text = if (autopilotOn) "Autopilot + Scanner ON" else "Autopilot Paused",
+                            text = when {
+                                exitOnly -> "Exit-Only · Protecting"
+                                autopilotOn -> "Autopilot ON · $routeBadge"
+                                else -> if (isLiveMode) "LIVE desk ready" else "Paper Autopilot"
+                            },
                             style = MaterialTheme.typography.labelMedium,
                             color = LgColors.InkPrimary,
                             fontWeight = FontWeight.SemiBold,
@@ -393,7 +401,7 @@ fun DashboardScreen(
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = if (autopilotOn) "Stays active in BG · Tap Trade" else "Tap to arm 24/7 scanner",
+                            text = if (autopilotOn) "Risk caps armed · Tap Trade" else "Trade smarter · Tap to arm",
                             style = MaterialTheme.typography.labelSmall,
                             color = LgColors.InkMuted,
                             maxLines = 1,
@@ -401,7 +409,7 @@ fun DashboardScreen(
                         )
                     }
 
-                    // Right: Z15 Pro Home Mine & NiceHash telemetry shortcut
+                    // Right: Adaptive Miner (NiceHash-powered)
                     Column(
                         modifier = Modifier
                             .weight(1f)
@@ -413,9 +421,9 @@ fun DashboardScreen(
                                 else LgColors.Gold.copy(alpha = 0.45f),
                                 shape = RoundedCornerShape(14.dp)
                             )
-                            .clickable { onNavigateToHomeMine() }
+                            .clickable { onNavigateToNiceHashToolkit() }
                             .padding(horizontal = 12.dp, vertical = 10.dp)
-                            .testTag("home_z15_mine_strip"),
+                            .testTag("home_adaptive_miner_strip"),
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Row(
@@ -424,12 +432,12 @@ fun DashboardScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Filled.Memory,
-                                contentDescription = "Z15 Pro Home Mine",
+                                contentDescription = "Adaptive Miner",
                                 tint = LgColors.GoldBright,
                                 modifier = Modifier.size(16.dp)
                             )
                             Text(
-                                text = "Z15 PRO MINE",
+                                text = "ADAPTIVE MINER",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = LgColors.GoldBright,
                                 fontWeight = FontWeight.Bold,
@@ -441,7 +449,7 @@ fun DashboardScreen(
                             text = when {
                                 mineRigsOnline > 0 -> "$mineRigsOnline LAN · ${if (minePeakTemp > 0.0) "${minePeakTemp.toInt()}°C" else "LIVE"}"
                                 mineWorkersOnline > 0 -> "$mineWorkersOnline NiceHash Live"
-                                else -> "Watchdog Armed"
+                                else -> "Strategy Lab Ready"
                             },
                             style = MaterialTheme.typography.labelMedium,
                             color = LgColors.InkPrimary,
@@ -451,9 +459,9 @@ fun DashboardScreen(
                         )
                         Text(
                             text = if (mineDailyNet != null) {
-                                "Est. ${Formatters.formatUsd(mineDailyNet)}/d · Tap Fleet"
+                                "Est. ${Formatters.formatUsd(mineDailyNet)}/d · Mine smarter"
                             } else {
-                                "Tap for Z15 Pro & NiceHash"
+                                "NiceHash intel · Purchases OFF"
                             },
                             style = MaterialTheme.typography.labelSmall,
                             color = LgColors.InkMuted,

@@ -83,16 +83,20 @@ fun PortfolioSummaryWidget(
 ) {
     val isLiveMode = tradeState?.executionMode == ExecutionMode.LIVE
     val liveSnap = tradeState?.liveAccountSnapshot
-    val activeEquityUsd = if (isLiveMode) (liveSnap?.totalEquityUsd ?: 0.0) else vaultState.totalPortfolioEquityUsd
-    val activeCashUsd = if (isLiveMode) (liveSnap?.availableCashUsd ?: 0.0) else vaultState.account.usdBalance
-    val activeHoldingsValueUsd = if (isLiveMode) (liveSnap?.holdingsValueUsd ?: 0.0) else vaultState.holdingsValueUsd
-    val activeHoldingsCount = if (isLiveMode) (liveSnap?.holdings?.size ?: 0) else vaultState.holdings.size
+    val venueBadge = tradeState?.liveExecutionRoute?.shortBadge ?: "KRAKEN"
+    val effectiveVaultState = remember(vaultState, tradeState, tickers) {
+        projectLiveVaultStateForAnalytics(vaultState, tradeState, tickers)
+    }
+    val activeEquityUsd = effectiveVaultState.totalPortfolioEquityUsd
+    val activeCashUsd = effectiveVaultState.account.usdBalance
+    val activeHoldingsValueUsd = effectiveVaultState.holdingsValueUsd
+    val activeHoldingsCount = effectiveVaultState.holdings.size
 
-    val dailyPositive = vaultState.dailyPnlUsd >= 0.0
+    val dailyPositive = effectiveVaultState.dailyPnlUsd >= 0.0
     val dailyColor = if (dailyPositive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
-    val totalReturnPositive = vaultState.totalReturnUsd >= 0.0
-    val unrealizedPositive = vaultState.unrealizedPnlUsd >= 0.0
-    val realizedPositive = vaultState.realizedTodayPnlUsd >= 0.0
+    val totalReturnPositive = effectiveVaultState.totalReturnUsd >= 0.0
+    val unrealizedPositive = effectiveVaultState.unrealizedPnlUsd >= 0.0
+    val realizedPositive = effectiveVaultState.realizedTodayPnlUsd >= 0.0
 
     val totalEquity = activeEquityUsd.coerceAtLeast(0.0)
     val investedRatio = if (totalEquity > 0.0) {
@@ -138,19 +142,19 @@ fun PortfolioSummaryWidget(
                     }
             }
         }
-        val startingBaseline = (activeEquityUsd - vaultState.totalReturnUsd).coerceAtLeast(1.0)
-        val allTimePct = if (isLiveMode) 0.0 else (vaultState.totalReturnUsd / startingBaseline) * 100.0
+        val startingBaseline = (activeEquityUsd - effectiveVaultState.totalReturnUsd).coerceAtLeast(1.0)
+        val allTimePct = (effectiveVaultState.totalReturnUsd / startingBaseline) * 100.0
 
         SharePnlCardSheet(
             isLiveMode = isLiveMode,
-            venueLabel = tradeState?.liveExecutionRoute?.shortBadge ?: "EXCHANGE",
+            venueLabel = venueBadge,
             totalEquityUsd = activeEquityUsd,
             cashUsd = activeCashUsd,
             holdingsValueUsd = activeHoldingsValueUsd,
-            allTimeReturnUsd = if (isLiveMode) 0.0 else vaultState.totalReturnUsd,
+            allTimeReturnUsd = effectiveVaultState.totalReturnUsd,
             allTimeReturnPct = allTimePct,
-            dailyPnlUsd = if (isLiveMode) 0.0 else vaultState.dailyPnlUsd,
-            dailyPnlPct = if (isLiveMode) 0.0 else vaultState.dailyPnlPct,
+            dailyPnlUsd = effectiveVaultState.dailyPnlUsd,
+            dailyPnlPct = effectiveVaultState.dailyPnlPct,
             topHoldings = shareHoldings,
             onDismiss = { showSharePnlSheet = false }
         )
@@ -304,82 +308,52 @@ fun PortfolioSummaryWidget(
 
                 Spacer(modifier = Modifier.size(10.dp))
 
-                if (isLiveMode) {
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = LgColors.Turquoise.copy(alpha = 0.16f),
-                        border = BorderStroke(1.dp, LgColors.Turquoise.copy(alpha = 0.65f)),
-                        modifier = Modifier.testTag("portfolio_live_mode_badge")
+                // Daily P&L Badge Card (works in both Live Kraken Pro & Paper Mode)
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = dailyColor.copy(alpha = 0.14f),
+                    border = BorderStroke(
+                        1.dp,
+                        if (isLiveMode) LgColors.Turquoise.copy(alpha = 0.65f) else dailyColor.copy(alpha = 0.48f)
+                    ),
+                    modifier = Modifier.testTag(if (isLiveMode) "portfolio_live_mode_badge" else "portfolio_daily_pnl_card")
+                ) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                        horizontalAlignment = Alignment.End,
+                        verticalArrangement = Arrangement.spacedBy(3.dp)
                     ) {
-                        Column(
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                            horizontalAlignment = Alignment.End,
-                            verticalArrangement = Arrangement.spacedBy(3.dp)
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
+                            Icon(
+                                imageVector = if (dailyPositive) Icons.Filled.TrendingUp else Icons.Filled.TrendingDown,
+                                contentDescription = if (dailyPositive) "Daily gain" else "Daily loss",
+                                tint = dailyColor,
+                                modifier = Modifier.size(15.dp)
+                            )
                             Text(
-                                text = "LIVE ARMED",
+                                text = if (isLiveMode) "LIVE $venueBadge · 24H" else "DAILY P&L",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = LgColors.Turquoise,
+                                color = if (isLiveMode) LgColors.Turquoise else dailyColor,
                                 fontWeight = FontWeight.Bold
                             )
-                            Text(
-                                text = tradeState?.liveExecutionRoute?.shortBadge ?: "DIRECT",
-                                style = MaterialTheme.typography.titleSmall,
-                                color = LgColors.GoldBright,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                text = if (liveSnap?.isSynced == true) "$activeHoldingsCount live assets" else "Tap refresh",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = LgColors.InkSecondary
-                            )
                         }
-                    }
-                } else {
-                    // Daily P&L Badge Card (Paper Mode)
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = dailyColor.copy(alpha = 0.14f),
-                        border = BorderStroke(1.dp, dailyColor.copy(alpha = 0.48f)),
-                        modifier = Modifier.testTag("portfolio_daily_pnl_card")
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                            horizontalAlignment = Alignment.End,
-                            verticalArrangement = Arrangement.spacedBy(3.dp)
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                Icon(
-                                    imageVector = if (dailyPositive) Icons.Filled.TrendingUp else Icons.Filled.TrendingDown,
-                                    contentDescription = if (dailyPositive) "Daily gain" else "Daily loss",
-                                    tint = dailyColor,
-                                    modifier = Modifier.size(15.dp)
-                                )
-                                Text(
-                                    text = "DAILY P&L",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = dailyColor,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                            val signedPnl = (if (vaultState.dailyPnlUsd > 0) "+" else "") + Formatters.formatUsd(vaultState.dailyPnlUsd)
-                            Text(
-                                text = signedPnl,
-                                style = MaterialTheme.typography.titleMedium,
-                                color = dailyColor,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.testTag("portfolio_daily_pnl_usd")
-                            )
-                            Text(
-                                text = Formatters.formatPct(vaultState.dailyPnlPct),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = dailyColor,
-                                modifier = Modifier.testTag("portfolio_daily_pnl_pct")
-                            )
-                        }
+                        val signedPnl = (if (effectiveVaultState.dailyPnlUsd > 0) "+" else "") + Formatters.formatUsd(effectiveVaultState.dailyPnlUsd)
+                        Text(
+                            text = signedPnl,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = dailyColor,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.testTag("portfolio_daily_pnl_usd")
+                        )
+                        Text(
+                            text = Formatters.formatPct(effectiveVaultState.dailyPnlPct),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = dailyColor,
+                            modifier = Modifier.testTag("portfolio_daily_pnl_pct")
+                        )
                     }
                 }
             }
@@ -412,15 +386,15 @@ fun PortfolioSummaryWidget(
                 )
             }
 
-            // Keep paper chart analytics; live mode still gets the same Research Hub entry as paper HOME.
-            if (!isLiveMode) {
-                PortfolioValueLineChart(
-                    vaultState = vaultState,
-                    tickers = tickers,
-                    showExtendedAnalytics = false,
-                    onSaveCloudStrategy = onSaveCloudStrategy
-                )
-            }
+            // Full Interactive Portfolio Value Curve (RSI 14, Bollinger Bands, SMA/EMA) in BOTH Live Kraken & Paper Mode
+            PortfolioValueLineChart(
+                vaultState = effectiveVaultState,
+                tickers = tickers,
+                showExtendedAnalytics = false,
+                onSaveCloudStrategy = onSaveCloudStrategy,
+                isLiveMode = isLiveMode,
+                venueLabel = venueBadge
+            )
             Surface(
                 shape = RoundedCornerShape(10.dp),
                 color = LgColors.ElevatedSlate.copy(alpha = 0.72f),
@@ -473,47 +447,32 @@ fun PortfolioSummaryWidget(
                 }
             }
 
-            // 4-Metric Breakdown
-            val unrealizedStr = (if (vaultState.unrealizedPnlUsd > 0) "+" else "") + Formatters.formatUsd(vaultState.unrealizedPnlUsd)
-            val realizedStr = (if (vaultState.realizedTodayPnlUsd > 0) "+" else "") + Formatters.formatUsd(vaultState.realizedTodayPnlUsd)
+            // 4-Metric Breakdown (unified across Live Kraken Pro & Paper Mode)
+            val unrealizedStr = (if (effectiveVaultState.unrealizedPnlUsd > 0) "+" else "") + Formatters.formatUsd(effectiveVaultState.unrealizedPnlUsd)
+            val realizedStr = (if (effectiveVaultState.realizedTodayPnlUsd > 0) "+" else "") + Formatters.formatUsd(effectiveVaultState.realizedTodayPnlUsd)
+            val cashTileLabel = if (isLiveMode) "Live Cash ($venueBadge)" else "Available Cash"
+            val positionsTileLabel = if (isLiveMode) "Live Spot ($activeHoldingsCount)" else "Positions ($activeHoldingsCount)"
+            val unrealizedTileLabel = if (isLiveMode) "24h Spot Move" else "Unrealized P&L"
 
-            if (isLiveMode) {
+            if (isWide) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     MetricTile(
-                        label = "Live Cash Budget",
+                        label = cashTileLabel,
                         value = Formatters.formatUsd(activeCashUsd),
-                        valueColor = LgColors.GoldBright,
+                        valueColor = if (isLiveMode) LgColors.GoldBright else MaterialTheme.colorScheme.tertiary,
                         modifier = Modifier.weight(1f)
                     )
                     MetricTile(
-                        label = "Live Spot ($activeHoldingsCount)",
+                        label = positionsTileLabel,
                         value = Formatters.formatUsd(activeHoldingsValueUsd),
-                        valueColor = LgColors.Turquoise,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            } else if (isWide) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    MetricTile(
-                        label = "Available Cash",
-                        value = Formatters.formatUsd(vaultState.account.usdBalance),
-                        valueColor = MaterialTheme.colorScheme.tertiary,
+                        valueColor = if (isLiveMode) LgColors.Turquoise else MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.weight(1f)
                     )
                     MetricTile(
-                        label = "Positions (${vaultState.holdings.size})",
-                        value = Formatters.formatUsd(vaultState.holdingsValueUsd),
-                        valueColor = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.weight(1f)
-                    )
-                    MetricTile(
-                        label = "Unrealized P&L",
+                        label = unrealizedTileLabel,
                         value = unrealizedStr,
                         valueColor = if (unrealizedPositive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
                         modifier = Modifier.weight(1f)
@@ -532,15 +491,15 @@ fun PortfolioSummaryWidget(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         MetricTile(
-                            label = "Available Cash",
-                            value = Formatters.formatUsd(vaultState.account.usdBalance),
-                            valueColor = MaterialTheme.colorScheme.tertiary,
+                            label = cashTileLabel,
+                            value = Formatters.formatUsd(activeCashUsd),
+                            valueColor = if (isLiveMode) LgColors.GoldBright else MaterialTheme.colorScheme.tertiary,
                             modifier = Modifier.weight(1f)
                         )
                         MetricTile(
-                            label = "Positions (${vaultState.holdings.size})",
-                            value = Formatters.formatUsd(vaultState.holdingsValueUsd),
-                            valueColor = MaterialTheme.colorScheme.onSurface,
+                            label = positionsTileLabel,
+                            value = Formatters.formatUsd(activeHoldingsValueUsd),
+                            valueColor = if (isLiveMode) LgColors.Turquoise else MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -549,7 +508,7 @@ fun PortfolioSummaryWidget(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         MetricTile(
-                            label = "Unrealized P&L",
+                            label = unrealizedTileLabel,
                             value = unrealizedStr,
                             valueColor = if (unrealizedPositive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
                             modifier = Modifier.weight(1f)

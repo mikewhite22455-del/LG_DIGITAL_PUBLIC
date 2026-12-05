@@ -842,7 +842,7 @@ private fun AdaptiveTraderCard(
     val fiat = tradeState.baseCurrency
     val fx = tradeState.usdToCadRate
 
-    CyberFrameCard(title = "ADAPTIVE TRADER · ${fiat.code}", modifier = modifier) {
+    CyberFrameCard(title = "ADAPTIVE AGENT · ${fiat.code}", modifier = modifier) {
         // 1. Base Fiat Currency Switcher (USD / CAD) + Live FX Rate
         Row(
             modifier = Modifier.fillMaxWidth(),

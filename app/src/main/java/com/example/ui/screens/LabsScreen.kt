@@ -262,7 +262,8 @@ fun LabsScreen(
                                 onSignedOut = onSignedOut,
                                 onAnalyzeResearch = onAnalyzeResearch,
                                 onSaveWatchlist = onSaveWatchlist,
-                                onOpenCoinInTrade = onOpenCoinInTrade
+                                onOpenCoinInTrade = onOpenCoinInTrade,
+                                tradeState = tradeState
                             )
                         }
                     }
@@ -624,7 +625,7 @@ fun LabsScreen(
                                         ) {
                                             com.example.ui.components.NiceHashMarkLogo(size = 18.dp)
                                             Spacer(Modifier.size(8.dp))
-                                            Text("Open NiceHash Toolkit Tab →", fontWeight = FontWeight.Bold)
+                                            Text("Open Adaptive Miner Tab →", fontWeight = FontWeight.Bold)
                                         }
                                     }
                                 }

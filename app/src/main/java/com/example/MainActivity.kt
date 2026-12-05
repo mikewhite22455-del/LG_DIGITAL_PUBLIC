@@ -571,10 +571,10 @@ fun LgDigitalAppShell(
         TopNavItem(TradeRoute, "TRADE", Icons.Filled.CandlestickChart, Icons.Outlined.CandlestickChart, "nav_trade"),
         TopNavItem(
             route = NiceHashRoute,
-            label = "NICEHASH",
+            label = "MINER",
             selectedIcon = Icons.Filled.Bolt,
             unselectedIcon = Icons.Filled.Bolt,
-            testTag = "nav_nicehash",
+            testTag = "nav_adaptive_miner",
             customDrawableRes = R.drawable.ic_nicehash_mark_pure
         ),
         TopNavItem(AdvisorRoute, "AI", Icons.Filled.AutoAwesome, Icons.Outlined.AutoAwesome, "nav_advisor"),
@@ -590,7 +590,7 @@ fun LgDigitalAppShell(
             TradeSubWorkspace.STRATEGIES -> "STRATEGIES"
             TradeSubWorkspace.ANALYTICS -> "ANALYTICS"
         }
-        currentDest?.hasRoute(NiceHashRoute::class) == true -> "NICEHASH"
+        currentDest?.hasRoute(NiceHashRoute::class) == true -> "ADAPTIVE MINER"
         currentDest?.hasRoute(AdvisorRoute::class) == true -> "ADVISOR"
         currentDest?.hasRoute(LabsRoute::class) == true -> selectedLabsTool.label.uppercase()
         currentDest?.hasRoute(VaultRoute::class) == true -> "VAULT"
@@ -1121,10 +1121,6 @@ fun LgDigitalAppShell(
                                 navigateToTab(LabsRoute)
                             },
                             homeMineState = labsState.homeMine,
-                            onNavigateToHomeMine = {
-                                selectedLabsTool = LabsTool.HOME_MINE
-                                navigateToTab(LabsRoute)
-                            },
                             niceHashState = labsState.niceHash,
                             onNavigateToNiceHashToolkit = { navigateToTab(NiceHashRoute) },
                             firebaseUser = firebaseUser,
@@ -1353,7 +1349,15 @@ fun LgDigitalAppShell(
                             onRefreshMarketplace = viewModel::refreshNiceHashMarketplace,
                             onScanOptimizer = viewModel::scanNiceHashProfitOptimizer,
                             onToggleAutoPoll = viewModel::toggleNiceHashAutoPoll,
-                            homeMineState = labsState.homeMine,
+                            accountId = firebaseUser?.uid,
+                            onOpenFleet = {
+                                selectedLabsTool = LabsTool.HOME_MINE
+                                navigateToTab(LabsRoute)
+                            },
+                            onOpenPoolCompare = {
+                                selectedLabsTool = LabsTool.MINING
+                                navigateToTab(LabsRoute)
+                            },
                             dailyPayoutMoversState = labsState.dailyPayoutMovers,
                             onRefreshDailyPayoutMovers = { viewModel.refreshDailyPayoutMovers(silent = false) },
                             onToggleDailyPayoutAutoRefresh = viewModel::setDailyPayoutAutoRefresh

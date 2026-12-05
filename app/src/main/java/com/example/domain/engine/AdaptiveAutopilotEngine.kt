@@ -94,9 +94,9 @@ object AutopilotConfigStore {
 
     fun loadExecutionMode(context: Context): ExecutionMode {
         val raw = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .getString(KEY_EXECUTION_MODE, ExecutionMode.PAPER.name)
+            .getString(KEY_EXECUTION_MODE, ExecutionMode.LIVE.name)
         return ExecutionMode.entries.firstOrNull { it.name.equals(raw, ignoreCase = true) }
-            ?: ExecutionMode.PAPER
+            ?: ExecutionMode.LIVE
     }
 
     fun saveExecutionMode(context: Context, mode: ExecutionMode) {
