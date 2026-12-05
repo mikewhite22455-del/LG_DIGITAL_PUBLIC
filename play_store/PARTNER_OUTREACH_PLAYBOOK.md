@@ -52,7 +52,41 @@ Use `https://lg-digital.ca/partners` as your official business card whenever you
 
 ---
 
-## 3. Mining Pool, Firmware & Canadian ASIC Vendor Outreach Email
+## 3. NiceHash Marketplace / Affiliate Outreach Email
+**Best targets:** Business Development (`info@nicehash.com`), Marketing (`marketing@nicehash.com`), Partner Program apply form (`https://www.nicehash.com/mining-affiliate/apply`), BD page (`https://www.nicehash.com/business-development`).
+
+> **Subject:** Product feedback + partnership — LG Digital Marketplace Profit Optimizer (Android)
+>
+> Hi NiceHash Partnerships / Business Development,
+>
+> I’m the builder of **LG Digital** (`https://lg-digital.ca`) — a Canadian non-custodial Android trading & mining-tools desk (`com.aistudio.lgdigital.kxrmqp` on Google Play).
+>
+> We just shipped an in-app **Marketplace Profit Optimizer** (Pro / Elite / Founder) under Labs → Miner that:
+> - Scans NiceHash **public** developer APIs for Top 10 seller payouts and buyer edges
+> - Runs educational virtual hashrate-rent compare / order / fee P&L math
+> - Deep-links users to **buy hashrate on NiceHash** (we never place orders or hold funds)
+>
+> Public marketing preview: `https://lg-digital.ca/hashrate-lab`  
+> Partner overview: `https://lg-digital.ca/partners`
+>
+> I’d love two things:
+> 1. **Product feedback** — does this framing help buyers understand marketplace edge vs fees, and anything you’d change for accuracy / brand guidelines?
+> 2. **Partnership options** — affiliate / referral tracking for marketplace buyers we send, co-marketing, approved logo use, or listing LG Digital as a compatible third-party tool.
+>
+> Happy to share screenshots, a Test Track build, or jump on a short call. What’s the best next step on your side?
+>
+> Best regards,  
+> LG Digital Desk (`support@lg-digital.ca`)  
+> https://lg-digital.ca/partners
+
+**Notes before you send**
+- Official Partner Program (`/mining-affiliate`) is mainly **mining-seller referral** (company KYC/KYB; ~15% of mining fees) and often expects meaningful volume — still apply if you can, but lead with **BD** for buy-side / app integration.
+- Stay accurate: educational rankings, public APIs only, orders stay on NiceHash, no on-device mining.
+- Attach 2–3 screenshots of Labs → Miner (paywall + Scan All + Buy on NiceHash) once the Play build is live.
+
+---
+
+## 4. Mining Pool, Firmware & Canadian ASIC Vendor Outreach Email
 **Best targets:** Luxor Mining / LuxOS, Braiins Pool / Braiins OS+, HiveOS, F2Pool, ViaBTC, Compass Mining, Simple Mining, D-Central Technologies (Canada), SoloSatoshi, Altair Tech.
 
 > **Subject:** Mining Partner & ASIC Store Collaboration — LG Digital (Canada / NA)
@@ -75,15 +109,15 @@ Use `https://lg-digital.ca/partners` as your official business card whenever you
 
 ---
 
-## 4. Free Ecosystem Directory Submission Blurb
+## 5. Free Ecosystem Directory Submission Blurb
 **Best targets:** Kaspa Ecosystem Directory (`kaspa.org`), CoinGecko Tools / Portfolio Directory, Product Hunt, Bitcoin & Crypto Subreddits (check each sub's self-promo rules first).
 
 > **LG Digital (`lg-digital.ca`)** — Non-custodial Android + web crypto trading desk & ASIC profitability hub. Start risk-free in Paper Mode with live multi-venue quotes (including BTC, ETH, SOL, KAS, LTC, DOGE), connect 6 exchanges via trade-only AES-256 encrypted API keys (Withdrawals OFF), arm Exit-Only Drawdown Lock, export 1-tap CSV tax ledgers, and calculate live ASIC kWh returns.
 
 ---
 
-## 5. Fast 14-Day Outreach Routine
-- **Days 1–3 (Quickest Approvals):** Apply to **Koinly, CoinTracker, Awaken Tax, Tangem, Ledger, Trezor, Coinkite, Proton, TradingView**, and **Braiins / HiveOS**. Paste approved links straight into Render env vars.
-- **Days 4–7 (Canadian & Mining Focus):** Email **NDAX, Bull Bitcoin, Luxor, D-Central Technologies, Compass Mining, Simple Mining** linking to `https://lg-digital.ca/partners`.
+## 6. Fast 14-Day Outreach Routine
+- **Days 1–3 (Quickest Approvals):** Apply to **Koinly, CoinTracker, Awaken Tax, Tangem, Ledger, Trezor, Coinkite, Proton, TradingView**, and **Braiins / HiveOS**. Paste approved links into hosting env vars / app secrets.
+- **Days 4–7 (Canadian & Mining Focus):** Email **NDAX, Bull Bitcoin, Luxor, D-Central Technologies, Compass Mining, Simple Mining**, and **NiceHash BD** (`info@nicehash.com`) linking to `https://lg-digital.ca/partners` + `/hashrate-lab`.
 - **Days 8–10 (Exchange Broker Programs):** Submit **Kraken**, **KuCoin Broker**, and **Binance Link** partner applications referencing your live Android app and `https://lg-digital.ca/partners`.
 - **Days 11–14 (Community Visibility):** Submit LG Digital to the **Kaspa Ecosystem Directory** and post your first 3 Shorts/TikToks tagging `lg-digital.ca/links?utm_source=youtube&utm_campaign=partner_launch`, then track clicks in `lg-digital.ca/owner`.
