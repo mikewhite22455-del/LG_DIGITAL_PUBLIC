@@ -1121,10 +1121,6 @@ fun LgDigitalAppShell(
                                 navigateToTab(LabsRoute)
                             },
                             homeMineState = labsState.homeMine,
-                            onNavigateToHomeMine = {
-                                selectedLabsTool = LabsTool.HOME_MINE
-                                navigateToTab(LabsRoute)
-                            },
                             niceHashState = labsState.niceHash,
                             onNavigateToNiceHashToolkit = { navigateToTab(NiceHashRoute) },
                             firebaseUser = firebaseUser,
@@ -1353,7 +1349,15 @@ fun LgDigitalAppShell(
                             onRefreshMarketplace = viewModel::refreshNiceHashMarketplace,
                             onScanOptimizer = viewModel::scanNiceHashProfitOptimizer,
                             onToggleAutoPoll = viewModel::toggleNiceHashAutoPoll,
-                            homeMineState = labsState.homeMine,
+                            accountId = firebaseUser?.uid,
+                            onOpenFleet = {
+                                selectedLabsTool = LabsTool.HOME_MINE
+                                navigateToTab(LabsRoute)
+                            },
+                            onOpenPoolCompare = {
+                                selectedLabsTool = LabsTool.MINING
+                                navigateToTab(LabsRoute)
+                            },
                             dailyPayoutMoversState = labsState.dailyPayoutMovers,
                             onRefreshDailyPayoutMovers = { viewModel.refreshDailyPayoutMovers(silent = false) },
                             onToggleDailyPayoutAutoRefresh = viewModel::setDailyPayoutAutoRefresh

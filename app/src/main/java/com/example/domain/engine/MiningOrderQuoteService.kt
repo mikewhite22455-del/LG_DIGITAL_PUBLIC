@@ -60,7 +60,7 @@ object MiningOrderQuoteService {
     const val NICEHASH_MARKETPLACE_URL: String = "https://www.nicehash.com/my/marketplace"
     const val NICEHASH_EASYMINING_URL: String = "https://www.nicehash.com/my/easymining"
 
-    private val quotesByIdempotency = ConcurrentHashMap<String, MiningOrderQuote>()
+    private val quotesByIdempotency = ConcurrentHashMap<Pair<String, String>, MiningOrderQuote>()
     private val spentTodayUsdByAccount = ConcurrentHashMap<String, Double>()
     private val auditLog = mutableListOf<MiningOrderAuditEntry>()
 
@@ -74,6 +74,7 @@ object MiningOrderQuoteService {
     @Synchronized
     fun auditEntries(): List<MiningOrderAuditEntry> = auditLog.toList()
 
+    @Synchronized
     fun createQuote(
         request: MiningOrderQuoteRequest,
         nowMs: Long = System.currentTimeMillis(),
@@ -92,11 +93,19 @@ object MiningOrderQuoteService {
             )
         }
 
-        quotesByIdempotency[idem]?.let { existing ->
-            if (existing.accountId == account) {
-                audit(account, existing.quoteId, "DUPLICATE_IDEMPOTENCY", "Returned existing quote", nowMs)
-                return existing.copy(status = MiningOrderQuoteStatus.DUPLICATE_IDEMPOTENCY)
+        val algorithm = request.algorithm.trim()
+        val market = request.packageOrMarketId.trim().ifBlank { "marketplace" }
+        val currency = request.currency.trim().uppercase().ifBlank { "USD" }
+        val key = account to idem
+        quotesByIdempotency.entries.removeIf { it.value.expiresAtMs <= nowMs }
+        quotesByIdempotency[key]?.let { existing ->
+            if (existing.algorithm != algorithm || existing.packageOrMarketId != market ||
+                existing.spendUsd != request.spendUsd || existing.currency != currency
+            ) {
+                return reject(request, MiningOrderQuoteStatus.REJECTED_INVALID, "Quote inputs changed", nowMs)
             }
+            audit(account, existing.quoteId, "DUPLICATE_IDEMPOTENCY", "Returned existing quote", nowMs)
+            return existing.copy(status = MiningOrderQuoteStatus.DUPLICATE_IDEMPOTENCY)
         }
 
         val spent = spentTodayUsdByAccount[account] ?: 0.0
@@ -112,10 +121,10 @@ object MiningOrderQuoteService {
         val quote = MiningOrderQuote(
             quoteId = "mq_${UUID.randomUUID().toString().replace("-", "").take(16)}",
             accountId = account,
-            algorithm = request.algorithm.trim(),
-            packageOrMarketId = request.packageOrMarketId.trim().ifBlank { "marketplace" },
+            algorithm = algorithm,
+            packageOrMarketId = market,
             spendUsd = request.spendUsd,
-            currency = request.currency.uppercase().ifBlank { "USD" },
+            currency = currency,
             idempotencyKey = idem,
             status = MiningOrderQuoteStatus.QUOTED,
             createdAtMs = nowMs,
@@ -127,7 +136,7 @@ object MiningOrderQuoteService {
                 NICEHASH_MARKETPLACE_URL
             }
         )
-        quotesByIdempotency[idem] = quote
+        quotesByIdempotency[key] = quote
         audit(account, quote.quoteId, "QUOTED", "spend=${request.spendUsd} ${quote.currency}", nowMs)
         return quote
     }
@@ -138,7 +147,7 @@ object MiningOrderQuoteService {
         nowMs: Long = System.currentTimeMillis()
     ): MiningOrderQuote {
         val quote = quotesByIdempotency.values.firstOrNull {
-            it.quoteId == quoteId && it.accountId == accountId.trim()
+            it.quoteId == quoteId && it.accountId == accountId.trim() && it.expiresAtMs > nowMs
         } ?: return MiningOrderQuote(
             quoteId = quoteId,
             accountId = accountId,

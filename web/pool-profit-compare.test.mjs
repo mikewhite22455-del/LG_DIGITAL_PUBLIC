@@ -50,3 +50,15 @@ test("GPU profile is NiceHash-only when ViaBTC coin missing", () => {
   assert.equal(result.viaBtc, null);
   assert.equal(result.betterVenue, "NiceHash");
 });
+
+test("missing a compatible provider quote does not produce a winner or a zero estimate", () => {
+  const profile = HARDWARE_PROFILES.find((p) => p.id === "antminer-s21-pro");
+  const result = compareProfile({
+    profile, niceHashPaying: null,
+    viaBtcQuote: { coin: "BTC", hash_unit: "TH/s", unit_output_currency: 0.0201 },
+    btcUsd: 90_000,
+  });
+  assert.equal(result.niceHash, null);
+  assert.notEqual(result.viaBtc, null);
+  assert.equal(result.betterVenue, null);
+});

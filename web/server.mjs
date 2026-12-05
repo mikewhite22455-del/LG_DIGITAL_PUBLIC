@@ -17,12 +17,8 @@ import {
   fetchViaBtcOverview,
   rankAsicCatalog,
 } from "./mining-hub-live.mjs";
-import {
-  comparePhysicalVsRental,
-  createMiningOrderQuote,
-  executeMiningOrderQuote,
-  LIVE_PURCHASES_ENABLED,
-} from "./adaptive-miner-lab.mjs";
+
+import { comparePhysicalVsRental } from "./adaptive-miner-lab.mjs";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
 const files = {
@@ -59,6 +55,7 @@ const files = {
   "/hashrate-lab.js": ["hashrate-lab.js", "text/javascript; charset=utf-8"],
   "/hashrate-lab.mjs": ["hashrate-lab.mjs", "text/javascript; charset=utf-8"],
   "/adaptive-miner-lab.mjs": ["adaptive-miner-lab.mjs", "text/javascript; charset=utf-8"],
+  "/adaptive-miner.mjs": ["adaptive-miner.mjs", "text/javascript; charset=utf-8"],
   "/nicehash-public.mjs": ["nicehash-public.mjs", "text/javascript; charset=utf-8"],
   "/pool-profit-compare.mjs": ["pool-profit-compare.mjs", "text/javascript; charset=utf-8"],
   "/virtual-package-scanner.mjs": ["virtual-package-scanner.mjs", "text/javascript; charset=utf-8"],
@@ -388,6 +385,8 @@ export function createApp({
   let pending;
   let cachedExchanges;
   let pendingExchanges;
+  let cachedMiningFx;
+  let pendingMiningFx;
   let cachedNiceHash;
   let pendingNiceHash;
   let cachedMovers;
@@ -438,6 +437,28 @@ export function createApp({
     return pending;
   }
 
+  async function miningFx() {
+    if (cachedMiningFx && now() - cachedMiningFx.observedAt < 60_000) return cachedMiningFx;
+    if (!pendingMiningFx) {
+      pendingMiningFx = (async () => {
+        const response = await fetchMarket(
+          "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd%2Ccad",
+          { headers: { accept: "application/json" }, signal: AbortSignal.timeout(8_000) },
+        );
+        if (!response.ok) throw new Error("BTC reference unavailable");
+        const { bitcoin } = await response.json();
+        const btcUsd = bitcoin?.usd;
+        const usdToCad = bitcoin?.cad / btcUsd;
+        if (!Number.isFinite(btcUsd) || btcUsd <= 0 || !Number.isFinite(usdToCad) || usdToCad <= 0) {
+          throw new Error("BTC reference unavailable");
+        }
+        cachedMiningFx = { btcUsd, usdToCad, observedAt: now(), source: "CoinGecko" };
+        return cachedMiningFx;
+      })().finally(() => { pendingMiningFx = undefined; });
+    }
+    return pendingMiningFx;
+  }
+
   async function exchanges() {
     if (cachedExchanges && now() - cachedExchanges.fetchedAt < 30_000) return cachedExchanges;
     if (!pendingExchanges) {
@@ -482,6 +503,12 @@ export function createApp({
     }
     const urlObj = new URL(req.url, "http://localhost");
     const path = urlObj.pathname;
+
+    if (path === "/api/mining/quote") {
+      res.writeHead(403, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+      res.end(JSON.stringify({ status: "EXECUTE_DISABLED", livePurchasesEnabled: false }));
+      return;
+    }
 
     const clientIp = String(req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "unknown").split(",")[0].trim();
 
@@ -542,18 +569,6 @@ export function createApp({
         growth.revokeBearerHeader(req.headers.authorization);
         res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
         res.end(JSON.stringify({ ok: true }));
-        return;
-      }
-      if (path === "/api/mining/quote") {
-        try {
-          const body = await readJsonBody(req, 8_192);
-          const quote = createMiningOrderQuote(body || {});
-          res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
-          res.end(JSON.stringify(quote));
-        } catch (error) {
-          res.writeHead(400, { "Content-Type": "application/json", "Cache-Control": "no-store" });
-          res.end(JSON.stringify({ error: error.message || "Could not create mining quote." }));
-        }
         return;
       }
       if (path !== "/api/live/order") {
@@ -698,6 +713,19 @@ export function createApp({
           error: "NiceHash public API is unavailable. Try Scan All again shortly.",
         }));
       }
+      return;
+    }
+    if (path === "/api/mining/fx") {
+      let status = 200;
+      let payload;
+      try {
+        payload = await miningFx();
+      } catch {
+        status = 502;
+        payload = { error: "BTC and CAD reference rates are unavailable." };
+      }
+      res.writeHead(status, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+      res.end(JSON.stringify(payload));
       return;
     }
     if (path === "/api/mining/virtual-packages") {
@@ -860,7 +888,7 @@ export function createApp({
         rental: {
           label: "NiceHash SHA256 rental",
           algorithm: "SHA256",
-          units: 1,
+          units: 0.234,
           unitLabel: "PH/s",
           marketPriceBtcPerUnitDay: 0.000412,
           poolRevenueBtcPerUnitDay: 0.000445,
@@ -870,19 +898,7 @@ export function createApp({
         btcUsd: Number.isFinite(btcUsd) && btcUsd > 1000 ? btcUsd : 100000,
       });
       res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
-      res.end(JSON.stringify(plan));
-      return;
-    }
-    if (path === "/api/mining/quote") {
-      const quoteId = urlObj.searchParams.get("quoteId") || "";
-      const accountId = urlObj.searchParams.get("accountId") || "";
-      const executed = executeMiningOrderQuote(quoteId, accountId);
-      res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
-      res.end(JSON.stringify({
-        ...executed,
-        livePurchasesEnabled: LIVE_PURCHASES_ENABLED,
-        note: "GET runs the disabled execute gate for reconciliation tests; live buys remain off. POST /api/mining/quote to create a quote.",
-      }));
+      res.end(JSON.stringify({ ...plan, source: "illustrative benchmark" }));
       return;
     }
     const file = files[path];
