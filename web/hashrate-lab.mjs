@@ -78,7 +78,7 @@ export function buildAlgoCompare(coins = COINS) {
       return {
         ...coin,
         edgePct,
-        worthIt: edgePct > 3,
+        worthIt: false, // Sample pool payouts are not verified buy opportunities.
       };
     })
     .sort((a, b) => b.edgePct - a.edgePct);
@@ -143,4 +143,19 @@ export function buildHashrateCurve(coin, points = 8) {
       net: earnings - cost,
     };
   });
+}
+
+/** Explain a standard BTC order using already-normalized sample rates, never a buy call. */
+export function estimateBuyerFees({ marketPrice, poolRevenue, orderSpent, poolFeeRate, otherFees }) {
+  if (![marketPrice, poolRevenue, orderSpent, poolFeeRate, otherFees].every(Number.isFinite)
+    || marketPrice <= 0 || poolRevenue < 0 || orderSpent <= 0
+    || poolFeeRate < 0 || poolFeeRate > 1 || otherFees < 0) return null;
+  const poolPayoutBtc = orderSpent * (poolRevenue / marketPrice);
+  if (!Number.isFinite(poolPayoutBtc)) return null;
+  const result = calcProfit({ orderSpent, poolPayoutBtc, poolFeeRate, otherFees });
+  const poolFee = poolPayoutBtc * poolFeeRate;
+  const allInCost = result.totalCost + otherFees;
+  const netPct = result.profit / allInCost * 100;
+  if (![result.profit, allInCost, netPct].every(Number.isFinite)) return null;
+  return { ...result, poolPayoutBtc, poolFee, allInCost, netPct };
 }
