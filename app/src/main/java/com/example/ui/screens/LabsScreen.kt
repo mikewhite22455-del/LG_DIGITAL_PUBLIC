@@ -160,11 +160,15 @@ fun LabsScreen(
     onToggleHomeMineAutoPoll: (Boolean) -> Unit = {},
     onSaveNiceHashApiKeys: (String, String, String) -> Unit = { _, _, _ -> },
     onClearNiceHashApiKeys: () -> Unit = {},
-    onOpenNiceHashToolkit: () -> Unit = {}
+    onOpenNiceHashToolkit: () -> Unit = {},
+    onRefreshDailyPayoutMovers: () -> Unit = {},
+    onToggleDailyPayoutAutoRefresh: (Boolean) -> Unit = {}
 ) {
     var dexQueryInput by remember(state.dexQuery) { mutableStateOf(state.dexQuery) }
     var showDexSub by remember { mutableStateOf(false) }
     var quickAlertSymbol by remember { mutableStateOf("BTC") }
+    var minerSubTab by remember { mutableStateOf("MOVERS") } // MOVERS, TOP_ASICS, COMPARE, HUB
+    var minerFiat by remember(tradeState.baseCurrency) { mutableStateOf(tradeState.baseCurrency) }
     val uriHandler = LocalUriHandler.current
 
     Column(
@@ -349,146 +353,270 @@ fun LabsScreen(
                     }
 
                     LabsTool.MINING -> {
-                        // Universal Multi-Coin / Multi-Rig Miner Status Card
+                        // Top Sub-Tabs + CAD/USD Toggle right inside Research -> Miner
                         item {
-                            CyberFrameCard(title = "UNIVERSAL MINER HUB") {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .aspectRatio(16f / 9f)
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .background(LgColors.ObsidianBg)
-                                        .border(1.dp, LgColors.Turquoise.copy(alpha = 0.55f), RoundedCornerShape(12.dp)),
-                                    contentAlignment = Alignment.Center
+                            GlassPanelCard(highlightBorder = LgColors.Gold.copy(alpha = 0.55f)) {
+                                Column(
+                                    modifier = Modifier.padding(12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
-                                    Image(
-                                        painter = painterResource(id = R.drawable.img_miner_rig),
-                                        contentDescription = "Universal Crypto Miner Hardware Rig",
-                                        contentScale = ContentScale.Fit,
-                                        modifier = Modifier.fillMaxSize()
-                                    )
-                                }
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    MetricTile("Hardware", "Z15 Pro · ASIC/GPU/CPU", LgColors.Gold, Modifier.weight(1f))
-                                    MetricTile("Compare", "NiceHash × ViaBTC", LgColors.Turquoise, Modifier.weight(1f))
-                                    MetricTile("Fiat", "USD · CAD net", LgColors.CyanGlow, Modifier.weight(1f))
-                                }
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text("Multi-Coin PoW Live Quotes", style = MaterialTheme.typography.titleMedium)
-                                        Text("Universal miner profitability & network difficulty across all supported PoW coins", style = MaterialTheme.typography.labelSmall, color = LgColors.InkMuted)
-                                    }
-                                    Button(
-                                        onClick = onRefreshMining,
-                                        modifier = Modifier.testTag("refresh_mining_button")
-                                    ) { Text("Refresh") }
-                                }
-                                GoldMetallicButton(
-                                    text = "Connect Z15 Pro Home Mine Fleet →",
-                                    onClick = { onSelectTool(LabsTool.HOME_MINE) },
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .testTag("open_home_mine_from_miner_button")
-                                )
-                                com.example.ui.components.NiceHashBrandedLinkButton(
-                                    text = "NiceHash Profit Optimizing Toolkit",
-                                    url = com.example.ui.components.NICEHASH_MY_MARKETPLACE_URL,
-                                    filled = false,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .testTag("open_nicehash_from_miner_button")
-                                )
-                                OutlinedButton(
-                                    onClick = onOpenNiceHashToolkit,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .testTag("open_nicehash_tab_from_miner_button")
-                                ) {
-                                    com.example.ui.components.NiceHashMarkLogo(size = 18.dp)
-                                    Spacer(Modifier.size(8.dp))
-                                    Text("Open NiceHash Toolkit Tab →", fontWeight = FontWeight.Bold)
-                                }
-                            }
-                        }
-                        when (val ms = state.miningQuotes) {
-                            is UiState.Loading -> item {
-                                Box(modifier = Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
-                                    CircularProgressIndicator(color = LgColors.Turquoise)
-                                }
-                            }
-                            is UiState.Error -> item {
-                                GlassPanelCard(highlightBorder = LgColors.AmberWarn.copy(alpha = 0.45f)) {
-                                    Text(
-                                        text = "Mining feed note: ${ms.message}",
-                                        color = LgColors.AmberWarn,
-                                        modifier = Modifier.padding(14.dp)
-                                    )
-                                }
-                            }
-                            is UiState.Success -> {
-                                items(ms.data) { q ->
-                                    GlassPanelCard {
-                                        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            Row(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.SpaceBetween,
-                                                verticalAlignment = Alignment.CenterVertically
-                                            ) {
-                                                Row(
-                                                    verticalAlignment = Alignment.CenterVertically,
-                                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = "MINER PROFIT & PAYOUT DESK",
+                                                style = MaterialTheme.typography.titleMedium,
+                                                fontWeight = FontWeight.ExtraBold,
+                                                color = LgColors.GoldBright
+                                            )
+                                            Text(
+                                                text = "Real-time algo/pool gainers & ASICMinerValue daily earners",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = LgColors.InkSecondary
+                                            )
+                                        }
+                                        Row(
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(999.dp))
+                                                .background(LgColors.ElevatedSlate)
+                                                .border(1.dp, LgColors.Gold.copy(alpha = 0.6f), RoundedCornerShape(999.dp))
+                                                .padding(2.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            listOf(
+                                                com.example.domain.models.BaseFiatCurrency.CAD,
+                                                com.example.domain.models.BaseFiatCurrency.USD
+                                            ).forEach { cur ->
+                                                val sel = minerFiat == cur
+                                                Box(
+                                                    modifier = Modifier
+                                                        .clip(RoundedCornerShape(999.dp))
+                                                        .background(if (sel) LgColors.GoldBright else Color.Transparent)
+                                                        .clickable { minerFiat = cur }
+                                                        .padding(horizontal = 9.dp, vertical = 4.dp)
+                                                        .testTag("research_miner_fiat_${cur.code.lowercase()}")
                                                 ) {
-                                                    CoinAvatar(q.symbol, size = 30.dp)
-                                                    Text("${q.symbol} · ${q.name}", style = MaterialTheme.typography.titleMedium)
+                                                    Text(
+                                                        text = cur.code,
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        fontWeight = FontWeight.ExtraBold,
+                                                        color = if (sel) LgColors.ObsidianBg else LgColors.InkSecondary
+                                                    )
                                                 }
-                                                StatusPill(q.algorithm, LgColors.Gold)
                                             }
-                                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                                MetricTile("Price", Formatters.formatUsd(q.priceUsd), modifier = Modifier.weight(1f))
-                                                MetricTile("Reward", "${"%.3f".format(q.blockReward)}", modifier = Modifier.weight(1f))
-                                                MetricTile("Hashrate", q.networkHashrateLabel, modifier = Modifier.weight(1f))
-                                            }
+                                        }
+                                    }
+
+                                    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        val minerTabs = listOf(
+                                            "MOVERS" to "Payout Movers",
+                                            "TOP_ASICS" to "Top ASICs",
+                                            "COMPARE" to "Pool Compare",
+                                            "HUB" to "PoW & Partners"
+                                        )
+                                        items(minerTabs) { (key, label) ->
+                                            val sel = minerSubTab == key
+                                            FilterChip(
+                                                selected = sel,
+                                                onClick = { minerSubTab = key },
+                                                label = {
+                                                    Text(
+                                                        text = label,
+                                                        fontWeight = if (sel) FontWeight.ExtraBold else FontWeight.SemiBold
+                                                    )
+                                                },
+                                                colors = FilterChipDefaults.filterChipColors(
+                                                    selectedContainerColor = LgColors.Gold.copy(alpha = 0.25f),
+                                                    selectedLabelColor = LgColors.GoldBright,
+                                                    containerColor = LgColors.ElevatedSlate,
+                                                    labelColor = LgColors.InkSecondary
+                                                ),
+                                                modifier = Modifier.testTag("research_miner_subtab_${key.lowercase()}")
+                                            )
                                         }
                                     }
                                 }
                             }
                         }
 
-                        item {
-                            MarketplaceProfitOptimizerSection(
-                                membershipTier = membershipTier,
-                                optimizer = state.marketplaceOptimizer,
-                                onScan = onScanMarketplaceOptimizer,
-                                onOpenMembership = onOpenMembershipBilling
-                            )
-                        }
+                        when (minerSubTab) {
+                            "MOVERS" -> {
+                                item {
+                                    com.example.ui.components.DailyPayoutMoversSection(
+                                        state = state.dailyPayoutMovers,
+                                        selectedFiat = minerFiat,
+                                        usdToCadRate = tradeState.usdToCadRate,
+                                        onRefresh = onRefreshDailyPayoutMovers,
+                                        onToggleAutoRefresh = onToggleDailyPayoutAutoRefresh,
+                                        initialView = com.example.ui.components.PayoutBoardView.MOVERS
+                                    )
+                                }
+                            }
 
-                        item {
-                            MiningDeskCompareSection(
-                                desk = state.miningDesk,
-                                onSelectProfile = onSelectMiningProfile,
-                                onRefreshCompare = onRefreshMiningDeskCompare,
-                                onRefreshWorkers = onRefreshMiningWorkers,
-                                onAddAlert = onAddMiningProfitAlert,
-                                onDeleteAlert = onDeleteMiningProfitAlert
-                            )
-                        }
+                            "TOP_ASICS" -> {
+                                item {
+                                    com.example.ui.components.DailyPayoutMoversSection(
+                                        state = state.dailyPayoutMovers,
+                                        selectedFiat = minerFiat,
+                                        usdToCadRate = tradeState.usdToCadRate,
+                                        onRefresh = onRefreshDailyPayoutMovers,
+                                        onToggleAutoRefresh = onToggleDailyPayoutAutoRefresh,
+                                        initialView = com.example.ui.components.PayoutBoardView.TOP_ASICS
+                                    )
+                                }
+                            }
 
-                        item {
-                            VirtualPackageScannerSection(
-                                state = state.virtualPackageScanner,
-                                onSelectMode = onSelectVirtualPackageMode,
-                                onScan = onScanVirtualPackages
-                            )
-                        }
+                            "COMPARE" -> {
+                                item {
+                                    MiningDeskCompareSection(
+                                        desk = state.miningDesk,
+                                        onSelectProfile = onSelectMiningProfile,
+                                        onRefreshCompare = onRefreshMiningDeskCompare,
+                                        onRefreshWorkers = onRefreshMiningWorkers,
+                                        onAddAlert = onAddMiningProfitAlert,
+                                        onDeleteAlert = onDeleteMiningProfitAlert
+                                    )
+                                }
 
-                        // Mining Pools & ASIC Colocation Hosting Partners
-                        item {
-                            CyberFrameCard(title = "MINING POOLS & ASIC HOSTING PARTNERS") {
+                                item {
+                                    MarketplaceProfitOptimizerSection(
+                                        membershipTier = membershipTier,
+                                        optimizer = state.marketplaceOptimizer,
+                                        onScan = onScanMarketplaceOptimizer,
+                                        onOpenMembership = onOpenMembershipBilling
+                                    )
+                                }
+
+                                item {
+                                    val btcPrice = tickers.firstOrNull { it.symbol.equals("BTC", ignoreCase = true) }?.priceUsd
+                                        ?.takeIf { it > 1_000.0 } ?: 95_000.0
+                                    VirtualPackageScannerSection(
+                                        state = state.virtualPackageScanner,
+                                        onSelectMode = onSelectVirtualPackageMode,
+                                        onScan = onScanVirtualPackages,
+                                        selectedFiat = minerFiat,
+                                        btcPriceUsd = btcPrice,
+                                        usdToCadRate = tradeState.usdToCadRate
+                                    )
+                                }
+                            }
+
+                            else -> {
+                                // Universal Multi-Coin / Multi-Rig Miner Status Card
+                                item {
+                                    CyberFrameCard(title = "UNIVERSAL MINER HUB") {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .aspectRatio(16f / 9f)
+                                                .clip(RoundedCornerShape(12.dp))
+                                                .background(LgColors.ObsidianBg)
+                                                .border(1.dp, LgColors.Turquoise.copy(alpha = 0.55f), RoundedCornerShape(12.dp)),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Image(
+                                                painter = painterResource(id = R.drawable.img_miner_rig),
+                                                contentDescription = "Universal Crypto Miner Hardware Rig",
+                                                contentScale = ContentScale.Fit,
+                                                modifier = Modifier.fillMaxSize()
+                                            )
+                                        }
+                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            MetricTile("Hardware", "Z15 Pro · ASIC/GPU/CPU", LgColors.Gold, Modifier.weight(1f))
+                                            MetricTile("Compare", "NiceHash × ViaBTC", LgColors.Turquoise, Modifier.weight(1f))
+                                            MetricTile("Fiat", "USD · CAD net", LgColors.CyanGlow, Modifier.weight(1f))
+                                        }
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Column(modifier = Modifier.weight(1f)) {
+                                                Text("Multi-Coin PoW Live Quotes", style = MaterialTheme.typography.titleMedium)
+                                                Text("Universal miner profitability & network difficulty across all supported PoW coins", style = MaterialTheme.typography.labelSmall, color = LgColors.InkMuted)
+                                            }
+                                            Button(
+                                                onClick = onRefreshMining,
+                                                modifier = Modifier.testTag("refresh_mining_button")
+                                            ) { Text("Refresh") }
+                                        }
+                                        GoldMetallicButton(
+                                            text = "Connect Z15 Pro Home Mine Fleet →",
+                                            onClick = { onSelectTool(LabsTool.HOME_MINE) },
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .testTag("open_home_mine_from_miner_button")
+                                        )
+                                        com.example.ui.components.NiceHashBrandedLinkButton(
+                                            text = "NiceHash Profit Optimizing Toolkit",
+                                            url = com.example.ui.components.NICEHASH_MY_MARKETPLACE_URL,
+                                            filled = false,
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .testTag("open_nicehash_from_miner_button")
+                                        )
+                                        OutlinedButton(
+                                            onClick = onOpenNiceHashToolkit,
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .testTag("open_nicehash_tab_from_miner_button")
+                                        ) {
+                                            com.example.ui.components.NiceHashMarkLogo(size = 18.dp)
+                                            Spacer(Modifier.size(8.dp))
+                                            Text("Open NiceHash Toolkit Tab →", fontWeight = FontWeight.Bold)
+                                        }
+                                    }
+                                }
+                                when (val ms = state.miningQuotes) {
+                                    is UiState.Loading -> item {
+                                        Box(modifier = Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
+                                            CircularProgressIndicator(color = LgColors.Turquoise)
+                                        }
+                                    }
+                                    is UiState.Error -> item {
+                                        GlassPanelCard(highlightBorder = LgColors.AmberWarn.copy(alpha = 0.45f)) {
+                                            Text(
+                                                text = "Mining feed note: ${ms.message}",
+                                                color = LgColors.AmberWarn,
+                                                modifier = Modifier.padding(14.dp)
+                                            )
+                                        }
+                                    }
+                                    is UiState.Success -> {
+                                        items(ms.data) { q ->
+                                            GlassPanelCard {
+                                                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                    Row(
+                                                        modifier = Modifier.fillMaxWidth(),
+                                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                                        verticalAlignment = Alignment.CenterVertically
+                                                    ) {
+                                                        Row(
+                                                            verticalAlignment = Alignment.CenterVertically,
+                                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                                        ) {
+                                                            CoinAvatar(q.symbol, size = 30.dp)
+                                                            Text("${q.symbol} · ${q.name}", style = MaterialTheme.typography.titleMedium)
+                                                        }
+                                                        StatusPill(q.algorithm, LgColors.Gold)
+                                                    }
+                                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                        MetricTile("Price", Formatters.formatUsd(q.priceUsd), modifier = Modifier.weight(1f))
+                                                        MetricTile("Reward", "${"%.3f".format(q.blockReward)}", modifier = Modifier.weight(1f))
+                                                        MetricTile("Hashrate", q.networkHashrateLabel, modifier = Modifier.weight(1f))
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+
+                                // Mining Pools & ASIC Colocation Hosting Partners
+                                item {
+                                    CyberFrameCard(title = "MINING POOLS & ASIC HOSTING PARTNERS") {
                                 Text(
                                     text = "Point your BTC, Kaspa, or Litecoin/DOGE ASICs to a proven Proof-of-Work pool, or colocate hardware in managed North American facilities at industrial power rates.",
                                     style = MaterialTheme.typography.bodyMedium,
@@ -629,6 +757,8 @@ fun LabsScreen(
                                     style = MaterialTheme.typography.labelSmall,
                                     color = LgColors.InkMuted
                                 )
+                            }
+                        }
                             }
                         }
                     }

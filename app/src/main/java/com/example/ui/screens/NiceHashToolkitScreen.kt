@@ -57,13 +57,16 @@ import com.example.ui.components.NiceHashBrandedLinkButton
 import com.example.ui.components.NiceHashCalculatorsLabSection
 import com.example.ui.components.NiceHashCoinLogoBadge
 import com.example.ui.components.NiceHashMarkLogo
+import com.example.ui.components.DailyPayoutMoversSection
 import com.example.ui.components.NiceHashVirtualDashboardSection
 import com.example.ui.components.NiceHashVirtualMiningStudio
 import com.example.ui.components.NiceHashWordmark
+import com.example.ui.components.PayoutBoardView
 import com.example.ui.components.niceHashMarketplaceUrlForAlgo
 import com.example.ui.theme.DmMonoFontFamily
 import com.example.ui.theme.NiceHashColors
 import com.example.ui.theme.NiceHashFontFamily
+import com.example.viewmodel.DailyPayoutMoversUiState
 import com.example.viewmodel.HomeMineUiState
 import com.example.viewmodel.NiceHashArbitrageUiState
 import java.text.SimpleDateFormat
@@ -72,6 +75,8 @@ import java.util.Locale
 
 private enum class NiceHashToolkitTab(val label: String) {
     STUDIO("Virtual Studio"),
+    PAYOUT_MOVERS("Payout Movers"),
+    TOP_ASICS("Top ASICs"),
     LIVE_DASHBOARD("Live Dashboard"),
     OPTIMIZER("Top-10 Optimizer"),
     LAB("CAD/USD Lab"),
@@ -93,7 +98,10 @@ fun NiceHashToolkitScreen(
     onRefreshMarketplace: (Boolean) -> Unit,
     onScanOptimizer: () -> Unit,
     onToggleAutoPoll: (Boolean) -> Unit,
-    homeMineState: HomeMineUiState? = null
+    homeMineState: HomeMineUiState? = null,
+    dailyPayoutMoversState: DailyPayoutMoversUiState = DailyPayoutMoversUiState(),
+    onRefreshDailyPayoutMovers: () -> Unit = {},
+    onToggleDailyPayoutAutoRefresh: (Boolean) -> Unit = {}
 ) {
     val context = LocalContext.current
     var activeTab by remember { mutableStateOf(NiceHashToolkitTab.STUDIO) }
@@ -264,6 +272,32 @@ fun NiceHashToolkitScreen(
                             onRefreshMarketplace(false)
                             onScanOptimizer()
                         }
+                    )
+                }
+            }
+
+            NiceHashToolkitTab.PAYOUT_MOVERS -> {
+                item {
+                    DailyPayoutMoversSection(
+                        state = dailyPayoutMoversState,
+                        selectedFiat = selectedFiat,
+                        usdToCadRate = fx,
+                        onRefresh = onRefreshDailyPayoutMovers,
+                        onToggleAutoRefresh = onToggleDailyPayoutAutoRefresh,
+                        initialView = PayoutBoardView.MOVERS
+                    )
+                }
+            }
+
+            NiceHashToolkitTab.TOP_ASICS -> {
+                item {
+                    DailyPayoutMoversSection(
+                        state = dailyPayoutMoversState,
+                        selectedFiat = selectedFiat,
+                        usdToCadRate = fx,
+                        onRefresh = onRefreshDailyPayoutMovers,
+                        onToggleAutoRefresh = onToggleDailyPayoutAutoRefresh,
+                        initialView = PayoutBoardView.TOP_ASICS
                     )
                 }
             }

@@ -1337,7 +1337,9 @@ fun LgDigitalAppShell(
                             onToggleHomeMineAutoPoll = viewModel::toggleHomeMineAutoPoll,
                             onSaveNiceHashApiKeys = viewModel::saveNiceHashReadOnlyKeys,
                             onClearNiceHashApiKeys = viewModel::clearNiceHashReadOnlyKeys,
-                            onOpenNiceHashToolkit = { navigateToTab(NiceHashRoute) }
+                            onOpenNiceHashToolkit = { navigateToTab(NiceHashRoute) },
+                            onRefreshDailyPayoutMovers = { viewModel.refreshDailyPayoutMovers(silent = false) },
+                            onToggleDailyPayoutAutoRefresh = viewModel::setDailyPayoutAutoRefresh
                         )
                     }
                     composable<NiceHashRoute> {
@@ -1351,7 +1353,10 @@ fun LgDigitalAppShell(
                             onRefreshMarketplace = viewModel::refreshNiceHashMarketplace,
                             onScanOptimizer = viewModel::scanNiceHashProfitOptimizer,
                             onToggleAutoPoll = viewModel::toggleNiceHashAutoPoll,
-                            homeMineState = labsState.homeMine
+                            homeMineState = labsState.homeMine,
+                            dailyPayoutMoversState = labsState.dailyPayoutMovers,
+                            onRefreshDailyPayoutMovers = { viewModel.refreshDailyPayoutMovers(silent = false) },
+                            onToggleDailyPayoutAutoRefresh = viewModel::setDailyPayoutAutoRefresh
                         )
                     }
                     composable<VaultRoute> {

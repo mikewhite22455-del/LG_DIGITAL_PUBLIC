@@ -498,7 +498,8 @@ fun DashboardScreen(
                     onRefreshAll = onRefreshAll,
                     onNavigateToTrade = onNavigateToTrade,
                     onOpenWalkthrough = onOpenWalkthrough,
-                    onOpenBacktest = { onOpenBacktest(marketsState.selectedHistorySymbol) }
+                    onOpenBacktest = { onOpenBacktest(marketsState.selectedHistorySymbol) },
+                    onNavigateToNiceHashToolkit = onNavigateToNiceHashToolkit
                 )
             }
 
@@ -921,7 +922,8 @@ private fun PortfolioHeroM3Card(
     onRefreshAll: () -> Unit,
     onNavigateToTrade: () -> Unit,
     onOpenWalkthrough: () -> Unit,
-    onOpenBacktest: () -> Unit
+    onOpenBacktest: () -> Unit,
+    onNavigateToNiceHashToolkit: () -> Unit = {}
 ) {
     val uriHandler = LocalUriHandler.current
     CyberFrameCard(
@@ -1027,7 +1029,7 @@ private fun PortfolioHeroM3Card(
                     modifier = Modifier
                         .fillMaxWidth()
                         .circuitTextFieldBackdrop(cornerRadius = 12.dp)
-                        .clickable(onClick = onNavigateToNiceHash)
+                        .clickable(onClick = onNavigateToNiceHashToolkit)
                         .padding(10.dp)
                         .testTag("home_nicehash_desk_link"),
                     verticalAlignment = Alignment.CenterVertically,

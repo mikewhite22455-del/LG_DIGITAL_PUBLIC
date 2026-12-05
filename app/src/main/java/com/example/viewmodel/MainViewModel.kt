@@ -83,12 +83,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val niceHashWorkerClient = com.example.data.remote.NiceHashWorkerMonitorClient()
     private val niceHashVmdsStore = com.example.data.local.EncryptedNiceHashCredentialStore(application)
     private val virtualPackageClient = com.example.data.remote.NiceHashVirtualPackageClient()
+    private val dailyPayoutMoversClient = com.example.data.remote.DailyPayoutMoversClient(viaBtcPublicClient)
     private val asicFarmClient = AsicFarmClient()
     private val liveTradingClient = LiveTradingClient()
     private val exchangePingService = ExchangePingService(credentialStore, liveTradingClient)
     private val aiRepository = AiAdvisorRepository()
     private var niceHashPollJob: kotlinx.coroutines.Job? = null
     private var homeMinePollJob: kotlinx.coroutines.Job? = null
+    private var payoutMoversPollJob: kotlinx.coroutines.Job? = null
 
     private val _marketsState = MutableStateFlow(MarketsUiState())
     val marketsState: StateFlow<MarketsUiState> = _marketsState.asStateFlow()
@@ -4170,6 +4172,58 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         error = res.exceptionOrNull()?.localizedMessage
                     )
                 )
+            }
+        }
+    }
+
+    fun refreshDailyPayoutMovers(silent: Boolean = false) {
+        viewModelScope.launch {
+            if (!silent) {
+                _labsState.update {
+                    it.copy(dailyPayoutMovers = it.dailyPayoutMovers.copy(isLoading = true, error = null))
+                }
+            }
+            val tickers = (_marketsState.value.tickersState as? UiState.Success)?.data.orEmpty()
+            val prevHistory = _labsState.value.dailyPayoutMovers.rows.associate { it.id to it.historyUsd }
+            val result = dailyPayoutMoversClient.fetchLiveMovers(tickers = tickers, previousHistoryById = prevHistory)
+            _labsState.update { prev ->
+                val snap = result.getOrNull()
+                if (snap != null) {
+                    prev.copy(
+                        dailyPayoutMovers = prev.dailyPayoutMovers.copy(
+                            isLoading = false,
+                            rows = snap.rows,
+                            btcPriceUsd = snap.btcPriceUsd,
+                            fetchedAtMs = snap.fetchedAtMs,
+                            liveSourcesLabel = snap.liveSourcesLabel,
+                            error = null
+                        )
+                    )
+                } else {
+                    prev.copy(
+                        dailyPayoutMovers = prev.dailyPayoutMovers.copy(
+                            isLoading = false,
+                            error = result.exceptionOrNull()?.localizedMessage ?: "Live payout feed unavailable"
+                        )
+                    )
+                }
+            }
+        }
+    }
+
+    fun setDailyPayoutAutoRefresh(enabled: Boolean) {
+        _labsState.update {
+            it.copy(dailyPayoutMovers = it.dailyPayoutMovers.copy(autoRefreshEnabled = enabled))
+        }
+        payoutMoversPollJob?.cancel()
+        if (enabled) {
+            payoutMoversPollJob = viewModelScope.launch {
+                while (true) {
+                    kotlinx.coroutines.delay(30_000L)
+                    if (_labsState.value.dailyPayoutMovers.autoRefreshEnabled) {
+                        refreshDailyPayoutMovers(silent = true)
+                    }
+                }
             }
         }
     }

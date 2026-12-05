@@ -199,6 +199,16 @@ data class VirtualPackageScannerUi(
     val error: String? = null
 )
 
+data class DailyPayoutMoversUiState(
+    val isLoading: Boolean = false,
+    val rows: List<com.example.data.remote.MiningPayoutMoverRow> = emptyList(),
+    val btcPriceUsd: Double = 95_000.0,
+    val fetchedAtMs: Long = 0L,
+    val liveSourcesLabel: String = "",
+    val autoRefreshEnabled: Boolean = true,
+    val error: String? = null
+)
+
 data class LabsUiState(
     val breakoutCandidates: List<BreakoutCandidate> = emptyList(),
     val breakoutLoading: Boolean = false,
@@ -213,6 +223,7 @@ data class LabsUiState(
     val marketplaceOptimizer: MarketplaceOptimizerUi = MarketplaceOptimizerUi(),
     val miningDesk: MiningDeskUi = MiningDeskUi(),
     val virtualPackageScanner: VirtualPackageScannerUi = VirtualPackageScannerUi(),
+    val dailyPayoutMovers: DailyPayoutMoversUiState = DailyPayoutMoversUiState(),
     val dcaSymbol: String = "BTC",
     val dcaLiveTicker: MarketTicker? = null,
     val dcaLoading: Boolean = false,
