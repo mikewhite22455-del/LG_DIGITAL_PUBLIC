@@ -61,6 +61,8 @@ import {
 const $ = id => document.getElementById(id);
 const PAPER_STORAGE_KEY = "lg-digital-paper-account-v1";
 const HISTORY_STORAGE_KEY = "lg-digital-paper-history-v1";
+const DESK_MODE_STORAGE_KEY = "lg-digital-desk-mode-v1";
+const LIVE_HISTORY_STORAGE_KEY = "lg-digital-live-history-v1";
 const ALERTS_STORAGE_KEY = "lg-digital-paper-alerts-v1";
 const VOLATILITY_ALERT_STORAGE_KEY = "lg-digital-volatility-alert-v1";
 const STRATEGY_RULES_STORAGE_KEY = "lg-digital-strategy-rules-v1";
@@ -100,7 +102,7 @@ const state = {
   },
   volatilityAlert: { ...DEFAULT_VOLATILITY_ALERT_CONFIG },
   rebalanceTargets: {},
-  simulationMode: "live",
+  simulationMode: "live_exchange",
   feedSource: "aggregated",
   exchanges: {
     kucoin: { status: "connecting", error: null, quotes: {} },
@@ -145,7 +147,7 @@ const state = {
     confirmedQuote: null,
   },
   liveExchange: {
-    venue: "coinbase",
+    venue: "kraken",
     maxOrderUsd: 100,
     status: null,
     account: null,
@@ -458,6 +460,58 @@ function saveSnapshots(next) {
   state.snapshots = next;
   try {
     localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(next));
+  } catch {
+    // Ignore private-mode storage restrictions
+  }
+}
+
+function loadDeskModePrefs() {
+  try {
+    const raw = localStorage.getItem(DESK_MODE_STORAGE_KEY);
+    if (!raw) return;
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === "object") {
+      if (parsed.simulationMode === "live_exchange" || parsed.simulationMode === "historic" || parsed.simulationMode === "live") {
+        state.simulationMode = parsed.simulationMode;
+      }
+      if (typeof parsed.venue === "string") {
+        state.liveExchange.venue = normalizeLiveVenue(parsed.venue);
+      }
+      const cap = Number(parsed.maxOrderUsd);
+      if (Number.isFinite(cap) && cap >= 1 && cap <= 25_000) {
+        state.liveExchange.maxOrderUsd = Math.round(cap);
+      }
+    }
+  } catch {
+    // Keep Live Kraken defaults if storage is unavailable
+  }
+}
+
+function saveDeskModePrefs() {
+  try {
+    localStorage.setItem(DESK_MODE_STORAGE_KEY, JSON.stringify({
+      simulationMode: state.simulationMode,
+      venue: normalizeLiveVenue(state.liveExchange.venue),
+      maxOrderUsd: state.liveExchange.maxOrderUsd,
+    }));
+  } catch {
+    // Ignore private-mode storage restrictions
+  }
+}
+
+function loadLiveSnapshots() {
+  try {
+    const savedHistory = localStorage.getItem(LIVE_HISTORY_STORAGE_KEY);
+    state.liveExchange.snapshots = savedHistory ? validateSnapshots(JSON.parse(savedHistory)) : {};
+  } catch {
+    state.liveExchange.snapshots = {};
+  }
+}
+
+function saveLiveSnapshots(next) {
+  state.liveExchange.snapshots = next;
+  try {
+    localStorage.setItem(LIVE_HISTORY_STORAGE_KEY, JSON.stringify(next));
   } catch {
     // Ignore private-mode storage restrictions
   }
@@ -1388,9 +1442,9 @@ function isLiveExchangeMode() {
 }
 
 function normalizeLiveVenue(raw) {
-  if (raw === "kraken") return "kraken";
+  if (raw === "coinbase") return "coinbase";
   if (raw === "kucoin") return "kucoin";
-  return "coinbase";
+  return "kraken";
 }
 
 function getSelectedLiveVenueInfo() {
@@ -1476,6 +1530,7 @@ function setLiveOrderCap(value) {
   const parsed = Number(value);
   const clamped = Number.isFinite(parsed) ? Math.max(1, Math.min(25_000, Math.round(parsed))) : 100;
   state.liveExchange.maxOrderUsd = clamped;
+  saveDeskModePrefs();
   if ($("live-cap-input")) $("live-cap-input").value = String(clamped);
   document.querySelectorAll("[data-live-cap]").forEach(btn => {
     btn.classList.toggle("active", Number(btn.dataset.liveCap) === clamped);
@@ -1843,7 +1898,7 @@ function saveActiveSnapshots(next) {
   if (isHistoricMode()) {
     state.replay.snapshots = next;
   } else if (isLiveExchangeMode()) {
-    state.liveExchange.snapshots = next;
+    saveLiveSnapshots(next);
   } else {
     saveSnapshots(next);
   }
@@ -1930,6 +1985,7 @@ function setSimulationMode(mode) {
   if (state.simulationMode === nextMode) return;
   stopReplayPlayback();
   state.simulationMode = nextMode;
+  saveDeskModePrefs();
   if (state.pnlRange.preset !== "custom") {
     applyPnlPreset(state.pnlRange.preset, { render: false });
   }
@@ -4212,6 +4268,7 @@ function bindEvents() {
     state.liveExchange.account = null;
     state.liveExchange.syncedAt = 0;
     state.liveExchange.error = null;
+    saveDeskModePrefs();
     renderPaperDesk();
     if (getSelectedLiveVenueInfo().configured) {
       syncLiveExchangeAccount({ silent: true });
@@ -4555,7 +4612,9 @@ function bindEvents() {
 
 /* ---------- Boot ---------- */
 initCircuitCanvas();
+loadDeskModePrefs();
 loadPaperAccount();
+loadLiveSnapshots();
 loadPriceAlerts();
 loadVolatilityAlertConfig();
 loadStrategyRules();
@@ -4566,7 +4625,13 @@ renderAllPricing();
 renderPaperDesk();
 bindEvents();
 fetchConciergeBookingUrls();
-fetchLiveExchangeStatus();
+fetchLiveExchangeStatus().then(() => {
+  if (isLiveExchangeMode() && getSelectedLiveVenueInfo().configured) {
+    syncLiveExchangeAccount({ silent: true });
+  } else {
+    renderPaperDesk();
+  }
+});
 refreshMarkets();
 setInterval(refreshMarkets, 60_000);
 setInterval(renderPaperDesk, 10_000);

@@ -262,7 +262,8 @@ fun LabsScreen(
                                 onSignedOut = onSignedOut,
                                 onAnalyzeResearch = onAnalyzeResearch,
                                 onSaveWatchlist = onSaveWatchlist,
-                                onOpenCoinInTrade = onOpenCoinInTrade
+                                onOpenCoinInTrade = onOpenCoinInTrade,
+                                tradeState = tradeState
                             )
                         }
                     }

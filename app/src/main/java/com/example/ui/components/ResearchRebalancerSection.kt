@@ -81,8 +81,14 @@ fun ResearchRebalancerContent(
         ExchangeCoinCatalogStore.snapshot.allKrakenEnabledSymbols()
     }
     var coinToAdd by remember { mutableStateOf("XRP") }
-    var useLiveKrakenMode by remember { mutableStateOf(false) }
+    var useLiveKrakenMode by remember(tradeState.isLiveMode) { mutableStateOf(tradeState.isLiveMode) }
     var showConfirmLiveRebalanceDialog by remember { mutableStateOf(false) }
+
+    androidx.compose.runtime.LaunchedEffect(useLiveKrakenMode) {
+        if (useLiveKrakenMode && (tradeState.liveAccountSnapshot == null || !tradeState.liveAccountSnapshot.isSynced)) {
+            onRefreshLiveBalance()
+        }
+    }
 
     val mergedTickers = remember(tickers, labsState.screenerTickers) {
         val map = LinkedHashMap<String, MarketTicker>()

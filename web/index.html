@@ -453,22 +453,23 @@
           <div class="sim-mode-left">
             <span class="sim-mode-label">EXECUTION MODE</span>
             <div class="sim-toggle" role="group" aria-label="Trading desk mode">
-              <button type="button" class="sim-toggle-btn active" data-sim-mode="live" aria-pressed="true">Live Paper</button>
-              <button type="button" class="sim-toggle-btn" data-sim-mode="historic" aria-pressed="false">Historic Replay</button>
-              <button type="button" class="sim-toggle-btn" data-sim-mode="live_exchange" aria-pressed="false">
-                <span class="live-arm-dot" aria-hidden="true"></span>Live Exchange
+              <button type="button" class="sim-toggle-btn active" data-sim-mode="live_exchange" aria-pressed="true">
+                <span class="live-arm-dot" aria-hidden="true"></span>Live Kraken / Exchange
               </button>
+              <button type="button" class="sim-toggle-btn" data-sim-mode="live" aria-pressed="false">Live Paper</button>
+              <button type="button" class="sim-toggle-btn" data-sim-mode="historic" aria-pressed="false">Historic Replay</button>
             </div>
           </div>
-          <p id="sim-mode-desc" class="sim-mode-desc">Streaming real-time spot prices. Paper portfolio is saved locally in your browser.</p>
+          <p id="sim-mode-desc" class="sim-mode-desc">LIVE EXCHANGE MODE (Kraken Pro): Server-signed real orders with $100 per-order cap and mandatory confirmation.</p>
         </div>
 
         <!-- Live Exchange Controls Panel (visible only in Live Exchange Mode) -->
-        <div id="live-exchange-controls" class="panel live-exchange-controls" hidden>
+        <div id="live-exchange-controls" class="panel live-exchange-controls">
           <div class="live-controls-top">
             <div class="live-venue-wrap">
               <label for="live-venue-select">LIVE EXECUTION VENUE</label>
               <select id="live-venue-select">
+                <option value="kraken" selected>Kraken Pro (USD Spot · Primary)</option>
                 <option value="coinbase">Coinbase Advanced (USD Spot)</option>
                 <option value="kucoin">KuCoin Spot (USDT Spot · Includes KAS)</option>
               </select>
@@ -497,7 +498,7 @@
 
             <div class="live-actions-wrap">
               <button type="button" id="live-sync-btn" class="btn btn-gold btn-sm">Sync Live Balances</button>
-              <button type="button" id="live-back-paper-btn" class="btn btn-ghost btn-sm">Back to Paper</button>
+              <button type="button" id="live-back-paper-btn" class="btn btn-ghost btn-sm">Switch to Paper</button>
             </div>
           </div>
 
@@ -506,7 +507,7 @@
               <strong id="live-setup-title">Server Credentials Required</strong>
               <p id="live-setup-copy">Add API keys in AI Studio Secrets to enable signed live exchange execution.</p>
             </div>
-            <code id="live-required-secrets" class="live-secrets-code">COINBASE_API_KEY · COINBASE_API_SECRET</code>
+            <code id="live-required-secrets" class="live-secrets-code">KRAKEN_API_KEY · KRAKEN_API_SECRET</code>
           </div>
         </div>
 

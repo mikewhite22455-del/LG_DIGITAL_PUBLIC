@@ -256,7 +256,10 @@ fun DashboardScreen(
                         .heightIn(min = 48.dp)
                 ) {
                     Icon(Icons.Filled.CandlestickChart, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
-                    Text("Open Chart & Paper Desk", fontWeight = FontWeight.Bold)
+                    Text(
+                        if (tradeState?.isLiveMode == true) "Open Chart & Live Kraken Desk" else "Open Chart & Paper Desk",
+                        fontWeight = FontWeight.Bold
+                    )
                 }
 
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
