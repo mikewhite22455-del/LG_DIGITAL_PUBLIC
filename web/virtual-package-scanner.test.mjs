@@ -2,25 +2,43 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { rankEasyMining, rankRentals, scanVirtualPackages } from "./virtual-package-scanner.mjs";
 
-test("rental rank prefers positive edge", () => {
+test("rental rank uses live price with unit-converted pool hint", () => {
   const ranked = rankRentals(
     {
       miningAlgorithms: [
         { name: "SHA256", min_price: 0.0004, max_limit: 10, speed_text: "PH" },
-        { name: "Scrypt", min_price: 0.003, max_limit: 5, speed_text: "GH" },
+        { name: "Scrypt", min_price: 0.003, max_limit: 5, speed_text: "TH" },
       ],
     },
     {
       miningAlgorithms: [
-        { title: "SHA256", algorithm: "SHA256", marketFactor: 0 },
-        { title: "Scrypt", algorithm: "SCRYPT", marketFactor: 0 },
+        {
+          title: "SHA256",
+          algorithm: "SHA256",
+          marketFactor: 1e15,
+          displayMarketFactor: "PH",
+        },
+        {
+          title: "Scrypt",
+          algorithm: "SCRYPT",
+          marketFactor: 1e12,
+          displayMarketFactor: "TH",
+        },
       ],
     },
-    { miningAlgorithms: [] },
+    {
+      miningAlgorithms: [
+        { algorithm: "SHA256", paying: 4e-10 },
+        // live = 1e-8 * 1e12 / 1e8 = 0.1 BTC/TH/day; hint 0.002 GH → 2.0 TH → huge edge
+        { algorithm: "SCRYPT", paying: 1e-8 },
+      ],
+    },
     5,
   );
-  assert.equal(ranked[0].algorithm, "SHA256");
+  assert.ok(ranked.length >= 1);
+  assert.equal(ranked[0].algorithm, "SCRYPT");
   assert.equal(ranked[0].worthIt, true);
+  assert.ok(ranked[0].expectedEdgePct > 3);
 });
 
 test("easymining EV uses 1-in-N odds", () => {

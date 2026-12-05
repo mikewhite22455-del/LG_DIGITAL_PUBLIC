@@ -9,7 +9,7 @@ export const NICEHASH_PUBLIC = {
   stats24h: "https://api2.nicehash.com/main/public/stats/global/24h",
 };
 
-/** Known buyer-side sample pool revenue (BTC / display unit / day) for edge scoring */
+/** Known buyer-side sample pool revenue (BTC / unitHint / day) for edge scoring */
 export const BUYER_POOL_HINTS = {
   SHA256ASICBOOST: { ticker: "BTC", unitHint: "PH", poolRevenue: 0.000445 },
   SHA256: { ticker: "BTC", unitHint: "PH", poolRevenue: 0.000445 },
@@ -23,6 +23,17 @@ export const BUYER_POOL_HINTS = {
   ZELHASH: { ticker: "FLUX", unitHint: "Sol", poolRevenue: 0.000029 },
 };
 
+const UNIT_SCALE = {
+  H: 1,
+  KH: 1e3,
+  MH: 1e6,
+  GH: 1e9,
+  TH: 1e12,
+  PH: 1e15,
+  EH: 1e18,
+  SOL: 1,
+};
+
 export function normalizePaying(raw) {
   const n = Number(raw);
   return Number.isFinite(n) ? n : 0;
@@ -31,6 +42,35 @@ export function normalizePaying(raw) {
 export function normalizeSpeed(raw) {
   const n = Number(raw);
   return Number.isFinite(n) ? n : 0;
+}
+
+export function normalizeUnit(unit) {
+  return String(unit || "")
+    .trim()
+    .toUpperCase()
+    .replace("/S", "");
+}
+
+/** Convert BTC/fromUnit/day → BTC/toUnit/day. null when units incompatible. */
+export function convertRate(rate, fromUnit, toUnit) {
+  const src = normalizeUnit(fromUnit);
+  const dst = normalizeUnit(toUnit);
+  if (!src || !dst) return null;
+  if (src === dst) return rate;
+  const srcScale = UNIT_SCALE[src];
+  const dstScale = UNIT_SCALE[dst];
+  if (srcScale == null || dstScale == null) return null;
+  if ((src === "SOL") !== (dst === "SOL")) return null;
+  return rate * (dstScale / srcScale);
+}
+
+/** SMA paying (sat / base-hash / day) × marketFactor → BTC / display unit / day. */
+export function liveMarketPriceBtc(paying, marketFactor) {
+  const p = Number(paying);
+  const f = Number(marketFactor);
+  if (!(p > 0) || !(f > 0)) return null;
+  const price = (p * f) / 1e8;
+  return Number.isFinite(price) && price > 0 ? price : null;
 }
 
 /**
@@ -52,19 +92,38 @@ export function scoreSellerOpportunity(algo) {
 }
 
 /**
- * Score buyer-side opportunities using live min_price vs sample pool revenue hints.
- * Positive edgePct means sample pool revenue beats the marketplace bid.
+ * Score buyer-side opportunities using live marketplace price (not buy/info min_price floor)
+ * vs sample pool revenue hints, with unit conversion between hint and order speed_text.
  */
 export function scoreBuyerOpportunity(buyRow, meta = {}) {
   const minPrice = normalizePaying(buyRow.min_price);
-  const hint = BUYER_POOL_HINTS[String(buyRow.name || "").toUpperCase().replace(/\s+/g, "")]
-    || BUYER_POOL_HINTS[meta.algorithm]
-    || null;
-  const poolRevenue = hint?.poolRevenue ?? null;
+  const algoKey = String(meta.algorithm || buyRow.name || "")
+    .toUpperCase()
+    .replace(/\s+/g, "");
+  const hint =
+    BUYER_POOL_HINTS[algoKey] ||
+    BUYER_POOL_HINTS[String(buyRow.name || "").toUpperCase().replace(/\s+/g, "")] ||
+    null;
+  const unit =
+    meta.marketUnit ||
+    buyRow.speed_text ||
+    hint?.unitHint ||
+    null;
+
+  let livePrice = null;
+  if (meta.marketPrice != null) {
+    const mp = Number(meta.marketPrice);
+    livePrice = Number.isFinite(mp) && mp > 0 ? mp : null;
+  }
+
+  const poolRevenue =
+    hint != null ? convertRate(hint.poolRevenue, hint.unitHint, unit) : null;
+
   const edgePct =
-    poolRevenue != null && minPrice > 0
-      ? ((poolRevenue - minPrice) / minPrice) * 100
+    poolRevenue != null && livePrice != null && livePrice > 0
+      ? ((poolRevenue - livePrice) / livePrice) * 100
       : null;
+
   const availability = normalizeSpeed(buyRow.max_limit);
   const edgeScore = edgePct == null ? 0 : Math.max(edgePct, -50) + 50;
   const liqBoost = Math.log10(Math.max(availability, 1)) * 2;
@@ -72,8 +131,9 @@ export function scoreBuyerOpportunity(buyRow, meta = {}) {
     algorithm: meta.algorithm || buyRow.name,
     title: buyRow.name,
     ticker: hint?.ticker || "—",
-    unit: buyRow.speed_text || hint?.unitHint || "—",
+    unit: unit || "—",
     minPrice,
+    marketPrice: livePrice,
     maxPrice: normalizePaying(buyRow.max_price),
     minAmount: normalizePaying(buyRow.min_amount),
     minLimit: normalizePaying(buyRow.min_limit),
@@ -87,13 +147,23 @@ export function scoreBuyerOpportunity(buyRow, meta = {}) {
 }
 
 export function rankTopOpportunities(items, limit = 10) {
-  return [...items]
-    .filter((x) => Number.isFinite(x.profitScore))
+  const cleaned = [];
+  for (const item of items) {
+    let score;
+    try {
+      score = Number(item?.profitScore);
+    } catch {
+      continue;
+    }
+    if (!Number.isFinite(score)) continue;
+    cleaned.push({ ...item, profitScore: score });
+  }
+  return cleaned
     .sort((a, b) => b.profitScore - a.profitScore)
     .slice(0, limit)
     .map((item, idx) => ({
-      rank: idx + 1,
       ...item,
+      rank: idx + 1,
       profitScore: Number(item.profitScore.toFixed(2)),
     }));
 }
@@ -111,15 +181,39 @@ export function buildSellerLeaderboard(simpleMultiPayload, limit = 10) {
   return rankTopOpportunities(scored, limit);
 }
 
-export function buildBuyerLeaderboard(buyInfoPayload, algorithmsPayload, limit = 10) {
+export function buildBuyerLeaderboard(
+  buyInfoPayload,
+  algorithmsPayload,
+  simpleMultiPayload = null,
+  limit = 10,
+) {
+  // Back-compat: older callers passed (buy, algorithms, limit)
+  if (typeof simpleMultiPayload === "number") {
+    limit = simpleMultiPayload;
+    simpleMultiPayload = null;
+  }
   const buyList = buyInfoPayload?.miningAlgorithms || [];
   const metaByTitle = new Map(
     (algorithmsPayload?.miningAlgorithms || []).map((a) => [a.title, a]),
   );
+  const payingByAlgo = new Map(
+    (simpleMultiPayload?.miningAlgorithms || []).map((r) => [
+      r.algorithm,
+      Number(r.paying) || 0,
+    ]),
+  );
   const scored = buyList.map((row) => {
     const meta = metaByTitle.get(row.name) || {};
+    const algorithm = meta.algorithm || String(row.name || "").toUpperCase();
+    const marketFactor = Number(meta.marketFactor || meta.priceFactor) || 0;
+    const paying = payingByAlgo.get(algorithm) || 0;
+    const marketPrice = liveMarketPriceBtc(paying, marketFactor);
+    const marketUnit =
+      row.speed_text || meta.displayMarketFactor || meta.displayPriceFactor || null;
     return scoreBuyerOpportunity(row, {
-      algorithm: meta.algorithm || String(row.name || "").toUpperCase(),
+      algorithm,
+      marketPrice,
+      marketUnit,
     });
   });
   return rankTopOpportunities(scored, limit);
@@ -147,11 +241,9 @@ export async function scanNiceHashProfitOptimizer(fetchFn = fetch, { limit = 10 
   ]);
 
   const sellerTop = buildSellerLeaderboard(simple, limit);
-  const buyerTop = buildBuyerLeaderboard(buyInfo, algorithms, limit);
+  const buyerTop = buildBuyerLeaderboard(buyInfo, algorithms, simple, limit);
 
-  const statsByAlgoId = new Map(
-    (stats?.algos || []).map((row) => [row.a, row]),
-  );
+  const statsByAlgoId = new Map((stats?.algos || []).map((row) => [row.a, row]));
   const algoOrder = new Map(
     (algorithms?.miningAlgorithms || []).map((a) => [a.algorithm, a.order]),
   );

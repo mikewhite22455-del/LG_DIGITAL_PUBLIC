@@ -29,20 +29,33 @@ class NiceHashVirtualPackageClient {
         .followRedirects(false)
         .build()
 
+    private data class PoolHint(val unitHint: String, val poolRevenue: Double)
+
     private val poolHints = mapOf(
-        "SCRYPT" to 0.002,
-        "SHA256" to 0.000445,
-        "SHA256ASICBOOST" to 0.000445,
-        "KAWPOW" to 0.000041,
-        "KHEAVYHASH" to 0.000171,
-        "EQUIHASH" to 0.00009,
-        "RANDOMX" to 0.000101,
-        "RANDOMXMONERO" to 0.000101,
-        "DAGGERHASHIMOTO" to 0.000055,
-        "ETCHASH" to 0.000048,
-        "AUTOLYKOS" to 0.000048,
-        "OCTOPUS" to 0.000036,
-        "ZELHASH" to 0.000029
+        "SCRYPT" to PoolHint("GH", 0.002),
+        "SHA256" to PoolHint("PH", 0.000445),
+        "SHA256ASICBOOST" to PoolHint("PH", 0.000445),
+        "KAWPOW" to PoolHint("MH", 0.000041),
+        "KHEAVYHASH" to PoolHint("TH", 0.000171),
+        "EQUIHASH" to PoolHint("Sol", 0.00009),
+        "RANDOMX" to PoolHint("MH", 0.000101),
+        "RANDOMXMONERO" to PoolHint("MH", 0.000101),
+        "DAGGERHASHIMOTO" to PoolHint("MH", 0.000055),
+        "ETCHASH" to PoolHint("MH", 0.000048),
+        "AUTOLYKOS" to PoolHint("MH", 0.000048),
+        "OCTOPUS" to PoolHint("MH", 0.000036),
+        "ZELHASH" to PoolHint("Sol", 0.000029)
+    )
+
+    private val unitScale = mapOf(
+        "H" to 1.0,
+        "KH" to 1e3,
+        "MH" to 1e6,
+        "GH" to 1e9,
+        "TH" to 1e12,
+        "PH" to 1e15,
+        "EH" to 1e18,
+        "SOL" to 1.0
     )
 
     suspend fun scan(mode: Mode, limit: Int = 10): Result<List<RankedOffer>> = withContext(Dispatchers.IO) {
@@ -87,16 +100,21 @@ class NiceHashVirtualPackageClient {
                     ?: title.uppercase().replace(" ", "")
                 val marketFactor = num(meta?.opt("marketFactor") ?: meta?.opt("priceFactor"))
                 val paying = payingByAlgo[algorithm.uppercase()] ?: 0.0
-                val livePrice = if (paying > 0.0 && marketFactor > 0.0) paying * marketFactor / 1e8 else num(row.opt("min_price"))
+                // Live marketplace price only — never the static buy/info min_price floor.
+                val livePrice = liveMarketPriceBtc(paying, marketFactor)
                 val unit = row.optString("speed_text").ifBlank {
                     meta?.optString("displayMarketFactor").orEmpty()
+                }.ifBlank {
+                    meta?.optString("displayPriceFactor").orEmpty()
                 }.ifBlank { "—" }
+                val hint = poolHints[algorithm.uppercase().replace(" ", "")]
+                val poolRevenue = hint?.let { convertRate(it.poolRevenue, it.unitHint, unit) }
                 out += RentalOffer(
                     algorithm = algorithm,
                     title = title.ifBlank { algorithm },
                     unit = unit,
-                    marketPriceBtcPerUnitDay = livePrice,
-                    poolRevenueHintBtcPerUnitDay = poolHints[algorithm.uppercase().replace(" ", "")],
+                    marketPriceBtcPerUnitDay = livePrice ?: 0.0,
+                    poolRevenueHintBtcPerUnitDay = poolRevenue,
                     maxLimit = num(row.opt("max_limit")),
                     minAmountBtc = num(row.opt("min_amount"))
                 )
@@ -166,6 +184,26 @@ class NiceHashVirtualPackageClient {
             }
         }
     }
+
+    private fun liveMarketPriceBtc(paying: Double, marketFactor: Double): Double? {
+        if (paying <= 0.0 || marketFactor <= 0.0) return null
+        val price = paying * marketFactor / 1e8
+        return price.takeIf { it.isFinite() && it > 0.0 }
+    }
+
+    private fun convertRate(rate: Double, fromUnit: String, toUnit: String): Double? {
+        val src = normalizeUnit(fromUnit)
+        val dst = normalizeUnit(toUnit)
+        if (src.isBlank() || dst.isBlank()) return null
+        if (src == dst) return rate
+        val srcScale = unitScale[src] ?: return null
+        val dstScale = unitScale[dst] ?: return null
+        if ((src == "SOL") != (dst == "SOL")) return null
+        return rate * (dstScale / srcScale)
+    }
+
+    private fun normalizeUnit(unit: String): String =
+        unit.trim().uppercase().replace("/S", "")
 
     private fun num(value: Any?): Double = when (value) {
         null, JSONObject.NULL -> 0.0
