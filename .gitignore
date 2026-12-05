@@ -22,3 +22,7 @@ app/google-services.json
 node_modules/
 web/.data/
 
+
+# Local signing material — never commit
+debug.keystore
+*.jks

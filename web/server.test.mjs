@@ -870,13 +870,28 @@ test("Adaptive Miner serves cached FX data and declines duplicate mining order a
       body: JSON.stringify({ simulated: false }),
     });
     assert.deepEqual((await Promise.all([attempt(), attempt()])).map(response => response.status), [405, 405]);
-    const disabledQuotes = await Promise.all([
-      fetch(`${base}/api/mining/quote`, { method: "POST", body: JSON.stringify({ accountId: "test" }) }),
-      fetch(`${base}/api/mining/quote?quoteId=test&accountId=test`),
-    ]);
-    for (const response of disabledQuotes) {
-      assert.equal(response.status, 403);
-      assert.deepEqual(await response.json(), { status: "EXECUTE_DISABLED", livePurchasesEnabled: false });
-    }
+    const createRes = await fetch(`${base}/api/mining/quote`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        accountId: "test",
+        algorithm: "SHA256",
+        packageOrMarketId: "marketplace",
+        spendUsd: 25,
+        idempotencyKey: "server-test-quote-1",
+      }),
+    });
+    assert.equal(createRes.status, 200);
+    const created = await createRes.json();
+    assert.equal(created.status, "QUOTED");
+    assert.equal(created.livePurchasesEnabled, true);
+    const execRes = await fetch(
+      `${base}/api/mining/quote?quoteId=${encodeURIComponent(created.quoteId)}&accountId=test`
+    );
+    assert.equal(execRes.status, 200);
+    const executed = await execRes.json();
+    assert.equal(executed.status, "CHECKOUT_READY");
+    assert.equal(executed.livePurchasesEnabled, true);
+    assert.match(executed.officialBuyUrl, /nicehash\.com/);
   });
 });

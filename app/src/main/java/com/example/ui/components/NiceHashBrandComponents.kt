@@ -366,7 +366,7 @@ fun NiceHashToolkitHomePreviewCard(
                     .padding(horizontal = 9.dp, vertical = 4.dp)
             ) {
                 Text(
-                    text = "PURCHASES OFF",
+                    text = "CHECKOUT ON",
                     fontFamily = DmMonoFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 10.sp,
@@ -376,7 +376,7 @@ fun NiceHashToolkitHomePreviewCard(
         }
 
         Text(
-            text = "Mine smarter with Adaptive Miner: physical-vs-rental Strategy Lab, Virtual Mining Studio, Top-10 optimizer, TOU electricity, and ACTUAL/ESTIMATE/STALE tags — live hashpower buys stay disabled pending approval.",
+            text = "Mine smarter with Adaptive Miner: physical-vs-rental Strategy Lab, Virtual Mining Studio, Top-10 optimizer, TOU electricity, and ACTUAL/ESTIMATE/STALE tags — live checkout opens official NiceHash with spend caps (no private order API).",
             fontFamily = NiceHashFontFamily,
             fontSize = 12.5.sp,
             lineHeight = 18.sp,

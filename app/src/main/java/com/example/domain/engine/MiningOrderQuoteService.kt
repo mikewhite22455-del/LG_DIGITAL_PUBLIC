@@ -6,17 +6,19 @@ import java.util.concurrent.ConcurrentHashMap
 /**
  * Account-scoped mining order quote control plane.
  *
- * LIVE hashpower purchases stay hard-disabled ([LIVE_PURCHASES_ENABLED] = false)
- * pending separate business, KYB, payment, and regulatory approval.
- * Quotes, idempotency keys, spending caps, and audit logs are recorded so a future
- * enablement path is safe — execute always returns DISABLED.
+ * Live purchases are enabled as **authorized external checkout** to official NiceHash
+ * marketplace / EasyMining URLs. Quotes use per-account idempotency, spend caps, expiry,
+ * and audit logs. LG Digital does **not** call NiceHash private order / pool-switch /
+ * withdrawal APIs.
  */
 enum class MiningOrderQuoteStatus {
     QUOTED,
     REJECTED_CAP,
     REJECTED_INVALID,
+    REJECTED_EXPIRED,
     EXECUTE_DISABLED,
-    DUPLICATE_IDEMPOTENCY
+    DUPLICATE_IDEMPOTENCY,
+    CHECKOUT_READY
 }
 
 data class MiningOrderQuoteRequest(
@@ -52,8 +54,8 @@ data class MiningOrderAuditEntry(
 )
 
 object MiningOrderQuoteService {
-    /** Hard gate — do not flip without separate product/legal authorization. */
-    const val LIVE_PURCHASES_ENABLED: Boolean = false
+    /** Authorized: open official NiceHash checkout after quote + spend-cap checks. */
+    const val LIVE_PURCHASES_ENABLED: Boolean = true
 
     const val DEFAULT_DAILY_SPEND_CAP_USD: Double = 250.0
     const val QUOTE_TTL_MS: Long = 5 * 60_000L
@@ -73,6 +75,8 @@ object MiningOrderQuoteService {
 
     @Synchronized
     fun auditEntries(): List<MiningOrderAuditEntry> = auditLog.toList()
+
+    fun spentTodayUsd(accountId: String): Double = spentTodayUsdByAccount[accountId.trim()] ?: 0.0
 
     @Synchronized
     fun createQuote(
@@ -118,6 +122,12 @@ object MiningOrderQuoteService {
             )
         }
 
+        val buyUrl = if (market.contains("easy", ignoreCase = true)) {
+            NICEHASH_EASYMINING_URL
+        } else {
+            niceHashMarketplaceUrlForAlgo(algorithm)
+        }
+
         val quote = MiningOrderQuote(
             quoteId = "mq_${UUID.randomUUID().toString().replace("-", "").take(16)}",
             accountId = account,
@@ -129,28 +139,31 @@ object MiningOrderQuoteService {
             status = MiningOrderQuoteStatus.QUOTED,
             createdAtMs = nowMs,
             expiresAtMs = nowMs + QUOTE_TTL_MS,
-            message = "Quote reserved. Live purchases disabled — open NiceHash officially to buy.",
-            officialBuyUrl = if (request.packageOrMarketId.contains("easy", ignoreCase = true)) {
-                NICEHASH_EASYMINING_URL
-            } else {
-                NICEHASH_MARKETPLACE_URL
-            }
+            message = "Quote reserved. Execute to open authorized NiceHash checkout (spend caps apply).",
+            officialBuyUrl = buyUrl
         )
         quotesByIdempotency[key] = quote
         audit(account, quote.quoteId, "QUOTED", "spend=${request.spendUsd} ${quote.currency}", nowMs)
         return quote
     }
 
+    @Synchronized
     fun executeQuote(
         quoteId: String,
         accountId: String,
-        nowMs: Long = System.currentTimeMillis()
+        nowMs: Long = System.currentTimeMillis(),
+        dailySpendCapUsd: Double = DEFAULT_DAILY_SPEND_CAP_USD
     ): MiningOrderQuote {
+        val account = accountId.trim()
+        quotesByIdempotency.entries.removeIf {
+            it.value.expiresAtMs <= nowMs && it.value.status != MiningOrderQuoteStatus.CHECKOUT_READY
+        }
+
         val quote = quotesByIdempotency.values.firstOrNull {
-            it.quoteId == quoteId && it.accountId == accountId.trim() && it.expiresAtMs > nowMs
+            it.quoteId == quoteId && it.accountId == account
         } ?: return MiningOrderQuote(
             quoteId = quoteId,
-            accountId = accountId,
+            accountId = account,
             algorithm = "",
             packageOrMarketId = "",
             spendUsd = 0.0,
@@ -163,17 +176,59 @@ object MiningOrderQuoteService {
             officialBuyUrl = NICEHASH_MARKETPLACE_URL
         )
 
-        // Hard refuse — never place marketplace orders from LG Digital.
-        val disabled = quote.copy(
-            status = MiningOrderQuoteStatus.EXECUTE_DISABLED,
-            message = if (!LIVE_PURCHASES_ENABLED) {
-                "Live hashpower purchases disabled pending business approval. Use official NiceHash links."
-            } else {
-                "Execution path not authorized in this build."
-            }
+        if (quote.status == MiningOrderQuoteStatus.CHECKOUT_READY) {
+            audit(account, quoteId, "DUPLICATE_EXECUTE", "Idempotent checkout replay", nowMs)
+            return quote
+        }
+
+        if (!LIVE_PURCHASES_ENABLED) {
+            val disabled = quote.copy(
+                status = MiningOrderQuoteStatus.EXECUTE_DISABLED,
+                message = "Live hashpower purchases disabled pending business approval. Use official NiceHash links."
+            )
+            audit(account, quoteId, "EXECUTE_DISABLED", disabled.message, nowMs)
+            return disabled
+        }
+
+        if (nowMs > quote.expiresAtMs) {
+            val expired = quote.copy(
+                status = MiningOrderQuoteStatus.REJECTED_EXPIRED,
+                message = "Quote expired — create a fresh quote before checkout"
+            )
+            quotesByIdempotency[account to quote.idempotencyKey] = expired
+            audit(account, quoteId, "REJECTED_EXPIRED", expired.message, nowMs)
+            return expired
+        }
+
+        val spent = spentTodayUsdByAccount[account] ?: 0.0
+        if (spent + quote.spendUsd > dailySpendCapUsd) {
+            val capped = quote.copy(
+                status = MiningOrderQuoteStatus.REJECTED_CAP,
+                message = "Spend cap exceeded (cap $$dailySpendCapUsd / day)"
+            )
+            audit(account, quoteId, "REJECTED_CAP", capped.message, nowMs)
+            return capped
+        }
+
+        spentTodayUsdByAccount[account] = spent + quote.spendUsd
+        val ready = quote.copy(
+            status = MiningOrderQuoteStatus.CHECKOUT_READY,
+            message = "Checkout authorized. Complete purchase on official NiceHash — LG does not place private API orders."
         )
-        audit(accountId, quoteId, "EXECUTE_DISABLED", disabled.message, nowMs)
-        return disabled
+        quotesByIdempotency[account to quote.idempotencyKey] = ready
+        audit(
+            account,
+            quoteId,
+            "CHECKOUT_READY",
+            "spend=${quote.spendUsd} ${quote.currency} url=${ready.officialBuyUrl}",
+            nowMs
+        )
+        return ready
+    }
+
+    fun niceHashMarketplaceUrlForAlgo(algorithm: String): String {
+        val slug = algorithm.trim().lowercase().replace(Regex("[^a-z0-9]+"), "")
+        return if (slug.isBlank()) NICEHASH_MARKETPLACE_URL else "https://www.nicehash.com/marketplace/$slug"
     }
 
     private fun reject(

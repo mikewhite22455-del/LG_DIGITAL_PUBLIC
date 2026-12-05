@@ -18,7 +18,12 @@ import {
   rankAsicCatalog,
 } from "./mining-hub-live.mjs";
 
-import { comparePhysicalVsRental } from "./adaptive-miner-lab.mjs";
+import {
+  comparePhysicalVsRental,
+  createMiningOrderQuote,
+  executeMiningOrderQuote,
+  LIVE_PURCHASES_ENABLED,
+} from "./adaptive-miner-lab.mjs";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
 const files = {
@@ -504,15 +509,21 @@ export function createApp({
     const urlObj = new URL(req.url, "http://localhost");
     const path = urlObj.pathname;
 
-    if (path === "/api/mining/quote") {
-      res.writeHead(403, { "Content-Type": "application/json", "Cache-Control": "no-store" });
-      res.end(JSON.stringify({ status: "EXECUTE_DISABLED", livePurchasesEnabled: false }));
-      return;
-    }
-
     const clientIp = String(req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "unknown").split(",")[0].trim();
 
     if (req.method === "POST") {
+      if (path === "/api/mining/quote") {
+        try {
+          const body = await readJsonBody(req, 8_192);
+          const quote = createMiningOrderQuote(body || {});
+          res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+          res.end(JSON.stringify(quote));
+        } catch (error) {
+          res.writeHead(400, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+          res.end(JSON.stringify({ error: error.message || "Could not create mining quote." }));
+        }
+        return;
+      }
       if (path === "/api/leads") {
         try {
           const body = await readJsonBody(req, 8_192);
@@ -899,6 +910,18 @@ export function createApp({
       });
       res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
       res.end(JSON.stringify({ ...plan, source: "illustrative benchmark" }));
+      return;
+    }
+    if (path === "/api/mining/quote") {
+      const quoteId = urlObj.searchParams.get("quoteId") || "";
+      const accountId = urlObj.searchParams.get("accountId") || "";
+      const executed = executeMiningOrderQuote(quoteId, accountId);
+      res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+      res.end(JSON.stringify({
+        ...executed,
+        livePurchasesEnabled: LIVE_PURCHASES_ENABLED,
+        note: "GET runs execute (authorized NiceHash checkout when live). POST /api/mining/quote to create a quote. LG never posts NiceHash private order APIs.",
+      }));
       return;
     }
     const file = files[path];

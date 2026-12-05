@@ -64,7 +64,7 @@ fun AdaptiveMinerStrategyLabSection(
                 Text("Estimated time to payout threshold: $payoutTime")
             }
         }
-        Text("Daily average tariff. Threshold assumes a zero starting balance. Live purchases and recurring orders are disabled.")
+        Text("Daily average tariff. Threshold assumes a zero starting balance. Live checkout opens official NiceHash after quote + spend-cap checks; recurring private API orders stay off.")
     }
 }
 

@@ -188,7 +188,7 @@ fun NiceHashToolkitScreen(
 
                 Text("Adaptive Miner", style = androidx.compose.material3.MaterialTheme.typography.headlineSmall)
                 Text(
-                    text = "Compare pool returns, monitor workers and simulate NiceHash rentals in CAD or USD.",
+                    text = "Compare pool returns, monitor workers and simulate NiceHash rentals in CAD or USD. Live checkout authorized via official NiceHash (caps + audit; no private order API).",
                     fontFamily = NiceHashFontFamily,
                     fontSize = 12.5.sp,
                     lineHeight = 18.sp,
