@@ -250,8 +250,6 @@ data class ResearchProjection(
     val regimeLabel: String
 )
 
-private const val RISK_UNLIMITED_NOTIONAL_USD = 1_000_000_000.0
-
 enum class RiskProfile(
     val label: String,
     val maxOrderUsd: Double,
@@ -266,7 +264,7 @@ enum class RiskProfile(
 
     companion object {
         /** Sentinel: treat as uncapped; autopilot/live sizing uses available cash only. */
-        const val UNLIMITED_NOTIONAL_USD = RISK_UNLIMITED_NOTIONAL_USD
+        const val UNLIMITED_NOTIONAL_USD = 1_000_000_000.0
 
         fun isUnlimited(notionalUsd: Double): Boolean = notionalUsd >= UNLIMITED_NOTIONAL_USD / 2.0
     }
