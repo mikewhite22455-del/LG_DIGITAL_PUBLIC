@@ -55,7 +55,7 @@ object MiningProfitMath {
     }
 
     fun reachesImprovement(baseline: Double, alternative: Double, thresholdPercent: Double): Boolean {
-        if (!thresholdPercent.isFinite() || thresholdPercent < 0.0 || alternative <= 0.0) return false
+        if (!thresholdPercent.isFinite() || thresholdPercent < 0.0 || alternative <= 0.0 || alternative <= baseline) return false
         return improvementPercent(baseline, alternative)?.let { it >= thresholdPercent } ?: false
     }
 }

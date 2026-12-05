@@ -58,6 +58,8 @@ class MiningProfitMathTest {
     @Test fun improvementRequiresPositiveBaselineAndValidThreshold() {
         assertTrue(MiningProfitMath.reachesImprovement(10.0, 10.5, 5.0))
         assertFalse(MiningProfitMath.reachesImprovement(10.0, 10.4, 5.0))
+        assertFalse(MiningProfitMath.reachesImprovement(10.0, 10.0, 0.0))
+        assertTrue(MiningProfitMath.reachesImprovement(10.0, 10.01, 0.0))
         assertFalse(MiningProfitMath.reachesImprovement(-1.0, 1.0, 5.0))
         assertFalse(MiningProfitMath.reachesImprovement(0.0, 1.0, 5.0))
         assertFalse(MiningProfitMath.reachesImprovement(10.0, 11.0, Double.NaN))
