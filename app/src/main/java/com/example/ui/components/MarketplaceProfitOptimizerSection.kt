@@ -179,6 +179,8 @@ fun MarketplaceProfitOptimizerSection(
 
 @Composable
 private fun OptimizerRowCard(row: MarketplaceOptimizerRow) {
+    val uriHandler = LocalUriHandler.current
+    val symbol = (row.ticker ?: row.algorithm).substringBefore("/").ifBlank { "BTC" }
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -186,18 +188,33 @@ private fun OptimizerRowCard(row: MarketplaceOptimizerRow) {
             .background(LgColors.ElevatedSlate.copy(alpha = 0.65f))
             .border(1.dp, LgColors.Turquoise.copy(alpha = 0.25f), RoundedCornerShape(10.dp))
             .padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp)
+        verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                "#${row.rank} ${row.title}",
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
-                color = LgColors.InkPrimary
-            )
+            Row(
+                modifier = Modifier.weight(1f),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                NiceHashCoinLogoBadge(symbol = symbol, size = 30.dp)
+                Column {
+                    Text(
+                        "#${row.rank} ${row.title}",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = LgColors.InkPrimary
+                    )
+                    Text(
+                        "${row.algorithm} · $symbol",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = LgColors.InkMuted
+                    )
+                }
+            }
             Text(
                 "Score ${"%.2f".format(row.profitScore)}",
                 style = MaterialTheme.typography.labelMedium,
@@ -217,10 +234,18 @@ private fun OptimizerRowCard(row: MarketplaceOptimizerRow) {
                 else -> "Edge ${"%+.1f".format(edge)}% · ${if (row.worthIt) "Worth a look" else "Thin / skip"}"
             }
             Text(
-                "${row.ticker ?: "—"} · ${row.unit ?: "—"} · $edgeLabel",
+                "${row.unit ?: "—"} · $edgeLabel",
                 style = MaterialTheme.typography.labelSmall,
                 color = if ((edge ?: 0.0) >= 0) LgColors.Turquoise else LgColors.AmberWarn
             )
+        }
+        OutlinedButton(
+            onClick = {
+                runCatching { uriHandler.openUri(niceHashMarketplaceUrlForAlgo(row.algorithm)) }
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(if (row.side == "buyer") "Buy $symbol on NiceHash" else "Open $symbol market")
         }
     }
 }

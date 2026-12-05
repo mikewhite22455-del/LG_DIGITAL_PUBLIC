@@ -158,7 +158,6 @@ fun DashboardScreen(
     onAskCopilotForCoin: (MarketTicker) -> Unit,
     onNavigateToAdvisor: () -> Unit,
     onNavigateToMining: () -> Unit,
-    onNavigateToNiceHash: () -> Unit = {},
     onNavigateToTrade: () -> Unit,
     onOpenAllPagesPreview: () -> Unit,
     onOpenWalkthrough: () -> Unit = onOpenAllPagesPreview,
