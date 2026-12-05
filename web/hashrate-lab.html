@@ -903,13 +903,14 @@
         <p class="tool-note">
           Scans NiceHash public APIs
           (<a href="https://www.nicehash.com/software-developers" target="_blank" rel="noopener noreferrer">software-developers</a>)
-          and ranks the top 10 seller payouts and buyer marketplace edges translated directly into <strong data-curr-label>CAD</strong>.
-          Each row includes coin badges and a direct branded link into NiceHash.
+          and ranks seller payouts. Buyer rows show illustrative net amounts in <strong data-curr-label>CAD</strong>, not recommendations.
+          They use the order spend, pool fee, and withdrawal/other fee inputs in the Profit Reality Check below.
+          Standard BTC orders include the <a href="https://www.nicehash.com/support/hash-power-marketplace/general-help/what-is-the-service-fee-for-buyers" target="_blank" rel="noopener noreferrer">published NiceHash buyer fees</a>. Pool payouts are samples; confirm actual fees and prices before any order.
         </p>
         <p id="hl-optimizer-status" class="tool-note tool-note-tight">Tap Scan All to analyze live NiceHash algorithms.</p>
         <div class="hl-opt-tabs" role="tablist" aria-label="Optimizer side">
           <button type="button" class="btn btn-teal btn-sm hl-opt-tab active" data-opt-tab="seller">Seller Top 10 · mine &amp; get paid</button>
-          <button type="button" class="btn btn-outline btn-sm hl-opt-tab" data-opt-tab="buyer">Buyer Top 10 · buy hashrate edge</button>
+          <button type="button" class="btn btn-outline btn-sm hl-opt-tab" data-opt-tab="buyer">Buyer · sample net after fees</button>
         </div>
         <ol id="hl-optimizer-list" class="hl-opt-list" aria-live="polite"></ol>
       </section>
@@ -934,7 +935,7 @@
                 <th>Pool revenue (<span data-curr-label>CAD</span>)</th>
                 <th>Edge</th>
                 <th>Avail. hash</th>
-                <th>Verdict</th>
+                <th>Data status</th>
                 <th>NiceHash</th>
               </tr>
             </thead>
@@ -1074,9 +1075,9 @@
         <div class="tool-grid">
           <div class="tool-form-card">
             <label class="tool-field"><span>Order cost spent (<span data-curr-label>CAD</span>)</span><input id="hl-profit-spent" type="number" step="1" min="0" value="220"></label>
-            <label class="tool-field"><span>Pool payout received (<span data-curr-label>CAD</span>)</span><input id="hl-profit-payout" type="number" step="1" min="0" value="232"></label>
+            <label class="tool-field"><span>Gross pool payout before fees (<span data-curr-label>CAD</span>)</span><input id="hl-profit-payout" type="number" step="1" min="0" value="232"></label>
             <label class="tool-field"><span>Pool fee rate (e.g. 0.01 = 1%)</span><input id="hl-profit-poolfee" type="number" step="0.001" min="0" max="0.05" value="0.01"></label>
-            <label class="tool-field"><span>Other / withdraw fees (<span data-curr-label>CAD</span>)</span><input id="hl-profit-other" type="number" step="0.25" min="0" value="0.75"></label>
+            <label class="tool-field"><span>Withdrawal, conversion &amp; other fees (<span data-curr-label>CAD</span>)</span><input id="hl-profit-other" type="number" step="0.25" min="0" value="0.75"></label>
             <label class="tool-field"><span>BTC reference price (USD)</span><input id="hl-profit-btc-usd" type="number" step="100" value="100000"></label>
             <p class="tool-note">
               Enter your order spend and pool payout directly in <strong data-curr-label>CAD</strong>. Automatically deducts NiceHash’s 3% buyer fee + 0.00001 BTC order create fee + pool &amp; withdraw fees.
