@@ -1426,6 +1426,8 @@ fun LgDigitalAppShell(
                             onRefreshMiningWorkers = viewModel::refreshMiningWorkers,
                             onAddMiningProfitAlert = viewModel::addMiningProfitAlert,
                             onDeleteMiningProfitAlert = viewModel::deleteMiningProfitAlert,
+                            onSelectVirtualPackageMode = viewModel::selectVirtualPackageMode,
+                            onScanVirtualPackages = viewModel::scanVirtualPackages,
                             onOpenCoinInTrade = { sym ->
                                 viewModel.selectTradeSymbol(sym)
                                 navigateToTab(TradeRoute)
