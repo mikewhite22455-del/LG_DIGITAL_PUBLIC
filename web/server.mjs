@@ -17,6 +17,12 @@ import {
   fetchViaBtcOverview,
   rankAsicCatalog,
 } from "./mining-hub-live.mjs";
+import {
+  comparePhysicalVsRental,
+  createMiningOrderQuote,
+  executeMiningOrderQuote,
+  LIVE_PURCHASES_ENABLED,
+} from "./adaptive-miner-lab.mjs";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
 const files = {
@@ -52,6 +58,7 @@ const files = {
   "/tools.js": ["tools.js", "text/javascript; charset=utf-8"],
   "/hashrate-lab.js": ["hashrate-lab.js", "text/javascript; charset=utf-8"],
   "/hashrate-lab.mjs": ["hashrate-lab.mjs", "text/javascript; charset=utf-8"],
+  "/adaptive-miner-lab.mjs": ["adaptive-miner-lab.mjs", "text/javascript; charset=utf-8"],
   "/nicehash-public.mjs": ["nicehash-public.mjs", "text/javascript; charset=utf-8"],
   "/pool-profit-compare.mjs": ["pool-profit-compare.mjs", "text/javascript; charset=utf-8"],
   "/virtual-package-scanner.mjs": ["virtual-package-scanner.mjs", "text/javascript; charset=utf-8"],
@@ -537,6 +544,18 @@ export function createApp({
         res.end(JSON.stringify({ ok: true }));
         return;
       }
+      if (path === "/api/mining/quote") {
+        try {
+          const body = await readJsonBody(req, 8_192);
+          const quote = createMiningOrderQuote(body || {});
+          res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+          res.end(JSON.stringify(quote));
+        } catch (error) {
+          res.writeHead(400, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+          res.end(JSON.stringify({ error: error.message || "Could not create mining quote." }));
+        }
+        return;
+      }
       if (path !== "/api/live/order") {
         res.writeHead(405, { Allow: "GET" }).end();
         return;
@@ -822,6 +841,47 @@ export function createApp({
         kwhRateUsd: Number.isFinite(kwh) && kwh >= 0 ? kwh : 0.08,
         items,
         disclaimer: "Hardware street prices and daily estimates are educational references only.",
+      }));
+      return;
+    }
+    if (path === "/api/mining/strategy-lab") {
+      const btcUsd = Number(urlObj.searchParams.get("btcUsd") || 100000);
+      const plan = comparePhysicalVsRental({
+        physical: {
+          profileId: "antminer-s21-pro",
+          name: "Antminer S21 Pro (owned)",
+          algorithm: "SHA256",
+          hashrate: 234,
+          hashrateUnit: "TH/s",
+          powerWatts: 3510,
+          grossRevenueUsdPerDay: Number(urlObj.searchParams.get("grossUsd") || 18),
+          poolFeePercent: 2,
+        },
+        rental: {
+          label: "NiceHash SHA256 rental",
+          algorithm: "SHA256",
+          units: 1,
+          unitLabel: "PH/s",
+          marketPriceBtcPerUnitDay: 0.000412,
+          poolRevenueBtcPerUnitDay: 0.000445,
+          durationHours: 24,
+          isEasyMining: false,
+        },
+        btcUsd: Number.isFinite(btcUsd) && btcUsd > 1000 ? btcUsd : 100000,
+      });
+      res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+      res.end(JSON.stringify(plan));
+      return;
+    }
+    if (path === "/api/mining/quote") {
+      const quoteId = urlObj.searchParams.get("quoteId") || "";
+      const accountId = urlObj.searchParams.get("accountId") || "";
+      const executed = executeMiningOrderQuote(quoteId, accountId);
+      res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+      res.end(JSON.stringify({
+        ...executed,
+        livePurchasesEnabled: LIVE_PURCHASES_ENABLED,
+        note: "GET runs the disabled execute gate for reconciliation tests; live buys remain off. POST /api/mining/quote to create a quote.",
       }));
       return;
     }

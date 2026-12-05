@@ -8,6 +8,12 @@ import {
   calcProfit,
   compareHashBudget,
 } from "./hashrate-lab.mjs";
+import {
+  LIVE_PURCHASES_ENABLED,
+  comparePhysicalVsRental,
+  createMiningOrderQuote,
+  executeMiningOrderQuote,
+} from "./adaptive-miner-lab.mjs";
 
 const NH_BUY_URL = "https://www.nicehash.com/my/marketplace";
 const NH_MARKET_BASE = "https://www.nicehash.com/marketplace";
@@ -1620,6 +1626,72 @@ function bind() {
   // Auto-scan once on load so the Top 10 and all v2.5.4 modules are live immediately.
   scanNiceHashOptimizer();
   bindV254Features();
+  bindAdaptiveMinerStrategyLab();
+}
+
+function bindAdaptiveMinerStrategyLab() {
+  const refresh = () => {
+    const plan = comparePhysicalVsRental({
+      physical: {
+        profileId: "antminer-s21-pro",
+        name: "Antminer S21 Pro (owned)",
+        algorithm: "SHA256",
+        hashrate: 234,
+        hashrateUnit: "TH/s",
+        powerWatts: 3510,
+        grossRevenueUsdPerDay: 18,
+        poolFeePercent: 2,
+      },
+      rental: {
+        label: "NiceHash SHA256 rental",
+        algorithm: "SHA256",
+        units: 1,
+        unitLabel: "PH/s",
+        marketPriceBtcPerUnitDay: 0.000412,
+        poolRevenueBtcPerUnitDay: 0.000445,
+        durationHours: 24,
+        isEasyMining: false,
+      },
+      btcUsd: state.btcUsd,
+    });
+    const quote = createMiningOrderQuote({
+      accountId: "web_guest",
+      algorithm: "SHA256",
+      packageOrMarketId: "marketplace",
+      spendUsd: 25,
+      idempotencyKey: "web-strategy-lab-preview",
+    });
+    const exec = executeMiningOrderQuote(quote.quoteId, "web_guest");
+    const rec = $("hl-strategy-rec");
+    const delta = $("hl-strategy-delta");
+    const gate = $("hl-strategy-gate");
+    const prov = $("hl-strategy-prov");
+    const list = $("hl-strategy-list");
+    const disclaimer = $("hl-strategy-disclaimer");
+    if (rec) rec.textContent = plan.recommended?.title || "—";
+    if (delta) delta.textContent = fmtFiat(plan.physicalVsRentalDeltaUsd * fiatMultiplier(), { signed: true });
+    if (gate) gate.textContent = LIVE_PURCHASES_ENABLED ? "LIVE ON" : `${exec.status}`;
+    if (prov) prov.textContent = plan.recommended?.provenance?.label || "ESTIMATE";
+    if (disclaimer) disclaimer.textContent = plan.disclaimer;
+    if (list) {
+      list.innerHTML = plan.ranked
+        .map(
+          (row, i) => `<li class="hl-opt-item${i === 0 ? " top" : ""}">
+            <div>
+              <div><span class="rank">#${i + 1}</span> <strong class="nh-font">${row.title}</strong></div>
+              <div class="hl-opt-meta">${row.kind} · ${row.provenance?.label || "ESTIMATE"} · ${row.notes}</div>
+            </div>
+            <div class="hl-opt-score">
+              <strong>${fmtFiat(row.dailyNetUsd * fiatMultiplier(), { signed: true })}/d</strong>
+              <span class="hl-opt-meta">edge ${row.edgePct.toFixed(1)}%</span>
+            </div>
+          </li>`
+        )
+        .join("");
+    }
+  };
+  $("hl-strategy-refresh")?.addEventListener("click", refresh);
+  refresh();
 }
 
 if (document.readyState === "loading") {
