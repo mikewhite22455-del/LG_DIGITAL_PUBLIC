@@ -123,7 +123,7 @@ fun MarketplaceProfitOptimizerSection(
             }
             OutlinedButton(
                 onClick = {
-                    runCatching { uriHandler.openUri("https://www.nicehash.com/my/marketplace") }
+                    runCatching { uriHandler.openUri("https://www.nicehash.com/marketplace") }
                 },
                 modifier = Modifier.weight(1f)
             ) { Text("Buy on NiceHash") }

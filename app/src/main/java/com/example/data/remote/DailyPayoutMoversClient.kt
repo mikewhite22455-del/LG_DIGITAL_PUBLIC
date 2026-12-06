@@ -211,7 +211,7 @@ class DailyPayoutMoversClient(
                             change24hPct = changePct.coerceIn(-95.0, 250.0),
                             prev24hDailyUsd = prev24hNetUsd,
                             activeRigsOrHashLabel = if (cur.rigs > 0) "${cur.rigs} rigs · ${cur.orders} orders" else "Live marketplace",
-                            poolUrl = "https://www.nicehash.com/marketplace/$slug",
+                            poolUrl = if (slug.isNotBlank()) "https://www.nicehash.com/algorithm/$slug" else "https://www.nicehash.com/marketplace",
                             historyUsd = appendHistory(previousHistoryById[rowId], prev24hNetUsd, dailyNetUsd),
                             poolTier = 5,
                             globalSharePct = 6.8

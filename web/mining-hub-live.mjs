@@ -13,7 +13,7 @@ export const BIGGEST_POOLS_RANKING = [
   { id: "antpool", rank: 2, name: "AntPool", sharePct: 23.1, tier: 1, feeLabel: "2.5–4% FPPS", coins: "BTC · LTC/DOGE · KAS · ETC · ZEC", payoutStyle: "FPPS / PPLNS", url: "https://www.antpool.com/" },
   { id: "viabtc", rank: 3, name: "ViaBTC", sharePct: 13.4, tier: 1, feeLabel: "2% PPLNS · 4% PPS+", coins: "BTC · LTC+DOGE · KAS · BCH · ETC · ZEC · CKB", payoutStyle: "PPS+ · PPLNS · Hourly Auto-Convert", url: "https://www.viabtc.com/", liveApi: true },
   { id: "f2pool", rank: 4, name: "F2Pool", sharePct: 11.2, tier: 1, feeLabel: "2.5–4% PPS+", coins: "BTC · LTC/DOGE · KAS · ETC · CKB · ZEC", payoutStyle: "PPS+ Daily", url: "https://www.f2pool.com/" },
-  { id: "nicehash", rank: 5, name: "NiceHash", sharePct: 6.8, tier: 1, feeLabel: "2% Seller · 3% Buyer", coins: "25+ Algos · Paid in BTC", payoutStyle: "Real-Time Marketplace", url: "https://www.nicehash.com/my/marketplace", liveApi: true },
+  { id: "nicehash", rank: 5, name: "NiceHash", sharePct: 6.8, tier: 1, feeLabel: "2% Seller · 3% Buyer", coins: "25+ Algos · Paid in BTC", payoutStyle: "Real-Time Marketplace", url: "https://www.nicehash.com/marketplace", liveApi: true },
   { id: "spiderpool", rank: 6, name: "SpiderPool", sharePct: 4.9, tier: 2, feeLabel: "2% FPPS", coins: "BTC · BCH · LTC/DOGE", payoutStyle: "FPPS", url: "https://www.spiderpool.com/" },
   { id: "luxor", rank: 7, name: "Luxor Mining", sharePct: 3.6, tier: 2, feeLabel: "2.5% FPPS", coins: "BTC · LTC/DOGE · ZEC · DASH", payoutStyle: "FPPS + Hashprice", url: "https://luxor.tech/" },
   { id: "braiins", rank: 8, name: "Braiins Pool", sharePct: 2.8, tier: 2, feeLabel: "2% FPPS (0% w/ BOS+)", coins: "BTC (Stratum V2)", payoutStyle: "FPPS", url: "https://braiins.com/pool" },
@@ -428,7 +428,16 @@ export async function fetchDailyPayoutMovers({
         cadPerUnitDay: Number((usdPerUnitDay * usdToCad).toFixed(4)),
         change24hPct: Number(Math.max(-65, Math.min(85, change24hPct)).toFixed(2)),
         live: true,
-        url: `https://www.nicehash.com/marketplace/${algo.toLowerCase().replace(/[^a-z0-9]+/g, "")}`,
+        url: (() => {
+          const slug = algo.toLowerCase().replace(/[^a-z0-9]+/g, "");
+          const verified = new Set([
+            "scrypt", "sha256", "x11", "neoscrypt", "daggerhashimoto", "equihash",
+            "sha256asicboost", "zhash", "randomxmonero", "eaglesong", "kawpow",
+            "beamv3", "octopus", "autolykos", "etchash", "verushash", "kheavyhash",
+            "nexapow", "alephium",
+          ]);
+          return verified.has(slug) ? `https://www.nicehash.com/algorithm/${slug}` : "https://www.nicehash.com/marketplace";
+        })(),
       });
     }
   }

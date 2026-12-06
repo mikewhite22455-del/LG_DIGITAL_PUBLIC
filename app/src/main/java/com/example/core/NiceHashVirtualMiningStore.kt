@@ -97,7 +97,7 @@ object NiceHashVirtualMiningStore {
                             coinSymbol = o.optString("coinSymbol", "BTC"),
                             algorithm = o.optString("algorithm", "SHA256ASICBOOST"),
                             sessionType = o.optString("sessionType", "EASYMINING_SOLO"),
-                            buyUrl = o.optString("buyUrl", "https://www.nicehash.com/my/easymining"),
+                            buyUrl = o.optString("buyUrl", "https://www.nicehash.com/easymining"),
                             costUsd = o.optDouble("costUsd", 0.0).takeIf { it.isFinite() } ?: 0.0,
                             costBtc = o.optDouble("costBtc", 0.0).takeIf { it.isFinite() } ?: 0.0,
                             durationMinutes = o.optInt("durationMinutes", 60).coerceAtLeast(1),

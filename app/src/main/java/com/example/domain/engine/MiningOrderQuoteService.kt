@@ -57,8 +57,8 @@ object MiningOrderQuoteService {
 
     const val DEFAULT_DAILY_SPEND_CAP_USD: Double = 250.0
     const val QUOTE_TTL_MS: Long = 5 * 60_000L
-    const val NICEHASH_MARKETPLACE_URL: String = "https://www.nicehash.com/my/marketplace"
-    const val NICEHASH_EASYMINING_URL: String = "https://www.nicehash.com/my/easymining"
+    const val NICEHASH_MARKETPLACE_URL: String = "https://www.nicehash.com/marketplace"
+    const val NICEHASH_EASYMINING_URL: String = "https://www.nicehash.com/easymining"
 
     private val quotesByIdempotency = ConcurrentHashMap<String, MiningOrderQuote>()
     private val spentTodayUsdByAccount = ConcurrentHashMap<String, Double>()

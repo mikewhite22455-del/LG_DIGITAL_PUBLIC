@@ -16,8 +16,15 @@ import {
   executeMiningOrderQuote,
 } from "./adaptive-miner-lab.mjs";
 
-const NH_BUY_URL = "https://www.nicehash.com/my/marketplace";
-const NH_MARKET_BASE = "https://www.nicehash.com/marketplace";
+const NH_BUY_URL = "https://www.nicehash.com/marketplace";
+const NH_ALGO_BASE = "https://www.nicehash.com/algorithm";
+const NH_EASYMINING_URL = "https://www.nicehash.com/easymining";
+const NH_VERIFIED_ALGO_SLUGS = new Set([
+  "scrypt", "sha256", "x11", "neoscrypt", "daggerhashimoto", "equihash",
+  "sha256asicboost", "zhash", "randomxmonero", "eaglesong", "kawpow",
+  "beamv3", "octopus", "autolykos", "etchash", "verushash", "kheavyhash",
+  "nexapow", "alephium",
+]);
 
 const COIN_COLORS = {
   BTC: { bg: "#F7931A", fg: "#FFFFFF" },
@@ -105,8 +112,8 @@ function nicehashAlgoSlug(algorithm) {
 
 function nicehashBuyUrl(algorithm) {
   const slug = nicehashAlgoSlug(algorithm);
-  if (!slug) return NH_BUY_URL;
-  return `${NH_MARKET_BASE}/${slug}`;
+  if (!slug || !NH_VERIFIED_ALGO_SLUGS.has(slug)) return NH_BUY_URL;
+  return `${NH_ALGO_BASE}/${slug}`;
 }
 
 function buyLinkHtml(algorithm, label = "Buy on NiceHash") {
@@ -728,7 +735,7 @@ function activeVmOffer() {
 }
 
 function vmBuyUrl(offer) {
-  if (offer?.mode === "easymining") return "https://www.nicehash.com/my/easymining";
+  if (offer?.mode === "easymining") return NH_EASYMINING_URL;
   return nicehashBuyUrl(offer?.algorithm || "SHA256AsicBoost");
 }
 
@@ -947,7 +954,7 @@ function renderMoversTable() {
       const tone = r.change24hPct > 0.2 ? "up" : r.change24hPct < -0.2 ? "down" : "flat";
       const sign = r.change24hPct > 0 ? "+" : "";
       const sym = r.ticker || inferTickerFromAlgo(r.algorithm);
-      const safeUrl = /^https:\/\//i.test(String(r.url || "")) ? r.url : "https://www.nicehash.com/my/marketplace";
+      const safeUrl = /^https:\/\//i.test(String(r.url || "")) ? r.url : NH_BUY_URL;
       const tierTag = Number(r.poolTier) >= 1 && Number(r.poolTier) <= 9 ? `#${r.poolTier} ` : "";
       const shareSub = Number(r.sharePct) > 0 ? `${r.sharePct}% share · ` : "";
       const feeSub = r.feePct != null ? `${r.feePct}% fee` : "Live pool";

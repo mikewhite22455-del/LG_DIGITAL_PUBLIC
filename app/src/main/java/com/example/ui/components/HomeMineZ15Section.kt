@@ -766,10 +766,9 @@ fun HomeMineZ15Section(
                             onOpenWebDashboard = {
                                 runCatching {
                                     val targetUrl = if (
-                                        account.provider == RemoteMiningPoolProvider.NICEHASH_EXTERNAL &&
-                                        account.walletAddress.startsWith("NH", ignoreCase = true)
+                                        account.provider == RemoteMiningPoolProvider.NICEHASH_EXTERNAL
                                     ) {
-                                        "https://www.nicehash.com/my/mining/rigs"
+                                        "https://www.nicehash.com/mining"
                                     } else {
                                         account.provider.webDashboardBaseUrl + account.walletAddress
                                     }

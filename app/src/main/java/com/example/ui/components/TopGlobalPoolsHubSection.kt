@@ -76,7 +76,7 @@ private val BIGGEST_GLOBAL_POOLS = listOf(
     GlobalPoolRankItem(2, "AntPool", 23.1, "2.5–4% FPPS", "FPPS / PPLNS", "BTC · LTC+DOGE · KAS · ETC · ZEC", "https://www.antpool.com/"),
     GlobalPoolRankItem(3, "ViaBTC", 13.4, "2% PPLNS · 4% PPS+", "PPS+ · Hourly Auto-Convert", "BTC · LTC+DOGE · KAS · BCH · ETC · ZEC · CKB", "https://www.viabtc.com/pool/state", hasLiveApi = true),
     GlobalPoolRankItem(4, "F2Pool", 11.2, "2.5–4% PPS+", "PPS+ Daily", "BTC · LTC+DOGE · KAS · ETC · CKB · ZEC", "https://www.f2pool.com/"),
-    GlobalPoolRankItem(5, "NiceHash", 6.8, "2% Seller · 3% Buyer", "Real-Time BTC Marketplace", "25+ Algos · Paid in BTC", "https://www.nicehash.com/my/marketplace", hasLiveApi = true),
+    GlobalPoolRankItem(5, "NiceHash", 6.8, "2% Seller · 3% Buyer", "Real-Time BTC Marketplace", "25+ Algos · Paid in BTC", "https://www.nicehash.com/marketplace", hasLiveApi = true),
     GlobalPoolRankItem(6, "SpiderPool", 4.9, "2.0% FPPS", "FPPS", "BTC · BCH · LTC+DOGE", "https://www.spiderpool.com/"),
     GlobalPoolRankItem(7, "Luxor Mining", 3.6, "2.5% FPPS", "FPPS + Hashprice", "BTC · LTC+DOGE · ZEC · DASH", "https://mining.luxor.tech/"),
     GlobalPoolRankItem(8, "Braiins Pool", 2.8, "2.0% FPPS (0% BOS+)", "FPPS · Stratum V2", "BTC", "https://braiins.com/pool"),

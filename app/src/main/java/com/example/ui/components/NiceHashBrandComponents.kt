@@ -32,6 +32,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -56,16 +57,50 @@ import com.example.ui.theme.NiceHashFontFamily
 import com.example.viewmodel.NiceHashArbitrageUiState
 import java.util.Locale
 
-const val NICEHASH_MY_MARKETPLACE_URL = "https://www.nicehash.com/my/marketplace"
+const val NICEHASH_MY_MARKETPLACE_URL = "https://www.nicehash.com/marketplace"
 const val NICEHASH_MARKETPLACE_BASE_URL = "https://www.nicehash.com/marketplace"
-const val NICEHASH_EASYMINING_URL = "https://www.nicehash.com/my/easymining"
+const val NICEHASH_ALGORITHM_BASE_URL = "https://www.nicehash.com/algorithm"
+const val NICEHASH_EASYMINING_URL = "https://www.nicehash.com/easymining"
+const val NICEHASH_MINING_URL = "https://www.nicehash.com/mining"
+
+private val VERIFIED_NICEHASH_ALGO_SLUGS = setOf(
+    "scrypt", "sha256", "x11", "neoscrypt", "daggerhashimoto", "equihash",
+    "sha256asicboost", "zhash", "randomxmonero", "eaglesong", "kawpow",
+    "beamv3", "octopus", "autolykos", "etchash", "verushash", "kheavyhash",
+    "nexapow", "alephium"
+)
 
 fun niceHashMarketplaceUrlForAlgo(algorithm: String?): String {
     val slug = algorithm.orEmpty()
         .trim()
         .lowercase(Locale.US)
         .replace(Regex("[^a-z0-9]+"), "")
-    return if (slug.isBlank()) NICEHASH_MY_MARKETPLACE_URL else "$NICEHASH_MARKETPLACE_BASE_URL/$slug"
+    return if (slug in VERIFIED_NICEHASH_ALGO_SLUGS) {
+        "$NICEHASH_ALGORITHM_BASE_URL/$slug"
+    } else {
+        NICEHASH_MARKETPLACE_BASE_URL
+    }
+}
+
+fun normalizeNiceHashWebUrl(raw: String?): String {
+    val url = raw.orEmpty().trim()
+    if (url.isBlank() || !url.startsWith("https://www.nicehash.com/")) {
+        return NICEHASH_MARKETPLACE_BASE_URL
+    }
+    return when {
+        url.startsWith("https://www.nicehash.com/my/easymining") -> NICEHASH_EASYMINING_URL
+        url.startsWith("https://www.nicehash.com/my/marketplace") -> NICEHASH_MARKETPLACE_BASE_URL
+        url.startsWith("https://www.nicehash.com/my/mining") ||
+            url.startsWith("https://www.nicehash.com/my/rigs") -> NICEHASH_MINING_URL
+        url.startsWith("https://www.nicehash.com/marketplace/") -> {
+            val slug = url.removePrefix("https://www.nicehash.com/marketplace/")
+                .substringBefore('?')
+                .substringBefore('#')
+                .substringBefore('/')
+            niceHashMarketplaceUrlForAlgo(slug)
+        }
+        else -> url
+    }
 }
 
 fun niceHashVirtualPackageBuyUrl(
@@ -75,16 +110,9 @@ fun niceHashVirtualPackageBuyUrl(
     explicitUrl: String? = null
 ): String {
     if (!explicitUrl.isNullOrBlank() && explicitUrl.startsWith("https://www.nicehash.com/")) {
-        return explicitUrl
+        return normalizeNiceHashWebUrl(explicitUrl)
     }
-    val coin = coinSymbol.orEmpty().trim().uppercase(Locale.US).ifBlank { "BTC" }
-    val pkg = packageId.orEmpty().trim().replace(Regex("[^A-Za-z0-9_-]"), "")
-    val mode = if (isTeam) "TEAM" else "SOLO"
-    return if (pkg.isNotBlank()) {
-        "$NICEHASH_EASYMINING_URL?coin=$coin&package=$pkg&type=$mode"
-    } else {
-        "$NICEHASH_EASYMINING_URL?coin=$coin&type=$mode"
-    }
+    return NICEHASH_EASYMINING_URL
 }
 
 /** Crisp vector NiceHash yellow-on-charcoal emblem mark. */
@@ -173,6 +201,9 @@ fun NiceHashBrandedLinkButton(
     testTagName: String? = null
 ) {
     val uriHandler = LocalUriHandler.current
+    val safeUrl = remember(url) {
+        if (url.startsWith("https://www.nicehash.com/")) normalizeNiceHashWebUrl(url) else url
+    }
     val baseMod = if (testTagName != null) modifier.testTag(testTagName) else modifier
 
     if (compact) {
@@ -181,7 +212,7 @@ fun NiceHashBrandedLinkButton(
                 .clip(RoundedCornerShape(999.dp))
                 .background(if (filled) NiceHashColors.Yellow else NiceHashColors.Charcoal)
                 .border(1.dp, NiceHashColors.Yellow.copy(alpha = 0.7f), RoundedCornerShape(999.dp))
-                .clickable { runCatching { uriHandler.openUri(url) } }
+                .clickable { runCatching { uriHandler.openUri(safeUrl) } }
                 .padding(horizontal = 10.dp, vertical = 7.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(5.dp)
@@ -205,7 +236,7 @@ fun NiceHashBrandedLinkButton(
         }
     } else if (filled) {
         Button(
-            onClick = { runCatching { uriHandler.openUri(url) } },
+            onClick = { runCatching { uriHandler.openUri(safeUrl) } },
             colors = ButtonDefaults.buttonColors(
                 containerColor = NiceHashColors.Yellow,
                 contentColor = NiceHashColors.Charcoal
@@ -235,7 +266,7 @@ fun NiceHashBrandedLinkButton(
         }
     } else {
         OutlinedButton(
-            onClick = { runCatching { uriHandler.openUri(url) } },
+            onClick = { runCatching { uriHandler.openUri(safeUrl) } },
             border = BorderStroke(1.2.dp, NiceHashColors.Yellow.copy(alpha = 0.75f)),
             colors = ButtonDefaults.outlinedButtonColors(
                 containerColor = NiceHashColors.Charcoal.copy(alpha = 0.88f),

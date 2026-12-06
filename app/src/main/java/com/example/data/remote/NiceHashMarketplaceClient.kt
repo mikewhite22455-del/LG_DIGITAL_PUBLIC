@@ -195,8 +195,8 @@ class NiceHashMarketplaceClient {
         private const val BASE_URL = "https://api2.nicehash.com/main/api/v2"
         const val NICEHASH_BUYER_FEE_PCT = 3.0
         const val NICEHASH_ORDER_CREATION_FEE_BTC = 0.00001
-        const val NICEHASH_MARKETPLACE_URL = "https://www.nicehash.com/my/marketplace"
-        const val NICEHASH_EASYMINING_URL = "https://www.nicehash.com/my/easymining"
+        const val NICEHASH_MARKETPLACE_URL = "https://www.nicehash.com/marketplace"
+        const val NICEHASH_EASYMINING_URL = "https://www.nicehash.com/easymining"
 
         val SUPPORTED_ALGORITHMS: List<NiceHashAlgoMeta> = listOf(
             NiceHashAlgoMeta("SHA256ASICBOOST", "SHA256AsicBoost", "BTC", "TH"),

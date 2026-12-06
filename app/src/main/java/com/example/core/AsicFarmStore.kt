@@ -38,7 +38,7 @@ enum class RemoteMiningPoolProvider(
         label = "NiceHash Mining Address",
         coinSymbol = "BTC",
         addressHint = "NiceHash Mining Address (NH... or external BTC)",
-        webDashboardBaseUrl = "https://www.nicehash.com/my/mining/rigs"
+        webDashboardBaseUrl = "https://www.nicehash.com/mining"
     );
 
     companion object {
