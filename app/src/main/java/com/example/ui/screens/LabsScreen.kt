@@ -91,7 +91,6 @@ enum class LabsTool(val label: String) {
     DEX_RESEARCH("DEX & Coin"),
     WIDGETS("Widgets"),
     MINING("Miner"),
-    HOME_MINE("Z15 Pro"),
     EARN_RISK("Earn & Risk"),
     SPORTS("Sports")
 }
@@ -584,7 +583,7 @@ fun LabsScreen(
                                             )
                                         }
                                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            MetricTile("Hardware", "Z15 Pro · ASIC/GPU/CPU", LgColors.Gold, Modifier.weight(1f))
+                                            MetricTile("Hardware", "Any ASIC · GPU · CPU", LgColors.Gold, Modifier.weight(1f))
                                             MetricTile("Compare", "NiceHash × ViaBTC", LgColors.Turquoise, Modifier.weight(1f))
                                             MetricTile("Fiat", "USD · CAD net", LgColors.CyanGlow, Modifier.weight(1f))
                                         }
@@ -602,13 +601,6 @@ fun LabsScreen(
                                                 modifier = Modifier.testTag("refresh_mining_button")
                                             ) { Text("Refresh") }
                                         }
-                                        GoldMetallicButton(
-                                            text = "Connect Z15 Pro Home Mine Fleet →",
-                                            onClick = { onSelectTool(LabsTool.HOME_MINE) },
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .testTag("open_home_mine_from_miner_button")
-                                        )
                                         com.example.ui.components.NiceHashBrandedLinkButton(
                                             text = "NiceHash Profit Optimizing Toolkit",
                                             url = com.example.ui.components.NICEHASH_MY_MARKETPLACE_URL,
@@ -819,28 +811,6 @@ fun LabsScreen(
                             }
                         }
                             }
-                        }
-                    }
-
-                    LabsTool.HOME_MINE -> {
-                        item {
-                            com.example.ui.components.HomeMineZ15Section(
-                                state = state.homeMine,
-                                onAddRig = onAddHomeAsicRig,
-                                onRemoveRig = onRemoveHomeAsicRig,
-                                onAddRemotePool = onAddRemoteMiningPool,
-                                onRemoveRemotePool = onRemoveRemoteMiningPool,
-                                onUpdateElectricityRate = onUpdateHomeMineElectricityRate,
-                                onScanLan = onScanHomeLanForAsics,
-                                onRefreshFleet = onRefreshHomeMineFleet,
-                                onToggleAutoPoll = onToggleHomeMineAutoPoll,
-                                onSaveNiceHashApiKeys = onSaveNiceHashApiKeys,
-                                onClearNiceHashApiKeys = onClearNiceHashApiKeys,
-                                onOpenNiceHashEquihash = {
-                                    onSelectNiceHashAlgorithm("EQUIHASH")
-                                    onOpenNiceHashToolkit()
-                                }
-                            )
                         }
                     }
 

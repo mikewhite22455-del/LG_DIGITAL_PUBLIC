@@ -110,7 +110,10 @@ import com.example.ui.components.GoldMetallicButton
 import com.example.ui.components.HourlyTrendSparkline
 import com.example.ui.components.LiveTelemetryCommandCard
 import com.example.ui.components.MetricTile
+import com.example.data.SetupSupportCatalog
+import com.example.ui.components.BeginnerGuideHomeCard
 import com.example.ui.components.NiceHashToolkitHomePreviewCard
+import com.example.ui.components.VideoSnippetPlayerDialog
 import com.example.ui.components.PortfolioSummaryWidget
 import com.example.ui.components.AssetHistoricalChartCard
 import com.example.ui.components.SocialMediaLinksBar
@@ -176,12 +179,32 @@ fun DashboardScreen(
     homeMineState: HomeMineUiState? = null,
     onNavigateToHomeMine: () -> Unit = onNavigateToMining,
     niceHashState: NiceHashArbitrageUiState = NiceHashArbitrageUiState(),
-    onNavigateToNiceHashToolkit: () -> Unit = {}
+    onNavigateToNiceHashToolkit: () -> Unit = {},
+    onOpenBeginnerGuide: () -> Unit = onNavigateToNiceHashToolkit
 ) {
     val uriHandler = LocalUriHandler.current
     var selectedCoinSheet by remember { mutableStateOf<MarketTicker?>(null) }
     var activeFilter by remember { mutableStateOf(FeedFilter.ALL) }
     var streamMode by remember { mutableStateOf(DashboardStreamMode.PRICES) }
+    var showApiVideoDialog by remember { mutableStateOf(false) }
+
+    if (showApiVideoDialog) {
+        val apiSnippet = remember { SetupSupportCatalog.findVideoById(SetupSupportCatalog.API_CONNECT_VIDEO_ID) }
+        if (apiSnippet != null) {
+            VideoSnippetPlayerDialog(
+                snippet = apiSnippet,
+                onDismiss = { showApiVideoDialog = false },
+                onOpenInPortal = {
+                    showApiVideoDialog = false
+                    onOpenBeginnerGuide()
+                },
+                onOpenExchangeApi = {
+                    showApiVideoDialog = false
+                    onOpenExchangeConfig()
+                }
+            )
+        }
+    }
 
     selectedCoinSheet?.let { coin ->
         val up = coin.change24hPct >= 0
@@ -557,6 +580,14 @@ fun DashboardScreen(
                         )
                     }
                 }
+            }
+
+            // 2a-0. Beginner's 5-Step Start-Here Card (Bank -> Exchange -> LG Digital -> API Video)
+            item {
+                BeginnerGuideHomeCard(
+                    onOpenBeginnerGuide = onOpenBeginnerGuide,
+                    onWatchApiVideo = { showApiVideoDialog = true }
+                )
             }
 
             // 2a. NiceHash Mining Profit Optimizing Toolkit — Branded Mid-Home Preview & Direct Tab Link

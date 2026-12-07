@@ -269,13 +269,6 @@ fun GroupedTopTabsDropdownMenu(
                 tag = "dropdown_group_miner_tools",
                 items = listOf(
                     TopNavSubItem(
-                        label = "Z15 Pro Home Mine",
-                        icon = Icons.Filled.Router,
-                        selected = isLabsActive && selectedLabsTool == LabsTool.HOME_MINE,
-                        tag = "dropdown_tab_home_mine",
-                        onClick = { onSelectLabsTool(LabsTool.HOME_MINE) }
-                    ),
-                    TopNavSubItem(
                         label = "Universal Miner Hub",
                         icon = Icons.Filled.Memory,
                         selected = isLabsActive && selectedLabsTool == LabsTool.MINING,

@@ -31,6 +31,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -54,18 +55,23 @@ import com.example.domain.models.MarketTicker
 import com.example.ui.components.NICEHASH_EASYMINING_URL
 import com.example.ui.components.NICEHASH_MY_MARKETPLACE_URL
 import com.example.ui.components.AdaptiveMinerStrategyLabSection
+import com.example.ui.components.DailyPayoutMoversSection
+import com.example.ui.components.NiceHashAiSupportSection
 import com.example.ui.components.NiceHashArbitrageSection
 import com.example.ui.components.NiceHashBrandedCard
 import com.example.ui.components.NiceHashBrandedLinkButton
 import com.example.ui.components.NiceHashCalculatorsLabSection
 import com.example.ui.components.NiceHashCoinLogoBadge
+import com.example.ui.components.NiceHashLinksHubSection
 import com.example.ui.components.NiceHashMarkLogo
-import com.example.ui.components.DailyPayoutMoversSection
 import com.example.ui.components.NiceHashVirtualDashboardSection
 import com.example.ui.components.NiceHashVirtualMiningStudio
+import com.example.ui.components.NiceHashWebPortalSection
 import com.example.ui.components.NiceHashWordmark
 import com.example.ui.components.PayoutBoardView
+import com.example.ui.components.SetupSupportSection
 import com.example.ui.components.niceHashMarketplaceUrlForAlgo
+import com.example.ui.components.normalizeNiceHashWebUrl
 import com.example.ui.theme.DmMonoFontFamily
 import com.example.ui.theme.NiceHashColors
 import com.example.ui.theme.NiceHashFontFamily
@@ -77,6 +83,10 @@ import java.util.Date
 import java.util.Locale
 
 private enum class NiceHashToolkitTab(val label: String) {
+    WEB_PORTAL("Web Portal"),
+    LINKS_HUB("Links & Ping"),
+    SETUP_VIDEOS("Setup & Videos"),
+    AI_SUPPORT("AI Support"),
     STRATEGY("Strategy Lab"),
     STUDIO("Virtual Studio"),
     PAYOUT_MOVERS("Payout Movers"),
@@ -108,10 +118,25 @@ fun NiceHashToolkitScreen(
     homeMineState: HomeMineUiState? = null,
     dailyPayoutMoversState: DailyPayoutMoversUiState = DailyPayoutMoversUiState(),
     onRefreshDailyPayoutMovers: () -> Unit = {},
-    onToggleDailyPayoutAutoRefresh: (Boolean) -> Unit = {}
+    onToggleDailyPayoutAutoRefresh: (Boolean) -> Unit = {},
+    onOpenExchangeConfig: () -> Unit = {},
+    onOpenWelcome: () -> Unit = {},
+    openSetupVideosNonce: Int = 0
 ) {
     val context = LocalContext.current
-    var activeTab by remember { mutableStateOf(NiceHashToolkitTab.STRATEGY) }
+    var activeTab by remember {
+        mutableStateOf(
+            if (openSetupVideosNonce > 0) NiceHashToolkitTab.SETUP_VIDEOS else NiceHashToolkitTab.WEB_PORTAL
+        )
+    }
+    LaunchedEffect(openSetupVideosNonce) {
+        if (openSetupVideosNonce > 0) {
+            activeTab = NiceHashToolkitTab.SETUP_VIDEOS
+        }
+    }
+    var portalUrl by remember { mutableStateOf(NICEHASH_MY_MARKETPLACE_URL) }
+    var portalUrlNonce by remember { mutableIntStateOf(0) }
+    var pendingAiSupportPrompt by remember { mutableStateOf<String?>(null) }
     var optimizerSide by remember { mutableStateOf("BUYER") } // BUYER or SELLER
     var selectedFiat by remember(defaultFiat) { mutableStateOf(defaultFiat) }
     var trackedSessions by remember(accountId) {
@@ -122,6 +147,21 @@ fun NiceHashToolkitScreen(
                 emptyList()
             }
         )
+    }
+
+    fun openInWebPortal(rawUrl: String) {
+        portalUrl = if (rawUrl.startsWith("https://www.nicehash.com/")) {
+            normalizeNiceHashWebUrl(rawUrl)
+        } else {
+            rawUrl
+        }
+        portalUrlNonce += 1
+        activeTab = NiceHashToolkitTab.WEB_PORTAL
+    }
+
+    fun launchGuidedAiSetup(prompt: String) {
+        pendingAiSupportPrompt = prompt
+        activeTab = NiceHashToolkitTab.AI_SUPPORT
     }
 
     fun persistSessions(next: List<TrackedVirtualMiningSession>) {
@@ -247,6 +287,48 @@ fun NiceHashToolkitScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     OutlinedButton(
+                        onClick = { activeTab = NiceHashToolkitTab.SETUP_VIDEOS },
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("adaptive_miner_open_setup_videos_button"),
+                        border = BorderStroke(1.dp, NiceHashColors.ProfitTeal.copy(alpha = 0.65f)),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = NiceHashColors.ProfitTeal),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+                    ) {
+                        Text(
+                            text = "Setup & Videos",
+                            fontFamily = NiceHashFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 11.5.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    OutlinedButton(
+                        onClick = { activeTab = NiceHashToolkitTab.AI_SUPPORT },
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("adaptive_miner_open_ai_support_button"),
+                        border = BorderStroke(1.dp, NiceHashColors.Yellow.copy(alpha = 0.65f)),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = NiceHashColors.Yellow),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+                    ) {
+                        Text(
+                            text = "AI Support Bot",
+                            fontFamily = NiceHashFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 11.5.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedButton(
                         onClick = onOpenFleet,
                         modifier = Modifier
                             .weight(1f)
@@ -325,6 +407,45 @@ fun NiceHashToolkitScreen(
         }
 
         when (activeTab) {
+            NiceHashToolkitTab.WEB_PORTAL -> {
+                item {
+                    NiceHashWebPortalSection(
+                        targetUrl = portalUrl,
+                        urlRequestNonce = portalUrlNonce,
+                        onUrlChanged = { updated -> portalUrl = updated }
+                    )
+                }
+            }
+
+            NiceHashToolkitTab.LINKS_HUB -> {
+                item {
+                    NiceHashLinksHubSection(
+                        onOpenInPortal = { url -> openInWebPortal(url) }
+                    )
+                }
+            }
+
+            NiceHashToolkitTab.SETUP_VIDEOS -> {
+                item {
+                    SetupSupportSection(
+                        onOpenInPortal = { url -> openInWebPortal(url) },
+                        onLaunchGuidedAiSetup = { prompt -> launchGuidedAiSetup(prompt) },
+                        onOpenExchangeApi = onOpenExchangeConfig,
+                        onOpenSignIn = onOpenWelcome
+                    )
+                }
+            }
+
+            NiceHashToolkitTab.AI_SUPPORT -> {
+                item {
+                    NiceHashAiSupportSection(
+                        onOpenInPortal = { url -> openInWebPortal(url) },
+                        pendingPrompt = pendingAiSupportPrompt,
+                        onConsumePendingPrompt = { pendingAiSupportPrompt = null }
+                    )
+                }
+            }
+
             NiceHashToolkitTab.STRATEGY -> {
                 item {
                     AdaptiveMinerStrategyLabSection(

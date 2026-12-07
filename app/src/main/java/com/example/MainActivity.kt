@@ -287,6 +287,7 @@ fun LgDigitalAppShell(
         if (firebaseReady) runCatching { CloudSyncRepository(context) }.getOrNull() else null
     }
     val appScope = rememberCoroutineScope()
+    var openNiceHashSetupNonce by remember { mutableStateOf(0) }
 
     LaunchedEffect(Unit) {
         attemptAutoSignIn(
@@ -1123,6 +1124,10 @@ fun LgDigitalAppShell(
                             homeMineState = labsState.homeMine,
                             niceHashState = labsState.niceHash,
                             onNavigateToNiceHashToolkit = { navigateToTab(NiceHashRoute) },
+                            onOpenBeginnerGuide = {
+                                openNiceHashSetupNonce += 1
+                                navigateToTab(NiceHashRoute)
+                            },
                             firebaseUser = firebaseUser,
                             onSignedInUser = { user ->
                                 val synced = MemberSession(
@@ -1351,7 +1356,7 @@ fun LgDigitalAppShell(
                             onToggleAutoPoll = viewModel::toggleNiceHashAutoPoll,
                             accountId = firebaseUser?.uid,
                             onOpenFleet = {
-                                selectedLabsTool = LabsTool.HOME_MINE
+                                selectedLabsTool = LabsTool.MINING
                                 navigateToTab(LabsRoute)
                             },
                             onOpenPoolCompare = {
@@ -1360,7 +1365,10 @@ fun LgDigitalAppShell(
                             },
                             dailyPayoutMoversState = labsState.dailyPayoutMovers,
                             onRefreshDailyPayoutMovers = { viewModel.refreshDailyPayoutMovers(silent = false) },
-                            onToggleDailyPayoutAutoRefresh = viewModel::setDailyPayoutAutoRefresh
+                            onToggleDailyPayoutAutoRefresh = viewModel::setDailyPayoutAutoRefresh,
+                            onOpenExchangeConfig = { showExchangeConfig = true },
+                            onOpenWelcome = { showWelcomeOverlay = true },
+                            openSetupVideosNonce = openNiceHashSetupNonce
                         )
                     }
                     composable<VaultRoute> {

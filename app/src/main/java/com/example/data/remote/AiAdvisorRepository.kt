@@ -2,16 +2,42 @@ package com.example.data.remote
 
 import android.util.Log
 import com.google.firebase.Firebase
+import com.google.firebase.ai.GenerativeModel
 import com.google.firebase.ai.ai
 import com.google.firebase.ai.type.Content
+import com.google.firebase.ai.type.QuotaExceededException
+import com.google.firebase.ai.type.RequestTimeoutException
+import com.google.firebase.ai.type.ServerException
 import com.google.firebase.ai.type.content
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.withTimeout
 
 private const val TAG = "AiAdvisorRepository"
+// Firebase BoM 34.1.0 predates ThinkingLevel; gemini-3.5-flash-lite defaults to MINIMAL thinking
+// natively for fast interactive streaming without sending legacy Gemini 2.5 thinkingBudget fields.
+private const val PRIMARY_MODEL_NAME = "gemini-3.5-flash-lite"
+private const val FALLBACK_MODEL_NAME = "gemini-4-hydrogen"
+private const val PRIMARY_TIMEOUT_MS = 25_000L
+private const val FALLBACK_TIMEOUT_MS = 35_000L
+
+private val TRANSIENT_HTTP_STATUS_REGEX = Regex("\\b(?:429|503|504)\\b")
+private val NON_TRANSIENT_HTTP_STATUS_REGEX = Regex("\\b(?:400|401|403)\\b")
+private val TRANSIENT_SERVER_ERROR_PHRASES = listOf(
+    "unavailable",
+    "overloaded",
+    "high demand",
+    "resource exhausted",
+    "resource_exhausted",
+    "quota",
+    "rate limit",
+    "too many requests",
+    "deadline exceeded"
+)
 
 data class AdvisorMessage(
     val id: String,
@@ -23,29 +49,92 @@ data class AdvisorMessage(
 
 class AiAdvisorRepository {
 
-    private val model by lazy {
-        Firebase.ai.generativeModel(
-            modelName = "gemini-3.8-flash",
-            systemInstruction = content {
-                text(
-                    """
-                    You are the LG Digital Quantitative Trading Copilot inside a mobile crypto trading & research desk.
-                    Guidelines:
-                    - Ground every answer in the live portfolio, execution mode (Paper vs Live), market ticker, and deterministic strategy metrics supplied in the prompt context.
-                    - Focus on risk management, position sizing, drawdown limits, strategy behavior (SMA/EMA/MACD/RSI/Bollinger/Supertrend/Breakout/Grid/VWAP/ATR), and cross-exchange arbitrage spread mechanics (taker fees, slippage, rebalance reserve).
-                    - Clearly distinguish between Paper Mode (simulated local ledger) and Live Mode (direct user-signed exchange API execution on Kraken, Coinbase, KuCoin, or Bitstamp). Remind users that you provide analysis only and never execute orders automatically without operator action.
-                    - Keep formatting crisp with concise bullet points and clear numbers. Never give personalized legal or tax advice.
-                    """.trimIndent()
-                )
-            }
+    private val tradingSystemInstruction: Content = content {
+        text(
+            """
+            You are the LG Digital Quantitative Trading Copilot inside a mobile crypto trading & research desk.
+            Guidelines:
+            - Ground every answer in the live portfolio, execution mode (Paper vs Live), market ticker, and deterministic strategy metrics supplied in the prompt context.
+            - Focus on risk management, position sizing, drawdown limits, strategy behavior (SMA/EMA/MACD/RSI/Bollinger/Supertrend/Breakout/Grid/VWAP/ATR), and cross-exchange arbitrage spread mechanics (taker fees, slippage, rebalance reserve).
+            - Clearly distinguish between Paper Mode (simulated local ledger) and Live Mode (direct user-signed exchange API execution on Kraken, Coinbase, KuCoin, or Bitstamp). Remind users that you provide analysis only and never execute orders automatically without operator action.
+            - Keep formatting crisp with concise bullet points and clear numbers. Never give personalized legal or tax advice.
+            """.trimIndent()
         )
     }
 
-    fun streamAdvisorReply(
-        history: List<AdvisorMessage>,
-        userPrompt: String,
-        deskContextSummary: String
-    ): Flow<String> = flow {
+    private val niceHashSupportInstruction: Content = content {
+        text(
+            """
+            You are the LG Digital & NiceHash Technical Support Specialist built into the LG Digital Android app.
+            Your job is to help users set up, understand, and troubleshoot NiceHash, GPU/ASIC mining rigs, and LG Digital's built-in Web Portal & diagnostics tools in plain, friendly English.
+
+            Verified official NiceHash URLs (ALWAYS use ONLY these exact live URLs — never invent or use /my/marketplace, /my/easymining, /my/mining/rigs, or /marketplace/<algo> which return 404):
+            - Main Website: https://www.nicehash.com/
+            - Mining & Rig Hub: https://www.nicehash.com/mining
+            - Hashpower Marketplace: https://www.nicehash.com/marketplace
+            - EasyMining: https://www.nicehash.com/easymining
+            - Algorithms Directory: https://www.nicehash.com/algorithm
+            - Profitability Calculator: https://www.nicehash.com/profitability-calculator
+            - Download Center (QuickMiner / NiceHash Miner / NHOS): https://www.nicehash.com/download-center
+            - Stratum Generator (ASICs / 3rd-party miners): https://www.nicehash.com/stratum-generator
+            - Official Help & Mining Guides: https://www.nicehash.com/support
+            - System Status: https://status.nicehash.com/
+            - Blog: https://www.nicehash.com/blog
+            - REST API & Developer Docs: https://www.nicehash.com/software-developers
+            - Official YouTube Tutorials: https://www.youtube.com/@NiceHash
+
+            Guidelines:
+            - Include relevant verified URLs from the list above directly in your answers so LG Digital can turn them into clickable "Open in Portal" buttons.
+            - Explain things simply in numbered steps (no jargon without a short explanation).
+            - When users mention blank pages, login loops, or cramped tables on nicehash.com, remind them to toggle Desktop Mode in LG Digital's Web Portal or tap Open in Browser, and run Check All Live on the Links & Ping tab.
+            - For GPU setups, cover Download Center, Windows Defender folder exclusion, pasting the NiceHash Mining Address, and safe temperature targets (GPU < 75°C, VRAM < 95°C).
+            - For ASIC setups, cover Stratum Generator, algorithm matching (SHA256AsicBoost, Scrypt, KHeavyHash, etc.), username format MiningAddress.WorkerName, and password x.
+            - For payouts, clarify that NiceHash pays in BTC every 4 hours once unpaid balance reaches 0.00001 BTC (1,000 satoshis).
+            - Never ask users for private keys, seed phrases, passwords, or 2FA codes.
+            """.trimIndent()
+        )
+    }
+
+    private fun createModel(
+        modelName: String,
+        systemInstruction: Content
+    ): GenerativeModel = Firebase.ai.generativeModel(
+        modelName = modelName,
+        systemInstruction = systemInstruction
+    )
+
+    private val primaryTradingModel by lazy {
+        createModel(PRIMARY_MODEL_NAME, tradingSystemInstruction)
+    }
+
+    private val fallbackTradingModel by lazy {
+        createModel(FALLBACK_MODEL_NAME, tradingSystemInstruction)
+    }
+
+    private val primarySupportModel by lazy {
+        createModel(PRIMARY_MODEL_NAME, niceHashSupportInstruction)
+    }
+
+    private val fallbackSupportModel by lazy {
+        createModel(FALLBACK_MODEL_NAME, niceHashSupportInstruction)
+    }
+
+    private fun isTransientAiFailure(e: Exception): Boolean {
+        if (e is RequestTimeoutException || e is QuotaExceededException) {
+            return true
+        }
+        if (e is ServerException) {
+            val message = e.message.orEmpty().lowercase()
+            if ("app check" in message || NON_TRANSIENT_HTTP_STATUS_REGEX.containsMatchIn(message)) {
+                return false
+            }
+            return TRANSIENT_HTTP_STATUS_REGEX.containsMatchIn(message) ||
+                TRANSIENT_SERVER_ERROR_PHRASES.any { phrase -> phrase in message }
+        }
+        return false
+    }
+
+    private fun buildAlternatingHistory(history: List<AdvisorMessage>): List<Content> {
         // Gemini startChat requires history to begin with a "user" turn, strictly alternate
         // "user" -> "model", and end on a "model" turn before sending the next user message.
         val filtered = history.filter {
@@ -64,10 +153,8 @@ class AiAdvisorRepository {
                     expectUser = true
                 }
                 !expectUser && msg.isUser -> {
-                    // Replace unanswered dangling user turn so roles stay strictly alternating.
                     alternatingTurns[alternatingTurns.lastIndex] = msg
                 }
-                // Leading model messages while expectUser == true are intentionally skipped.
             }
         }
         if (alternatingTurns.isNotEmpty() && alternatingTurns.last().isUser) {
@@ -79,27 +166,28 @@ class AiAdvisorRepository {
         } else {
             alternatingTurns
         }
-        val chatHistory: List<Content> = boundedTurns.map { msg ->
+        return boundedTurns.map { msg ->
             content(if (msg.isUser) "user" else "model") {
                 text(msg.text)
             }
         }
+    }
 
-        val groundedPrompt = buildString {
-            appendLine("[LIVE DESK TELEMETRY]")
-            appendLine(deskContextSummary)
-            appendLine("[USER QUESTION]")
-            append(userPrompt)
-        }
-
-        try {
+    private fun streamWithFailover(
+        primary: GenerativeModel,
+        fallback: GenerativeModel,
+        chatHistory: List<Content>,
+        prompt: String,
+        emptyErrorLabel: String
+    ): Flow<String> = flow {
+        suspend fun streamFrom(model: GenerativeModel, timeoutMs: Long): String {
             val accumulated = StringBuilder()
-            withTimeout(60_000L) {
+            withTimeout(timeoutMs) {
                 val responseStream = if (chatHistory.isEmpty()) {
-                    model.generateContentStream(groundedPrompt)
+                    model.generateContentStream(prompt)
                 } else {
                     val chat = model.startChat(history = chatHistory)
-                    chat.sendMessageStream(groundedPrompt)
+                    chat.sendMessageStream(prompt)
                 }
                 responseStream.collect { chunk ->
                     val piece = chunk.text.orEmpty()
@@ -109,17 +197,72 @@ class AiAdvisorRepository {
                     }
                 }
             }
-            if (accumulated.isBlank()) {
-                throw IllegalStateException("AI Trading Advisor returned an empty response. Please try again.")
+            return accumulated.toString()
+        }
+
+        val finalText = try {
+            try {
+                streamFrom(primary, PRIMARY_TIMEOUT_MS)
+            } catch (e: TimeoutCancellationException) {
+                currentCoroutineContext().ensureActive()
+                Log.w(TAG, "Primary model timed out after ${PRIMARY_TIMEOUT_MS}ms; failing over to $FALLBACK_MODEL_NAME", e)
+                streamFrom(fallback, FALLBACK_TIMEOUT_MS)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (!isTransientAiFailure(e)) {
+                    throw e
+                }
+                Log.w(TAG, "Primary model hit transient error; failing over to $FALLBACK_MODEL_NAME", e)
+                streamFrom(fallback, FALLBACK_TIMEOUT_MS)
             }
         } catch (e: TimeoutCancellationException) {
-            Log.e(TAG, "Advisor response timed out", e)
-            throw IllegalStateException("AI Trading Advisor timed out after 60s. Please retry.", e)
+            Log.e(TAG, "Gemini response timed out after fallback attempt", e)
+            throw IllegalStateException("AI response timed out after retry. Please try again.", e)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             Log.e(TAG, "Firebase AI generation failed", e)
-            throw IllegalStateException(e.localizedMessage ?: "AI Trading Advisor request failed.", e)
+            throw IllegalStateException(e.localizedMessage ?: "$emptyErrorLabel request failed.", e)
         }
+
+        if (finalText.isBlank()) {
+            throw IllegalStateException("$emptyErrorLabel returned an empty response. Please try again.")
+        }
+    }
+
+    fun streamAdvisorReply(
+        history: List<AdvisorMessage>,
+        userPrompt: String,
+        deskContextSummary: String
+    ): Flow<String> {
+        val chatHistory = buildAlternatingHistory(history)
+        val groundedPrompt = buildString {
+            appendLine("[LIVE DESK TELEMETRY]")
+            appendLine(deskContextSummary)
+            appendLine("[USER QUESTION]")
+            append(userPrompt)
+        }
+        return streamWithFailover(
+            primary = primaryTradingModel,
+            fallback = fallbackTradingModel,
+            chatHistory = chatHistory,
+            prompt = groundedPrompt,
+            emptyErrorLabel = "AI Trading Advisor"
+        )
+    }
+
+    fun streamNiceHashSupportReply(
+        history: List<AdvisorMessage>,
+        userPrompt: String
+    ): Flow<String> {
+        val chatHistory = buildAlternatingHistory(history)
+        return streamWithFailover(
+            primary = primarySupportModel,
+            fallback = fallbackSupportModel,
+            chatHistory = chatHistory,
+            prompt = userPrompt,
+            emptyErrorLabel = "AI Support Bot"
+        )
     }
 }

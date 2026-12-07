@@ -547,7 +547,7 @@ fun NiceHashToolkitHomePreviewCard(
                     )
                 } else {
                     Text(
-                        text = "Z15 · S21 · L7",
+                        text = "ASIC · GPU · CPU",
                         fontFamily = NiceHashFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 12.sp,
