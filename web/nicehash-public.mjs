@@ -3,7 +3,7 @@
 export const NICEHASH_PUBLIC = {
   apiVersion: "https://api2.nicehash.com/main/public/apiVersion",
   simpleMultiAlgo: "https://api2.nicehash.com/main/api/v2/public/simplemultialgo/info/",
-  miningAlgorithms: "https://api2.nicehash.com/main/api/v2/public/mining/algorithms/",
+  miningAlgorithms: "https://api2.nicehash.com/main/api/v2/mining/algorithms",
   buyInfo: "https://api2.nicehash.com/main/api/v2/public/buy/info/",
   statsCurrent: "https://api2.nicehash.com/main/api/v2/public/stats/global/current/",
   stats24h: "https://api2.nicehash.com/main/api/v2/public/stats/global/24h/",
