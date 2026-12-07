@@ -36,20 +36,24 @@ const PUBLIC_RELAY = new Map([
 ]);
 
 export async function browserPublicGet(url, { signal } = {}) {
-  const limit = AbortSignal.timeout(8500);
   const options = {
     method: "GET", credentials: "omit", headers: JSON_HEADERS,
-    signal: signal ? AbortSignal.any([signal, limit]) : limit,
   };
   const id = PUBLIC_RELAY.get(String(url));
   if (id) {
-    const response = await fetch(`/api/mining-public/v1/${id}`, options);
+    // The function scales to zero, then allows the upstream 5s. Direct
+    // callers abort at 6.5s, so that signal cannot also bound this read.
+    const response = await fetch(`/api/mining-public/v1/${id}`, {
+      ...options,
+      signal: AbortSignal.timeout(15000),
+    });
     // On ordinary Node/local deployments the relay rewrite may not exist.
     // Never retry the provider directly after a relay/provider outage.
     if (response.status !== 404 || response.headers.has("X-LG-Mining-Relay")) return response;
     await response.body?.cancel();
   }
-  return fetch(url, options);
+  const limit = AbortSignal.timeout(8500);
+  return fetch(url, { ...options, signal: signal ? AbortSignal.any([signal, limit]) : limit });
 }
 
 export const BTC_USD_URL = "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd&include_last_updated_at=true";

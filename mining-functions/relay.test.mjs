@@ -61,7 +61,24 @@ test("response body is bounded and a ViaBTC metadata row alone is a benchmark", 
   const handler = createMiningRelay({ fetchImpl: async () => Response.json({ oversized: "x".repeat(800_000) }) });
   assert.equal((await handler("GET", `${PREFIX}viabtc-pools`)).status, 502);
   const overview = await fetchViaBtcOverview({ fetchImpl: async () =>
-    Response.json({ data: [{ coin: "ZEC", active_workers: 12, unit_output_currency: null }] }) });
+    Response.json({ data: [{ coin: "ZEC", active_workers: 12, unit_output_currency: null, hash_unit: "Sol/s" }] }) });
   assert.equal(overview.isLive, false);
-  assert.notEqual(overview.coins.find(c => c.coin === "ZEC").status, "live");
+  const zec = overview.coins.find(c => c.coin === "ZEC");
+  assert.notEqual(zec.status, "live");
+  assert.equal(zec.hashUnit, "kSol/s");
+  assert.equal(zec.unitUsd, 0.0142);
+});
+
+test("a direct-provider abort does not cancel the public relay read", async t => {
+  let relaySignal;
+  t.mock.method(globalThis, "fetch", async (url, opts) => {
+    relaySignal = opts.signal;
+    assert.match(String(url), /\/api\/mining-public\/v1\/viabtc-pools$/);
+    return Response.json({ data: [] }, { headers: { "X-LG-Mining-Relay": "v1" } });
+  });
+  const caller = new AbortController();
+  const response = await browserPublicGet("https://www.viabtc.com/res/pool/state/new", { signal: caller.signal });
+  caller.abort();
+  assert.equal(response.status, 200);
+  assert.equal(relaySignal.aborted, false);
 });

@@ -173,7 +173,9 @@ export async function fetchViaBtcOverview({ fetchImpl = fetch, usdToCad = CAD_FX
     const liveUsd = Number(live?.unit_output_currency);
     const hasLivePayout = Number.isFinite(liveUsd) && liveUsd > 0;
     const unitUsd = hasLivePayout ? liveUsd : meta.unitUsd;
-    const hashUnit = live?.hash_unit || meta.hashUnit;
+    // Benchmark dollars are denominated in the catalog unit. A live unit
+    // belongs only with a positive live unit price.
+    const hashUnit = hasLivePayout ? (live.hash_unit || meta.hashUnit) : meta.hashUnit;
     const poolHashRaw = Number(live?.pool_hashrate || live?.hashrate);
     const poolHashText = Number.isFinite(poolHashRaw) && poolHashRaw > 0
       ? formatHashrateDisplay(poolHashRaw)

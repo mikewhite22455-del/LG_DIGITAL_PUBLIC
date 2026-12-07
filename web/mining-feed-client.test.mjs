@@ -29,7 +29,9 @@ test("static hosting uses the provider fallback after an HTML or missing API rou
       }) }),
       valid,
     });
-    assert.equal(data.coins.find(x => x.coin === "ZEC").status, "live");
+    const zec = data.coins.find(x => x.coin === "ZEC");
+    assert.equal(zec.status, "live");
+    assert.equal(zec.hashUnit, "KSol/s");
   }
 });
 
