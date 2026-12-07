@@ -158,11 +158,9 @@ export function formatHashrateDisplay(hps, preferredUnit = null) {
 
 export async function fetchViaBtcOverview({ fetchImpl = fetch, usdToCad = CAD_FX_RATE } = {}) {
   let liveRows = [];
-  let isLive = false;
   try {
     const payload = await safeJson(VIABTC_POOL_STATE_URL, fetchImpl, 6500);
     if (Array.isArray(payload?.data) && payload.data.length) {
-      isLive = true;
       liveRows = payload.data;
     }
   } catch {
@@ -173,7 +171,8 @@ export async function fetchViaBtcOverview({ fetchImpl = fetch, usdToCad = CAD_FX
   const coins = VIABTC_FALLBACK_COINS.map((meta) => {
     const live = byCoin.get(meta.coin);
     const liveUsd = Number(live?.unit_output_currency);
-    const unitUsd = Number.isFinite(liveUsd) && liveUsd > 0 ? liveUsd : meta.unitUsd;
+    const hasLivePayout = Number.isFinite(liveUsd) && liveUsd > 0;
+    const unitUsd = hasLivePayout ? liveUsd : meta.unitUsd;
     const hashUnit = live?.hash_unit || meta.hashUnit;
     const poolHashRaw = Number(live?.pool_hashrate || live?.hashrate);
     const poolHashText = Number.isFinite(poolHashRaw) && poolHashRaw > 0
@@ -188,7 +187,7 @@ export async function fetchViaBtcOverview({ fetchImpl = fetch, usdToCad = CAD_FX
       hashUnit,
       stratum: meta.stratum,
       feeText: meta.feeText,
-      status: live ? "live" : "cached",
+      status: hasLivePayout ? "live" : "cached",
       unitUsd: Number(unitUsd.toFixed(4)),
       unitCad: Number((unitUsd * usdToCad).toFixed(4)),
       poolHashText,
@@ -200,7 +199,7 @@ export async function fetchViaBtcOverview({ fetchImpl = fetch, usdToCad = CAD_FX
 
   return {
     source: "viabtc-public",
-    isLive,
+    isLive: coins.some(coin => coin.status === "live"),
     liveCount: coins.filter((c) => c.status === "live").length,
     biggestPools: BIGGEST_POOLS_RANKING,
     coins,
@@ -357,7 +356,7 @@ export async function fetchDailyPayoutMovers({
 } = {}) {
   const [nhCurrentRes, nh24hRes, nhAlgosRes, viaOverviewRes, twoMinersRes] = await Promise.allSettled([
     safeJson(NICEHASH_PUBLIC.statsCurrent, fetchImpl, 6500),
-    safeJson("https://api2.nicehash.com/main/api/v2/public/stats/global/24h", fetchImpl, 6500),
+    safeJson(NICEHASH_PUBLIC.stats24h, fetchImpl, 6500),
     safeJson(NICEHASH_PUBLIC.miningAlgorithms, fetchImpl, 6500),
     fetchViaBtcOverview({ fetchImpl, usdToCad }),
     fetchTwoMinersOverview({ fetchImpl, usdToCad }),
