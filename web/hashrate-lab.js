@@ -14,7 +14,7 @@ import {
   comparePhysicalVsRental,
 } from "./adaptive-miner-lab.mjs";
 import { scanNiceHashProfitOptimizer } from "./nicehash-public.mjs";
-import { browserPublicGet, readMiningFeed } from "./mining-feed-client.mjs";
+import { browserPublicGet, miningFxUsable, readMiningFeed, readMiningFx } from "./mining-feed-client.mjs";
 import { scanVirtualPackages } from "./virtual-package-scanner.mjs";
 import { scanPoolProfitCompare } from "./pool-profit-compare.mjs";
 import {
@@ -50,7 +50,7 @@ const state = {
   currency: "CAD", // "CAD" or "USD"
   btcUsd: 100000,
   usdToCad: 1.38,
-  fxObservedAt: null,
+  marketFx: null,
   btcWasEdited: false,
 };
 
@@ -164,8 +164,12 @@ function updateCurrencyChrome() {
     btn.setAttribute("aria-pressed", String(active));
   });
   const btcCad = state.btcUsd * state.usdToCad;
-  const fxStatus = state.btcWasEdited ? "Manual BTC price" : state.fxObservedAt === null ? "Example rates"
-    : `${snapshotStatus(state.fxObservedAt, Date.now())} CoinGecko rates`;
+  const usdSource = state.btcWasEdited ? "Manual BTC price"
+    : miningFxUsable(state.marketFx, "USD") ? "BTC/USD: CoinGecko"
+    : state.marketFx ? "BTC/USD: stale CoinGecko rate" : "BTC/USD: example rate";
+  const cadSource = !state.marketFx ? "USD/CAD: example rate"
+    : `USD/CAD: Bank of Canada daily rate (${state.marketFx.cadDate})`;
+  const fxStatus = `${usdSource} · ${cadSource}`;
   setText(
     "hl-btc-fiat-ref",
     `1 BTC ≈ $${Math.round(btcCad).toLocaleString("en-CA")} CAD ($${Math.round(state.btcUsd).toLocaleString("en-US")} USD) · ${fxStatus}`,
@@ -623,22 +627,36 @@ function switchCurrency(nextCurrency) {
   renderAllViews();
 }
 
+let pendingMarketFx;
 async function fetchLiveBtcRate() {
-  try {
-    const res = await fetch("/api/mining/fx", { headers: { Accept: "application/json" } });
-    if (!res.ok) return;
-    const { btcUsd, usdToCad, observedAt } = await res.json();
-    state.usdToCad = usdToCad;
-    state.fxObservedAt = observedAt;
-    if (!state.btcWasEdited) {
-      state.btcUsd = btcUsd;
-      const input = $("hl-profit-btc-usd");
-      if (input) input.value = String(btcUsd);
-    }
-    renderAllViews();
-  } catch {
-    // The currency bar labels sample or stale rates.
+  if (!pendingMarketFx) {
+    pendingMarketFx = readMiningFx().then(quote => {
+      if (!quote) return;
+      state.marketFx = quote;
+      state.usdToCad = quote.usdToCad;
+      if (!state.btcWasEdited) {
+        state.btcUsd = quote.btcUsd;
+        const input = $("hl-profit-btc-usd");
+        if (input) input.value = String(quote.btcUsd);
+      }
+      renderAllViews();
+    }).finally(() => { pendingMarketFx = undefined; });
   }
+  return pendingMarketFx;
+}
+
+function marketInputs() {
+  const quote = state.marketFx;
+  return { quote, btcUsd: quote?.btcUsd ?? 100000, usdToCad: quote?.usdToCad ?? 1.38 };
+}
+
+function marketFiat(usd, quote, opts = {}) {
+  return fmtFiat(state.currency === "CAD" ? usd * (quote?.usdToCad ?? 1.38) : usd, opts);
+}
+
+function marketFxLabel(quote) {
+  if (!miningFxUsable(quote, state.currency)) return "Estimate · exchange rate unavailable or stale";
+  return state.currency === "CAD" ? `FX: CoinGecko + Bank of Canada (${quote.cadDate})` : "BTC/USD: CoinGecko";
 }
 
 async function scanNiceHashOptimizer() {
@@ -1013,23 +1031,29 @@ function renderMoversTable() {
           <strong>${escHtml(tierTag + r.pool)}</strong>
           <div class="tool-note tool-note-tight">${escHtml(shareSub + feeSub)}</div>
         </td>
-        <td class="mono"><strong>${fmtUsdAsFiat(r.usdPerUnitDay)}</strong> <span class="ink-dim">/${escHtml(r.unit)}/d</span></td>
+        <td class="mono"><strong>${marketFiat(r.usdPerUnitDay, moversState.fx)}</strong> <span class="ink-dim">/${escHtml(r.unit)}/d</span></td>
         <td><span class="hl-delta-pill ${tone}">${sign}${Number(r.change24hPct).toFixed(2)}%</span></td>
-        <td><span class="venue-pill">${r.live ? "LIVE API" : "BENCHMARK"}</span></td>
+        <td><span class="venue-pill">${r.pool === "2Miners" && r.live ? "POOL STATS · BENCHMARK PAYOUT" : r.live ? "POOL FEED" : "BENCHMARK"}</span><div class="tool-note">${marketFxLabel(moversState.fx)}</div></td>
         <td><a class="hl-buy-link" href="${escHtml(safeUrl)}" target="_blank" rel="noopener noreferrer">${r.pool === "NiceHash" ? "NiceHash →" : r.pool === "ViaBTC" ? "ViaBTC →" : "Pool →"}</a></td>
       </tr>`;
     })
     .join("");
 }
 
+let moversRequest = 0;
 async function fetchMovers() {
+  const request = ++moversRequest;
   try {
-    const body = await readMiningFeed(`/api/mining/movers?btcUsd=${encodeURIComponent(state.btcUsd)}`, {
+    await fetchLiveBtcRate();
+    const { quote, btcUsd, usdToCad } = marketInputs();
+    const body = await readMiningFeed(`/api/mining/movers?btcUsd=${encodeURIComponent(btcUsd)}`, {
       fallback: () => fetchDailyPayoutMovers({
-        fetchImpl: browserPublicGet, btcUsd: state.btcUsd, usdToCad: state.usdToCad,
+        fetchImpl: browserPublicGet, btcUsd, usdToCad,
       }),
-      valid: data => Array.isArray(data?.items),
+      valid: data => Array.isArray(data?.items) && data.btcUsd === btcUsd,
     });
+    if (request !== moversRequest) return;
+    moversState.fx = quote;
     moversState.items = Array.isArray(body.items) ? body.items : [];
     moversState.liveSources = Array.isArray(body.liveSources) ? body.liveSources : [];
     const srcText = moversState.liveSources.length ? `Live feeds: ${moversState.liveSources.join(", ")}` : "Benchmark only · live rates unavailable";
@@ -1039,7 +1063,11 @@ async function fetchMovers() {
     );
     renderMoversTable();
   } catch {
-    setText("hl-movers-status", "Could not reach live payout feeds. Tap Refresh Live to retry.");
+    if (request === moversRequest) {
+      setText("hl-movers-status", "Could not reach live payout feeds. Tap Refresh Live to retry.");
+      moversState.items = [];
+      renderMoversTable();
+    }
   }
 }
 
@@ -1437,6 +1465,8 @@ function renderPoolCompareResult() {
   const profile = $("hl-pc-profile")?.value;
   const payload = poolComparePayload?.profile?.id === profile ? poolComparePayload : null;
   const freshness = snapshotStatus(Date.parse(payload?.observedAt), Date.now());
+  const fx = payload?.fx;
+  const comparableFx = miningFxUsable(fx, state.currency);
   const sides = [
     ["nh", payload?.niceHash, true],
     ["via", payload?.viaBtc, !!payload?.profile?.viaBtcCoin],
@@ -1444,22 +1474,22 @@ function renderPoolCompareResult() {
   for (const [key, side, compatible] of sides) {
     const value = $(`hl-pc-${key}`);
     if (!value) continue;
-    value.textContent = side ? `${fmtUsdAsFiat(side.netUsdPerDay, { signed: true })}/d` : "—";
+    value.textContent = side ? `${marketFiat(side.netUsdPerDay, fx, { signed: true })}/d` : "—";
     value.className = side ? (side.netUsdPerDay >= 0 ? "profit-pos" : "profit-neg") : "";
     setText(`hl-pc-${key}-sub`, side
-      ? `Gross ${fmtBtcAsFiat(side.grossBtcPerDay)} · Fee ${fmtBtcAsFiat(side.feeBtcPerDay)} · Power ${fmtUsdAsFiat(side.powerCostUsdPerDay)}`
+      ? `Gross ${marketFiat(side.grossBtcPerDay * payload.btcUsd, fx)} · Fee ${marketFiat(side.feeBtcPerDay * payload.btcUsd, fx)} · Power ${marketFiat(side.powerCostUsdPerDay, fx)}`
       : (payload && !compatible ? "Unsupported for this profile" : "Quote unavailable"));
   }
   const comparable = !!(payload?.niceHash && payload?.viaBtc);
-  setText("hl-pc-winner", comparable && freshness === "Recent" ? (payload.betterVenue || "Tie") : "—");
+  setText("hl-pc-winner", comparable && comparableFx && freshness === "Recent" ? (payload.betterVenue || "Tie") : "—");
   setText("hl-pc-delta", payload
-    ? `${freshness} · ${new Date(payload.observedAt).toLocaleTimeString()}${comparable ? ` · Gap ${fmtUsdAsFiat(payload.netDeltaUsdPerDay)}/day` : ""}`
+    ? `${freshness} pool snapshot · ${marketFxLabel(fx)}${comparable && comparableFx ? ` · Gap ${marketFiat(payload.netDeltaUsdPerDay, fx)}/day` : ""}`
     : "Quote unavailable");
   const targetInput = $("hl-pc-alert-target");
   const target = targetInput?.value === "" ? NaN : Number(targetInput?.value);
-  const winner = freshness === "Recent" && comparable && payload.betterVenue;
+  const winner = freshness === "Recent" && comparable && comparableFx && payload.betterVenue;
   setText("hl-pc-alert", winner && Number.isFinite(target) && target >= 0 && payload.netDeltaUsdPerDay >= target
-    ? `${winner} leads by ${fmtUsdAsFiat(payload.netDeltaUsdPerDay)}/day. Your threshold was met.` : "");
+    ? `${winner} leads by ${marketFiat(payload.netDeltaUsdPerDay, fx)}/day. Your threshold was met.` : "");
 
   const chart = $("hl-pc-history");
   if (!chart) return;
@@ -1494,7 +1524,7 @@ function renderPoolCompareResult() {
     path.setAttribute("stroke-width", "2");
     chart.append(path);
   }
-  setText("hl-pc-history-status", `${history.length} estimates · ${fmtUsdAsFiat(min)} to ${fmtUsdAsFiat(min + span)}/day · NiceHash (gold), ViaBTC (turquoise)`);
+  setText("hl-pc-history-status", `${history.length} estimates · ${fmtFiat(min, { showCode: false })} to ${fmtFiat(min + span, { showCode: false })} USD/day · NiceHash (gold), ViaBTC (turquoise)`);
 }
 
 async function runPoolCompare() {
@@ -1502,18 +1532,19 @@ async function runPoolCompare() {
   const request = ++poolCompareRequest;
   try {
     const kwhRateUsd = asicsState.kwhUsd;
-    const btcUsd = state.btcUsd;
+    await fetchLiveBtcRate();
+    const { quote, btcUsd, usdToCad } = marketInputs();
     const params = new URLSearchParams({ profile, kwh: kwhRateUsd, btcUsd });
     const body = await readMiningFeed(`/api/mining/pool-compare?${params}`, {
       fallback: () => scanPoolProfitCompare({
-        profileId: profile, kwhRateUsd, btcUsd, usdToCad: state.usdToCad,
+        profileId: profile, kwhRateUsd, btcUsd, usdToCad,
         fetchImpl: browserPublicGet,
       }),
-      valid: data => data?.profile?.id === profile,
+      valid: data => data?.profile?.id === profile && data.btcUsd === btcUsd,
     });
     if (request !== poolCompareRequest) return;
-    poolComparePayload = body;
-    if (body.niceHash || body.viaBtc) {
+    poolComparePayload = { ...body, fx: quote };
+    if ((body.niceHash || body.viaBtc) && miningFxUsable(quote, "USD")) {
       const history = poolHistory.get(profile) ?? [];
       if (history.at(-1)?.kwhRateUsd !== body.kwhRateUsd) history.length = 0;
       history.push(body);
@@ -1660,7 +1691,7 @@ function bindV254Features() {
   fetchAsics();
   fetchViaBtcPools();
   fetchTwoMinersPools();
-  fetchLiveBtcRate().then(runPoolCompare);
+  runPoolCompare();
 }
 
 function bind() {
