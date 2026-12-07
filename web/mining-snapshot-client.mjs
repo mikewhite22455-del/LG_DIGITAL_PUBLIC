@@ -49,7 +49,7 @@ export function createSnapshotClient({ fetchImpl = (...args) => fetch(...args), 
   };
 }
 const shared = createSnapshotClient();
-export function withMiningSnapshots(directGet) {
+export function withMiningSnapshots(directGet, snapshotClient = shared) {
   let oldest = Infinity;
   return {
     get observedAt() { return Number.isFinite(oldest) ? oldest : null; },
@@ -60,7 +60,7 @@ export function withMiningSnapshots(directGet) {
         const direct = await directGet(url, options);
         if (direct.ok && direct.headers.get("content-type")?.includes("application/json")) return direct;
       } catch { /* Check cached public snapshot if there is one. */ }
-      const snapshot = await shared.lookup(url);
+      const snapshot = await snapshotClient.lookup(url);
       if (!snapshot) return Response.json({ error: "Feed unavailable" }, { status: 502 });
       oldest = Math.min(oldest, snapshot.observedAt);
       return Response.json(snapshot.value);

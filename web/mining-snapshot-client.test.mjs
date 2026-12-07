@@ -56,3 +56,17 @@ test("a static browser with blocked providers compares both verified snapshots a
   assert.ok(result.viaBtc?.grossBtcPerDay > 0);
   assert.equal(source.observedAt, now - 4000);
 });
+
+test("one stale provider does not erase a fresh quote or produce a winner", async () => {
+  const payload = structuredClone(document);
+  payload.feeds["viabtc-pools"].observedAt = now - MAX_SNAPSHOT_AGE_MS - 1;
+  const client = createSnapshotClient({ now: () => now, fetchImpl: async () => Response.json(payload) });
+  const source = withMiningSnapshots(async () => { throw new TypeError("blocked cross-origin"); }, client);
+  const result = await scanPoolProfitCompare({
+    profileId: "antminer-z15-pro", btcUsd: 47000, usdToCad: 1.42, fetchImpl: source.fetch,
+  });
+  assert.ok(result.niceHash?.grossBtcPerDay > 0);
+  assert.equal(result.viaBtc, null);
+  assert.equal(result.betterVenue, null);
+  assert.equal(source.observedAt, now - 2000);
+});

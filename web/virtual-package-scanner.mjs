@@ -118,10 +118,17 @@ export async function scanVirtualPackages(mode = "rentals", { fetchImpl = fetch,
       scannedAtMs: Date.now(),
     };
   }
+  const getRentalFeed = async (url) => {
+    const response = await fetchImpl(url);
+    if (!response.ok) throw new Error(`Rental feed HTTP ${response.status}`);
+    const data = await response.json();
+    if (!Array.isArray(data?.miningAlgorithms)) throw new Error("Invalid rental feed");
+    return data;
+  };
   const [buy, algorithms, simple] = await Promise.all([
-    fetchImpl(NICEHASH_PUBLIC.buyInfo).then((r) => r.json()),
-    fetchImpl(NICEHASH_PUBLIC.miningAlgorithms).then((r) => r.json()),
-    fetchImpl(NICEHASH_PUBLIC.simpleMultiAlgo).then((r) => r.json()),
+    getRentalFeed(NICEHASH_PUBLIC.buyInfo),
+    getRentalFeed(NICEHASH_PUBLIC.miningAlgorithms),
+    getRentalFeed(NICEHASH_PUBLIC.simpleMultiAlgo),
   ]);
   return {
     mode: "rentals",

@@ -1,4 +1,5 @@
-import { writeFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
+import { pathToFileURL } from "node:url";
 import { SOURCES } from "./routes.mjs";
 
 export const SOURCE_MAX_BYTES = 512 * 1024;
@@ -50,8 +51,21 @@ export async function collect({ fetchImpl = fetch, now = Date.now } = {}) {
   return { version: 1, generatedAt: now(), feeds: Object.fromEntries(entries) };
 }
 
-if (process.argv[2]) {
-  const snapshot = await collect();
+export function retainFreshFeeds(current, previous, maxAgeMs = 25 * 60_000) {
+  if (previous?.version !== 1) return current;
+  const feeds = { ...current.feeds };
+  for (const key of Object.keys(SOURCES)) {
+    const old = previous.feeds?.[key];
+    const age = current.generatedAt - old?.observedAt;
+    if (!feeds[key] && old?.value && age >= 0 && age <= maxAgeMs) feeds[key] = old;
+  }
+  return { ...current, feeds };
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href && process.argv[2]) {
+  const current = await collect();
+  const previous = process.argv[3] ? JSON.parse(await readFile(process.argv[3], "utf8")) : null;
+  const snapshot = retainFreshFeeds(current, previous);
   await writeFile(process.argv[2], JSON.stringify(snapshot) + "\n", { flag: "w" });
-  if (!snapshot.feeds["nh-simple"] || !snapshot.feeds["viabtc-pools"]) process.exitCode = 2;
+  if (!current.feeds["nh-simple"] || !current.feeds["viabtc-pools"]) process.exitCode = 2;
 }

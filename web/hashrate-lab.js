@@ -692,9 +692,10 @@ async function scanNiceHashOptimizer() {
     }
     optimizerPayload = body;
     const scanned = body.marketsScanned || {};
+    const quoteAt = source.observedAt ?? Date.parse(body.scannedAt);
     setText(
       "hl-optimizer-status",
-      `${snapshotStatus(Date.parse(body.scannedAt), Date.now())} market snapshot · ${scanned.sellerAlgorithms || 0} seller algos · ${scanned.buyerAlgorithms || 0} buyer markets · ${new Date(body.scannedAt).toLocaleTimeString()} · Showing ${state.currency}${snapshotSuffix(source)}`,
+      `${snapshotStatus(quoteAt, Date.now())} market snapshot · ${scanned.sellerAlgorithms || 0} seller algos · ${scanned.buyerAlgorithms || 0} buyer markets · ${new Date(quoteAt).toLocaleTimeString()} · Showing ${state.currency}`,
     );
     renderOptimizerList();
   } catch {
@@ -1473,7 +1474,8 @@ async function trackTwoMinersWallet(coin, wallet) {
 function renderPoolCompareResult() {
   const profile = $("hl-pc-profile")?.value;
   const payload = poolComparePayload?.profile?.id === profile ? poolComparePayload : null;
-  const freshness = snapshotStatus(Date.parse(payload?.observedAt), Date.now());
+  const freshness = snapshotStatus(Date.parse(payload?.observedAt), Date.now(),
+    payload?.fromSnapshot ? 12 * 60_000 : undefined);
   const fx = payload?.fx;
   const comparableFx = miningFxUsable(fx, state.currency);
   const sides = [
@@ -1558,7 +1560,13 @@ async function runPoolCompare() {
     if ((body.niceHash || body.viaBtc) && miningFxUsable(quote, "USD")) {
       const history = poolHistory.get(profile) ?? [];
       if (history.at(-1)?.kwhRateUsd !== body.kwhRateUsd) history.length = 0;
-      history.push(poolComparePayload);
+      const captured = poolComparePayload.observedAt;
+      if (Number.isFinite(Date.parse(captured))) {
+        const existing = history.findIndex(row => row.observedAt === captured);
+        if (existing >= 0) history[existing] = poolComparePayload;
+        else history.push(poolComparePayload);
+        history.sort((a, b) => Date.parse(a.observedAt) - Date.parse(b.observedAt));
+      }
       poolHistory.set(profile, history.slice(-48));
     }
   } catch {
@@ -1695,6 +1703,14 @@ function bindV254Features() {
   });
   $("hl-pc-alert-target")?.addEventListener("input", renderPoolCompareResult);
   window.setInterval(renderPoolCompareResult, 30_000);
+  window.setInterval(() => {
+    if (!document.hidden) void runPoolCompare();
+  }, 5 * 60_000);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && Date.now() - (Date.parse(poolComparePayload?.observedAt) || 0) >= 5 * 60_000) {
+      void runPoolCompare();
+    }
+  });
 
   // Initial live scans
   fetchVirtualPackages("rentals");
