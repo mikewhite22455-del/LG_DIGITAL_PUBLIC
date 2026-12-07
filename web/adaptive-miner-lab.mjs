@@ -2,7 +2,7 @@
 
 export const BUYER_FEE_RATE = 0.03;
 export const ORDER_CREATE_FEE_BTC = 0.00001;
-export const LIVE_PURCHASES_ENABLED = true;
+export const LIVE_PURCHASES_ENABLED = false;
 export const DEFAULT_DAILY_SPEND_CAP_USD = 250;
 export const QUOTE_TTL_MS = 5 * 60_000;
 export const NICEHASH_MARKETPLACE_URL = "https://www.nicehash.com/marketplace";
@@ -149,24 +149,16 @@ export function comparePhysicalVsRental({ physical, rental, btcUsd, windows = DE
     advisoryOnly: true,
     livePurchasesEnabled: LIVE_PURCHASES_ENABLED,
     disclaimer:
-      "Advisory estimates only. Authorized checkout opens official NiceHash marketplace / EasyMining links — LG Digital never calls NiceHash private order, pool-switch, or withdrawal APIs.",
+      "Advisory estimates only. LG Digital Adaptive Miner does not place NiceHash orders, switch pools, or withdraw funds. Live hashpower purchases stay disabled pending business approval.",
   };
 }
 
 const quoteStore = new Map();
-const executedQuotes = new Set();
-const spentByAccount = new Map();
 const auditLog = [];
 
 export function resetQuoteStoreForTests() {
   quoteStore.clear();
-  executedQuotes.clear();
-  spentByAccount.clear();
   auditLog.length = 0;
-}
-
-export function spentTodayUsd(accountId) {
-  return spentByAccount.get(String(accountId || "").trim()) || 0;
 }
 
 export function getAuditLog() {
@@ -252,28 +244,13 @@ export function executeMiningOrderQuote(quoteId, accountId, nowMs = Date.now()) 
       livePurchasesEnabled: LIVE_PURCHASES_ENABLED,
     };
   }
-  if (!executedQuotes.has(found.quoteId)) {
-    const cap = Number.isFinite(found.dailySpendCapUsd) ? found.dailySpendCapUsd : DEFAULT_DAILY_SPEND_CAP_USD;
-    const currentSpent = spentTodayUsd(account);
-    if (currentSpent + found.spendUsd > cap) {
-      const capped = {
-        ...found,
-        status: "REJECTED_SPEND_CAP",
-        message: `Daily spend cap of $${cap} exceeded.`,
-        livePurchasesEnabled: LIVE_PURCHASES_ENABLED,
-      };
-      audit(account, quoteId, "REJECTED_SPEND_CAP", capped.message, nowMs);
-      return capped;
-    }
-    executedQuotes.add(found.quoteId);
-    spentByAccount.set(account, currentSpent + found.spendUsd);
-  }
-  const ready = {
+  const disabled = {
     ...found,
-    status: "CHECKOUT_READY",
-    message: "Authorized external checkout ready — open the official NiceHash URL to complete your order.",
+    status: "EXECUTE_DISABLED",
+    message:
+      "Live hashpower purchases disabled pending business approval. Use official NiceHash links.",
     livePurchasesEnabled: LIVE_PURCHASES_ENABLED,
   };
-  audit(account, quoteId, "CHECKOUT_READY", ready.officialBuyUrl, nowMs);
-  return ready;
+  audit(account, quoteId, "EXECUTE_DISABLED", disabled.message, nowMs);
+  return disabled;
 }

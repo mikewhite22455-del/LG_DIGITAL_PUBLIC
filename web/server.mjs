@@ -1,3 +1,4 @@
+import { fetchMiningFx, miningFxUsable } from "./mining-feed-client.mjs";
 import http from "node:http";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
@@ -63,6 +64,7 @@ const files = {
   "/nicehash-public.mjs": ["nicehash-public.mjs", "text/javascript; charset=utf-8"],
   "/pool-profit-compare.mjs": ["pool-profit-compare.mjs", "text/javascript; charset=utf-8"],
   "/virtual-package-scanner.mjs": ["virtual-package-scanner.mjs", "text/javascript; charset=utf-8"],
+  "/mining-feed-client.mjs": ["mining-feed-client.mjs", "text/javascript; charset=utf-8"],
   "/mining-hub-live.mjs": ["mining-hub-live.mjs", "text/javascript; charset=utf-8"],
   "/lead-funnel.js": ["lead-funnel.js", "text/javascript; charset=utf-8"],
   "/analytics.js": ["analytics.js", "text/javascript; charset=utf-8"],
@@ -86,7 +88,6 @@ const files = {
   "/sitemap.xml": ["sitemap.xml", "application/xml; charset=utf-8"],
 };
 const marketUrl = "https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=bitcoin,ethereum,solana,kaspa,litecoin,dogecoin,cardano,xrp&order=market_cap_desc&per_page=8&page=1&sparkline=true";
-const miningFxUrl = "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd,cad";
 const kucoinAllTickersUrl = "https://api.kucoin.com/api/v1/market/allTickers";
 const coinbaseStatsUrl = pair => `https://api.exchange.coinbase.com/products/${pair}/stats`;
 
@@ -474,27 +475,9 @@ export function createApp({
   async function miningFx() {
     if (cachedMiningFx && now() - cachedMiningFx.observedAt < 60_000) return cachedMiningFx;
     if (!pendingMiningFx) {
-      pendingMiningFx = (async () => {
-        const response = await fetchMarket(miningFxUrl, {
-          headers: { accept: "application/json" },
-          signal: AbortSignal.timeout(10_000),
-        });
-        if (!response.ok) throw new Error(`FX provider returned HTTP ${response.status}`);
-        const data = await response.json();
-        const btcUsd = Number(data?.bitcoin?.usd);
-        const btcCad = Number(data?.bitcoin?.cad);
-        if (!Number.isFinite(btcUsd) || btcUsd <= 0 || !Number.isFinite(btcCad) || btcCad <= 0) {
-          throw new Error("FX provider returned invalid BTC/USD/CAD rates");
-        }
-        const usdToCad = Number((btcCad / btcUsd).toFixed(4));
-        cachedMiningFx = {
-          btcUsd,
-          usdToCad,
-          observedAt: now(),
-          source: "CoinGecko",
-        };
-        return cachedMiningFx;
-      })().finally(() => { pendingMiningFx = undefined; });
+      pendingMiningFx = fetchMiningFx(fetchMarket, now)
+        .then(fx => { cachedMiningFx = fx; return fx; })
+        .finally(() => { pendingMiningFx = undefined; });
     }
     return pendingMiningFx;
   }
@@ -506,7 +489,7 @@ export function createApp({
     res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
     res.setHeader(
       "Content-Security-Policy",
-      "default-src 'self'; connect-src 'self' https://api.coingecko.com https://api.kraken.com https://api.kucoin.com https://api.exchange.coinbase.com https://api.coinbase.com https://api.binance.com https://api.gemini.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; img-src 'self' data:; frame-src https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com; media-src 'self' https:; base-uri 'none'; frame-ancestors 'none'"
+      "default-src 'self'; connect-src 'self' https://www.bankofcanada.ca https://api.coingecko.com https://api.kraken.com https://api.kucoin.com https://api.exchange.coinbase.com https://api.coinbase.com https://api.binance.com https://api.gemini.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; img-src 'self' data:; frame-src https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com; media-src 'self' https:; base-uri 'none'; frame-ancestors 'none'"
     );
     if (req.method !== "GET" && req.method !== "POST") {
       res.writeHead(405, { Allow: "GET, POST" }).end();
@@ -765,16 +748,24 @@ export function createApp({
           return;
         }
         const kwh = Number(url.searchParams.get("kwh") || 0.1);
-        const btcUsd = Number(url.searchParams.get("btcUsd") || 90000);
+        const fx = await miningFx().catch(() => null);
+        const btcUsd = Number(url.searchParams.get("btcUsd") || fx?.btcUsd || 90000);
+        const cadVerified = miningFxUsable(fx, "CAD", now());
         const payload = await scanPoolProfitCompare({
           profileId,
           kwhRateUsd: Number.isFinite(kwh) ? kwh : 0.1,
-          btcUsd: Number.isFinite(btcUsd) && btcUsd > 0 ? btcUsd : 90000,
+          btcUsd: Number.isFinite(btcUsd) && btcUsd > 0 ? btcUsd : (fx?.btcUsd || 90000),
+          usdToCad: cadVerified ? fx.usdToCad : undefined,
           fetchImpl: fetchNiceHash,
         });
         res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
         res.end(JSON.stringify({
           ...payload,
+          fxProvenance: {
+            btcUsd: fx?.btcUsd === payload.btcUsd && miningFxUsable(fx, "USD", now()) ? fx.btcSource : "scenario",
+            usdToCad: cadVerified ? fx.cadSource : "example",
+            cadDate: cadVerified ? fx.cadDate : null,
+          },
           disclaimer: "Educational estimate only. LG Digital does not buy hashpower or switch pools.",
         }));
       } catch (error) {
@@ -788,20 +779,23 @@ export function createApp({
       try {
         const btcUsd = Number(urlObj.searchParams.get("btcUsd") || 100000);
         const safeBtc = Number.isFinite(btcUsd) && btcUsd > 5000 ? btcUsd : 100000;
-        if (cachedMovers && now() - cachedMovers.fetchedAt < 45_000 && Math.abs(cachedMovers.btcUsd - safeBtc) < 500) {
+        if (cachedMovers && now() - cachedMovers.fetchedAt < 45_000 && cachedMovers.btcUsd === safeBtc) {
           res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
           res.end(JSON.stringify(cachedMovers));
           return;
         }
-        if (!pendingMovers) {
-          pendingMovers = fetchDailyPayoutMovers({ fetchImpl: fetchNiceHash, btcUsd: safeBtc })
-            .then((payload) => {
-              cachedMovers = payload;
-              return payload;
-            })
-            .finally(() => { pendingMovers = undefined; });
+        if (pendingMovers && pendingMovers.btcUsd !== safeBtc) {
+          res.writeHead(503, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+          res.end(JSON.stringify({ error: "A scan at a different BTC price is already running." }));
+          return;
         }
-        const payload = await pendingMovers;
+        if (!pendingMovers) {
+          const promise = fetchDailyPayoutMovers({ fetchImpl: fetchNiceHash, btcUsd: safeBtc })
+            .then((payload) => { cachedMovers = payload; return payload; })
+            .finally(() => { pendingMovers = undefined; });
+          pendingMovers = { btcUsd: safeBtc, promise };
+        }
+        const payload = await pendingMovers.promise;
         res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
         res.end(JSON.stringify(payload));
       } catch (error) {

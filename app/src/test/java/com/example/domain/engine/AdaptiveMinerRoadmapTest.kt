@@ -67,8 +67,8 @@ class AdaptiveMinerRoadmapTest {
         assertFalse(plan.livePurchasesEnabled)
         assertTrue(plan.ranked.size >= 2)
         assertNotNull(plan.recommended)
-        assertTrue(plan.disclaimer.contains("official NiceHash"))
-        assertTrue(plan.disclaimer.contains("never calls NiceHash private order"))
+        assertTrue(plan.disclaimer.contains("does not place NiceHash orders, switch pools, or withdraw funds"))
+        assertTrue(plan.disclaimer.contains("purchases are disabled pending business approval"))
         assertEquals("https://www.nicehash.com/marketplace", MiningOrderQuoteService.NICEHASH_MARKETPLACE_URL)
         assertEquals("https://www.nicehash.com/easymining", MiningOrderQuoteService.NICEHASH_EASYMINING_URL)
     }

@@ -797,7 +797,7 @@ test("mining hub APIs serve ViaBTC + biggest pools first, 47 ASICs, and 2Miners 
     return { ok: false, status: 404, json: async () => ({}) };
   };
 
-  const app = createApp({ fetchMiningHub: mockFetch });
+  const app = createApp({ fetchNiceHash: mockFetch });
   await usingServer(app, async base => {
     // 1. /api/mining/viabtc returns biggest pools ranked #1 Foundry USA -> #3 ViaBTC -> #9 2Miners + live ViaBTC coins
     const viaRes = await fetch(`${base}/api/mining/viabtc`);
@@ -842,14 +842,25 @@ test("mining hub APIs serve ViaBTC + biggest pools first, 47 ASICs, and 2Miners 
 
 
 test("Adaptive Miner serves cached FX data and declines duplicate mining order attempts", async () => {
-  let requests = 0;
+  const requests = [];
+  const observedAt = Date.parse("2026-12-07T18:00:00Z");
   const app = createApp({
-    fetchMarket: async () => {
-      requests++;
-      return { ok: true, json: async () => ({ bitcoin: { usd: 100_000, cad: 138_000 } }) };
+    fetchMarket: async url => {
+      requests.push(new URL(url).hostname);
+      return url.includes("bankofcanada.ca")
+        ? Response.json({ observations: [{ d: "2026-12-04", FXUSDCAD: { v: "1.4213" } }] })
+        : Response.json({ bitcoin: { usd: 95_000, last_updated_at: observedAt / 1000 } });
     },
-    fetchNiceHash: async () => assert.fail("A purchase attempt contacted a provider"),
-    now: () => 123_456,
+    fetchNiceHash: async url => {
+      if (url.includes("simplemultialgo")) {
+        return Response.json({ miningAlgorithms: [{ algorithm: "EQUIHASH", paying: 6500000 }] });
+      }
+      if (url.includes("viabtc.com/res/pool/state/new")) {
+        return Response.json({ data: [{ coin: "ZEC", unit_output_currency: 0.08, hash_unit: "KSol/s" }] });
+      }
+      assert.fail("Unexpected provider request");
+    },
+    now: () => observedAt,
     growthPersist: false,
   });
   await usingServer(app, async base => {
@@ -860,10 +871,19 @@ test("Adaptive Miner serves cached FX data and declines duplicate mining order a
     for (const response of responses) {
       assert.equal(response.status, 200);
       assert.deepEqual(await response.json(), {
-        btcUsd: 100_000, usdToCad: 1.38, observedAt: 123_456, source: "CoinGecko",
+        btcUsd: 95_000, usdToCad: 1.4213, observedAt, btcObservedAt: observedAt,
+        cadDate: "2026-12-04", btcSource: "CoinGecko", cadSource: "Bank of Canada",
       });
     }
-    assert.equal(requests, 1);
+    assert.deepEqual(requests.sort(), ["api.coingecko.com", "www.bankofcanada.ca"]);
+    const compareRes = await fetch(`${base}/api/mining/pool-compare?profile=antminer-z15-pro`);
+    assert.equal(compareRes.status, 200);
+    const compare = await compareRes.json();
+    assert.equal(compare.btcUsd, 95_000);
+    assert.equal(compare.viaBtc.netCadPerDay, compare.viaBtc.netUsdPerDay * 1.4213);
+    assert.deepEqual(compare.fxProvenance, {
+      btcUsd: "CoinGecko", usdToCad: "Bank of Canada", cadDate: "2026-12-04",
+    });
     const attempt = () => fetch(`${base}/api/mining/orders`, {
       method: "POST",
       headers: { "Idempotency-Key": "test-duplicate", "Content-Type": "application/json" },
