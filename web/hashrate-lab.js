@@ -11,12 +11,16 @@ import {
   estimateBuyerFees,
 } from "./hashrate-lab.mjs";
 import {
-  LIVE_PURCHASES_ENABLED,
   comparePhysicalVsRental,
-  createMiningOrderQuote,
-  executeMiningOrderQuote,
 } from "./adaptive-miner-lab.mjs";
 import { scanNiceHashProfitOptimizer } from "./nicehash-public.mjs";
+import { browserPublicGet, readMiningFeed } from "./mining-feed-client.mjs";
+import { scanVirtualPackages } from "./virtual-package-scanner.mjs";
+import { scanPoolProfitCompare } from "./pool-profit-compare.mjs";
+import {
+  fetchDailyPayoutMovers, fetchViaBtcOverview, fetchTwoMinersOverview,
+  rankAsicCatalog,
+} from "./mining-hub-live.mjs";
 
 const NH_BUY_URL = "https://www.nicehash.com/marketplace";
 const NH_ALGO_BASE = "https://www.nicehash.com/algorithm";
@@ -649,18 +653,18 @@ async function scanNiceHashOptimizer() {
   try {
     let body;
     try {
-      const res = await fetch("/api/nicehash/optimizer", { headers: { Accept: "application/json" } });
-      body = await res.json();
-      if (!res.ok || !Array.isArray(body.sellerTop10)) throw new Error("Scan unavailable");
+      body = await readMiningFeed("/api/nicehash/optimizer", {
+        valid: data => Array.isArray(data?.sellerTop10),
+      });
       // Older endpoints do not attest to a comparable price basis for buyer rows.
       if (body.buyerTop10?.length && !body.buyerTop10.some(row => row.buyerRevenueBasis === "normalized-sample")) {
         try {
-          const publicScan = await scanNiceHashProfitOptimizer();
+          const publicScan = await scanNiceHashProfitOptimizer(browserPublicGet);
           if (publicScan.buyerTop10?.length) body.buyerTop10 = publicScan.buyerTop10;
         } catch { /* Keep sellers and withhold unverified net estimates. */ }
       }
     } catch {
-      body = await scanNiceHashProfitOptimizer();
+      body = await scanNiceHashProfitOptimizer(browserPublicGet);
     }
     optimizerPayload = body;
     const scanned = body.marketsScanned || {};
@@ -669,13 +673,10 @@ async function scanNiceHashOptimizer() {
       `${snapshotStatus(Date.parse(body.scannedAt), Date.now())} market snapshot · ${scanned.sellerAlgorithms || 0} seller algos · ${scanned.buyerAlgorithms || 0} buyer markets · ${new Date(body.scannedAt).toLocaleTimeString()} · Showing ${state.currency}`,
     );
     renderOptimizerList();
-  } catch (error) {
+  } catch {
     optimizerPayload = null;
     renderOptimizerList();
-    setText(
-      "hl-optimizer-status",
-      error.message || "NiceHash public API unavailable. Try again shortly.",
-    );
+    setText("hl-optimizer-status", "Live NiceHash data unavailable. Real P&L still works with your own numbers.");
   } finally {
     scanning = false;
     if (btn) {
@@ -929,16 +930,17 @@ async function fetchVirtualPackages(mode = vmState.mode) {
   vmState.mode = mode;
   setText("hl-vm-status", `Scanning NiceHash ${mode === "easymining" ? "EasyMining" : "Rentals"}…`);
   try {
-    const res = await fetch(`/api/mining/virtual-packages?mode=${encodeURIComponent(mode)}`, {
-      headers: { Accept: "application/json" },
+    const body = await readMiningFeed(`/api/mining/virtual-packages?mode=${encodeURIComponent(mode)}`, {
+      fallback: () => scanVirtualPackages(mode, { fetchImpl: browserPublicGet }),
+      valid: data => Array.isArray(data?.offers),
     });
-    const body = await res.json();
-    if (!res.ok) throw new Error(body.error || "Feed unavailable");
+    if (mode !== vmState.mode) return;
     vmState.offers = Array.isArray(body.offers) ? body.offers : [];
     vmState.selectedIdx = 0;
     setText("hl-vm-status", `${vmState.offers.length} live ${mode === "easymining" ? "EasyMining packs" : "rental markets"}`);
   } catch {
-    // Keep interactive sample rows if NiceHash blocks container egress
+    if (mode !== vmState.mode) return;
+    // Keep interactive sample rows without implying the feed is live.
     vmState.offers = COINS.map((c, idx) => ({
       rank: idx + 1,
       mode,
@@ -950,7 +952,7 @@ async function fetchVirtualPackages(mode = vmState.mode) {
       profitScore: 55 - idx * 3,
     }));
     vmState.selectedIdx = 0;
-    setText("hl-vm-status", "Using benchmark spread snapshot");
+    setText("hl-vm-status", "Sample data only · live NiceHash offers unavailable");
   }
   resetVirtualSession();
   renderVirtualPackagesList();
@@ -1013,7 +1015,7 @@ function renderMoversTable() {
         </td>
         <td class="mono"><strong>${fmtUsdAsFiat(r.usdPerUnitDay)}</strong> <span class="ink-dim">/${escHtml(r.unit)}/d</span></td>
         <td><span class="hl-delta-pill ${tone}">${sign}${Number(r.change24hPct).toFixed(2)}%</span></td>
-        <td><span class="venue-pill">${r.live ? "LIVE API" : "TIER-1"}</span></td>
+        <td><span class="venue-pill">${r.live ? "LIVE API" : "BENCHMARK"}</span></td>
         <td><a class="hl-buy-link" href="${escHtml(safeUrl)}" target="_blank" rel="noopener noreferrer">${r.pool === "NiceHash" ? "NiceHash →" : r.pool === "ViaBTC" ? "ViaBTC →" : "Pool →"}</a></td>
       </tr>`;
     })
@@ -1022,14 +1024,15 @@ function renderMoversTable() {
 
 async function fetchMovers() {
   try {
-    const res = await fetch(`/api/mining/movers?btcUsd=${encodeURIComponent(state.btcUsd)}`, {
-      headers: { Accept: "application/json" },
+    const body = await readMiningFeed(`/api/mining/movers?btcUsd=${encodeURIComponent(state.btcUsd)}`, {
+      fallback: () => fetchDailyPayoutMovers({
+        fetchImpl: browserPublicGet, btcUsd: state.btcUsd, usdToCad: state.usdToCad,
+      }),
+      valid: data => Array.isArray(data?.items),
     });
-    const body = await res.json();
-    if (!res.ok) throw new Error(body.error || "Movers unavailable");
     moversState.items = Array.isArray(body.items) ? body.items : [];
     moversState.liveSources = Array.isArray(body.liveSources) ? body.liveSources : [];
-    const srcText = moversState.liveSources.length ? `Live feeds: ${moversState.liveSources.join(", ")}` : "Benchmark rates loaded";
+    const srcText = moversState.liveSources.length ? `Live feeds: ${moversState.liveSources.join(", ")}` : "Benchmark only · live rates unavailable";
     setText(
       "hl-movers-status",
       `${moversState.items.length} algorithm/pool pairs across ${body.totalPools || 10} pools · ${srcText} · Updated ${new Date().toLocaleTimeString()}`,
@@ -1208,12 +1211,13 @@ function renderFleetPanel() {
 
 async function fetchAsics() {
   try {
-    const res = await fetch(`/api/mining/asics?kwh=${encodeURIComponent(asicsState.kwhUsd)}`, {
-      headers: { Accept: "application/json" },
+    const kwh = asicsState.kwhUsd;
+    const body = await readMiningFeed(`/api/mining/asics?kwh=${encodeURIComponent(kwh)}`, {
+      fallback: () => ({ items: rankAsicCatalog({ kwhRateUsd: kwh, usdToCad: state.usdToCad }) }),
+      valid: data => Array.isArray(data?.items),
     });
-    const body = await res.json();
-    if (!res.ok) throw new Error(body.error || "ASIC feed unavailable");
-    asicsState.items = Array.isArray(body.items) ? body.items : [];
+    if (kwh !== asicsState.kwhUsd) return;
+    asicsState.items = body.items;
     renderAsicsTable();
     renderFleetPanel();
   } catch {
@@ -1283,16 +1287,17 @@ function renderViaBtcGrid() {
 
 async function fetchViaBtcPools() {
   try {
-    const res = await fetch("/api/mining/viabtc", { headers: { Accept: "application/json" } });
-    const body = await res.json();
-    if (!res.ok) throw new Error(body.error || "ViaBTC unavailable");
+    const body = await readMiningFeed("/api/mining/viabtc", {
+      fallback: () => fetchViaBtcOverview({ fetchImpl: browserPublicGet, usdToCad: state.usdToCad }),
+      valid: data => Array.isArray(data?.coins) && Array.isArray(data?.biggestPools),
+    });
     viaBtcState.biggestPools = Array.isArray(body.biggestPools) ? body.biggestPools : [];
     viaBtcState.coins = Array.isArray(body.coins) ? body.coins : [];
     viaBtcState.isLive = Boolean(body.isLive);
     viaBtcState.liveCount = Number(body.liveCount) || 0;
     const modeLabel = viaBtcState.isLive
       ? `ViaBTC Live API (${viaBtcState.liveCount}/${viaBtcState.coins.length} coins live)`
-      : `ViaBTC + ${viaBtcState.biggestPools.length} Biggest Global Pools benchmark synced`;
+      : "ViaBTC live data unavailable · benchmark only";
     setText(
       "hl-viabtc-status",
       `${modeLabel} · Foundry USA, AntPool, ViaBTC, F2Pool, NiceHash, SpiderPool, Luxor, Braiins + 2Miners · Updated ${new Date().toLocaleTimeString()}`,
@@ -1380,14 +1385,17 @@ function renderTwoMinersWallet() {
 
 async function fetchTwoMinersPools() {
   try {
-    const res = await fetch("/api/mining/2miners", { headers: { Accept: "application/json" } });
-    const body = await res.json();
-    if (!res.ok) throw new Error(body.error || "2Miners unavailable");
+    const body = await readMiningFeed("/api/mining/2miners", {
+      fallback: () => fetchTwoMinersOverview({ fetchImpl: browserPublicGet, usdToCad: state.usdToCad }),
+      valid: data => Array.isArray(data?.pools),
+    });
     twoMinersState.pools = Array.isArray(body.pools) ? body.pools : [];
     twoMinersState.liveCount = body.liveCount || 0;
     setText(
       "hl-2m-status",
-      `${twoMinersState.liveCount}/${twoMinersState.pools.length} live 2Miners PoW pools synced · Updated ${new Date().toLocaleTimeString()}`,
+      twoMinersState.liveCount
+        ? `${twoMinersState.liveCount}/${twoMinersState.pools.length} 2Miners pools reporting live stats`
+        : "2Miners live data unavailable · reference data only",
     );
     renderTwoMinersGrid();
   } catch {
@@ -1493,12 +1501,16 @@ async function runPoolCompare() {
   const profile = $("hl-pc-profile")?.value || "antminer-s21-pro";
   const request = ++poolCompareRequest;
   try {
-    const res = await fetch(
-      `/api/mining/pool-compare?profile=${encodeURIComponent(profile)}&kwh=${encodeURIComponent(asicsState.kwhUsd)}&btcUsd=${encodeURIComponent(state.btcUsd)}`,
-      { headers: { Accept: "application/json" } },
-    );
-    const body = await res.json();
-    if (!res.ok) throw new Error(body.error || "Compare failed");
+    const kwhRateUsd = asicsState.kwhUsd;
+    const btcUsd = state.btcUsd;
+    const params = new URLSearchParams({ profile, kwh: kwhRateUsd, btcUsd });
+    const body = await readMiningFeed(`/api/mining/pool-compare?${params}`, {
+      fallback: () => scanPoolProfitCompare({
+        profileId: profile, kwhRateUsd, btcUsd, usdToCad: state.usdToCad,
+        fetchImpl: browserPublicGet,
+      }),
+      valid: data => data?.profile?.id === profile,
+    });
     if (request !== poolCompareRequest) return;
     poolComparePayload = body;
     if (body.niceHash || body.viaBtc) {
@@ -1509,7 +1521,7 @@ async function runPoolCompare() {
     }
   } catch {
     if (request !== poolCompareRequest) return;
-    if (poolComparePayload?.profile?.id !== profile) poolComparePayload = null;
+    poolComparePayload = null;
   }
   renderPoolCompareResult();
 }
@@ -1754,14 +1766,6 @@ function bindAdaptiveMinerStrategyLab() {
       },
       btcUsd: state.btcUsd,
     });
-    const quote = createMiningOrderQuote({
-      accountId: "web_guest",
-      algorithm: "SHA256",
-      packageOrMarketId: "marketplace",
-      spendUsd: 25,
-      idempotencyKey: "web-strategy-lab-preview",
-    });
-    const exec = executeMiningOrderQuote(quote.quoteId, "web_guest");
     const rec = $("hl-strategy-rec");
     const delta = $("hl-strategy-delta");
     const gate = $("hl-strategy-gate");
@@ -1770,7 +1774,7 @@ function bindAdaptiveMinerStrategyLab() {
     const disclaimer = $("hl-strategy-disclaimer");
     if (rec) rec.textContent = plan.recommended?.title || "—";
     if (delta) delta.textContent = fmtFiat(plan.physicalVsRentalDeltaUsd * fiatMultiplier(), { signed: true });
-    if (gate) gate.textContent = LIVE_PURCHASES_ENABLED ? "LIVE ON" : `${exec.status}`;
+    if (gate) gate.textContent = "PURCHASES OFF";
     if (prov) prov.textContent = plan.recommended?.provenance?.label || "ESTIMATE";
     if (disclaimer) disclaimer.textContent = plan.disclaimer;
     if (list) {
