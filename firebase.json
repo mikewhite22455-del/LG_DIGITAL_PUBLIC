@@ -17,19 +17,50 @@
     ],
     "cleanUrls": true,
     "rewrites": [
-      { "source": "/hashrate-lab", "destination": "/hashrate-lab.html" },
-      { "source": "/tools", "destination": "/tools.html" },
-      { "source": "/partners", "destination": "/partners.html" },
-      { "source": "/links", "destination": "/links.html" },
-      { "source": "/privacy", "destination": "/privacy.html" },
-      { "source": "/terms", "destination": "/terms.html" },
-      { "source": "/owner", "destination": "/owner.html" }
+      {
+        "source": "/api/mining-public/v1/**",
+        "function": {
+          "functionId": "miningPublicFeeds",
+          "region": "us-central1"
+        }
+      },
+      {
+        "source": "/hashrate-lab",
+        "destination": "/hashrate-lab.html"
+      },
+      {
+        "source": "/tools",
+        "destination": "/tools.html"
+      },
+      {
+        "source": "/partners",
+        "destination": "/partners.html"
+      },
+      {
+        "source": "/links",
+        "destination": "/links.html"
+      },
+      {
+        "source": "/privacy",
+        "destination": "/privacy.html"
+      },
+      {
+        "source": "/terms",
+        "destination": "/terms.html"
+      },
+      {
+        "source": "/owner",
+        "destination": "/owner.html"
+      }
     ],
     "headers": [
       {
         "source": "**/*.@(js|css|webp|svg|png|jpg|jpeg|woff2)",
         "headers": [
-          { "key": "Cache-Control", "value": "public,max-age=3600" }
+          {
+            "key": "Cache-Control",
+            "value": "public,max-age=3600"
+          }
         ]
       }
     ]
@@ -39,5 +70,18 @@
       "host": "127.0.0.1",
       "port": 8085
     }
-  }
+  },
+  "functions": [
+    {
+      "source": "mining-functions",
+      "codebase": "public-mining",
+      "ignore": [
+        "**/*.test.mjs",
+        "node_modules",
+        ".git",
+        "firebase-debug.log",
+        "firebase-debug.*.log"
+      ]
+    }
+  ]
 }

@@ -1264,9 +1264,7 @@ function renderBiggestPoolsTable() {
   body.innerHTML = viaBtcState.biggestPools
     .map((p) => {
       const safeUrl = /^https:\/\//i.test(String(p.url || "")) ? p.url : "https://www.viabtc.com/";
-      const badge = p.liveApi
-        ? `<span class="venue-pill" style="margin-left:0.4rem;border-color:rgba(28,232,208,0.55);color:#1CE8D0;font-size:0.64rem">LIVE API</span>`
-        : `<span class="venue-pill" style="margin-left:0.4rem;font-size:0.64rem">TIER ${Number(p.tier) || 1}</span>`;
+      const badge = `<span class="venue-pill" style="margin-left:0.4rem;font-size:0.64rem">TIER ${Number(p.tier) || 1} · REFERENCE</span>`;
       return `<tr>
         <td>
           <strong>#${Number(p.rank)} ${escHtml(p.name)}</strong>${badge}
@@ -1302,7 +1300,7 @@ function renderViaBtcGrid() {
           <span class="hl-delta-pill ${tone}" style="font-size:0.66rem;padding:0.14rem 0.45rem">${sign}${Number(c.change24hPct).toFixed(1)}%</span>
         </div>
         <div class="tool-note tool-note-tight">${escHtml(c.name)} · ${escHtml(c.algorithm)}</div>
-        <div class="hl-stat-row"><span>Daily / ${escHtml(c.hashUnit)}</span><strong class="profit-pos">${fmtUsdAsFiat(c.unitUsd)}</strong></div>
+        <div class="hl-stat-row"><span>${c.status === "live" ? "Pool estimate" : "Benchmark"} / ${escHtml(c.hashUnit)}</span><strong class="profit-pos">${fmtUsdAsFiat(c.unitUsd)}</strong></div>
         <div class="hl-stat-row"><span>Pool speed</span><strong>${escHtml(c.poolHashText)}</strong></div>
         <div class="hl-stat-row"><span>Workers</span><strong>${Number(c.workers || 0).toLocaleString()}</strong></div>
         <div class="hl-stat-row"><span>Fees</span><strong style="font-size:0.74rem">${escHtml(c.feeText)}</strong></div>

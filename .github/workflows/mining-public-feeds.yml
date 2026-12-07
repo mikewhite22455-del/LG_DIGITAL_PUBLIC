@@ -1,0 +1,28 @@
+name: Public mining feed verification
+
+on:
+  pull_request:
+    paths:
+      - "mining-functions/**"
+      - "web/mining-feed-client*"
+      - "web/nicehash-public*"
+      - "web/mining-hub-live.mjs"
+      - ".github/workflows/mining-public-feeds.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Test read-only relay and quote behavior
+        run: node --test mining-functions/relay.test.mjs web/mining-feed-client.test.mjs web/pool-profit-compare.test.mjs
+      - name: Check public upstream responses from server-side runner
+        run: node mining-functions/check-upstreams.mjs

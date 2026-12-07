@@ -1,7 +1,7 @@
 /**
  * Educational NiceHash seller paying vs ViaBTC public pool unit-output compare.
  * Sources:
- * - https://api2.nicehash.com/main/public/simplemultialgo/info
+ * - https://api2.nicehash.com/main/api/v2/public/simplemultialgo/info/
  * - https://www.viabtc.com/res/pool/state/new
  * Does not place orders, switch pools, or require private credentials.
  */
