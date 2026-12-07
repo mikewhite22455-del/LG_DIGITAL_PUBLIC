@@ -24,13 +24,8 @@ export async function readMiningFeed(path, { fallback, valid = value => value !=
 
 export function browserPublicGet(url, { signal } = {}) {
   return fetch(url, {
-    method: "GET",
-    credentials: "omit",
-    // Don't forward server-only headers (or credentials) from shared adapters.
-    headers: JSON_HEADERS,
-    signal: signal
-      ? AbortSignal.any([signal, AbortSignal.timeout(6500)])
-      : AbortSignal.timeout(6500),
+    method: "GET", credentials: "omit", headers: JSON_HEADERS,
+    signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(6500)]) : AbortSignal.timeout(6500),
   });
 }
 

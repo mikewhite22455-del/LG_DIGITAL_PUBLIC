@@ -1,0 +1,62 @@
+name: Publish public mining snapshots
+
+on:
+  pull_request:
+    paths: ["feed-snapshot/**", "web/mining-snapshot-client*", "web/hashrate-lab.js", ".github/workflows/mining-feed-snapshots.yml"]
+  push:
+    branches: [main]
+    paths: ["feed-snapshot/**", ".github/workflows/mining-feed-snapshots.yml"]
+  schedule:
+    - cron: "3,13,23,33,43,53 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mining-feed-snapshot-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: node --test web/mining-snapshot-client.test.mjs web/mining-feed-client.test.mjs web/pool-profit-compare.test.mjs
+      - name: Check public quotes without publishing
+        if: github.event_name == 'pull_request'
+        run: node feed-snapshot/collect.mjs "$RUNNER_TEMP/quote-check.json"
+  publish:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Sample public feeds, publish time-stamped data only
+        shell: bash
+        run: |
+          set -euo pipefail
+          target=refs/heads/mining-feed-data-v1
+          work=$(mktemp -d)
+          trap 'rm -rf "$work"' EXIT
+          rc=0
+          node feed-snapshot/collect.mjs "$work/feeds.json" || rc=$?
+          if [ "$rc" != 0 ] && [ "$rc" != 2 ]; then exit "$rc"; fi
+          node -e 'const f=require(process.argv[1]); if(!f.feeds["nh-simple"] && !f.feeds["viabtc-pools"]) process.exit(1)' "$work/feeds.json"
+          old=$(git ls-remote origin "$target" | cut -f1)
+          blob=$(git hash-object -w "$work/feeds.json")
+          tree=$(printf "100644 blob %s\tfeeds.json\n" "$blob" | git mktree)
+          commit=$(git -c user.name='LG Digital mining feed' -c user.email='github-actions[bot]@users.noreply.github.com' commit-tree "$tree" -m "Refresh public mining snapshot")
+          git push --force-with-lease="$target:$old" origin "$commit:$target"
