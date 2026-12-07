@@ -9,11 +9,10 @@ import {
   executeMiningOrderQuote,
   getAuditLog,
   resetQuoteStoreForTests,
-  spentTodayUsd,
 } from "./adaptive-miner-lab.mjs";
 
-test("live purchases are enabled for authorized checkout", () => {
-  assert.equal(LIVE_PURCHASES_ENABLED, true);
+test("live purchases are disabled", () => {
+  assert.equal(LIVE_PURCHASES_ENABLED, false);
 });
 
 test("TOU schedule blends off/on peak rates", () => {
@@ -59,14 +58,14 @@ test("physical vs rental strategy lab ranks advisory plans", () => {
     btcUsd: 100000,
   });
   assert.equal(plan.advisoryOnly, true);
-  assert.equal(plan.livePurchasesEnabled, true);
+  assert.equal(plan.livePurchasesEnabled, false);
   assert.ok(plan.ranked.length >= 2);
   assert.ok(plan.recommended);
-  assert.match(plan.disclaimer, /official NiceHash/i);
-  assert.match(plan.disclaimer, /private order/i);
+  assert.match(plan.disclaimer, /does not place NiceHash orders/i);
+  assert.match(plan.disclaimer, /disabled pending business approval/i);
 });
 
-test("quote service is idempotent and authorizes checkout", () => {
+test("quote service is idempotent and refuses execution", () => {
   resetQuoteStoreForTests();
   const req = {
     accountId: "acct_public_1",
@@ -81,14 +80,14 @@ test("quote service is idempotent and authorizes checkout", () => {
   assert.equal(dup.status, "DUPLICATE_IDEMPOTENCY");
   assert.equal(dup.quoteId, first.quoteId);
   const exec = executeMiningOrderQuote(first.quoteId, "acct_public_1");
-  assert.equal(exec.status, "CHECKOUT_READY");
-  assert.equal(exec.livePurchasesEnabled, true);
+  assert.equal(exec.status, "EXECUTE_DISABLED");
+  assert.equal(exec.livePurchasesEnabled, false);
   assert.match(exec.officialBuyUrl, /nicehash\.com/);
-  assert.equal(spentTodayUsd("acct_public_1"), 25);
+  const foreign = executeMiningOrderQuote(first.quoteId, "another_account");
+  assert.equal(foreign.status, "REJECTED_INVALID");
   const replay = executeMiningOrderQuote(first.quoteId, "acct_public_1");
-  assert.equal(replay.status, "CHECKOUT_READY");
-  assert.equal(spentTodayUsd("acct_public_1"), 25);
+  assert.equal(replay.status, "EXECUTE_DISABLED");
   const actions = getAuditLog().map((e) => e.action);
   assert.ok(actions.includes("QUOTED"));
-  assert.ok(actions.includes("CHECKOUT_READY"));
+  assert.ok(actions.includes("EXECUTE_DISABLED"));
 });

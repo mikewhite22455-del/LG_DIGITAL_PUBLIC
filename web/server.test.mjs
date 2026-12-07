@@ -881,17 +881,10 @@ test("Adaptive Miner serves cached FX data and declines duplicate mining order a
         idempotencyKey: "server-test-quote-1",
       }),
     });
-    assert.equal(createRes.status, 200);
-    const created = await createRes.json();
-    assert.equal(created.status, "QUOTED");
-    assert.equal(created.livePurchasesEnabled, true);
-    const execRes = await fetch(
-      `${base}/api/mining/quote?quoteId=${encodeURIComponent(created.quoteId)}&accountId=test`
-    );
-    assert.equal(execRes.status, 200);
-    const executed = await execRes.json();
-    assert.equal(executed.status, "CHECKOUT_READY");
-    assert.equal(executed.livePurchasesEnabled, true);
-    assert.match(executed.officialBuyUrl, /nicehash\.com/);
+    assert.equal(createRes.status, 403);
+    assert.deepEqual(await createRes.json(), { status: "EXECUTE_DISABLED", livePurchasesEnabled: false });
+    const execRes = await fetch(`${base}/api/mining/quote?quoteId=previous-quote&accountId=test`);
+    assert.equal(execRes.status, 403);
+    assert.deepEqual(await execRes.json(), { status: "EXECUTE_DISABLED", livePurchasesEnabled: false });
   });
 });
