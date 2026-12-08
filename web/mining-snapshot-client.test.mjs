@@ -58,14 +58,11 @@ test("a static browser with blocked providers compares both verified snapshots a
   assert.equal(source.observedAt, now - 4000);
 });
 
-test("relay outages fall back to dated snapshots without retrying providers directly", async t => {
+test("Spark provider outages fall back to dated snapshots without a relay", async t => {
   const requests = [];
   t.mock.method(globalThis, "fetch", async url => {
     requests.push(String(url));
-    assert.match(String(url), /^\/api\/mining-public\/v1\//);
-    return Response.json({ error: "Feed unavailable" }, {
-      status: 502, headers: { "X-LG-Mining-Relay": "1" },
-    });
+    return Response.json({ error: "Feed unavailable" }, { status: 502 });
   });
   const client = createSnapshotClient({ now: () => now, fetchImpl: async () => Response.json(document) });
   const source = withMiningSnapshots(browserPublicGet, client);
@@ -75,7 +72,7 @@ test("relay outages fall back to dated snapshots without retrying providers dire
   assert.ok(result.niceHash?.grossBtcPerDay > 0);
   assert.ok(result.viaBtc?.grossBtcPerDay > 0);
   assert.equal(source.observedAt, now - 4000);
-  assert.deepEqual(requests.sort(), ["/api/mining-public/v1/nh-simple", "/api/mining-public/v1/viabtc-pools"]);
+  assert.deepEqual(requests.sort(), [NICEHASH_PUBLIC.simpleMultiAlgo, VIABTC_POOL_STATE_URL].sort());
 });
 
 test("one stale provider does not erase a fresh quote or produce a winner", async () => {
