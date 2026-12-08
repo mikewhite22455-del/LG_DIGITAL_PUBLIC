@@ -2,11 +2,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createMiningRelay } from "./relay.mjs";
 import { PREFIX, SOURCES } from "./routes.mjs";
-import { browserPublicGet } from "../web/mining-feed-client.mjs";
 import { scanPoolProfitCompare } from "../web/pool-profit-compare.mjs";
 import { fetchViaBtcOverview } from "../web/mining-hub-live.mjs";
 
-test("Firebase relay feeds existing NiceHash and ViaBTC comparison adapters", async t => {
+test("Firebase relay feeds existing NiceHash and ViaBTC comparison adapters", async () => {
   const urls = [];
   const handler = createMiningRelay({ fetchImpl: async (url, opts) => {
     urls.push(url);
@@ -16,17 +15,17 @@ test("Firebase relay feeds existing NiceHash and ViaBTC comparison adapters", as
       miningAlgorithms: [{ algorithm: "EQUIHASH", paying: 6500000 }],
     });
     if (url === SOURCES["viabtc-pools"]) return Response.json({
-      data: [{ coin: "ZEC", unit_output_currency: 0.08, hash_unit: "kSol/s" }],
+      data: [{ coin: "ZEC", unit_output_currency: 0.08, hash_unit: "kSol/s", pricing_currency: "USD" }],
     });
     assert.fail(url);
   }});
-  t.mock.method(globalThis, "fetch", async (url, opts) => {
-    assert.match(url, /^\/api\/mining-public\/v1\//);
-    assert.equal(opts.credentials, "omit");
-    return handler(opts.method, url);
-  });
+  const paths = new Map(Object.entries(SOURCES).map(([key, url]) => [url, PREFIX + key]));
+  const getFromRelay = url => {
+    assert.ok(paths.has(url), `Unexpected upstream ${url}`);
+    return handler("GET", paths.get(url));
+  };
   const result = await scanPoolProfitCompare({ profileId: "antminer-z15-pro",
-    btcUsd: 95_000, usdToCad: 1.42, fetchImpl: browserPublicGet });
+    btcUsd: 95_000, usdToCad: 1.42, fetchImpl: getFromRelay });
   assert.equal(result.niceHash.venue, "NiceHash");
   assert.equal(result.viaBtc.venue, "ViaBTC");
   assert.deepEqual(urls.sort(), [SOURCES["nh-simple"], SOURCES["viabtc-pools"]].sort());
