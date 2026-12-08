@@ -1,0 +1,9 @@
+{
+  "name": "lg-mining-public-feeds",
+  "private": true,
+  "type": "module",
+  "main": "index.mjs",
+  "engines": { "node": "22" },
+  "scripts": { "test": "node --test" },
+  "dependencies": { "firebase-functions": "6.6.0" }
+}

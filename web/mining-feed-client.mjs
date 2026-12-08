@@ -1,3 +1,5 @@
+import { NICEHASH_PUBLIC } from "./nicehash-public.mjs";
+
 // Firebase Hosting serves these modules as static assets. The Node host also
 // serves /api routes. Use same-origin JSON when present, then public reads.
 const JSON_HEADERS = { Accept: "application/json" };
@@ -22,11 +24,32 @@ export async function readMiningFeed(path, { fallback, valid = value => value !=
   }
 }
 
-export function browserPublicGet(url, { signal } = {}) {
-  return fetch(url, {
+const PUBLIC_RELAY = new Map([
+  [NICEHASH_PUBLIC.simpleMultiAlgo, "nh-simple"],
+  [NICEHASH_PUBLIC.miningAlgorithms, "nh-algorithms"],
+  [NICEHASH_PUBLIC.buyInfo, "nh-buy-info"],
+  [NICEHASH_PUBLIC.statsCurrent, "nh-global-current"],
+  [NICEHASH_PUBLIC.stats24h, "nh-global-24h"],
+  ["https://api2.nicehash.com/main/api/v2/public/solo/package", "nh-solo"],
+  ["https://api2.nicehash.com/main/api/v2/public/solo/shared/order", "nh-shared"],
+  ["https://www.viabtc.com/res/pool/state/new", "viabtc-pools"],
+]);
+
+export async function browserPublicGet(url, { signal } = {}) {
+  const limit = AbortSignal.timeout(8500);
+  const options = {
     method: "GET", credentials: "omit", headers: JSON_HEADERS,
-    signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(6500)]) : AbortSignal.timeout(6500),
-  });
+    signal: signal ? AbortSignal.any([signal, limit]) : limit,
+  };
+  const id = PUBLIC_RELAY.get(String(url));
+  if (id) {
+    const response = await fetch(`/api/mining-public/v1/${id}`, options);
+    // On ordinary Node/local deployments the relay rewrite may not exist.
+    // Never retry the provider directly after a relay/provider outage.
+    if (response.status !== 404 || response.headers.has("X-LG-Mining-Relay")) return response;
+    await response.body?.cancel();
+  }
+  return fetch(url, options);
 }
 
 export const BTC_USD_URL = "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd&include_last_updated_at=true";
