@@ -14,7 +14,7 @@ import {
   comparePhysicalVsRental,
 } from "./adaptive-miner-lab.mjs";
 import { scanNiceHashProfitOptimizer } from "./nicehash-public.mjs";
-import { browserPublicGet, miningFxUsable, readMiningFeed, readMiningFx } from "./mining-feed-client.mjs";
+import { browserPublicGet, miningFxUsable, readMiningFeed, readMiningFx } from "./mining-feed-client.mjs?v=spark-20261208";
 import { withMiningSnapshots } from "./mining-snapshot-client.mjs";
 import { scanVirtualPackages } from "./virtual-package-scanner.mjs";
 import { scanPoolProfitCompare } from "./pool-profit-compare.mjs";

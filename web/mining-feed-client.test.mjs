@@ -135,3 +135,15 @@ test("Hashrate Lab shows pool data without FX, then recomputes comparison after 
   assert.notEqual(text("hl-pc-via"), before);
   assert.match(text("hl-pc-winner"), /^(ViaBTC|NiceHash)$/);
 });
+
+test("Spark sends public feed requests straight to both providers", async (t) => {
+  const { browserPublicGet } = await import("./mining-feed-client.mjs");
+  const sources = [
+    "https://api2.nicehash.com/main/api/v2/public/simplemultialgo/info/",
+    "https://www.viabtc.com/res/pool/state/new",
+  ];
+  const fetchMock = t.mock.method(globalThis, "fetch", async () => Response.json({ ok: true }));
+  await Promise.all(sources.map(browserPublicGet));
+  assert.deepEqual(fetchMock.mock.calls.map(call => call.arguments[0]), sources);
+  assert.ok(fetchMock.mock.calls.every(call => call.arguments[1].credentials === "omit"));
+});
