@@ -18,13 +18,6 @@
     "cleanUrls": true,
     "rewrites": [
       {
-        "source": "/api/mining-public/v1/**",
-        "function": {
-          "functionId": "miningPublicFeeds",
-          "region": "us-central1"
-        }
-      },
-      {
         "source": "/hashrate-lab",
         "destination": "/hashrate-lab.html"
       },
