@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { rankEasyMining, rankRentals, scanVirtualPackages } from "./virtual-package-scanner.mjs";
+import { rankEasyMining, rankRentals, scanVirtualPackages, EASYMINING_URLS } from "./virtual-package-scanner.mjs";
 
 test("rental rank prefers positive edge", () => {
   const ranked = rankRentals(
@@ -49,14 +49,29 @@ test("easymining EV uses 1-in-N odds", () => {
   assert.equal(ranked[0].worthIt, true);
 });
 
-test("live public scan returns offers for both modes", async () => {
-  const rentals = await scanVirtualPackages("rentals");
+test("valid public feed responses return offers for both modes", async () => {
+  const fetchImpl = async url => {
+    if (url === EASYMINING_URLS.solo) return Response.json([{ name: "Test", price: 0.01, probability: 10 }]);
+    if (url === EASYMINING_URLS.shared) return Response.json({ list: [] });
+    return Response.json({ miningAlgorithms: [{ name: "SHA256", min_price: 0.0004, max_limit: 10 }] });
+  };
+  const rentals = await scanVirtualPackages("rentals", { fetchImpl });
   assert.equal(rentals.mode, "rentals");
   assert.ok(Array.isArray(rentals.offers));
   assert.ok(rentals.offers.length > 0);
 
-  const easy = await scanVirtualPackages("easymining");
+  const easy = await scanVirtualPackages("easymining", { fetchImpl });
   assert.equal(easy.mode, "easymining");
   assert.ok(Array.isArray(easy.offers));
   assert.ok(easy.offers.length > 0);
+});
+
+test("rental HTTP and schema errors cannot display as a live empty market", async () => {
+  for (const errorResponse of [
+    () => Response.json({ error: "Feed unavailable" }, { status: 502 }),
+    () => Response.json({ error: "Unexpected schema" }),
+  ]) {
+    await assert.rejects(scanVirtualPackages("rentals", { fetchImpl: async () => errorResponse() }),
+      /Rental feed HTTP|Invalid rental feed/);
+  }
 });

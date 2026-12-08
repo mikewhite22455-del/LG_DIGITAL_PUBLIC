@@ -8,6 +8,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -20,6 +22,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CurrencyExchange
@@ -47,15 +50,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.core.ExchangeAffiliateCatalog
 import com.example.data.BeginnerGuideStep
 import com.example.data.BeginnerStepActionType
 import com.example.data.HowToVideoSnippet
 import com.example.data.SetupSupportCatalog
+import com.example.data.openExternalHttpsUrl
 import com.example.ui.theme.DmMonoFontFamily
 import com.example.ui.theme.LgColors
 import com.example.ui.theme.NiceHashColors
@@ -202,6 +208,7 @@ fun BeginnerGuideRoadmapCard(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun BeginnerStepRow(
     step: BeginnerGuideStep,
@@ -211,6 +218,7 @@ private fun BeginnerStepRow(
     onPrimaryAction: () -> Unit,
     onAskAi: () -> Unit
 ) {
+    val context = LocalContext.current
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -347,6 +355,94 @@ private fun BeginnerStepRow(
                         lineHeight = 16.sp,
                         color = NiceHashColors.InkWhite
                     )
+                }
+
+                // Direct Partner Signup Links on Step 2 (uses approved affiliate URLs automatically when configured)
+                if (step.stepNumber == 2) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(NiceHashColors.Charcoal.copy(alpha = 0.82f))
+                            .border(1.dp, NiceHashColors.Yellow.copy(alpha = 0.35f), RoundedCornerShape(10.dp))
+                            .padding(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = "OPEN A SUPPORTED EXCHANGE ACCOUNT",
+                            fontFamily = DmMonoFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 10.sp,
+                            color = NiceHashColors.Yellow
+                        )
+                        FlowRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(7.dp),
+                            verticalArrangement = Arrangement.spacedBy(7.dp)
+                        ) {
+                            ExchangeAffiliateCatalog.partners.forEach { partner ->
+                                Row(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(9.dp))
+                                        .background(NiceHashColors.CardElevated)
+                                        .border(1.dp, NiceHashColors.Yellow.copy(alpha = 0.55f), RoundedCornerShape(9.dp))
+                                        .clickable { openExternalHttpsUrl(context, partner.signupUrl) }
+                                        .padding(horizontal = 10.dp, vertical = 8.dp)
+                                        .testTag("beginner_step2_partner_${partner.exchangeId}"),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                ) {
+                                    Text(
+                                        text = partner.displayName,
+                                        fontFamily = NiceHashFontFamily,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 11.5.sp,
+                                        color = NiceHashColors.YellowBright
+                                    )
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+                                        contentDescription = "Open ${partner.displayName}",
+                                        tint = NiceHashColors.Yellow,
+                                        modifier = Modifier.size(13.dp)
+                                    )
+                                }
+                            }
+                            ExchangeAffiliateCatalog.canadianOnRampPartners.firstOrNull()?.let { ndax ->
+                                Row(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(9.dp))
+                                        .background(NiceHashColors.CardElevated)
+                                        .border(1.dp, NiceHashColors.ProfitTeal.copy(alpha = 0.55f), RoundedCornerShape(9.dp))
+                                        .clickable { openExternalHttpsUrl(context, ndax.targetUrl) }
+                                        .padding(horizontal = 10.dp, vertical = 8.dp)
+                                        .testTag("beginner_step2_partner_${ndax.id}"),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                ) {
+                                    Text(
+                                        text = ndax.displayName,
+                                        fontFamily = NiceHashFontFamily,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 11.5.sp,
+                                        color = NiceHashColors.ProfitTeal
+                                    )
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+                                        contentDescription = "Open ${ndax.displayName}",
+                                        tint = NiceHashColors.ProfitTeal,
+                                        modifier = Modifier.size(13.dp)
+                                    )
+                                }
+                            }
+                        }
+                        Text(
+                            text = ExchangeAffiliateCatalog.DISCLOSURE_TEXT,
+                            fontFamily = NiceHashFontFamily,
+                            fontSize = 10.sp,
+                            lineHeight = 14.sp,
+                            color = NiceHashColors.InkMuted
+                        )
+                    }
                 }
 
                 // Step Actions

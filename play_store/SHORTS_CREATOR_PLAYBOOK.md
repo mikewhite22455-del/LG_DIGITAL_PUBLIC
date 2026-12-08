@@ -57,18 +57,25 @@ Once you publish your first 4 short videos (30–60s screen recordings on your p
 - **Demo (3–25s):** Slide the **kWh power slider** on `lg-digital.ca/#miner-store` between $0.05 Hydro, $0.08 Hosting, and $0.12 Home CA → show daily net profit update live.
 - **CTA (25–38s):** *"Test your own power rate for free at `lg-digital.ca/links`, compare F2Pool/ViaBTC/Compass Hosting, or book a 1-on-1 ASIC Blueprint call."*
 
+### Short #7 — Complete Beginner's 5-Step Journey (Highest-Converting Affiliate Funnel!)
+- **Hook (0–3s):** *"Starting crypto from zero with money in your bank? Here are the exact 5 steps without getting scammed."*
+- **Demo (3–32s):** Open LG Digital Home → tap **Beginner's 5-Step Guide** → show Step 1 (Online Banking) → Step 2 (Open Kraken/Coinbase/NDAX right in-app) → Step 3 (How order books beat Instant Buy fees) → Step 4 (What LG Digital does — non-custodial!) → Step 5 (Play the **API Video** showing **Withdrawals OFF**).
+- **CTA (32–42s):** *"Everything is built right inside LG Digital with an animated API walkthrough. Grab the free guide & exchange links at `lg-digital.ca/links`."*
+
 ---
 
 ## 3. Copy-Paste Pinned Comment (Compliant for YouTube, TikTok & Affiliates)
 
-> **Try LG Digital (Free Paper Mode + All 6 Exchange, Tax, Cold Wallet & Mining Links):**
+> **Try LG Digital (Free Paper Mode + 5-Step Beginner's Guide + Exchange, Tax, Cold Wallet & Mining Links):**
 > 👉 https://lg-digital.ca/links
 >
 > *Disclosure: Some partner links at lg-digital.ca/links are affiliate links (I may earn a referral commission at no extra cost to you). LG Digital is non-custodial analytics & automation software — not financial or tax advice.*
 
 ---
 
-## 4. 15-Minute Weekly Batch Routine
-1. **Sunday (15 min):** Screen-record 3 short clips (30–40s each) showing real app screens, live RSI/volatility heatmaps, or ASIC kWh math.
-2. **Schedule Mon / Wed / Fri** across YouTube Shorts, TikTok, and Instagram Reels with the exact same pinned comment pointing to `https://lg-digital.ca/links`.
-3. **Never promise guaranteed profits** — keep every clip focused on *risk guards, non-custodial security, paper testing, tax exports, and real hardware math* so both Google Play and all 16 affiliate programs love your content!
+## 4. 30-Day Social Media Creation & Affiliate Growth Roadmap
+1. **Week 1 — Claim & Brand Your 4 Core Channels:** Set up matching handles (`@lgdigitalca` or `@lgdigitalapp`) on **YouTube (Shorts)**, **TikTok**, **Instagram (Reels)**, and **X (Twitter)**. Use your LG Digital logo, put **`https://lg-digital.ca/links`** in every bio, and add your channel links to Render env vars so `/links` displays them.
+2. **Week 2 — Post the Core 4 Beginner Videos (Shorts #7, #1, #2, #3):** Screen-record your phone in portrait 9:16 (no face needed—clean voiceover + CapCut auto-captions). Pin the exact same Short across YouTube Shorts, TikTok, and Reels Mon/Wed/Fri/Sun.
+3. **Week 3 — Apply to Affiliate Programs With Live Proof:** Having 4–6 published educational videos + `lg-digital.ca/partners` + the Play Store app dramatically increases approval odds on **Kraken, Coinbase, KuCoin, Gemini, Bitstamp, NDAX, Koinly, Ledger, Trezor, ViaBTC, and NiceHash**.
+4. **Week 4 — Double Down on High-Intent Clips:** Post Shorts #4 (Tax CSV), #5 (Cold Wallets), and #6 (ASIC kWh profitability), answer every comment by pointing to the 5-step guide, and track which videos drive the most clicks in **`lg-digital.ca/owner`**.
+5. **Golden Compliance Rule:** Never promise guaranteed profits—keep every clip focused on *beginner safety, Withdrawals-OFF APIs, Paper Mode practice, risk guards, and real mining math* so Google Play and every exchange affiliate desk approves you fast!

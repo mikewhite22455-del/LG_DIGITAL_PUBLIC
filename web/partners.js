@@ -15,12 +15,12 @@ const FALLBACK_ECOSYSTEM = {
   exchanges: ["Kraken Pro", "Coinbase Advanced", "KuCoin Spot", "Bitstamp", "Binance Spot", "Gemini"],
   taxWallets: ["Koinly", "CoinTracker", "Awaken Tax", "Ledger", "Trezor", "Coinkite Coldcard", "Tangem Wallet", "Yubico YubiKey", "Proton VPN"],
   canadian: ["NDAX (Canada)", "Bull Bitcoin", "Newton Crypto", "TradingView Pro"],
-  mining: ["F2Pool", "ViaBTC", "Braiins Pool", "Luxor Mining & LuxOS", "HiveOS Fleet Manager", "Compass Mining", "Simple Mining", "D-Central Technologies"],
+  mining: ["F2Pool", "ViaBTC", "Braiins Pool", "Luxor Mining & LuxOS", "NiceHash Marketplace", "HiveOS Fleet Manager", "Compass Mining", "Simple Mining", "D-Central Technologies"],
 };
 
 function buildPartnerFactSheet() {
   return [
-    "LG DIGITAL — OFFICIAL ECOSYSTEM & PARTNER FACT SHEET (V2.4.7)",
+    "LG DIGITAL — OFFICIAL ECOSYSTEM & PARTNER FACT SHEET (V2.5.5)",
     "Website: https://lg-digital.ca | Partner Hub: https://lg-digital.ca/partners",
     "Bio Funnel: https://lg-digital.ca/links | Enterprise: https://lg-digital.ca/enterprise",
     "Direct Contact: support@lg-digital.ca",
@@ -54,10 +54,11 @@ function buildPartnerFactSheet() {
     "  - Crypto Tax Software, Charting & Co-Branded Promo Code Campaigns",
     "",
     "4. LIVE PLACEMENT SURFACES",
+    "  - Android Home & Setup: 5-Step Beginner's Start-Here Guide (Step-2 Exchange Signup Cards)",
     "  - Android Vault Tab (Exchange, Tax & Cold-Storage Partner Cards)",
-    "  - Android Labs Mining Tab (Mining Pool & Hosting Partner Cards)",
+    "  - Android Labs Mining & NiceHash Hub (Portal, Live Links, Setup Videos & Pool Cards)",
     "  - lg-digital.ca Homepage, Video Walkthroughs & ASIC Miner Store",
-    "  - lg-digital.ca/links (YouTube Shorts & TikTok Traffic Hub)",
+    "  - lg-digital.ca/links (YouTube Shorts, TikTok & Reels Bio Hub)",
     "  - Downloadable 7-Point Paper-to-Live Risk Checklist",
     "  - Privacy-friendly first-party UTM & click attribution reporting",
     "",
@@ -73,7 +74,7 @@ function downloadFactSheet() {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = "LG-Digital-Partner-Fact-Sheet-v2.4.7.txt";
+  a.download = "LG-Digital-Partner-Fact-Sheet-v2.5.5.txt";
   document.body.appendChild(a);
   a.click();
   a.remove();

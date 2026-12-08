@@ -333,6 +333,7 @@ test("compliance pages, SEO files, healthz, security headers, and Kraken Pro liv
       F2POOL_AFFILIATE_URL: "https://www.f2pool.com/user/signup?ref=lgdigital",
       BRAIINS_AFFILIATE_URL: "BRAIINS_AFFILIATE_URL_PLACEHOLDER",
       LUXOR_AFFILIATE_URL: "https://luxor.tech/?ref=lgdigital",
+      NICEHASH_AFFILIATE_URL: "https://www.nicehash.com/?refby=lgdigital",
       COMPASS_MINING_AFFILIATE_URL: "https://compassmining.io/?ref=lgdigital",
       DCENTRAL_AFFILIATE_URL: "https://d-central.tech/?ref=lgdigital",
       NDAX_AFFILIATE_URL: "https://refer.ndax.io/lgdigital",
@@ -343,6 +344,7 @@ test("compliance pages, SEO files, healthz, security headers, and Kraken Pro liv
       CONCIERGE_ASIC_URL: "javascript:void(0)",
       FOUNDER_STRIPE_URL: "https://buy.stripe.com/lg-digital-founder-lifetime",
       PLAY_STORE_URL: "https://play.google.com/store/apps/details?id=com.aistudio.lgdigital.kxrmqp",
+      VIDEO_BEGINNER_GUIDE_URL: "https://youtube.com/shorts/beginner5step",
       VIDEO_PAPER_URL: "https://youtube.com/shorts/abc123xyz",
       SOCIAL_YOUTUBE_URL: "https://www.youtube.com/@lgdigitalca",
       ENTERPRISE_CALL_URL: "https://cal.com/lg-digital/enterprise-discovery",
@@ -378,7 +380,7 @@ test("compliance pages, SEO files, healthz, security headers, and Kraken Pro liv
     assert.equal(health.headers.get("referrer-policy"), "strict-origin-when-cross-origin");
     const healthBody = await health.json();
     assert.equal(healthBody.status, "ok");
-    assert.equal(healthBody.version, "2.5.4");
+    assert.equal(healthBody.version, "2.5.5");
 
     for (const route of ["/privacy", "/terms", "/delete-account", "/how-it-works", "/how-it-works.html", "/links", "/links.html", "/links.js", "/enterprise", "/enterprise.html", "/enterprise.js", "/partners", "/partners.html", "/partners.js", "/tools", "/tools.html", "/tools.js", "/hashrate-lab", "/hashrate-lab.html", "/hashrate-lab.js", "/hashrate-lab.mjs", "/mining-hub-live.mjs", "/nicehash-public.mjs", "/assets/nicehash-logo.svg", "/assets/mining-circuit-circle.jpg", "/assets/lg-turquoise-circuit-background-v1.webp", "/owner", "/owner.html", "/owner.js", "/lead-funnel.js", "/analytics.js", "/walkthrough-player.js", "/affiliates.js", "/legal.js", "/robots.txt", "/sitemap.xml"]) {
       const res = await fetch(`${base}${route}`);
@@ -411,7 +413,7 @@ test("compliance pages, SEO files, healthz, security headers, and Kraken Pro liv
     assert.equal(trezorAff.url, "https://trezor.io/");
     assert.equal(trezorAff.affiliateActive, false);
 
-    assert.equal(affBody.miningPoolPartners.length, 5);
+    assert.equal(affBody.miningPoolPartners.length, 6);
     const f2poolAff = affBody.miningPoolPartners.find(p => p.id === "f2pool");
     assert.equal(f2poolAff.url, "https://www.f2pool.com/user/signup?ref=lgdigital");
     assert.equal(f2poolAff.affiliateActive, true);
@@ -421,6 +423,9 @@ test("compliance pages, SEO files, healthz, security headers, and Kraken Pro liv
     const luxorAff = affBody.miningPoolPartners.find(p => p.id === "luxor");
     assert.equal(luxorAff.url, "https://luxor.tech/?ref=lgdigital");
     assert.equal(luxorAff.affiliateActive, true);
+    const nicehashAff = affBody.miningPoolPartners.find(p => p.id === "nicehash");
+    assert.equal(nicehashAff.url, "https://www.nicehash.com/?refby=lgdigital");
+    assert.equal(nicehashAff.affiliateActive, true);
 
     assert.equal(affBody.asicHostingPartners.length, 3);
     const compassAff = affBody.asicHostingPartners.find(p => p.id === "compass_mining");
@@ -462,7 +467,10 @@ test("compliance pages, SEO files, healthz, security headers, and Kraken Pro liv
     assert.equal(asicCall.affiliateActive, false);
     assert.equal(affBody.founderPassUrl, "https://buy.stripe.com/lg-digital-founder-lifetime");
     assert.equal(affBody.playStoreUrl, "https://play.google.com/store/apps/details?id=com.aistudio.lgdigital.kxrmqp");
-    assert.equal(affBody.walkthroughVideos.length, 8);
+    assert.equal(affBody.walkthroughVideos.length, 9);
+    const beginnerVid = affBody.walkthroughVideos.find(v => v.id === "beginner-5-step");
+    assert.equal(beginnerVid.url, "https://youtube.com/shorts/beginner5step");
+    assert.equal(beginnerVid.affiliateActive, true);
     assert.ok(affBody.walkthroughVideos.some(v => v.id === "nicehash-virtual-studio"));
     assert.ok(affBody.walkthroughVideos.some(v => v.id === "viabtc-top-pools"));
     const paperVid = affBody.walkthroughVideos.find(v => v.id === "paper-start");

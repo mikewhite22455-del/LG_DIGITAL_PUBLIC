@@ -15,6 +15,7 @@ import {
 } from "./adaptive-miner-lab.mjs";
 import { scanNiceHashProfitOptimizer } from "./nicehash-public.mjs";
 import { browserPublicGet, miningFxUsable, readMiningFeed, readMiningFx } from "./mining-feed-client.mjs";
+import { withMiningSnapshots } from "./mining-snapshot-client.mjs";
 import { scanVirtualPackages } from "./virtual-package-scanner.mjs";
 import { scanPoolProfitCompare } from "./pool-profit-compare.mjs";
 import {
@@ -659,7 +660,12 @@ function marketFxLabel(quote) {
   return state.currency === "CAD" ? `FX: CoinGecko + Bank of Canada (${quote.cadDate})` : "BTC/USD: CoinGecko";
 }
 
+function snapshotSuffix(source) {
+  return source.observedAt ? ` · Provider snapshot captured ${new Date(source.observedAt).toLocaleTimeString()}` : "";
+}
+
 async function scanNiceHashOptimizer() {
+  const source = withMiningSnapshots(browserPublicGet);
   const btn = $("hl-scan-all");
   if (scanning) return;
   scanning = true;
@@ -677,18 +683,19 @@ async function scanNiceHashOptimizer() {
       // Older endpoints do not attest to a comparable price basis for buyer rows.
       if (body.buyerTop10?.length && !body.buyerTop10.some(row => row.buyerRevenueBasis === "normalized-sample")) {
         try {
-          const publicScan = await scanNiceHashProfitOptimizer(browserPublicGet);
+          const publicScan = await scanNiceHashProfitOptimizer(source.fetch);
           if (publicScan.buyerTop10?.length) body.buyerTop10 = publicScan.buyerTop10;
         } catch { /* Keep sellers and withhold unverified net estimates. */ }
       }
     } catch {
-      body = await scanNiceHashProfitOptimizer(browserPublicGet);
+      body = await scanNiceHashProfitOptimizer(source.fetch);
     }
     optimizerPayload = body;
     const scanned = body.marketsScanned || {};
+    const quoteAt = source.observedAt ?? Date.parse(body.scannedAt);
     setText(
       "hl-optimizer-status",
-      `${snapshotStatus(Date.parse(body.scannedAt), Date.now())} market snapshot · ${scanned.sellerAlgorithms || 0} seller algos · ${scanned.buyerAlgorithms || 0} buyer markets · ${new Date(body.scannedAt).toLocaleTimeString()} · Showing ${state.currency}`,
+      `${snapshotStatus(quoteAt, Date.now())} market snapshot · ${scanned.sellerAlgorithms || 0} seller algos · ${scanned.buyerAlgorithms || 0} buyer markets · ${new Date(quoteAt).toLocaleTimeString()} · Showing ${state.currency}`,
     );
     renderOptimizerList();
   } catch {
@@ -945,17 +952,18 @@ function renderVirtualSession() {
 }
 
 async function fetchVirtualPackages(mode = vmState.mode) {
+  const source = withMiningSnapshots(browserPublicGet);
   vmState.mode = mode;
   setText("hl-vm-status", `Scanning NiceHash ${mode === "easymining" ? "EasyMining" : "Rentals"}…`);
   try {
     const body = await readMiningFeed(`/api/mining/virtual-packages?mode=${encodeURIComponent(mode)}`, {
-      fallback: () => scanVirtualPackages(mode, { fetchImpl: browserPublicGet }),
+      fallback: () => scanVirtualPackages(mode, { fetchImpl: source.fetch }),
       valid: data => Array.isArray(data?.offers),
     });
     if (mode !== vmState.mode) return;
     vmState.offers = Array.isArray(body.offers) ? body.offers : [];
     vmState.selectedIdx = 0;
-    setText("hl-vm-status", `${vmState.offers.length} live ${mode === "easymining" ? "EasyMining packs" : "rental markets"}`);
+    setText("hl-vm-status", `${vmState.offers.length} ${source.observedAt ? "snapshot" : "live"} ${mode === "easymining" ? "EasyMining packs" : "rental markets"}${snapshotSuffix(source)}`);
   } catch {
     if (mode !== vmState.mode) return;
     // Keep interactive sample rows without implying the feed is live.
@@ -1033,7 +1041,7 @@ function renderMoversTable() {
         </td>
         <td class="mono"><strong>${marketFiat(r.usdPerUnitDay, moversState.fx)}</strong> <span class="ink-dim">/${escHtml(r.unit)}/d</span></td>
         <td><span class="hl-delta-pill ${tone}">${sign}${Number(r.change24hPct).toFixed(2)}%</span></td>
-        <td><span class="venue-pill">${r.pool === "2Miners" && r.live ? "POOL STATS · BENCHMARK PAYOUT" : r.live ? "POOL FEED" : "BENCHMARK"}</span><div class="tool-note">${marketFxLabel(moversState.fx)}</div></td>
+        <td><span class="venue-pill">${r.pool === "2Miners" && r.live ? "POOL STATS · BENCHMARK PAYOUT" : r.live ? (moversState.snapshot ? "PROVIDER DATA" : "POOL FEED") : "BENCHMARK"}</span><div class="tool-note">${marketFxLabel(moversState.fx)}</div></td>
         <td><a class="hl-buy-link" href="${escHtml(safeUrl)}" target="_blank" rel="noopener noreferrer">${r.pool === "NiceHash" ? "NiceHash →" : r.pool === "ViaBTC" ? "ViaBTC →" : "Pool →"}</a></td>
       </tr>`;
     })
@@ -1043,23 +1051,25 @@ function renderMoversTable() {
 let moversRequest = 0;
 async function fetchMovers() {
   const request = ++moversRequest;
+  const source = withMiningSnapshots(browserPublicGet);
   try {
     await fetchLiveBtcRate();
     const { quote, btcUsd, usdToCad } = marketInputs();
     const body = await readMiningFeed(`/api/mining/movers?btcUsd=${encodeURIComponent(btcUsd)}`, {
       fallback: () => fetchDailyPayoutMovers({
-        fetchImpl: browserPublicGet, btcUsd, usdToCad,
+        fetchImpl: source.fetch, btcUsd, usdToCad,
       }),
       valid: data => Array.isArray(data?.items) && data.btcUsd === btcUsd,
     });
     if (request !== moversRequest) return;
     moversState.fx = quote;
+    moversState.snapshot = source.observedAt;
     moversState.items = Array.isArray(body.items) ? body.items : [];
     moversState.liveSources = Array.isArray(body.liveSources) ? body.liveSources : [];
-    const srcText = moversState.liveSources.length ? `Live feeds: ${moversState.liveSources.join(", ")}` : "Benchmark only · live rates unavailable";
+    const srcText = moversState.liveSources.length ? `${source.observedAt ? "Provider data" : "Live feeds"}: ${moversState.liveSources.join(", ")}` : "Benchmark only · live rates unavailable";
     setText(
       "hl-movers-status",
-      `${moversState.items.length} algorithm/pool pairs across ${body.totalPools || 10} pools · ${srcText} · Updated ${new Date().toLocaleTimeString()}`,
+      `${moversState.items.length} algorithm/pool pairs across ${body.totalPools || 10} pools · ${srcText}${snapshotSuffix(source)} · Checked ${new Date().toLocaleTimeString()}`,
     );
     renderMoversTable();
   } catch {
@@ -1300,7 +1310,7 @@ function renderViaBtcGrid() {
           <span class="hl-delta-pill ${tone}" style="font-size:0.66rem;padding:0.14rem 0.45rem">${sign}${Number(c.change24hPct).toFixed(1)}%</span>
         </div>
         <div class="tool-note tool-note-tight">${escHtml(c.name)} · ${escHtml(c.algorithm)}</div>
-        <div class="hl-stat-row"><span>${c.status === "live" ? "Pool estimate" : "Benchmark"} / ${escHtml(c.hashUnit)}</span><strong class="profit-pos">${fmtUsdAsFiat(c.unitUsd)}</strong></div>
+        <div class="hl-stat-row"><span>${c.status === "live" ? (viaBtcState.snapshot ? "Snapshot estimate" : "Pool estimate") : "Benchmark"} / ${escHtml(c.hashUnit)}</span><strong class="profit-pos">${fmtUsdAsFiat(c.unitUsd)}</strong></div>
         <div class="hl-stat-row"><span>Pool speed</span><strong>${escHtml(c.poolHashText)}</strong></div>
         <div class="hl-stat-row"><span>Workers</span><strong>${Number(c.workers || 0).toLocaleString()}</strong></div>
         <div class="hl-stat-row"><span>Fees</span><strong style="font-size:0.74rem">${escHtml(c.feeText)}</strong></div>
@@ -1312,17 +1322,19 @@ function renderViaBtcGrid() {
 }
 
 async function fetchViaBtcPools() {
+  const source = withMiningSnapshots(browserPublicGet);
   try {
     const body = await readMiningFeed("/api/mining/viabtc", {
-      fallback: () => fetchViaBtcOverview({ fetchImpl: browserPublicGet, usdToCad: state.usdToCad }),
+      fallback: () => fetchViaBtcOverview({ fetchImpl: source.fetch, usdToCad: state.usdToCad }),
       valid: data => Array.isArray(data?.coins) && Array.isArray(data?.biggestPools),
     });
     viaBtcState.biggestPools = Array.isArray(body.biggestPools) ? body.biggestPools : [];
     viaBtcState.coins = Array.isArray(body.coins) ? body.coins : [];
     viaBtcState.isLive = Boolean(body.isLive);
+    viaBtcState.snapshot = source.observedAt;
     viaBtcState.liveCount = Number(body.liveCount) || 0;
     const modeLabel = viaBtcState.isLive
-      ? `ViaBTC Live API (${viaBtcState.liveCount}/${viaBtcState.coins.length} coins live)`
+      ? `ViaBTC ${source.observedAt ? "provider snapshot" : "live feed"} (${viaBtcState.liveCount}/${viaBtcState.coins.length} quotes)${snapshotSuffix(source)}`
       : "ViaBTC live data unavailable · benchmark only";
     setText(
       "hl-viabtc-status",
@@ -1462,7 +1474,8 @@ async function trackTwoMinersWallet(coin, wallet) {
 function renderPoolCompareResult() {
   const profile = $("hl-pc-profile")?.value;
   const payload = poolComparePayload?.profile?.id === profile ? poolComparePayload : null;
-  const freshness = snapshotStatus(Date.parse(payload?.observedAt), Date.now());
+  const freshness = snapshotStatus(Date.parse(payload?.observedAt), Date.now(),
+    payload?.fromSnapshot ? 12 * 60_000 : undefined);
   const fx = payload?.fx;
   const comparableFx = miningFxUsable(fx, state.currency);
   const sides = [
@@ -1481,7 +1494,7 @@ function renderPoolCompareResult() {
   const comparable = !!(payload?.niceHash && payload?.viaBtc);
   setText("hl-pc-winner", comparable && comparableFx && freshness === "Recent" ? (payload.betterVenue || "Tie") : "—");
   setText("hl-pc-delta", payload
-    ? `${freshness} pool snapshot · ${marketFxLabel(fx)}${comparable && comparableFx ? ` · Gap ${marketFiat(payload.netDeltaUsdPerDay, fx)}/day` : ""}`
+    ? `${freshness} ${payload.fromSnapshot ? "scheduled snapshot" : "pool snapshot"} (${new Date(payload.observedAt).toLocaleTimeString()}) · ${marketFxLabel(fx)}${comparable && comparableFx ? ` · Gap ${marketFiat(payload.netDeltaUsdPerDay, fx)}/day` : ""}`
     : "Quote unavailable");
   const targetInput = $("hl-pc-alert-target");
   const target = targetInput?.value === "" ? NaN : Number(targetInput?.value);
@@ -1526,6 +1539,7 @@ function renderPoolCompareResult() {
 }
 
 async function runPoolCompare() {
+  const source = withMiningSnapshots(browserPublicGet);
   const profile = $("hl-pc-profile")?.value || "antminer-s21-pro";
   const request = ++poolCompareRequest;
   try {
@@ -1536,16 +1550,23 @@ async function runPoolCompare() {
     const body = await readMiningFeed(`/api/mining/pool-compare?${params}`, {
       fallback: () => scanPoolProfitCompare({
         profileId: profile, kwhRateUsd, btcUsd, usdToCad,
-        fetchImpl: browserPublicGet,
+        fetchImpl: source.fetch,
       }),
       valid: data => data?.profile?.id === profile && data.btcUsd === btcUsd,
     });
     if (request !== poolCompareRequest) return;
-    poolComparePayload = { ...body, fx: quote };
+    poolComparePayload = { ...body, fx: quote, fromSnapshot: Boolean(source.observedAt),
+      observedAt: source.observedAt ? new Date(source.observedAt).toISOString() : body.observedAt };
     if ((body.niceHash || body.viaBtc) && miningFxUsable(quote, "USD")) {
       const history = poolHistory.get(profile) ?? [];
       if (history.at(-1)?.kwhRateUsd !== body.kwhRateUsd) history.length = 0;
-      history.push(body);
+      const captured = poolComparePayload.observedAt;
+      if (Number.isFinite(Date.parse(captured))) {
+        const existing = history.findIndex(row => row.observedAt === captured);
+        if (existing >= 0) history[existing] = poolComparePayload;
+        else history.push(poolComparePayload);
+        history.sort((a, b) => Date.parse(a.observedAt) - Date.parse(b.observedAt));
+      }
       poolHistory.set(profile, history.slice(-48));
     }
   } catch {
@@ -1682,6 +1703,14 @@ function bindV254Features() {
   });
   $("hl-pc-alert-target")?.addEventListener("input", renderPoolCompareResult);
   window.setInterval(renderPoolCompareResult, 30_000);
+  window.setInterval(() => {
+    if (!document.hidden) void runPoolCompare();
+  }, 5 * 60_000);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && Date.now() - (Date.parse(poolComparePayload?.observedAt) || 0) >= 5 * 60_000) {
+      void runPoolCompare();
+    }
+  });
 
   // Initial live scans
   fetchVirtualPackages("rentals");

@@ -72,19 +72,42 @@ Paste any approved `https://...` link into **Render Environment Variables** (for
 
 ---
 
-## 6. Mining Pool & ASIC Colocation Hosting Referrals (Recurring Hashrate & Hardware Revenue)
+## 6. Mining Pool, NiceHash & ASIC Colocation Hosting Referrals (Recurring Hashrate & Hardware Revenue)
 
-These 5 partners are wired inside the Android **Labs → Miner** tab and directly inside your **LG Digital ASIC Miner Store** (`lg-digital.ca/#miner-store`) and `/how-it-works`:
+These 9 partners are wired inside the Android **Labs → Miner / NiceHash Hub** tabs and directly inside **`lg-digital.ca`** (`/#miner-store`, `/how-it-works`, `/links`, `/partners`):
 
 | # | Partner | Category | Official Referral / Partner Portal | Typical Payout | Env / Secret Variable Name |
 |---|---------|----------|------------------------------------|----------------|----------------------------|
-| 1 | **F2Pool** | Multi-Coin Pool (BTC/KAS/LTC+DOGE) | https://www.f2pool.com/ (Account → Referral / Partner Program) | Share of referred pool fees | `F2POOL_AFFILIATE_URL` |
-| 2 | **ViaBTC** | Mining Pool (Hourly + Auto-Convert) | https://www.viabtc.com/ambassador | 10%–20% recurring pool fee rebate | `VIABTC_AFFILIATE_URL` |
-| 3 | **Braiins Pool** | Bitcoin Pool & Braiins OS+ | https://braiins.com/ (Partner / Ambassador Program) | Pool fee revenue share & firmware referrals | `BRAIINS_AFFILIATE_URL` |
-| 4 | **Compass Mining** | Turnkey North American ASIC Hosting | https://compassmining.io/ (Partner / Affiliate Desk) | Per-ASIC hardware & hosting referral commission | `COMPASS_MINING_AFFILIATE_URL` |
-| 5 | **Simple Mining** | Managed US ASIC Colocation | https://simplemining.io/ (Referral / Partner Program) | Per-hosted-rig referral bonus / revenue share | `SIMPLE_MINING_AFFILIATE_URL` |
+| 1 | **NiceHash Marketplace** | Hashpower Marketplace & QuickMiner | https://www.nicehash.com/mining-affiliate/apply & `info@nicehash.com` (BD) | ~15% mining fee share / custom BD terms | `NICEHASH_AFFILIATE_URL` |
+| 2 | **F2Pool** | Multi-Coin Pool (BTC/KAS/LTC+DOGE) | https://www.f2pool.com/ (Account → Referral / Partner Program) | Share of referred pool fees | `F2POOL_AFFILIATE_URL` |
+| 3 | **ViaBTC** | Mining Pool (Hourly + Auto-Convert) | https://www.viabtc.com/ambassador | 10%–20% recurring pool fee rebate | `VIABTC_AFFILIATE_URL` |
+| 4 | **Braiins Pool** | Bitcoin Pool & Braiins OS+ | https://braiins.com/ (Partner / Ambassador Program) | Pool fee revenue share & firmware referrals | `BRAIINS_AFFILIATE_URL` |
+| 5 | **Luxor Mining & LuxOS** | North America FPPS Pool & Firmware | https://luxor.tech/ (Partner Desk) | Pool fee & LuxOS firmware rev-share | `LUXOR_AFFILIATE_URL` |
+| 6 | **HiveOS Fleet Manager** | ASIC & GPU Farm OS | https://hiveon.com/ (Referral Program) | 10% recurring farm deposit bonus | `HIVEOS_AFFILIATE_URL` |
+| 7 | **Compass Mining** | Turnkey North American ASIC Hosting | https://compassmining.io/ (Partner / Affiliate Desk) | Per-ASIC hardware & hosting referral commission | `COMPASS_MINING_AFFILIATE_URL` |
+| 8 | **Simple Mining** | Managed US ASIC Colocation | https://simplemining.io/ (Referral / Partner Program) | Per-hosted-rig referral bonus / revenue share | `SIMPLE_MINING_AFFILIATE_URL` |
+| 9 | **D-Central Technologies** | Canadian Bitaxe, Home Mining & Repairs | https://d-central.tech/ (Affiliate / Wholesale Desk) | Hardware & repair referral commission | `DCENTRAL_AFFILIATE_URL` |
 
-> **Tip for Faster Approval:** Mention your live **LG Digital ASIC Miner Store (`https://lg-digital.ca/#miner-store`)** and in-app **Universal Miner Hub** profitability tracker when applying — hosting companies love hardware-focused operators and often approve partner links within 24–48 hours.
+> **Tip for Faster Approval:** Mention your live **LG Digital ASIC Miner Store (`https://lg-digital.ca/#miner-store`)**, **Hashrate Lab (`https://lg-digital.ca/hashrate-lab`)**, and in-app **Universal Miner & NiceHash Hub** when applying — mining & hosting teams often approve operator apps within 24–48 hours.
+
+---
+
+## 6B. Canadian CAD On-Ramps, Trader OpSec, Charting & Exchange API Broker IDs
+
+All of these slots are also pre-wired in both **AI Studio Secrets** (Android) and **Render Environment Variables** (`lg-digital.ca`):
+
+| Category | Partner | Env / Secret Variable Name |
+|---|---|---|
+| **Canadian CAD On-Ramp** | **NDAX (Canada)** — Interac e-Transfer CAD (0.2% spot) | `NDAX_AFFILIATE_URL` |
+| **Canadian CAD On-Ramp** | **Bull Bitcoin** — Non-Custodial Canadian BTC | `BULL_BITCOIN_AFFILIATE_URL` |
+| **Canadian CAD On-Ramp** | **Newton Crypto** — CIRO-Regulated CAD On-Ramp | `NEWTON_AFFILIATE_URL` |
+| **Hardware OpSec** | **Coinkite Coldcard** — Canadian Air-Gapped Signer | `COLDCARD_AFFILIATE_URL` |
+| **Hardware OpSec** | **Tangem Wallet** — NFC Cold-Storage Cards | `TANGEM_AFFILIATE_URL` |
+| **Hardware 2FA** | **Yubico YubiKey** — FIDO2 Exchange Security Keys | `YUBIKEY_AFFILIATE_URL` |
+| **Privacy OpSec** | **Proton VPN** — Swiss No-Logs Trading VPN | `PROTON_VPN_AFFILIATE_URL` |
+| **Pro Charting** | **TradingView Pro** — Multi-Timeframe Charting | `TRADINGVIEW_AFFILIATE_URL` |
+| **API Broker Rebates** | **Kraken / Coinbase / KuCoin / Binance / Gemini Broker IDs** | `KRAKEN_BROKER_ID`, `COINBASE_BROKER_ID`, `KUCOIN_BROKER_PARTNER`, `KUCOIN_BROKER_KEY`, `BINANCE_BROKER_ID`, `GEMINI_BROKER_ID` |
+
 
 ---
 

@@ -182,6 +182,15 @@ object ExchangeAffiliateCatalog {
             configuredAffiliateUrl = BuildConfig.LUXOR_AFFILIATE_URL
         ),
         EcosystemAffiliatePartner(
+            id = "nicehash",
+            category = PartnerCategory.MINING_POOL,
+            displayName = "NiceHash",
+            badge = "BTC PAYOUTS",
+            tagline = "Global hashpower marketplace & QuickMiner/ASIC auto-switching paid in BTC every 4h",
+            officialUrl = "https://www.nicehash.com/",
+            configuredAffiliateUrl = BuildConfig.NICEHASH_AFFILIATE_URL
+        ),
+        EcosystemAffiliatePartner(
             id = "hiveos",
             category = PartnerCategory.MINING_POOL,
             displayName = "HiveOS Fleet Manager",

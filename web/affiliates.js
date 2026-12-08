@@ -174,6 +174,15 @@ export const DEFAULT_MINING_POOL_PARTNERS = [
     affiliateUrl: "",
   },
   {
+    id: "nicehash",
+    name: "NiceHash Marketplace",
+    badge: "4H BTC PAYOUTS · QUICKMINER",
+    highlight: "Hashpower marketplace and QuickMiner/ASIC platform with 4-hour Bitcoin payouts — integrates directly with LG Digital's built-in Portal & Profit Optimizer.",
+    ctaLabel: "Open NiceHash ↗",
+    officialUrl: "https://www.nicehash.com/",
+    affiliateUrl: "",
+  },
+  {
     id: "hiveos",
     name: "HiveOS Fleet Manager",
     badge: "ASIC & GPU FARM OS",

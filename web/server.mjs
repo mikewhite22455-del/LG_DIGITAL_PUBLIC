@@ -65,6 +65,7 @@ const files = {
   "/pool-profit-compare.mjs": ["pool-profit-compare.mjs", "text/javascript; charset=utf-8"],
   "/virtual-package-scanner.mjs": ["virtual-package-scanner.mjs", "text/javascript; charset=utf-8"],
   "/mining-feed-client.mjs": ["mining-feed-client.mjs", "text/javascript; charset=utf-8"],
+  "/mining-snapshot-client.mjs": ["mining-snapshot-client.mjs", "text/javascript; charset=utf-8"],
   "/mining-hub-live.mjs": ["mining-hub-live.mjs", "text/javascript; charset=utf-8"],
   "/lead-funnel.js": ["lead-funnel.js", "text/javascript; charset=utf-8"],
   "/analytics.js": ["analytics.js", "text/javascript; charset=utf-8"],
@@ -127,6 +128,7 @@ const MINING_POOL_AFFILIATE_CATALOG = [
   { id: "viabtc", name: "ViaBTC", envKey: "VIABTC_AFFILIATE_URL", officialUrl: "https://www.viabtc.com/" },
   { id: "braiins", name: "Braiins Pool", envKey: "BRAIINS_AFFILIATE_URL", officialUrl: "https://braiins.com/pool" },
   { id: "luxor", name: "Luxor Mining & LuxOS", envKey: "LUXOR_AFFILIATE_URL", officialUrl: "https://luxor.tech/" },
+  { id: "nicehash", name: "NiceHash Marketplace", envKey: "NICEHASH_AFFILIATE_URL", officialUrl: "https://www.nicehash.com/" },
   { id: "hiveos", name: "HiveOS Fleet Manager", envKey: "HIVEOS_AFFILIATE_URL", officialUrl: "https://hiveon.com/os/" },
 ];
 
@@ -214,6 +216,7 @@ function getFounderPassLink(env = {}) {
 }
 
 const WALKTHROUGH_VIDEO_CATALOG = [
+  { id: "beginner-5-step", name: "Beginner's 5-Step Start-Here Guide (Bank → Exchange → API)", envKey: "VIDEO_BEGINNER_GUIDE_URL", officialUrl: "" },
   { id: "paper-start", name: "Start Risk-Free in Paper Mode", envKey: "VIDEO_PAPER_URL", officialUrl: "" },
   { id: "connect-exchanges", name: "Connect Any of 6 Exchanges Safely", envKey: "VIDEO_API_URL", officialUrl: "" },
   { id: "autopilot-guards", name: "Set Up Exit-Only Drawdown & Stop-Loss", envKey: "VIDEO_RISK_URL", officialUrl: "" },
@@ -489,7 +492,7 @@ export function createApp({
     res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
     res.setHeader(
       "Content-Security-Policy",
-      "default-src 'self'; connect-src 'self' https://www.bankofcanada.ca https://api.coingecko.com https://api.kraken.com https://api.kucoin.com https://api.exchange.coinbase.com https://api.coinbase.com https://api.binance.com https://api.gemini.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; img-src 'self' data:; frame-src https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com; media-src 'self' https:; base-uri 'none'; frame-ancestors 'none'"
+      "default-src 'self'; connect-src 'self' https://raw.githubusercontent.com https://www.bankofcanada.ca https://api.coingecko.com https://api.kraken.com https://api.kucoin.com https://api.exchange.coinbase.com https://api.coinbase.com https://api.binance.com https://api.gemini.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; img-src 'self' data:; frame-src https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com; media-src 'self' https:; base-uri 'none'; frame-ancestors 'none'"
     );
     if (req.method !== "GET" && req.method !== "POST") {
       res.writeHead(405, { Allow: "GET, POST" }).end();
@@ -595,7 +598,7 @@ export function createApp({
 
     if (path === "/healthz") {
       res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
-      res.end(JSON.stringify({ status: "ok", version: "2.5.4", domain: "lg-digital.ca" }));
+      res.end(JSON.stringify({ status: "ok", version: "2.5.5", domain: "lg-digital.ca" }));
       return;
     }
     if (path === "/api/owner/auth/status") {
