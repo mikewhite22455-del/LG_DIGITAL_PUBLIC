@@ -1,6 +1,6 @@
-# LG Digital — Google Play Store Launch Kit (v2.5.4)
+# LG Digital — Google Play Store Launch Kit (v2.5.5)
 
-Ready-to-paste copy, Play Console form answers, asset specs, and launch checklist for **LG Digital** (`com.aistudio.lgdigital.kxrmqp`, `versionCode 31`, `versionName 2.5.4`).
+Ready-to-paste copy, Play Console form answers, asset specs, and launch checklist for **LG Digital** (`com.aistudio.lgdigital.kxrmqp`, `versionCode 32`, `versionName 2.5.5`).
 
 ---
 
@@ -50,11 +50,11 @@ IMPORTANT DISCLOSURE
 LG Digital is a non-custodial software tool and does not hold, custody, or transmit user funds, perform on-device mining, or provide financial, tax, or investment advice. Cryptocurrency trading and mining involve substantial risk of loss. Always configure exchange API keys with withdrawals disabled.
 ```
 
-### What's New (Release Notes — v2.5.4, 439 / 500 chars)
+### What's New (Release Notes — v2.5.5, 459 / 500 chars)
 ```text
-• Live Kraken Pro is now the persistent default mode with full portfolio value charts, RSI/Bollinger/SMA overlays, daily P&L cards, shareable PnL summaries, risk heatmaps, and rebalancing.
-• Launched Adaptive Miner: compare physical ASICs vs NiceHash rentals with TOU electricity rates, 47 ASIC profitability profiles, ViaBTC + major global pool leaderboards, and account-scoped virtual session tracking.
-• Added 1-tap switching between Live Kraken and Paper Simulation.
+• Added a 5-Step Beginner's Start-Here Guide (from online banking to signing up on an exchange, how exchanges work, what LG Digital does, and connecting a Trade-Only API key with Withdrawals disabled) with interactive animated video walkthroughs.
+• Added Built-in NiceHash Web Portal (Desktop/Mobile toggle & bookmarks), Live Links & Ping diagnostics, Online Setup & How-To Video Snippets, and live AI Support chat.
+• Streamlined Miner & Pool hub for any hardware.
 ```
 
 ---
@@ -130,7 +130,7 @@ To review all features including optional Cloud Sync and AI Advisor:
 ## 7. Final Pre-Launch Engineering Checklist (Outside This Workspace)
 
 1. **Deploy `web/` to `lg-digital.ca`**
-   - Verify `https://lg-digital.ca/privacy`, `https://lg-digital.ca/terms`, `https://lg-digital.ca/delete-account`, `https://lg-digital.ca/tools`, `https://lg-digital.ca/hashrate-lab`, and `https://lg-digital.ca/healthz` all return HTTP `200` (with `"version": "2.5.4"` on `/healthz`).
+   - Verify `https://lg-digital.ca/privacy`, `https://lg-digital.ca/terms`, `https://lg-digital.ca/delete-account`, `https://lg-digital.ca/tools`, `https://lg-digital.ca/hashrate-lab`, and `https://lg-digital.ca/healthz` all return HTTP `200` (with `"version": "2.5.5"` on `/healthz`).
    - Confirm `support@lg-digital.ca` receives mail cleanly.
 2. **Export & Sign Release AAB**
    - Export the project or AAB from AI Studio (or open in Android Studio).
@@ -162,4 +162,32 @@ LG Digital is wired to **Google Play Billing Library 8.0.0** (`PlayBillingManage
 2. *(Optional — High Conversion)* Add a **7-Day Free Trial** offer under each base plan (`New customers only`). LG Digital automatically detects eligible trial offers from Google Play and displays a trial badge on the plan card.
 3. **Add yourself as a License Tester** (*Play Console → Setup → License testing*) so you can run free test checkouts, upgrade/downgrade switches, pending payments, and Restore Purchases on your phone without being charged real money.
 4. **Enroll in the 15% Service Fee Tier** (*Play Console → Associated developer accounts / 15% service fee*) so Google Play takes 15% instead of 30% on your first $1M/year in revenue.
+
+---
+
+## 9. Play Store Graphics & 8-Screenshot Capture Plan
+
+### Pre-Built Store Graphics (Already Ready in `play_store/`)
+- **App Icon:** `play_store/app_icon_512x512.png` (`512 × 512` PNG — upload under *Main store listing → App icon*)
+- **Feature Graphic:** `play_store/feature_graphic_1024x500.png` (`1024 × 500` PNG — upload under *Main store listing → Feature graphic*)
+
+### Exact 8 Phone Screenshots to Capture (Portrait `1080 × 1920`, Paper Mode Active)
+Capture these 8 screens cleanly in **Paper Mode** (so no private balances or real API keys ever appear). Optionally add a clean top headline banner in Canva/Figma using the Play-compliant captions below:
+
+| # | Screen in LG Digital | Recommended Caption Overlay | Why It Converts & Passes Review |
+|---|---|---|---|
+| **1** | **Home Dashboard** (Paper Mode badge + live BTC/ETH/SOL/KAS cards + Beginner's 5-Step Guide card) | *"Practice Crypto Risk-Free in Paper Mode"* | Immediately proves non-custodial Paper Simulation mode + clean M3 UI. |
+| **2** | **Beginner's 5-Step Start-Here Guide** (Expanded Step 2 showing exchange cards + Step 5 API Video button) | *"New to Crypto? Start Here in 5 Steps"* | Shows beginner accessibility & highlights exchange partner value to BD teams. |
+| **3** | **Trade Desk + Candlestick Chart** (RSI(14), Stop-Loss / Trailing Stop, Live Spread Guard) | *"Trade-Only Controls & Adaptive Risk Guards"* | Demonstrates serious market analytics without making profit guarantees. |
+| **4** | **Exchange Configuration Screen** (6 Supported Venues + **Withdrawals OFF** badge + AES-256 Vault) | *"Connect 6 Exchanges · Withdrawals Always OFF"* | Directly reassures both Play reviewers and users about zero-custody security. |
+| **5** | **NiceHash Web Portal & Verified Links Hub** (Desktop/Mobile toggle + live ping checkmarks) | *"Built-In NiceHash Portal & Live Diagnostics"* | Showcases the integrated mining portal & live link health tools. |
+| **6** | **Online Setup & How-To Video Snippets** (Interactive walkthrough player open on a scene) | *"Interactive How-To Walkthroughs & Setup Help"* | Highlights guided onboarding & plain-English usability. |
+| **7** | **Universal Miner & Pool Hub** (47 ASIC profiles + live CAD/USD kWh calculator, zero on-device mining) | *"Remote Pool Monitor & Live kWh ASIC Calculator"* | Clearly shows remote calculators/telemetry only (compliant with Play's no on-device mining rule). |
+| **8** | **Vault & 1-Tap Tax CSV Export + Live AI Support** | *"1-Tap CSV Tax Ledger & Live AI Desk"* | Closes with high-value tax readiness and AI troubleshooting. |
+
+### Play Store Screenshot Compliance Rules
+- Never show guaranteed returns, "+500% profit" graphics, or fake dollar profit claims.
+- Keep **Paper Mode** clearly visible on trading screenshots.
+- Keep **No on-device mining** and **Non-custodial · Withdrawals OFF** framing accurate across every caption.
+
 

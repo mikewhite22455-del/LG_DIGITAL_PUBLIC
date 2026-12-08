@@ -10,6 +10,81 @@
 
 export const WALKTHROUGH_VIDEOS = [
   {
+    id: "beginner-5-step",
+    badge: "START HERE · 5 STEPS",
+    duration: "1:15",
+    title: "Beginner's 5-Step Guide (Bank → Exchange → API)",
+    summary: "Complete beginner roadmap from online banking to signing up on a regulated exchange, learning how order books work, and connecting a Trade-Only API key safely to LG Digital.",
+    videoUrl: "",
+    scenes: [
+      {
+        step: "Step 1 of 5",
+        screenTitle: "1. ONLINE BANKING READY",
+        screenBadge: "CAD OR USD FUNDING",
+        accent: "teal",
+        uiLines: [
+          { label: "Canada Funding", value: "Interac e-Transfer / Wire", tone: "teal" },
+          { label: "US / Global", value: "ACH / SEPA / Bank Wire", tone: "gold" },
+          { label: "Safety Rule", value: "Start Small · Enable Bank 2FA", tone: "teal" },
+        ],
+        caption: "Keep your everyday spending money in your bank. Only move a starter amount you can comfortably learn with into a regulated exchange.",
+        tip: "Never share your online banking login or password with any trading app—LG Digital never touches your bank.",
+      },
+      {
+        step: "Step 2 of 5",
+        screenTitle: "2. OPEN A CRYPTO EXCHANGE",
+        screenBadge: "6 SUPPORTED EXCHANGES",
+        accent: "gold",
+        uiLines: [
+          { label: "Recommended Venues", value: "Kraken · Coinbase · KuCoin · Bitstamp · Gemini", tone: "gold" },
+          { label: "Canadian On-Ramp", value: "NDAX (Interac e-Transfer CAD)", tone: "teal" },
+          { label: "Security Lock", value: "Turn ON Authenticator App 2FA", tone: "teal" },
+        ],
+        caption: "Sign up on a regulated crypto exchange, verify your ID (standard KYC), turn on authenticator 2FA, and fund your account from your bank.",
+        tip: "Your money stays inside your own exchange account—LG Digital is 100% non-custodial.",
+      },
+      {
+        step: "Step 3 of 5",
+        screenTitle: "3. HOW AN EXCHANGE WORKS",
+        screenBadge: "ORDER BOOK VS INSTANT BUY",
+        accent: "teal",
+        uiLines: [
+          { label: "Spot Wallet", value: "Holds Your Cash (USD/CAD) & Coins", tone: "teal" },
+          { label: "Pro Order Book", value: "Lower Fees Than Quick-Buy Buttons", tone: "gold" },
+          { label: "Limit & Market", value: "Buy/Sell Directly With Real Liquidity", tone: "teal" },
+        ],
+        caption: "A crypto exchange works like a digital stock market: buyers and sellers match on live order books with much lower spreads than basic instant-buy apps.",
+        tip: "Using spot order books (or LG Digital's trade-only API) avoids steep hidden instant-buy spreads.",
+      },
+      {
+        step: "Step 4 of 5",
+        screenTitle: "4. SIGN UP FOR LG DIGITAL",
+        screenBadge: "NON-CUSTODIAL COCKPIT",
+        accent: "gold",
+        uiLines: [
+          { label: "What LG Digital Does", value: "Paper Sandbox · Risk Guards · Alerts · Mining Hub", tone: "gold" },
+          { label: "What It Never Does", value: "Never Holds Your Cash or Coins", tone: "teal" },
+          { label: "Optional Cloud Sync", value: "Google Sign-In Syncs Watchlists Only", tone: "teal" },
+        ],
+        caption: "LG Digital is your control cockpit: practice risk-free in Paper Mode first, set stop-loss and drawdown guards, export tax CSVs, and monitor mining rigs.",
+        tip: "You can test every chart, alert, and calculator in Paper Mode before connecting any API key.",
+      },
+      {
+        step: "Step 5 of 5",
+        screenTitle: "5. CONNECT TRADE-ONLY API",
+        screenBadge: "WITHDRAWALS OFF",
+        accent: "gold",
+        uiLines: [
+          { label: "Enable Permissions", value: "Query Balances + Create/Cancel Spot Orders", tone: "teal" },
+          { label: "Keep UNCHECKED", value: "Withdrawals & Fund Transfers OFF", tone: "crimson" },
+          { label: "Device Encryption", value: "AndroidKeyStore AES-256-GCM Vault", tone: "gold" },
+        ],
+        caption: "Generate a Trade-Only API Key on your exchange with Withdrawals OFF, scan the QR code into LG Digital, and verify your live balance in seconds.",
+        tip: "Because Withdrawals are disabled, your API key can never move funds off your exchange.",
+      },
+    ],
+  },
+  {
     id: "paper-start",
     badge: "GUIDE 01 · BEGINNER",
     duration: "0:45",

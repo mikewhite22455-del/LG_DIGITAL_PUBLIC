@@ -13,10 +13,13 @@ Use `https://lg-digital.ca/partners` as your official business card whenever you
 >
 > I'm building **LG Digital** (`https://lg-digital.ca`), a Canadian-built, 100% non-custodial Android app and companion web desk for active spot crypto traders and ASIC miners.
 >
-> We already support **[Exchange Name]** inside LG Digital with guided **trade-only API onboarding (Withdrawals OFF)** and hardware-backed AndroidKeyStore AES-256 encryption, alongside Paper Trading, Exit-Only Drawdown protection, and 1-tap CSV tax exports.
+> We already support **[Exchange Name]** inside LG Digital with:
+> - A built-in **5-Step Beginner's Start-Here Guide** (Online Banking → Exchange Signup → How Exchanges Work → LG Digital → API Video) with a direct **[Exchange Name] Open Account** button right inside Step 2 AND our Exchange Configuration screen,
+> - Guided **trade-only API onboarding (Withdrawals OFF)** with an interactive animated API video walkthrough and hardware-backed AndroidKeyStore AES-256 encryption,
+> - Paper Mode practice, Exit-Only Drawdown protection, and 1-tap CSV tax exports.
 >
 > We'd love to explore:
-> 1. Joining your official **Affiliate or API Broker Program** (attaching an approved Broker ID / referral link across our Android Vault and `lg-digital.ca`), and
+> 1. Joining your official **Affiliate or API Broker Program** (attaching an approved Broker ID / referral link across our Android Beginner's Guide, Exchange Vault, and `lg-digital.ca`), and
 > 2. Getting LG Digital listed in your **Compatible Third-Party Apps / Ecosystem Directory**.
 >
 > Here is our live partner overview & security credentials page:

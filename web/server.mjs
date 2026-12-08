@@ -128,6 +128,7 @@ const MINING_POOL_AFFILIATE_CATALOG = [
   { id: "viabtc", name: "ViaBTC", envKey: "VIABTC_AFFILIATE_URL", officialUrl: "https://www.viabtc.com/" },
   { id: "braiins", name: "Braiins Pool", envKey: "BRAIINS_AFFILIATE_URL", officialUrl: "https://braiins.com/pool" },
   { id: "luxor", name: "Luxor Mining & LuxOS", envKey: "LUXOR_AFFILIATE_URL", officialUrl: "https://luxor.tech/" },
+  { id: "nicehash", name: "NiceHash Marketplace", envKey: "NICEHASH_AFFILIATE_URL", officialUrl: "https://www.nicehash.com/" },
   { id: "hiveos", name: "HiveOS Fleet Manager", envKey: "HIVEOS_AFFILIATE_URL", officialUrl: "https://hiveon.com/os/" },
 ];
 
@@ -215,6 +216,7 @@ function getFounderPassLink(env = {}) {
 }
 
 const WALKTHROUGH_VIDEO_CATALOG = [
+  { id: "beginner-5-step", name: "Beginner's 5-Step Start-Here Guide (Bank → Exchange → API)", envKey: "VIDEO_BEGINNER_GUIDE_URL", officialUrl: "" },
   { id: "paper-start", name: "Start Risk-Free in Paper Mode", envKey: "VIDEO_PAPER_URL", officialUrl: "" },
   { id: "connect-exchanges", name: "Connect Any of 6 Exchanges Safely", envKey: "VIDEO_API_URL", officialUrl: "" },
   { id: "autopilot-guards", name: "Set Up Exit-Only Drawdown & Stop-Loss", envKey: "VIDEO_RISK_URL", officialUrl: "" },
@@ -596,7 +598,7 @@ export function createApp({
 
     if (path === "/healthz") {
       res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
-      res.end(JSON.stringify({ status: "ok", version: "2.5.4", domain: "lg-digital.ca" }));
+      res.end(JSON.stringify({ status: "ok", version: "2.5.5", domain: "lg-digital.ca" }));
       return;
     }
     if (path === "/api/owner/auth/status") {
