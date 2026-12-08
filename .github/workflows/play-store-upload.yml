@@ -69,5 +69,5 @@ jobs:
           releaseFiles: ${{ env.AAB }}
           track: ${{ inputs.track }}
           status: ${{ inputs.status }}
-          releaseName: "2.4.9 (26)"
+          releaseName: "2.5.5 (32)"
           changesNotSentForReview: true

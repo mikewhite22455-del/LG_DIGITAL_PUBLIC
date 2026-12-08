@@ -29,6 +29,10 @@
         "destination": "/hashrate-lab.html"
       },
       {
+        "source": "/how-it-works",
+        "destination": "/how-it-works.html"
+      },
+      {
         "source": "/tools",
         "destination": "/tools.html"
       },
@@ -41,12 +45,20 @@
         "destination": "/links.html"
       },
       {
+        "source": "/enterprise",
+        "destination": "/enterprise.html"
+      },
+      {
         "source": "/privacy",
         "destination": "/privacy.html"
       },
       {
         "source": "/terms",
         "destination": "/terms.html"
+      },
+      {
+        "source": "/delete-account",
+        "destination": "/delete-account.html"
       },
       {
         "source": "/owner",
