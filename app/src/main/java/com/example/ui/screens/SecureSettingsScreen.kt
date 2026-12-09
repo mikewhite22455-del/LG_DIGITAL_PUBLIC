@@ -1,5 +1,8 @@
 package com.example.ui.screens
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -53,13 +56,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.BuildConfig
 import com.example.R
+import com.example.domain.models.ConnectedExchange
 import com.example.ui.components.GlassPanelCard
 import com.example.ui.components.GoldMetallicButton
 import com.example.ui.components.LegalAndDisclosureDialog
@@ -91,6 +97,13 @@ fun SecureSettingsScreen(
     onDeleteAllAccountAndData: () -> Unit = {}
 ) {
     BackHandler { onClose() }
+
+    val context = LocalContext.current
+    val supportedExchanges = remember {
+        ConnectedExchange.entries.filter { it != ConnectedExchange.ALL_CONNECTED }
+    }
+    val supportedExchangeNames = supportedExchanges.joinToString(", ") { it.displayName }
+    var updateOpenError by remember { mutableStateOf<String?>(null) }
 
     var showLegalDisclosureDialog by remember { mutableStateOf(false) }
     var legalInitialTab by remember { mutableStateOf(LegalDisclosureTab.PRIVACY) }
@@ -235,13 +248,13 @@ fun SecureSettingsScreen(
                                     )
                                 }
                                 StatusPill(
-                                    text = "$configuredExchangeCount / 4 LINKED",
+                                    text = "$configuredExchangeCount / ${supportedExchanges.size} LINKED",
                                     color = if (configuredExchangeCount > 0) LgColors.Turquoise else LgColors.GoldBright
                                 )
                             }
 
                             Text(
-                                text = "Store Kraken Pro, Coinbase Advanced, KuCoin, and Bitstamp API keys strictly on-device with AndroidKeyStore AES-256-GCM encryption.",
+                                text = "Store API keys for $supportedExchangeNames strictly on-device with AndroidKeyStore AES-256-GCM encryption.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = LgColors.InkSecondary
                             )
@@ -310,11 +323,70 @@ fun SecureSettingsScreen(
                             SettingsToggleRow(
                                 icon = Icons.Filled.Refresh,
                                 title = "Auto-Verify Exchange APIs (30s)",
-                                subtitle = "Keep Kraken, Coinbase, KuCoin & Bitstamp status fresh",
+                                subtitle = "Keep status fresh for $supportedExchangeNames",
                                 checked = autoVerifyExchangesEnabled,
                                 onCheckedChange = onToggleAutoVerifyExchanges,
                                 tag = "secure_settings_autoverify_switch"
                             )
+                        }
+                    }
+
+                    // App version and public release downloads
+                    GlassPanelCard(
+                        highlightBorder = LgColors.Gold.copy(alpha = 0.55f),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Text(
+                                text = "APP VERSION & UPDATES",
+                                style = TabLabelTextStyle,
+                                color = LgColors.GoldBright
+                            )
+                            Text(
+                                text = "LG Digital ${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = LgColors.InkPrimary,
+                                modifier = Modifier.testTag("secure_settings_app_version")
+                            )
+                            Text(
+                                text = "View the latest public Android release and download instructions in your browser.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = LgColors.InkSecondary
+                            )
+                            GoldMetallicButton(
+                                text = "LATEST RELEASE & DOWNLOAD",
+                                onClick = {
+                                    updateOpenError = null
+                                    try {
+                                        context.startActivity(
+                                            Intent(
+                                                Intent.ACTION_VIEW,
+                                                Uri.parse("https://github.com/mikewhite22455-del/LG_DIGITAL_PUBLIC/releases/latest")
+                                            ).addCategory(Intent.CATEGORY_BROWSABLE)
+                                        )
+                                    } catch (_: ActivityNotFoundException) {
+                                        updateOpenError = "No browser is available to open the release page."
+                                    } catch (_: SecurityException) {
+                                        updateOpenError = "The release page could not be opened on this device."
+                                    }
+                                },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("secure_settings_latest_release_button")
+                            )
+                            updateOpenError?.let { message ->
+                                Text(
+                                    text = message,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = LgColors.Crimson,
+                                    modifier = Modifier.testTag("secure_settings_update_error")
+                                )
+                            }
                         }
                     }
 
@@ -478,7 +550,7 @@ fun SecureSettingsScreen(
                         color = LgColors.InkSecondary
                     )
                     Text(
-                        text = "Your real exchange funds on Kraken, Coinbase, KuCoin, or Bitstamp are never affected.",
+                        text = "Your real exchange funds on $supportedExchangeNames are never affected.",
                         style = MaterialTheme.typography.labelSmall,
                         color = LgColors.Turquoise
                     )
