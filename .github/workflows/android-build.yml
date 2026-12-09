@@ -4,6 +4,9 @@ on:
   push:
     branches:
       - main
+  pull_request:
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
@@ -233,6 +236,9 @@ jobs:
           print(f"Production signing certificate SHA-1: {public_sha1}")
           PY
 
+      - name: Run Android unit tests before release
+        run: gradle :app:testDebugUnitTest --no-daemon --stacktrace
+
       - name: Assemble Release APK and AAB
         shell: bash
         run: gradle :app:assembleRelease :app:bundleRelease --no-daemon --stacktrace
@@ -433,4 +439,5 @@ jobs:
           EOF
             fi
           fi
-      - run: gradle :app:assembleRelease --no-daemon
+      - name: Run Android unit tests and compile release
+        run: gradle :app:testDebugUnitTest :app:assembleRelease --no-daemon

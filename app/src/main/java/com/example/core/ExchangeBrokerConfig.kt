@@ -55,7 +55,7 @@ object ExchangeBrokerConfig {
         get() = sanitizeTag(BuildConfig.GEMINI_BROKER_ID)
 
     fun userAgent(brokerId: String?): String =
-        if (brokerId != null) "LGDigital-Android/2.5.0 (Broker/$brokerId)" else "LGDigital-Android/2.5.0"
+        if (brokerId != null) "LGDigital-Android/${BuildConfig.VERSION_NAME} (Broker/$brokerId)" else "LGDigital-Android/${BuildConfig.VERSION_NAME}"
 
     fun coinbaseClientOrderId(): String {
         val uuid = UUID.randomUUID().toString()
