@@ -176,16 +176,11 @@ fun NiceHashVirtualMiningStudio(
         ?: if (oddsDenominator > 0) "1 in $oddsDenominator" else "Live"
 
     // Derived Steady Hashpower Rental economics
-    val edgePct = liveBuyerRow?.edgePct ?: NiceHashProfitLabEngine.coinEdgePct(labCoin)
+    // Marketplace spreads are not destination pool revenue. Fail closed until
+    // a verified pool quote, normalized hashrate and complete fees are available.
     val buyerFeeFiat = budgetFiat.toDouble() * NiceHashProfitLabEngine.BUYER_FEE_RATE
     val totalRentalCostFiat = budgetFiat.toDouble() + buyerFeeFiat
-    val estRentalPayoutFiat = budgetFiat.toDouble() * (1.0 + edgePct / 100.0)
-    val estRentalNetFiat = estRentalPayoutFiat - totalRentalCostFiat
-    val rentalVerdict = when {
-        estRentalNetFiat > 0.0 -> "Positive Edge"
-        estRentalNetFiat > -totalRentalCostFiat * 0.04 -> "Near Break-Even"
-        else -> "Overpaying — Wait"
-    }
+    val rentalVerdict = "Unverified"
 
     val directBuyUrl = if (studioStyle == VirtualStudioStyle.EASYMINING) {
         niceHashVirtualPackageBuyUrl(
@@ -602,8 +597,7 @@ fun NiceHashVirtualMiningStudio(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(999.dp))
                                 .background(
-                                    if (estRentalNetFiat >= 0.0) NiceHashColors.ProfitTeal.copy(alpha = 0.18f)
-                                    else NiceHashColors.Yellow.copy(alpha = 0.18f)
+                                    NiceHashColors.Yellow.copy(alpha = 0.18f)
                                 )
                                 .padding(horizontal = 9.dp, vertical = 4.dp)
                         ) {
@@ -612,33 +606,29 @@ fun NiceHashVirtualMiningStudio(
                                 fontFamily = DmMonoFontFamily,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 10.5.sp,
-                                color = if (estRentalNetFiat >= 0.0) NiceHashColors.ProfitTeal else NiceHashColors.Yellow
+                                color = NiceHashColors.Yellow
                             )
                         }
                     }
 
-                    RentalSpreadVisualBar(
-                        costFiat = totalRentalCostFiat,
-                        payoutFiat = estRentalPayoutFiat,
-                        fiat = selectedFiat
-                    )
+                    Text(text = "Pool revenue unavailable — verified pool rates and full fees required.", color = NiceHashColors.Yellow)
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(
-                            text = "Cost + 3% Fee: ${NiceHashProfitLabEngine.formatFiatAmount(totalRentalCostFiat, selectedFiat)}",
+                            text = "Indicative cost + 3%: ${NiceHashProfitLabEngine.formatFiatAmount(totalRentalCostFiat, selectedFiat)}",
                             fontFamily = DmMonoFontFamily,
                             fontSize = 11.sp,
                             color = NiceHashColors.InkSecondary
                         )
                         Text(
-                            text = "Est. Net: ${NiceHashProfitLabEngine.formatFiatAmount(estRentalNetFiat, selectedFiat, signed = true)}",
+                            text = "Est. Net: unavailable",
                             fontFamily = DmMonoFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 11.5.sp,
-                            color = if (estRentalNetFiat >= 0.0) NiceHashColors.ProfitTeal else NiceHashColors.LossRed
+                            color = NiceHashColors.Yellow
                         )
                     }
                 }
@@ -650,13 +640,14 @@ fun NiceHashVirtualMiningStudio(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 NiceHashBrandedLinkButton(
-                    text = "Buy ${selectedCoin.symbol} on NiceHash",
+                    text = if (studioStyle == VirtualStudioStyle.RENTAL) "View marketplace" else "Buy ${selectedCoin.symbol} on NiceHash",
                     url = directBuyUrl,
                     filled = true,
                     modifier = Modifier.weight(1f),
                     testTagName = "studio_buy_nicehash_button"
                 )
                 Button(
+                    enabled = studioStyle != VirtualStudioStyle.RENTAL,
                     onClick = {
                         runCatching { uriHandler.openUri(directBuyUrl) }
                         val durationMins = if (studioStyle == VirtualStudioStyle.EASYMINING && matchingPackage != null) {
@@ -682,7 +673,7 @@ fun NiceHashVirtualMiningStudio(
                             costBtc = effectiveCostBtc,
                             durationMinutes = durationMins.coerceAtLeast(15),
                             estimatedReturnUsd = if (studioStyle == VirtualStudioStyle.RENTAL) {
-                                estRentalPayoutFiat / fx.coerceAtLeast(0.5)
+                                0.0
                             } else {
                                 matchingPackage?.expectedValueUsd?.takeIf { it > 0.0 } ?: (effectiveCostUsd * 0.92)
                             }
