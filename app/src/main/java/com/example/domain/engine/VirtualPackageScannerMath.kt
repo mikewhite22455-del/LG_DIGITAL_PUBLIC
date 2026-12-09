@@ -55,6 +55,41 @@ object VirtualPackageScannerMath {
     const val BUYER_FEE_RATE = 0.03
     const val CREATE_FEE_BTC = 0.00001
 
+    /** Independently sourced, normalized quotes. Revenue is gross before pool fees. */
+    data class PoolQuote(
+        val coin: String, val pool: String, val algorithm: String, val unit: String,
+        val product: String, val priceBtcPerUnitDay: Double,
+        val revenueBtcPerUnitDay: Double, val maxUnits: Double,
+        val minSpendBtc: Double, val poolFeeRate: Double,
+        val serviceFeeRate: Double, val fixedFeesBtc: Double,
+        val otherFeesBtc: Double, val quotedAtMs: Long, val compatible: Boolean
+    )
+    data class PoolProfit(val quote: PoolQuote, val units: Double,
+        val costBtc: Double, val revenueBtc: Double, val netBtc: Double)
+
+    fun rankPools(quotes: List<PoolQuote>, budgetBtc: Double, hours: Double,
+                  nowMs: Long, maxAgeMs: Long = 300000L): List<PoolProfit> {
+        if (!budgetBtc.isFinite() || budgetBtc <= 0 || !hours.isFinite() ||
+            hours <= 0 || hours > 240 || maxAgeMs <= 0) return emptyList()
+        return quotes.mapNotNull { q ->
+            val values = listOf(q.priceBtcPerUnitDay, q.revenueBtcPerUnitDay,
+                q.maxUnits, q.minSpendBtc, q.poolFeeRate, q.serviceFeeRate,
+                q.fixedFeesBtc, q.otherFeesBtc)
+            if (!q.compatible || q.quotedAtMs <= 0 || q.quotedAtMs > nowMs ||
+                nowMs - q.quotedAtMs > maxAgeMs || values.any { !it.isFinite() || it < 0 } ||
+                q.priceBtcPerUnitDay <= 0 || q.maxUnits <= 0 ||
+                q.poolFeeRate >= 1 || q.product !in setOf("marketplace", "vmm")) return@mapNotNull null
+            val fixed = q.fixedFeesBtc + q.otherFeesBtc
+            val spend = (budgetBtc - fixed) / (1 + q.serviceFeeRate)
+            val units = spend / (q.priceBtcPerUnitDay * hours / 24)
+            if (spend <= 0 || spend < q.minSpendBtc || units > q.maxUnits) return@mapNotNull null
+            val revenue = units * hours / 24 * q.revenueBtcPerUnitDay * (1 - q.poolFeeRate)
+            if (!revenue.isFinite()) return@mapNotNull null
+            PoolProfit(q, units, budgetBtc, revenue, revenue - budgetBtc)
+        }.sortedByDescending { it.netBtc }
+            .distinctBy { it.quote.coin.uppercase() }.take(10)
+    }
+
     fun rankRentals(offers: List<RentalOffer>, limit: Int = 10): List<RankedOffer> {
         val scored = offers.mapNotNull { offer ->
             val price = offer.marketPriceBtcPerUnitDay
