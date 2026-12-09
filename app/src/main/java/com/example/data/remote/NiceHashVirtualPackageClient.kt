@@ -29,26 +29,10 @@ class NiceHashVirtualPackageClient {
         .followRedirects(false)
         .build()
 
-    private val poolHints = mapOf(
-        "SCRYPT" to 0.002,
-        "SHA256" to 0.000445,
-        "SHA256ASICBOOST" to 0.000445,
-        "KAWPOW" to 0.000041,
-        "KHEAVYHASH" to 0.000171,
-        "EQUIHASH" to 0.00009,
-        "RANDOMX" to 0.000101,
-        "RANDOMXMONERO" to 0.000101,
-        "DAGGERHASHIMOTO" to 0.000055,
-        "ETCHASH" to 0.000048,
-        "AUTOLYKOS" to 0.000048,
-        "OCTOPUS" to 0.000036,
-        "ZELHASH" to 0.000029
-    )
-
     suspend fun scan(mode: Mode, limit: Int = 10): Result<List<RankedOffer>> = withContext(Dispatchers.IO) {
         runCatching {
             when (mode) {
-                Mode.HASHPOWER_RENTALS -> VirtualPackageScannerMath.rankRentals(fetchRentals(), limit)
+                Mode.HASHPOWER_RENTALS -> emptyList() // No independently verified pool quotes are connected yet.
                 Mode.EASYMINING_PACKAGES -> VirtualPackageScannerMath.rankEasyMining(fetchEasyMining(), limit)
             }
         }
@@ -96,7 +80,7 @@ class NiceHashVirtualPackageClient {
                     title = title.ifBlank { algorithm },
                     unit = unit,
                     marketPriceBtcPerUnitDay = livePrice,
-                    poolRevenueHintBtcPerUnitDay = poolHints[algorithm.uppercase().replace(" ", "")],
+                    poolRevenueHintBtcPerUnitDay = null,
                     maxLimit = num(row.opt("max_limit")),
                     minAmountBtc = num(row.opt("min_amount"))
                 )
