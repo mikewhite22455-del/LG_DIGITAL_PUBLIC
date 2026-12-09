@@ -1,6 +1,7 @@
 package com.example.data.remote
 
 import android.util.Xml
+import com.example.BuildConfig
 import com.example.core.CoinAssets
 import com.example.domain.models.Candle
 import com.example.domain.models.ChartTimeframe
@@ -42,7 +43,7 @@ class MarketApiClient {
     private fun fetchString(url: String): String {
         val req = Request.Builder()
             .url(url)
-            .header("User-Agent", "LGDigital-Android/1.0")
+            .header("User-Agent", "LGDigital-Android/${BuildConfig.VERSION_NAME}")
             .header("Accept", "application/json, application/xml, text/xml")
             .build()
         client.newCall(req).execute().use { resp ->
