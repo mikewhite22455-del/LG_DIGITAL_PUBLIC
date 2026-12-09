@@ -1,14 +1,21 @@
 import { compareMiningStrategy, snapshotStatus } from "./adaptive-miner.mjs";
 import {
   BUYER_FEE_RATE,
+  BUYING_STEPS,
   COINS,
+  COMPARE_ROWS,
+  MARKETPLACE_RULES,
   ORDER_CREATE_FEE,
   buildAlgoCompare,
   buildHashrateCurve,
+  buildRivalBook,
   calcOrderEconomics,
   calcProfit,
+  coinEdgePct,
   compareHashBudget,
   estimateBuyerFees,
+  sampleVarianceOutcomes,
+  sortOrderBook,
 } from "./hashrate-lab.mjs";
 import {
   comparePhysicalVsRental,
@@ -213,7 +220,7 @@ function renderBoard() {
 }
 
 function fillCoinSelects() {
-  for (const id of ["hl-left-coin", "hl-right-coin", "hl-order-coin", "hl-chart-coin"]) {
+  for (const id of ["hl-left-coin", "hl-right-coin", "hl-order-coin", "hl-chart-coin", "hl-book-coin"]) {
     const sel = $(id);
     if (!sel) continue;
     sel.innerHTML = COINS.map(
@@ -224,6 +231,7 @@ function fillCoinSelects() {
   $("hl-right-coin").value = "kas";
   $("hl-order-coin").value = "btc";
   $("hl-chart-coin").value = "btc";
+  if ($("hl-book-coin")) $("hl-book-coin").value = "btc";
 }
 
 function coinById(id) {
@@ -578,9 +586,143 @@ function renderMiningStrategy() {
   ].join(" · "));
 }
 
+function renderBuyerHowto() {
+  const steps = $("hl-howto-steps");
+  if (steps) {
+    steps.innerHTML = BUYING_STEPS.map(
+      (step, i) => `
+      <li class="hl-opt-item">
+        <div>
+          <strong class="nh-font">${String(i + 1).padStart(2, "0")} · ${step.title}</strong>
+          <small class="ink-dim" style="display:block;margin-top:0.25rem">${step.body}</small>
+        </div>
+      </li>`,
+    ).join("");
+  }
+  const compare = $("hl-howto-compare");
+  if (compare) {
+    compare.innerHTML = COMPARE_ROWS.map(
+      (row) => `
+      <tr>
+        <td>${row.label}</td>
+        <td class="ink-dim">${row.cloud}</td>
+        <td style="color:var(--teal)">${row.nice}</td>
+      </tr>`,
+    ).join("");
+  }
+  const rules = $("hl-rules-grid");
+  if (rules) {
+    rules.innerHTML = MARKETPLACE_RULES.map(
+      (rule) => `
+      <article>
+        <h3>${rule.title}</h3>
+        <p>${rule.body}</p>
+      </article>`,
+    ).join("");
+  }
+}
+
+function renderBookRank() {
+  const coinSel = $("hl-book-coin");
+  const mulEl = $("hl-book-price-mul");
+  if (!coinSel || !mulEl) return;
+  const coin = coinById(coinSel.value);
+  const mul = Number(mulEl.value) || 1;
+  const price = Number((coin.marketPrice * mul).toFixed(8));
+  setText(
+    "hl-book-price-label",
+    `${mul.toFixed(2)}× · ${fmtBtcAsFiat(price)}/${coin.unit}/day (${fmtBtc(price, 8)} BTC)`,
+  );
+  const ranked = sortOrderBook(buildRivalBook(coin, price));
+  const yourIdx = ranked.findIndex((o) => o.id === "you");
+  const yourRank = yourIdx >= 0 ? yourIdx + 1 : ranked.length;
+  const winning = yourRank <= 3;
+  setText("hl-book-rank-value", `#${yourRank} of ${ranked.length}`);
+  setText("hl-book-rank-status", winning ? "Near top of book" : "Raise price to climb");
+  const list = $("hl-book-list");
+  if (list) {
+    list.innerHTML = ranked
+      .slice(0, 7)
+      .map((order, index) => {
+        const isYou = order.id === "you";
+        return `
+        <li class="hl-opt-item" style="${isYou ? "border-color:rgba(251,194,65,0.65);background:rgba(251,194,65,0.1)" : ""}">
+          <div>
+            <strong class="nh-font">#${index + 1} · ${isYou ? "YOU" : order.kind.toUpperCase()}</strong>
+            <small class="mono ink-dim" style="display:block;margin-top:0.2rem">
+              ${fmtBtc(order.price, 8)} BTC/${coin.unit}/day
+              ${isYou ? "" : ` · ${order.limit} ${coin.unit}`}
+            </small>
+          </div>
+        </li>`;
+      })
+      .join("");
+  }
+  const link = $("hl-book-buy");
+  if (link) {
+    link.href = nicehashBuyUrl(coin.algorithm);
+    link.textContent = `Open ${coin.ticker} on NiceHash`;
+  }
+}
+
+function renderExtraLabs() {
+  const coin = coinById(($("hl-book-coin") || {}).value || "btc");
+  const hours = Number(($("hl-var-hours") || {}).value) || 4;
+  setText("hl-var-hours-label", `${hours}h`);
+  const expectedNet =
+    (coin.poolRevenue - coin.marketPrice * (1 + BUYER_FEE_RATE)) *
+    Math.min(8, coin.available) *
+    (hours / 24);
+  const samples = sampleVarianceOutcomes(expectedNet, hours);
+  const min = Math.min(...samples);
+  const max = Math.max(...samples);
+  const span = Math.max(max - min, 1e-12);
+  const bars = $("hl-var-bars");
+  if (bars) {
+    bars.innerHTML = samples
+      .map((v) => {
+        const h = 12 + ((v - min) / span) * 88;
+        return `<span class="${v < 0 ? "neg" : ""}" style="height:${h.toFixed(1)}%"></span>`;
+      })
+      .join("");
+  }
+  setText("hl-var-range", `Sample range ${fmtBtc(min, 8)} → ${fmtBtc(max, 8)} BTC`);
+
+  const chase = Number(($("hl-chase-pct") || {}).value) || 0;
+  setText("hl-chase-label", `+${chase}%`);
+  const baseEdge = coinEdgePct(coin);
+  const chasedPrice = coin.marketPrice * (1 + chase / 100);
+  const afterEdge =
+    chasedPrice > 0 ? ((coin.poolRevenue - chasedPrice) / chasedPrice) * 100 : 0;
+  const baseEl = $("hl-chase-base");
+  const afterEl = $("hl-chase-after");
+  if (baseEl) {
+    baseEl.textContent = `${baseEdge >= 0 ? "+" : ""}${baseEdge.toFixed(1)}%`;
+    baseEl.className = baseEdge >= 0 ? "profit-pos" : "profit-neg";
+  }
+  if (afterEl) {
+    afterEl.textContent = `${afterEdge >= 0 ? "+" : ""}${afterEdge.toFixed(1)}%`;
+    afterEl.className = afterEdge < 3 ? "profit-neg" : "profit-pos";
+  }
+  setText(
+    "hl-chase-bid",
+    `Bid ${fmtBtc(chasedPrice, 8)} BTC /${coin.unit}/day · ${fmtBtcAsFiat(chasedPrice)}`,
+  );
+
+  setText(
+    "hl-radar-copy",
+    `Sample available marketplace hashrate near ${coin.ticker}.`,
+  );
+  setText("hl-radar-units", String(Math.round(coin.available)));
+  setText("hl-radar-unit-label", coin.unit);
+}
+
 function renderAllViews() {
   renderMiningStrategy();
   updateCurrencyChrome();
+  renderBuyerHowto();
+  renderBookRank();
+  renderExtraLabs();
   renderBoard();
   renderCompare();
   renderOrder();
@@ -1750,6 +1892,20 @@ function bind() {
   ]) {
     $(id)?.addEventListener("input", renderOrder);
     $(id)?.addEventListener("change", renderOrder);
+  }
+  for (const id of ["hl-book-coin", "hl-book-price-mul"]) {
+    $(id)?.addEventListener("input", () => {
+      renderBookRank();
+      renderExtraLabs();
+    });
+    $(id)?.addEventListener("change", () => {
+      renderBookRank();
+      renderExtraLabs();
+    });
+  }
+  for (const id of ["hl-var-hours", "hl-chase-pct"]) {
+    $(id)?.addEventListener("input", renderExtraLabs);
+    $(id)?.addEventListener("change", renderExtraLabs);
   }
   for (const id of [
     "hl-profit-spent",

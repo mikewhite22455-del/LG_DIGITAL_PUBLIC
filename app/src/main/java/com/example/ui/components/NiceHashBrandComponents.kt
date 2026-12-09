@@ -407,7 +407,7 @@ fun NiceHashToolkitHomePreviewCard(
         }
 
         Text(
-            text = "Mine smarter with Adaptive Miner: physical-vs-rental Strategy Lab, Virtual Mining Studio, Top-10 optimizer, TOU electricity, and ACTUAL/ESTIMATE/STALE tags — live checkout opens official NiceHash with spend caps (no private order API).",
+            text = "Mine smarter with Adaptive Miner: physical-vs-rental Strategy Lab, Buyer Lab (how-to, rival book, variance), Virtual Mining Studio, Top-10 optimizer, TOU electricity, and ACTUAL/ESTIMATE/STALE tags — live checkout opens official NiceHash with spend caps (no private order API).",
             fontFamily = NiceHashFontFamily,
             fontSize = 12.5.sp,
             lineHeight = 18.sp,

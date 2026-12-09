@@ -129,6 +129,39 @@
     .hl-reality-grid ul { margin: 0; padding-left: 1.1rem; color: var(--ink-muted); font-size: 0.9rem; }
     .hl-reality-grid li + li { margin-top: 0.35rem; }
     .hl-reality-grid p { margin: 0; color: var(--ink-muted); font-size: 0.9rem; line-height: 1.55; }
+    .hl-var-bars {
+      display: flex; align-items: flex-end; gap: 1px; height: 4.5rem; margin-top: 0.75rem;
+      padding: 0.35rem 0.2rem 0; border-radius: var(--radius-sm);
+      background: rgba(20,20,20,0.55); border: 1px solid var(--border);
+    }
+    .hl-var-bars span {
+      flex: 1; min-width: 0; border-radius: 2px 2px 0 0;
+      background: rgba(28,232,208,0.7);
+    }
+    .hl-var-bars span.neg { background: rgba(255,90,110,0.72); }
+    .hl-radar {
+      position: relative; width: min(12rem, 100%); aspect-ratio: 1; margin: 0.5rem auto 0;
+    }
+    .hl-radar-ring, .hl-radar-ring-mid, .hl-radar-core {
+      position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+      border-radius: 50%;
+    }
+    .hl-radar-ring {
+      width: 100%; height: 100%; border: 1px solid rgba(28,232,208,0.25);
+    }
+    .hl-radar-ring-mid {
+      width: 68%; height: 68%; border: 1px solid rgba(28,232,208,0.4);
+    }
+    .hl-radar-core {
+      width: 42%; height: 42%;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      background: rgba(28,232,208,0.12); border: 1px solid rgba(28,232,208,0.55);
+      text-align: center;
+    }
+    .hl-radar-core strong {
+      font-family: var(--nh-font); font-size: 1.15rem; color: var(--teal); line-height: 1.1;
+    }
+    .hl-radar-core small { font-family: var(--font-mono); font-size: 0.65rem; color: var(--ink-dim); }
     .hl-band {
       margin-top: 0.75rem; padding: 0.7rem 0.85rem; border-radius: 8px;
       border: 1px solid var(--border); font-family: var(--font-mono); font-size: 0.75rem;
@@ -403,6 +436,7 @@
             <a href="#hl-top-pools" class="btn btn-ghost btn-sm">ViaBTC &amp; Biggest Pools</a>
             <a href="#hl-asics" class="btn btn-ghost btn-sm">47 Top ASICs &amp; Fleet</a>
             <a href="#hl-pool-compare" class="btn btn-ghost btn-sm">NiceHash vs ViaBTC</a>
+            <a href="#hl-howto" class="btn btn-ghost btn-sm">Buyer Lab</a>
             <a href="#hl-optimizer" class="btn btn-ghost btn-sm">Top-10 Optimizer</a>
             <a href="#hl-order" class="btn btn-ghost btn-sm">Order Sim</a>
             <a href="#hl-profit" class="btn btn-ghost btn-sm">Real P&amp;L</a>
@@ -886,6 +920,140 @@
               Buying “yourself” usually means paying marketplace price + fees for hash you already own —
               worse than pointing miners straight at your pool.
             </p>
+          </article>
+        </div>
+      </section>
+
+      <section id="hl-howto" class="panel tool-panel" aria-labelledby="hl-howto-heading" style="border-color:rgba(251,194,65,0.55)">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow" style="color:#FBC241">BUYER LAB · HOW BUYING WORKS</p>
+            <h2 id="hl-howto-heading" class="nh-font">Six moves from wallet to payout</h2>
+          </div>
+          <span class="venue-pill">Inside Adaptive Miner</span>
+        </div>
+        <p class="tool-note">
+          NiceHash connects buyers to sellers of hashrate. It does not run a cloud farm — you bid, miners attach to your pool, and rewards land where you pointed them.
+        </p>
+        <ol id="hl-howto-steps" class="hl-opt-list" style="margin-top:1rem"></ol>
+        <div style="margin-top:1.5rem;padding-top:1.1rem;border-top:1px solid var(--border)">
+          <h3 class="nh-font" style="margin:0 0 0.35rem;font-size:1.15rem">Cloud contracts vs marketplace bids</h3>
+          <p class="tool-note" style="margin:0 0 0.85rem">Classic cloud mining locks prepaid hardware. NiceHash is a short-term order book you can exit when the math turns.</p>
+          <div class="hl-table-wrap">
+            <table class="hl-table">
+              <thead>
+                <tr>
+                  <th>Dimension</th>
+                  <th>Classic cloud mining</th>
+                  <th>NiceHash buying</th>
+                </tr>
+              </thead>
+              <tbody id="hl-howto-compare"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="hl-book-rank" class="panel tool-panel" aria-labelledby="hl-book-heading">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow" style="color:#FBC241">BUYER LAB · RIVAL BOOK RANK</p>
+            <h2 id="hl-book-heading" class="nh-font">Dial the bid. Watch the sample book move.</h2>
+          </div>
+          <span class="venue-pill">Educational sample</span>
+        </div>
+        <p class="tool-note">Sample rival orders for learning price priority — not a live NiceHash account feed.</p>
+        <div class="tool-grid" style="margin-top:1rem">
+          <div class="tool-form-card">
+            <label class="tool-field">
+              <span>Coin</span>
+              <select id="hl-book-coin"></select>
+            </label>
+            <label class="tool-field">
+              <span>Price multiplier</span>
+              <input id="hl-book-price-mul" type="range" min="0.85" max="1.2" step="0.01" value="1">
+              <small id="hl-book-price-label" class="tool-note"></small>
+            </label>
+            <div class="hl-kpi-row" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:0.75rem">
+              <div class="hl-kpi"><small>Your rank</small><strong id="hl-book-rank-value">—</strong></div>
+              <div class="hl-kpi"><small>Status</small><strong id="hl-book-rank-status">—</strong></div>
+            </div>
+            <a
+              id="hl-book-buy"
+              class="btn btn-gold btn-sm nh-font"
+              href="https://www.nicehash.com/marketplace"
+              target="_blank"
+              rel="noopener noreferrer"
+              style="margin-top:0.85rem"
+              data-track-cta="buyer_lab_book"
+              data-track-cat="hashrate_lab"
+            >Open NiceHash Marketplace</a>
+          </div>
+          <div class="tool-result-card">
+            <ol id="hl-book-list" class="hl-opt-list" aria-live="polite"></ol>
+          </div>
+        </div>
+      </section>
+
+      <section id="hl-rules" class="panel tool-panel" aria-labelledby="hl-rules-heading">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow" style="color:#FBC241">BUYER LAB · HASH-POWER MARKETPLACE</p>
+            <h2 id="hl-rules-heading" class="nh-font">Difficulty, demand, and who gets the miners</h2>
+          </div>
+        </div>
+        <p class="tool-note">
+          Sellers point hardware at whoever pays best. Your profitability is the gap between what you bid for hashrate and what your chosen pool actually pays — after network difficulty and fees.
+        </p>
+        <div id="hl-rules-grid" class="hl-reality-grid" style="margin-top:1rem"></div>
+      </section>
+
+      <section id="hl-extra-labs" class="panel tool-panel" aria-labelledby="hl-extra-heading">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow" style="color:#FBC241">BUYER LAB · EXTRA INTERACTIVE LABS</p>
+            <h2 id="hl-extra-heading" class="nh-font">Luck, chase, and the hash radar</h2>
+          </div>
+        </div>
+        <p class="tool-note">
+          Creative tools that reinforce why short underfunded orders hurt, why chasing bids burns edge, and how much marketplace hashrate is sitting near your coin.
+        </p>
+        <div class="tool-grid" style="margin-top:1rem;grid-template-columns:repeat(auto-fit,minmax(16rem,1fr))">
+          <article class="tool-form-card">
+            <p class="eyebrow">VARIANCE LAB</p>
+            <h3 class="nh-font" style="margin:0.25rem 0 0.4rem;font-size:1.05rem">Short orders swing harder</h3>
+            <label class="tool-field">
+              <span>Order length</span>
+              <input id="hl-var-hours" type="range" min="1" max="72" value="4">
+              <small id="hl-var-hours-label" class="tool-note">4h</small>
+            </label>
+            <div id="hl-var-bars" class="hl-var-bars" aria-hidden="true"></div>
+            <p id="hl-var-range" class="tool-note mono" style="margin-top:0.65rem"></p>
+          </article>
+          <article class="tool-form-card">
+            <p class="eyebrow">BID CHASE METER</p>
+            <h3 class="nh-font" style="margin:0.25rem 0 0.4rem;font-size:1.05rem">Camp vs chase</h3>
+            <label class="tool-field">
+              <span>Chase above market</span>
+              <input id="hl-chase-pct" type="range" min="0" max="25" value="0">
+              <small id="hl-chase-label" class="tool-note">+0%</small>
+            </label>
+            <div class="hl-stat-row"><span>Base edge</span><strong id="hl-chase-base">—</strong></div>
+            <div class="hl-stat-row"><span>After chase</span><strong id="hl-chase-after">—</strong></div>
+            <p id="hl-chase-bid" class="tool-note mono" style="margin-top:0.55rem"></p>
+          </article>
+          <article class="tool-form-card">
+            <p class="eyebrow">HASH RADAR</p>
+            <h3 class="nh-font" style="margin:0.25rem 0 0.4rem;font-size:1.05rem">Sample available hashrate</h3>
+            <p id="hl-radar-copy" class="tool-note" style="margin:0 0 0.75rem"></p>
+            <div class="hl-radar" aria-live="polite">
+              <div class="hl-radar-ring"></div>
+              <div class="hl-radar-ring hl-radar-ring-mid"></div>
+              <div class="hl-radar-core">
+                <strong id="hl-radar-units">—</strong>
+                <small id="hl-radar-unit-label"></small>
+              </div>
+            </div>
           </article>
         </div>
       </section>

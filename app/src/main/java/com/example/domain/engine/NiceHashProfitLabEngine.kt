@@ -57,9 +57,49 @@ data class NiceHashEarningsCurvePoint(
     val netBtc: Double
 )
 
+data class NiceHashRivalOrder(
+    val id: String,
+    val priceBtc: Double,
+    val limitUnits: Double,
+    val ageHours: Int,
+    val kind: String
+)
+
+data class NiceHashTimelinePoint(
+    val hourLabel: String,
+    val earningsBtc: Double,
+    val costBtc: Double,
+    val difficultyIndex: Double
+)
+
 object NiceHashProfitLabEngine {
     const val BUYER_FEE_RATE = 0.03
     const val ORDER_CREATE_FEE_BTC = 0.00001
+    const val MAX_ORDER_DAYS = 10.0
+
+    val BUYING_STEPS: List<Pair<String, String>> = listOf(
+        "Deposit BTC" to "Fund your NiceHash wallet with Bitcoin. Hashrate is paid in BTC only; unused balance can be withdrawn anytime.",
+        "Pick coin & algorithm" to "Match the coin you want to mine to its Proof-of-Work algorithm. Price per unit varies by market demand.",
+        "Wire a mining pool" to "Register a worker on your pool, save stratum settings in My pools, then verify the connection before bidding.",
+        "Place the order" to "Set price (priority), limit (max speed), and amount (BTC budget). Duration is derived from those three.",
+        "Monitor & adjust" to "Watch accepted shares, rejects, and delta. Raise price to climb the book, refill amount, or cancel with unused BTC returned.",
+        "Check real P&L" to "Profit is pool payout minus spent hashrate, NiceHash’s 3% buyer fee, pool fees, and withdrawal costs — not a calculator estimate."
+    )
+
+    val CLOUD_VS_NICEHASH: List<Triple<String, String, String>> = listOf(
+        Triple("Type", "Long-term prepaid contracts", "Short-term marketplace bids"),
+        Triple("Duration", "Months, years, or “lifetime”", "Minutes up to 10 days"),
+        Triple("Payment", "Upfront lock-in", "Pay only for delivered hashrate"),
+        Triple("Price", "Set by the farm", "Supply & demand on the open book"),
+        Triple("Control", "Provider picks pool & payout", "You pick pool; rewards hit your wallet"),
+        Triple("Risk", "Stuck if mining goes red", "Cancel anytime; unused BTC returns")
+    )
+
+    val MARKETPLACE_RULES: List<Pair<String, String>> = listOf(
+        "Price sets priority" to "On each algorithm × region book, higher BTC/unit/day climbs above lower bids. Equal prices keep older orders first.",
+        "EasyMining & fixed first" to "EasyMining / Business / Fixed-style orders outrank standard bids before price sorting applies within each class.",
+        "You pay accepted shares" to "Rejected or dead pool connections do not spend your balance the same way. Red orders usually mean the pool link failed."
+    )
 
     val LAB_COINS: List<NiceHashLabCoin> = listOf(
         NiceHashLabCoin("btc", "Bitcoin", "BTC", "SHA256AsicBoost", "PH/s", 0.000412, 0.000445, 820.0),
@@ -147,6 +187,79 @@ object NiceHashProfitLabEngine {
             )
         }
     }
+
+    /** Sample rival order book for buyer-rank education (not a live NiceHash feed). */
+    fun buildRivalBook(coin: NiceHashLabCoin, yourPriceBtc: Double): List<NiceHashRivalOrder> {
+        val base = coin.marketPriceBtc
+        val seeds = listOf(
+            RivalSeed(1.08, 42.0, 14, "fixed"),
+            RivalSeed(1.04, 18.0, 3, "standard"),
+            RivalSeed(1.01, 55.0, 9, "standard"),
+            RivalSeed(0.99, 27.0, 21, "standard"),
+            RivalSeed(0.96, 12.0, 2, "standard"),
+            RivalSeed(0.93, 33.0, 6, "standard")
+        )
+        val rivals = seeds.mapIndexed { i, s ->
+            NiceHashRivalOrder(
+                id = "r$i",
+                priceBtc = (base * s.mul),
+                limitUnits = s.limit,
+                ageHours = s.ageHours,
+                kind = s.kind
+            )
+        }
+        return if (yourPriceBtc > 0.0) {
+            rivals + NiceHashRivalOrder(
+                id = "you",
+                priceBtc = yourPriceBtc,
+                limitUnits = 0.0,
+                ageHours = 0,
+                kind = "standard"
+            )
+        } else {
+            rivals
+        }
+    }
+
+    fun sortOrderBook(orders: List<NiceHashRivalOrder>): List<NiceHashRivalOrder> =
+        orders.sortedWith(
+            compareBy<NiceHashRivalOrder> { if (it.kind == "fixed") 0 else 1 }
+                .thenByDescending { it.priceBtc }
+                .thenByDescending { it.ageHours }
+        )
+
+    /** Synthetic 24h earnings vs cost timeline with mild difficulty drift. */
+    fun buildDayTimeline(coin: NiceHashLabCoin, hashrate: Double): List<NiceHashTimelinePoint> =
+        (0 until 24).map { hour ->
+            val wave = 1.0 + kotlin.math.sin((hour / 24.0) * Math.PI * 2.0) * 0.08
+            val difficultyIndex = 1.0 + kotlin.math.cos((hour / 12.0) * Math.PI) * 0.06
+            val earnings = (coin.poolRevenueBtc * hashrate * wave) / 24.0 / difficultyIndex
+            val cost = (coin.marketPriceBtc * hashrate) / 24.0
+            NiceHashTimelinePoint(
+                hourLabel = String.format(Locale.US, "%02d:00", hour),
+                earningsBtc = earnings,
+                costBtc = cost,
+                difficultyIndex = difficultyIndex
+            )
+        }
+
+    /** Deterministic variance samples — short orders swing harder than long ones. */
+    fun sampleVarianceOutcomes(expectedNet: Double, hours: Double, samples: Int = 40): List<Double> {
+        val volatility = max(0.15, 2.2 / kotlin.math.sqrt(max(hours, 0.5)))
+        val n = samples.coerceAtLeast(4)
+        return (1..n).map { i ->
+            val t = i.toDouble() / (n + 1).toDouble()
+            val shock = kotlin.math.sin(t * 12.7) * 0.55 + kotlin.math.cos(t * 5.3) * 0.35
+            expectedNet * (1.0 + shock * volatility)
+        }
+    }
+
+    private data class RivalSeed(
+        val mul: Double,
+        val limit: Double,
+        val ageHours: Int,
+        val kind: String
+    )
 
     /** Convert BTC into display fiat currency (CAD or USD). */
     fun btcToFiat(btc: Double, btcPriceUsd: Double, fiat: BaseFiatCurrency, usdToCad: Double): Double {

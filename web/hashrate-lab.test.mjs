@@ -2,13 +2,19 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   BUYER_FEE_RATE,
+  BUYING_STEPS,
   COINS,
+  COMPARE_ROWS,
+  MARKETPLACE_RULES,
   ORDER_CREATE_FEE,
   buildAlgoCompare,
+  buildRivalBook,
   calcOrderEconomics,
   calcProfit,
   coinEdgePct,
   compareHashBudget,
+  sampleVarianceOutcomes,
+  sortOrderBook,
 } from "./hashrate-lab.mjs";
 
 test("algo compare ranks by edge and never marks sample rows as verified buy calls", () => {
@@ -53,4 +59,36 @@ test("calcProfit matches NiceHash-style fee stack from the buying guide example"
   assert.ok(Math.abs(result.buyerFee - 0.000048) < 1e-12);
   assert.ok(Math.abs(result.totalCost - (0.0016 + 0.000048 + ORDER_CREATE_FEE)) < 1e-12);
   assert.ok(result.profit > 0);
+});
+
+test("buyer lab howto copy stays complete", () => {
+  assert.equal(BUYING_STEPS.length, 6);
+  assert.equal(COMPARE_ROWS.length, 6);
+  assert.equal(MARKETPLACE_RULES.length, 3);
+});
+
+test("rival book ranks fixed orders first then higher price", () => {
+  const coin = COINS[0];
+  const yourPrice = coin.marketPrice;
+  const ranked = sortOrderBook(buildRivalBook(coin, yourPrice));
+  assert.equal(ranked[0].kind, "fixed");
+  const you = ranked.find((o) => o.id === "you");
+  assert.ok(you);
+  assert.equal(you.price, yourPrice);
+  for (let i = 1; i < ranked.length; i += 1) {
+    const prev = ranked[i - 1];
+    const cur = ranked[i];
+    if (prev.kind === cur.kind) {
+      assert.ok(prev.price >= cur.price);
+    }
+  }
+});
+
+test("variance samples widen for short orders", () => {
+  const short = sampleVarianceOutcomes(0.001, 2);
+  const long = sampleVarianceOutcomes(0.001, 48);
+  const shortSpan = Math.max(...short) - Math.min(...short);
+  const longSpan = Math.max(...long) - Math.min(...long);
+  assert.ok(shortSpan > longSpan);
+  assert.equal(short.length, 40);
 });

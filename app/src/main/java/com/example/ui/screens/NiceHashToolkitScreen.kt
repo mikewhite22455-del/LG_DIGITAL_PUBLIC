@@ -60,6 +60,7 @@ import com.example.ui.components.NiceHashAiSupportSection
 import com.example.ui.components.NiceHashArbitrageSection
 import com.example.ui.components.NiceHashBrandedCard
 import com.example.ui.components.NiceHashBrandedLinkButton
+import com.example.ui.components.NiceHashBuyerLabSection
 import com.example.ui.components.NiceHashCalculatorsLabSection
 import com.example.ui.components.NiceHashCoinLogoBadge
 import com.example.ui.components.NiceHashLinksHubSection
@@ -94,6 +95,7 @@ private enum class NiceHashToolkitTab(val label: String) {
     LIVE_DASHBOARD("Live Dashboard"),
     OPTIMIZER("Top-10 Optimizer"),
     LAB("CAD/USD Lab"),
+    BUYER_LAB("Buyer Lab"),
     ARBITRAGE("Packages & Book")
 }
 
@@ -774,6 +776,16 @@ fun NiceHashToolkitScreen(
             NiceHashToolkitTab.LAB -> {
                 item {
                     NiceHashCalculatorsLabSection(
+                        fiat = selectedFiat,
+                        btcPriceUsd = btcPriceUsd,
+                        usdToCadRate = fx
+                    )
+                }
+            }
+
+            NiceHashToolkitTab.BUYER_LAB -> {
+                item {
+                    NiceHashBuyerLabSection(
                         fiat = selectedFiat,
                         btcPriceUsd = btcPriceUsd,
                         usdToCadRate = fx
