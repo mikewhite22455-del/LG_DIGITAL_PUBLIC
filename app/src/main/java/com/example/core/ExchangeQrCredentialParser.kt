@@ -14,6 +14,8 @@ enum class QrExchangeTarget(val id: String, val displayName: String) {
     BITSTAMP("bitstamp", "Bitstamp"),
     BINANCE("binance", "Binance Spot"),
     GEMINI("gemini", "Gemini"),
+    NDAX("ndax", "NDAX Canada"),
+    DYDX("dydx", "dYdX v4"),
     LG_SERVER("lg_server", "LG Token");
 
     companion object {
@@ -24,6 +26,8 @@ enum class QrExchangeTarget(val id: String, val displayName: String) {
             "bitstamp" -> BITSTAMP
             "binance", "binance_spot", "binanceus" -> BINANCE
             "gemini", "gemini_active" -> GEMINI
+            "ndax", "ndax_canada", "ndaxio" -> NDAX
+            "dydx", "dydx_v4", "dydx4" -> DYDX
             "lg_server", "lg", "lgserver" -> LG_SERVER
             else -> AUTO
         }
@@ -42,7 +46,8 @@ data class ParsedExchangeQrCredentials(
     val isCompleteForExchange: Boolean
         get() = when (exchangeId) {
             "lg_server" -> lgServerToken.isNotBlank()
-            "kucoin" -> apiKey.isNotBlank() && apiSecret.isNotBlank() && passphrase.isNotBlank()
+            "dydx" -> apiKey.startsWith("dydx1", ignoreCase = true) && apiKey.length >= 30
+            "kucoin", "ndax" -> apiKey.isNotBlank() && apiSecret.isNotBlank() && passphrase.isNotBlank()
             else -> apiKey.isNotBlank() && apiSecret.isNotBlank()
         }
 
@@ -101,7 +106,24 @@ object ExchangeQrCredentialParser {
             return QrCredentialParseResult.Invalid("QR payload exceeds safe credential size limit.")
         }
 
-        // 1. JSON object payloads (Coinbase CDP JSON, KuCoin JSON, Kraken/Bitstamp JSON exports)
+        // 0. Plain dYdX v4 Bech32 public wallet address QR (e.g., dydx1... or dydx:dydx1...)
+        val candidateDydx = trimmed.removePrefix("dydx:").removePrefix("DYDX:").trim()
+        if (candidateDydx.startsWith("dydx1", ignoreCase = true) &&
+            candidateDydx.length in 39..64 &&
+            candidateDydx.all { it.isLetterOrDigit() }
+        ) {
+            return QrCredentialParseResult.Success(
+                ParsedExchangeQrCredentials(
+                    exchangeId = QrExchangeTarget.DYDX.id,
+                    exchangeDisplayName = QrExchangeTarget.DYDX.displayName,
+                    apiKey = candidateDydx.lowercase(),
+                    passphrase = "0",
+                    formatLabel = "dYdX v4 Public Wallet QR"
+                )
+            )
+        }
+
+        // 1. JSON object payloads (Coinbase CDP JSON, KuCoin JSON, Kraken/Bitstamp/NDAX/dYdX JSON exports)
         if (trimmed.startsWith("{") && trimmed.endsWith("}")) {
             parseJson(trimmed, preferredTarget)?.let { return it }
         }
@@ -136,7 +158,7 @@ object ExchangeQrCredentialParser {
         }
 
         return QrCredentialParseResult.Invalid(
-            "Unrecognized QR format. Scan an API key QR code from Kraken Pro, Coinbase Advanced, KuCoin, or Bitstamp."
+            "Unrecognized QR format. Scan an API key QR code from Kraken Pro, Coinbase Advanced, KuCoin, Bitstamp, Binance, Gemini, NDAX, or a dYdX v4 dydx1... address."
         )
     }
 
@@ -159,7 +181,7 @@ object ExchangeQrCredentialParser {
         val explicitExchange = firstMatch(map, "exchange", "venue", "platform", "provider", "broker")
         val apiKey = firstMatch(
             map,
-            "apikey", "key", "publickey", "keyid", "accesskey", "name", "id", "clientid"
+            "apikey", "key", "publickey", "keyid", "accesskey", "name", "id", "clientid", "address", "wallet", "walletaddress", "dydxaddress"
         )
         val apiSecret = firstMatch(
             map,
@@ -167,10 +189,10 @@ object ExchangeQrCredentialParser {
         )
         val passphrase = firstMatch(
             map,
-            "passphrase", "apipassphrase", "pass", "password"
+            "passphrase", "apipassphrase", "pass", "password", "userid", "uid", "subaccount", "subaccountnumber"
         )
         if (apiKey.isEmpty() && apiSecret.isEmpty()) {
-            return QrCredentialParseResult.Invalid("JSON QR code does not contain API key or secret fields.")
+            return QrCredentialParseResult.Invalid("JSON QR code does not contain API key, wallet address, or secret fields.")
         }
 
         val resolvedTarget = resolveTarget(
@@ -182,6 +204,7 @@ object ExchangeQrCredentialParser {
         )
 
         val formatLabel = when {
+            resolvedTarget == QrExchangeTarget.DYDX -> "dYdX v4 Wallet JSON"
             apiKey.startsWith("organizations/", ignoreCase = true) ||
                 apiSecret.contains("BEGIN EC PRIVATE KEY", ignoreCase = true) -> "Coinbase CDP JSON"
             else -> "JSON Credential QR"
@@ -192,8 +215,8 @@ object ExchangeQrCredentialParser {
                 exchangeId = resolvedTarget.id,
                 exchangeDisplayName = resolvedTarget.displayName,
                 apiKey = apiKey,
-                apiSecret = apiSecret,
-                passphrase = if (resolvedTarget == QrExchangeTarget.KUCOIN) passphrase else "",
+                apiSecret = if (resolvedTarget == QrExchangeTarget.DYDX) "" else apiSecret,
+                passphrase = if (resolvedTarget == QrExchangeTarget.KUCOIN || resolvedTarget == QrExchangeTarget.NDAX || resolvedTarget == QrExchangeTarget.DYDX) passphrase else "",
                 formatLabel = formatLabel
             )
         )
@@ -243,13 +266,15 @@ object ExchangeQrCredentialParser {
                     scheme.contains("bitstamp") || hostPart.contains("bitstamp") -> "bitstamp"
                     scheme.contains("binance") || hostPart.contains("binance") -> "binance"
                     scheme.contains("gemini") || hostPart.contains("gemini") -> "gemini"
+                    scheme.contains("ndax") || hostPart.contains("ndax") -> "ndax"
+                    scheme.contains("dydx") || hostPart.contains("dydx") -> "dydx"
                     else -> ""
                 }
             }
 
-        val apiKey = firstMatch(params, "key", "apikey", "publickey", "name", "id", "accesskey")
+        val apiKey = firstMatch(params, "key", "apikey", "publickey", "name", "id", "accesskey", "address", "wallet")
         val apiSecret = firstMatch(params, "secret", "apisecret", "privatekey", "privkey", "jwt")
-        val passphrase = firstMatch(params, "passphrase", "apipassphrase", "pass", "password")
+        val passphrase = firstMatch(params, "passphrase", "apipassphrase", "pass", "password", "userid", "uid", "subaccount")
 
         if (apiKey.isEmpty() && apiSecret.isEmpty()) {
             return if (scheme == "http" || scheme == "https") {
@@ -280,8 +305,8 @@ object ExchangeQrCredentialParser {
                 exchangeId = resolvedTarget.id,
                 exchangeDisplayName = resolvedTarget.displayName,
                 apiKey = apiKey,
-                apiSecret = apiSecret,
-                passphrase = if (resolvedTarget == QrExchangeTarget.KUCOIN) passphrase else "",
+                apiSecret = if (resolvedTarget == QrExchangeTarget.DYDX) "" else apiSecret,
+                passphrase = if (resolvedTarget == QrExchangeTarget.KUCOIN || resolvedTarget == QrExchangeTarget.NDAX || resolvedTarget == QrExchangeTarget.DYDX) passphrase else "",
                 formatLabel = formatLabel
             )
         )
@@ -305,9 +330,9 @@ object ExchangeQrCredentialParser {
         }
 
         val explicitHint = firstMatch(map, "exchange", "venue")
-        val apiKey = firstMatch(map, "apikey", "key", "krakenapikey", "coinbaseapikey", "kucoinapikey", "bitstampapikey", "binanceapikey", "geminiapikey")
-        val apiSecret = firstMatch(map, "apisecret", "secret", "privatekey", "krakenapisecret", "coinbaseapisecret", "kucoinapisecret", "bitstampapisecret", "binanceapisecret", "geminiapisecret")
-        val passphrase = firstMatch(map, "passphrase", "apipassphrase", "kucoinpassphrase")
+        val apiKey = firstMatch(map, "apikey", "key", "krakenapikey", "coinbaseapikey", "kucoinapikey", "bitstampapikey", "binanceapikey", "geminiapikey", "ndaxapikey", "dydxwalletaddress", "address")
+        val apiSecret = firstMatch(map, "apisecret", "secret", "privatekey", "krakenapisecret", "coinbaseapisecret", "kucoinapisecret", "bitstampapisecret", "binanceapisecret", "geminiapisecret", "ndaxapisecret")
+        val passphrase = firstMatch(map, "passphrase", "apipassphrase", "kucoinpassphrase", "userid", "ndaxuserid", "uid", "subaccount", "dydxsubaccount")
 
         if (apiKey.isEmpty() && apiSecret.isEmpty()) return null
 
@@ -318,6 +343,8 @@ object ExchangeQrCredentialParser {
             map.keys.any { it.startsWith("bitstamp") } -> "bitstamp"
             map.keys.any { it.startsWith("binance") } -> "binance"
             map.keys.any { it.startsWith("gemini") } -> "gemini"
+            map.keys.any { it.startsWith("ndax") } -> "ndax"
+            map.keys.any { it.startsWith("dydx") } -> "dydx"
             else -> explicitHint
         }
 
@@ -334,8 +361,8 @@ object ExchangeQrCredentialParser {
                 exchangeId = resolvedTarget.id,
                 exchangeDisplayName = resolvedTarget.displayName,
                 apiKey = apiKey,
-                apiSecret = apiSecret,
-                passphrase = if (resolvedTarget == QrExchangeTarget.KUCOIN) passphrase else "",
+                apiSecret = if (resolvedTarget == QrExchangeTarget.DYDX) "" else apiSecret,
+                passphrase = if (resolvedTarget == QrExchangeTarget.KUCOIN || resolvedTarget == QrExchangeTarget.NDAX || resolvedTarget == QrExchangeTarget.DYDX) passphrase else "",
                 formatLabel = "Key/Value Credential QR"
             )
         )
@@ -381,7 +408,7 @@ object ExchangeQrCredentialParser {
                 exchangeDisplayName = resolvedTarget.displayName,
                 apiKey = apiKey,
                 apiSecret = apiSecret,
-                passphrase = if (resolvedTarget == QrExchangeTarget.KUCOIN) passphrase else "",
+                passphrase = if (resolvedTarget == QrExchangeTarget.KUCOIN || resolvedTarget == QrExchangeTarget.NDAX) passphrase else "",
                 formatLabel = "Delimited Credential QR"
             )
         )
@@ -399,6 +426,7 @@ object ExchangeQrCredentialParser {
         if (fromHint != QrExchangeTarget.AUTO) return fromHint
 
         return when {
+            apiKey.startsWith("dydx1", ignoreCase = true) -> QrExchangeTarget.DYDX
             apiKey.startsWith("organizations/", ignoreCase = true) ||
                 apiSecret.contains("BEGIN EC PRIVATE KEY", ignoreCase = true) ||
                 apiSecret.count { it == '.' } == 2 -> QrExchangeTarget.COINBASE

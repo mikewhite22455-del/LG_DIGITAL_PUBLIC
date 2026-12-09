@@ -116,6 +116,11 @@ class LiveTradingClient {
             resolveSecret(stored.binanceApiSecret, BuildConfig.BINANCE_API_SECRET).isNotBlank()
         val geminiReady = resolveSecret(stored.geminiApiKey, BuildConfig.GEMINI_API_KEY).isNotBlank() &&
             resolveSecret(stored.geminiApiSecret, BuildConfig.GEMINI_API_SECRET).isNotBlank()
+        val ndaxReady = resolveSecret(stored.ndaxUserId, BuildConfig.NDAX_USER_ID).isNotBlank() &&
+            resolveSecret(stored.ndaxApiKey, BuildConfig.NDAX_API_KEY).isNotBlank() &&
+            resolveSecret(stored.ndaxApiSecret, BuildConfig.NDAX_API_SECRET).isNotBlank()
+        val dydxAddress = resolveSecret(stored.dydxWalletAddress, BuildConfig.DYDX_WALLET_ADDRESS)
+        val dydxReady = dydxAddress.startsWith("dydx1", ignoreCase = true) && dydxAddress.length >= 30
 
         return listOf(
             LiveConnectorStatus(
@@ -171,13 +176,31 @@ class LiveTradingClient {
                 } else {
                     "Configure Gemini keys in Exchange Configuration"
                 }
+            ),
+            LiveConnectorStatus(
+                route = LiveExecutionRoute.NDAX_DIRECT,
+                isConfigured = ndaxReady,
+                detail = if (ndaxReady) {
+                    if (stored.hasNdax) "NDAX Canada API active (Encrypted DataStore)" else "NDAX Canada API active (Secrets)"
+                } else {
+                    "Configure NDAX User ID, API Key & Secret in Exchange Configuration"
+                }
+            ),
+            LiveConnectorStatus(
+                route = LiveExecutionRoute.DYDX_DIRECT,
+                isConfigured = dydxReady,
+                detail = if (dydxReady) {
+                    "dYdX v4 Read-Only Wallet synced (Subaccount #${stored.dydxSubaccountNumber.ifBlank { "0" }}) · Sign orders on dydx.trade"
+                } else {
+                    "Add public dydx1... wallet address in Exchange Configuration (no seed phrase)"
+                }
             )
         )
     }
 
     /**
      * Performs a real read-only signed balance/account check against Kraken Pro, Coinbase, KuCoin,
-     * Bitstamp, Binance Spot, or Gemini to verify saved encrypted credentials without placing any order.
+     * Bitstamp, Binance Spot, Gemini, NDAX Canada, or dYdX v4 Indexer without placing any order.
      */
     suspend fun testExchangeConnection(
         exchangeId: String,
@@ -191,6 +214,8 @@ class LiveTradingClient {
                 "bitstamp" -> testBitstampConnection(stored)
                 "binance" -> testBinanceConnection(stored)
                 "gemini" -> testGeminiConnection(stored)
+                "ndax" -> testNdaxConnection(stored)
+                "dydx" -> testDydxConnection(stored)
                 else -> throw IllegalArgumentException("Unsupported exchange: $exchangeId")
             }
         }
@@ -219,6 +244,13 @@ class LiveTradingClient {
                 resolveSecret(stored.binanceApiSecret, BuildConfig.BINANCE_API_SECRET).isNotBlank()
             "gemini" -> resolveSecret(stored.geminiApiKey, BuildConfig.GEMINI_API_KEY).isNotBlank() &&
                 resolveSecret(stored.geminiApiSecret, BuildConfig.GEMINI_API_SECRET).isNotBlank()
+            "ndax" -> resolveSecret(stored.ndaxUserId, BuildConfig.NDAX_USER_ID).isNotBlank() &&
+                resolveSecret(stored.ndaxApiKey, BuildConfig.NDAX_API_KEY).isNotBlank() &&
+                resolveSecret(stored.ndaxApiSecret, BuildConfig.NDAX_API_SECRET).isNotBlank()
+            "dydx" -> {
+                val addr = resolveSecret(stored.dydxWalletAddress, BuildConfig.DYDX_WALLET_ADDRESS)
+                addr.startsWith("dydx1", ignoreCase = true) && addr.length >= 30
+            }
             else -> false
         }
 
@@ -227,7 +259,7 @@ class LiveTradingClient {
                 exchangeId = id,
                 state = com.example.viewmodel.ExchangeHealthState.NOT_CONFIGURED,
                 latencyMs = 0L,
-                detail = "Awaiting encrypted API keys",
+                detail = if (id == "dydx") "Awaiting public dydx1... wallet address" else "Awaiting encrypted API keys",
                 lastCheckedMs = System.currentTimeMillis()
             )
         }
@@ -465,6 +497,123 @@ class LiveTradingClient {
         }
     }
 
+    private data class NdaxSession(val token: String, val accountId: Int)
+
+    private fun authenticateNdaxSession(userId: String, apiKey: String, apiSecret: String): NdaxSession {
+        val nonce = System.currentTimeMillis().toString()
+        val signature = hmacSha256Hex(nonce + userId + apiKey, apiSecret).lowercase(Locale.US)
+        val authBody = JSONObject()
+            .put("APIKey", apiKey)
+            .put("Signature", signature)
+            .put("UserId", userId)
+            .put("Nonce", nonce)
+            .toString()
+
+        val authReq = Request.Builder()
+            .url("https://api.ndax.io:8443/AP/AuthenticateUser")
+            .header("Content-Type", "application/json")
+            .header("User-Agent", "LGDigital-Android/2.5.5")
+            .post(authBody.toRequestBody(jsonMediaType))
+            .build()
+
+        client.newCall(authReq).execute().use { resp ->
+            val raw = resp.body?.string().orEmpty()
+            val json = runCatching { JSONObject(raw) }.getOrNull()
+            val authenticated = json?.optBoolean("Authenticated", false) == true
+            val token = json?.optString("SessionToken").orEmpty()
+            if (!resp.isSuccessful || !authenticated || token.isBlank()) {
+                val errMsg = json?.optString("errormsg")?.ifBlank { json.optString("detail") } ?: "HTTP ${resp.code}"
+                throw IllegalStateException("NDAX auth failed: $errMsg")
+            }
+            var accountId = json?.optJSONObject("User")?.optInt("AccountId", 0) ?: 0
+            if (accountId <= 0) {
+                val acctBody = JSONObject()
+                    .put("OMSId", 1)
+                    .put("UserId", userId.toIntOrNull() ?: 0)
+                    .toString()
+                val acctReq = Request.Builder()
+                    .url("https://api.ndax.io:8443/AP/GetUserAccounts")
+                    .header("Content-Type", "application/json")
+                    .header("aptoken", token)
+                    .post(acctBody.toRequestBody(jsonMediaType))
+                    .build()
+                client.newCall(acctReq).execute().use { acctResp ->
+                    val acctArr = runCatching { JSONArray(acctResp.body?.string().orEmpty()) }.getOrNull()
+                    if (acctArr != null && acctArr.length() > 0) {
+                        accountId = acctArr.optInt(0, 0)
+                    }
+                }
+            }
+            if (accountId <= 0) {
+                throw IllegalStateException("NDAX authenticated but no AccountId returned.")
+            }
+            return NdaxSession(token = token, accountId = accountId)
+        }
+    }
+
+    private fun testNdaxConnection(stored: EncryptedExchangeCredentials): String {
+        val userId = resolveSecret(stored.ndaxUserId, BuildConfig.NDAX_USER_ID)
+        val apiKey = resolveSecret(stored.ndaxApiKey, BuildConfig.NDAX_API_KEY)
+        val apiSecret = resolveSecret(stored.ndaxApiSecret, BuildConfig.NDAX_API_SECRET)
+        require(userId.isNotBlank() && apiKey.isNotBlank() && apiSecret.isNotBlank()) {
+            "Enter NDAX User ID, API Key & Secret first."
+        }
+        val session = authenticateNdaxSession(userId, apiKey, apiSecret)
+        val posBody = JSONObject()
+            .put("OMSId", 1)
+            .put("AccountId", session.accountId)
+            .toString()
+        val req = Request.Builder()
+            .url("https://api.ndax.io:8443/AP/GetAccountPositions")
+            .header("Content-Type", "application/json")
+            .header("aptoken", session.token)
+            .post(posBody.toRequestBody(jsonMediaType))
+            .build()
+        client.newCall(req).execute().use { resp ->
+            val raw = resp.body?.string().orEmpty()
+            if (!resp.isSuccessful) {
+                throw IllegalStateException("NDAX positions HTTP ${resp.code}")
+            }
+            val arr = runCatching { JSONArray(raw) }.getOrNull()
+            return "NDAX Canada Verified · Account #${session.accountId} (${arr?.length() ?: 0} asset balances)"
+        }
+    }
+
+    private fun testDydxConnection(stored: EncryptedExchangeCredentials): String {
+        val address = resolveSecret(stored.dydxWalletAddress, BuildConfig.DYDX_WALLET_ADDRESS).lowercase(Locale.US)
+        val sub = stored.dydxSubaccountNumber.filter { it.isDigit() }.ifBlank { "0" }
+        require(address.startsWith("dydx1") && address.length >= 30) {
+            "Enter a valid public dYdX v4 address (dydx1...) first."
+        }
+        val request = Request.Builder()
+            .url("https://indexer.dydx.trade/v4/addresses/$address/subaccountNumber/$sub")
+            .header("User-Agent", "LGDigital-Android/2.5.5")
+            .header("Accept", "application/json")
+            .get()
+            .build()
+        client.newCall(request).execute().use { resp ->
+            val raw = resp.body?.string().orEmpty()
+            if (resp.code == 404) {
+                return "dYdX v4 Wallet Linked (Subaccount #$sub) · No on-chain deposits detected yet"
+            }
+            if (!resp.isSuccessful) {
+                throw IllegalStateException("dYdX v4 Indexer HTTP ${resp.code}")
+            }
+            val subObj = runCatching { JSONObject(raw).optJSONObject("subaccount") }.getOrNull()
+                ?: throw IllegalStateException("dYdX v4 returned empty subaccount payload")
+            val equity = subObj.optString("equity", "0").toDoubleOrNull() ?: 0.0
+            val freeCollat = subObj.optString("freeCollateral", "0").toDoubleOrNull() ?: 0.0
+            val openPerps = subObj.optJSONObject("openPerpetualPositions")?.length() ?: 0
+            return String.format(
+                Locale.US,
+                "dYdX v4 Verified · Equity $%.2f · Free $%.2f · %d open perps",
+                equity,
+                freeCollat,
+                openPerps
+            )
+        }
+    }
+
     /**
      * Fetches real live spot balances & total USD valuation from the selected exchange API.
      * Never returns synthetic or paper balances: when credentials are absent, returns an
@@ -485,6 +634,8 @@ class LiveTradingClient {
                 LiveExecutionRoute.BITSTAMP_DIRECT -> fetchBitstampLiveBalance(stored, spotPricesUsd, safeFx)
                 LiveExecutionRoute.BINANCE_DIRECT -> fetchBinanceLiveBalance(stored, spotPricesUsd, safeFx)
                 LiveExecutionRoute.GEMINI_DIRECT -> fetchGeminiLiveBalance(stored, spotPricesUsd, safeFx)
+                LiveExecutionRoute.NDAX_DIRECT -> fetchNdaxLiveBalance(stored, spotPricesUsd, safeFx)
+                LiveExecutionRoute.DYDX_DIRECT -> fetchDydxLiveBalance(stored, spotPricesUsd)
             }
         }
     }
@@ -1058,6 +1209,143 @@ class LiveTradingClient {
         }
     }
 
+    private fun fetchNdaxLiveBalance(
+        stored: EncryptedExchangeCredentials,
+        spotPricesUsd: Map<String, Double>,
+        usdToCadRate: Double
+    ): LiveAccountSnapshot {
+        val userId = resolveSecret(stored.ndaxUserId, BuildConfig.NDAX_USER_ID)
+        val apiKey = resolveSecret(stored.ndaxApiKey, BuildConfig.NDAX_API_KEY)
+        val apiSecret = resolveSecret(stored.ndaxApiSecret, BuildConfig.NDAX_API_SECRET)
+        if (userId.isBlank() || apiKey.isBlank() || apiSecret.isBlank()) {
+            return LiveAccountSnapshot(
+                route = LiveExecutionRoute.NDAX_DIRECT,
+                isConfigured = false,
+                statusMessage = "Connect NDAX User ID, API Key & Secret to sync live CAD/crypto balance."
+            )
+        }
+        val session = authenticateNdaxSession(userId, apiKey, apiSecret)
+        val posBody = JSONObject()
+            .put("OMSId", 1)
+            .put("AccountId", session.accountId)
+            .toString()
+        val req = Request.Builder()
+            .url("https://api.ndax.io:8443/AP/GetAccountPositions")
+            .header("Content-Type", "application/json")
+            .header("aptoken", session.token)
+            .post(posBody.toRequestBody(jsonMediaType))
+            .build()
+
+        client.newCall(req).execute().use { resp ->
+            val raw = resp.body?.string().orEmpty()
+            if (!resp.isSuccessful) {
+                throw IllegalStateException("NDAX balance HTTP ${resp.code}")
+            }
+            val arr = runCatching { JSONArray(raw) }.getOrNull() ?: JSONArray()
+            val availMap = mutableMapOf<String, Double>()
+            val totalMap = mutableMapOf<String, Double>()
+            for (i in 0 until arr.length()) {
+                val item = arr.optJSONObject(i) ?: continue
+                val asset = normalizeExchangeAsset(item.optString("ProductSymbol"))
+                if (asset.isBlank()) continue
+                val amount = item.optDouble("Amount", 0.0).takeIf { it.isFinite() } ?: 0.0
+                val hold = item.optDouble("Hold", 0.0).takeIf { it.isFinite() } ?: 0.0
+                val avail = (amount - hold).coerceAtLeast(0.0)
+                if (amount > 0.0 || avail > 0.0) {
+                    availMap[asset] = (availMap[asset] ?: 0.0) + avail
+                    totalMap[asset] = (totalMap[asset] ?: 0.0) + amount
+                }
+            }
+            return buildLiveSnapshotFromBalances(
+                route = LiveExecutionRoute.NDAX_DIRECT,
+                availableByAsset = availMap,
+                totalByAsset = totalMap,
+                spotPricesUsd = spotPricesUsd,
+                usdToCadRate = usdToCadRate
+            )
+        }
+    }
+
+    private fun fetchDydxLiveBalance(
+        stored: EncryptedExchangeCredentials,
+        spotPricesUsd: Map<String, Double>
+    ): LiveAccountSnapshot {
+        val address = resolveSecret(stored.dydxWalletAddress, BuildConfig.DYDX_WALLET_ADDRESS).lowercase(Locale.US)
+        val sub = stored.dydxSubaccountNumber.filter { it.isDigit() }.ifBlank { "0" }
+        if (!address.startsWith("dydx1") || address.length < 30) {
+            return LiveAccountSnapshot(
+                route = LiveExecutionRoute.DYDX_DIRECT,
+                isConfigured = false,
+                statusMessage = "Add your public dydx1... address in Exchange Configuration to sync on-chain equity."
+            )
+        }
+        val request = Request.Builder()
+            .url("https://indexer.dydx.trade/v4/addresses/$address/subaccountNumber/$sub")
+            .header("User-Agent", "LGDigital-Android/2.5.5")
+            .header("Accept", "application/json")
+            .get()
+            .build()
+
+        client.newCall(request).execute().use { resp ->
+            val raw = resp.body?.string().orEmpty()
+            if (resp.code == 404) {
+                return LiveAccountSnapshot(
+                    route = LiveExecutionRoute.DYDX_DIRECT,
+                    totalEquityUsd = 0.0,
+                    availableCashUsd = 0.0,
+                    holdingsValueUsd = 0.0,
+                    holdings = emptyList(),
+                    syncedAtMs = System.currentTimeMillis(),
+                    isConfigured = true,
+                    isSynced = true,
+                    statusMessage = "dYdX v4 Subaccount #$sub linked · $0.00 collateral on-chain"
+                )
+            }
+            if (!resp.isSuccessful) {
+                throw IllegalStateException("dYdX v4 Indexer HTTP ${resp.code}")
+            }
+            val subObj = JSONObject(raw).optJSONObject("subaccount")
+                ?: throw IllegalStateException("dYdX v4 returned empty subaccount data")
+            val equityUsd = subObj.optString("equity", "0").toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0
+            val freeCollatUsd = subObj.optString("freeCollateral", "0").toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0
+            val openPerps = subObj.optJSONObject("openPerpetualPositions")
+            val holdings = mutableListOf<LiveAssetHolding>()
+            if (openPerps != null) {
+                val keys = openPerps.keys()
+                while (keys.hasNext()) {
+                    val marketKey = keys.next()
+                    val pos = openPerps.optJSONObject(marketKey) ?: continue
+                    val size = kotlin.math.abs(pos.optString("size", "0").toDoubleOrNull() ?: 0.0)
+                    if (size <= 0.0) continue
+                    val base = pos.optString("market", marketKey).substringBefore("-").uppercase(Locale.US)
+                    val entryPx = pos.optString("entryPrice", "0").toDoubleOrNull() ?: 0.0
+                    val markPx = spotPricesUsd[base]?.takeIf { it > 0.0 } ?: entryPx
+                    holdings.add(
+                        LiveAssetHolding(
+                            symbol = base,
+                            quantity = size,
+                            priceUsd = markPx,
+                            valueUsd = size * markPx
+                        )
+                    )
+                }
+            }
+            val sortedHoldings = holdings.sortedByDescending { it.valueUsd }
+            val perpNotional = sortedHoldings.sumOf { it.valueUsd }
+            return LiveAccountSnapshot(
+                route = LiveExecutionRoute.DYDX_DIRECT,
+                totalEquityUsd = equityUsd,
+                availableCashUsd = freeCollatUsd,
+                holdingsValueUsd = perpNotional,
+                holdings = sortedHoldings,
+                syncedAtMs = System.currentTimeMillis(),
+                isConfigured = true,
+                isSynced = true,
+                statusMessage = "Synced on-chain from dYdX v4 (Subaccount #$sub · ${sortedHoldings.size} open perps · Read-Only)"
+            )
+        }
+    }
+
     /**
      * Executes a REAL live spot order directly against the selected exchange API.
      * Never fabricates fills — returns genuine order ID or exact API error.
@@ -1128,6 +1416,19 @@ class LiveTradingClient {
                     stored = stored,
                     exactBaseQuantity = exactBaseQuantity
                 )
+                LiveExecutionRoute.NDAX_DIRECT -> placeNdaxMarketOrder(
+                    symbol = cleanSymbol,
+                    isBuy = isBuy,
+                    notionalUsd = notionalUsd,
+                    priceUsd = priceUsd,
+                    stored = stored,
+                    exactBaseQuantity = exactBaseQuantity
+                )
+                LiveExecutionRoute.DYDX_DIRECT -> {
+                    throw IllegalStateException(
+                        "dYdX v4 is 100% non-custodial: LG Digital never requests seed phrases. Sign & submit $cleanSymbol-USD perpetual orders directly in your wallet at https://dydx.trade/trade/$cleanSymbol-USD (Paper Mode & live portfolio sync run natively in-app)."
+                    )
+                }
             }
         }
     }
@@ -1537,6 +1838,110 @@ class LiveTradingClient {
                 side = side.uppercase(Locale.US),
                 notionalUsd = notionalUsd,
                 statusText = "Gemini IOC $side accepted (${pair.uppercase(Locale.US)})"
+            )
+        }
+    }
+
+    private fun placeNdaxMarketOrder(
+        symbol: String,
+        isBuy: Boolean,
+        notionalUsd: Double,
+        priceUsd: Double,
+        stored: EncryptedExchangeCredentials,
+        exactBaseQuantity: Double? = null
+    ): LiveOrderReceipt {
+        val userId = resolveSecret(stored.ndaxUserId, BuildConfig.NDAX_USER_ID)
+        val apiKey = resolveSecret(stored.ndaxApiKey, BuildConfig.NDAX_API_KEY)
+        val apiSecret = resolveSecret(stored.ndaxApiSecret, BuildConfig.NDAX_API_SECRET)
+        require(userId.isNotBlank() && apiKey.isNotBlank() && apiSecret.isNotBlank()) {
+            "NDAX credentials not set. Open Exchange Configuration to save User ID, API Key & Secret."
+        }
+        val session = authenticateNdaxSession(userId, apiKey, apiSecret)
+
+        // Resolve live NDAX InstrumentId for the requested coin (prefers CAD pair, falls back to USDC/USDT/USD)
+        val instReq = Request.Builder()
+            .url("https://api.ndax.io:8443/AP/GetInstruments?OMSId=1")
+            .header("User-Agent", "LGDigital-Android/2.5.5")
+            .get()
+            .build()
+        var instrumentId = -1
+        var matchedPair = "$symbol/CAD"
+        client.newCall(instReq).execute().use { instResp ->
+            if (!instResp.isSuccessful) {
+                throw IllegalStateException("NDAX GetInstruments HTTP ${instResp.code}")
+            }
+            val arr = JSONArray(instResp.body?.string().orEmpty())
+            var fallbackId = -1
+            var fallbackPair = ""
+            for (i in 0 until arr.length()) {
+                val obj = arr.optJSONObject(i) ?: continue
+                val base = obj.optString("Product1Symbol").uppercase(Locale.US)
+                val quote = obj.optString("Product2Symbol").uppercase(Locale.US)
+                if (base != symbol) continue
+                val id = obj.optInt("InstrumentId", -1)
+                if (id <= 0) continue
+                if (quote == "CAD") {
+                    instrumentId = id
+                    matchedPair = "$base/$quote"
+                    break
+                } else if (fallbackId <= 0 && (quote == "USDC" || quote == "USDT" || quote == "USD")) {
+                    fallbackId = id
+                    fallbackPair = "$base/$quote"
+                }
+            }
+            if (instrumentId <= 0 && fallbackId > 0) {
+                instrumentId = fallbackId
+                matchedPair = fallbackPair
+            }
+        }
+        require(instrumentId > 0) { "NDAX does not list an active spot pair for $symbol." }
+
+        val scale = adaptiveVolumeScale(priceUsd, maxScale = 6)
+        val qtyStr = if (!isBuy && exactBaseQuantity != null && exactBaseQuantity.isFinite() && exactBaseQuantity > 0.0) {
+            formatExactVolume(exactBaseQuantity, scale)
+        } else {
+            baseVolume(notionalUsd, priceUsd, scale = scale)
+        }
+        val qtyVal = qtyStr.toDoubleOrNull() ?: throw IllegalStateException("Invalid NDAX order quantity.")
+        val sideCode = if (isBuy) 0 else 1
+        val sideLabel = if (isBuy) "BUY" else "SELL"
+        val orderBody = JSONObject()
+            .put("InstrumentId", instrumentId)
+            .put("OMSId", 1)
+            .put("AccountId", session.accountId)
+            .put("TimeInForce", 3) // Immediate-or-Cancel (Market)
+            .put("ClientOrderId", (System.currentTimeMillis() % 1_000_000_000L).toInt())
+            .put("OrderIdOCO", 0)
+            .put("UseDisplayQuantity", false)
+            .put("Side", sideCode)
+            .put("Quantity", qtyVal)
+            .put("OrderType", 1) // Market
+            .toString()
+
+        val orderReq = Request.Builder()
+            .url("https://api.ndax.io:8443/AP/SendOrder")
+            .header("Content-Type", "application/json")
+            .header("aptoken", session.token)
+            .header("User-Agent", "LGDigital-Android/2.5.5")
+            .post(orderBody.toRequestBody(jsonMediaType))
+            .build()
+
+        client.newCall(orderReq).execute().use { resp ->
+            val raw = resp.body?.string().orEmpty()
+            val json = runCatching { JSONObject(raw) }.getOrNull()
+            val status = json?.optString("status").orEmpty()
+            if (!resp.isSuccessful || status.equals("Rejected", ignoreCase = true)) {
+                val err = json?.optString("errormsg")?.ifBlank { json.optString("detail") } ?: "HTTP ${resp.code}"
+                throw IllegalStateException("NDAX rejected order: $err")
+            }
+            val orderId = json?.optLong("OrderId", 0L)?.takeIf { it > 0L }?.toString() ?: "NDAX-OK"
+            return LiveOrderReceipt(
+                route = LiveExecutionRoute.NDAX_DIRECT,
+                exchangeOrderId = orderId,
+                symbol = symbol,
+                side = sideLabel,
+                notionalUsd = notionalUsd,
+                statusText = "NDAX Canada market $sideLabel accepted ($matchedPair)"
             )
         }
     }

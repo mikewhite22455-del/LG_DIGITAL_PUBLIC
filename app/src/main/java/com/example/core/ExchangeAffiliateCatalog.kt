@@ -79,6 +79,22 @@ object ExchangeAffiliateCatalog {
             keyScopeHint = "Auditor + Trader Scope · Fund Management OFF",
             officialSignupUrl = "https://exchange.gemini.com/register",
             configuredAffiliateUrl = BuildConfig.GEMINI_AFFILIATE_URL
+        ),
+        ExchangeAffiliatePartner(
+            exchangeId = "ndax",
+            displayName = "NDAX Canada",
+            tagline = "FINTRAC-Registered CAD Spot · 0.2% Flat Fee · Interac",
+            keyScopeHint = "User ID + Trade API Key · Withdrawals OFF",
+            officialSignupUrl = "https://ndax.io/",
+            configuredAffiliateUrl = BuildConfig.NDAX_AFFILIATE_URL
+        ),
+        ExchangeAffiliatePartner(
+            exchangeId = "dydx",
+            displayName = "dYdX v4",
+            tagline = "Decentralized Perpetuals Chain · Non-Custodial Wallet Sync",
+            keyScopeHint = "Public dydx1... Address Only · Never Share Seed Phrases",
+            officialSignupUrl = "https://dydx.trade/",
+            configuredAffiliateUrl = BuildConfig.DYDX_AFFILIATE_URL
         )
     )
 

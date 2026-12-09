@@ -110,6 +110,8 @@ const AFFILIATE_CATALOG = [
   { id: "bitstamp", name: "Bitstamp", envKey: "BITSTAMP_AFFILIATE_URL", officialUrl: "https://www.bitstamp.net/onboarding/register/account-type" },
   { id: "binance", name: "Binance Spot", envKey: "BINANCE_AFFILIATE_URL", officialUrl: "https://accounts.binance.com/register" },
   { id: "gemini", name: "Gemini", envKey: "GEMINI_AFFILIATE_URL", officialUrl: "https://exchange.gemini.com/register" },
+  { id: "ndax", name: "NDAX Canada", envKey: "NDAX_AFFILIATE_URL", officialUrl: "https://ndax.io/" },
+  { id: "dydx", name: "dYdX v4", envKey: "DYDX_AFFILIATE_URL", officialUrl: "https://dydx.trade/" },
 ];
 
 const TAX_AFFILIATE_CATALOG = [
@@ -521,7 +523,7 @@ export function createApp({
     res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
     res.setHeader(
       "Content-Security-Policy",
-      "default-src 'self'; connect-src 'self' https://raw.githubusercontent.com https://www.bankofcanada.ca https://api.coingecko.com https://api.kraken.com https://api.kucoin.com https://api.exchange.coinbase.com https://api.coinbase.com https://api.binance.com https://api.gemini.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; img-src 'self' data:; frame-src https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com; media-src 'self' https:; base-uri 'none'; frame-ancestors 'none'"
+      "default-src 'self'; connect-src 'self' https://raw.githubusercontent.com https://www.bankofcanada.ca https://api.coingecko.com https://api.kraken.com https://api.kucoin.com https://api.exchange.coinbase.com https://api.coinbase.com https://api.binance.com https://api.gemini.com https://api.ndax.io:8443 https://indexer.dydx.trade https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; img-src 'self' data:; frame-src https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com; media-src 'self' https:; base-uri 'none'; frame-ancestors 'none'"
     );
     if (req.method !== "GET" && req.method !== "POST") {
       res.writeHead(405, { Allow: "GET, POST" }).end();

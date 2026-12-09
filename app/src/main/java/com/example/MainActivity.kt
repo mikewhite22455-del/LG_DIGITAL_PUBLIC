@@ -504,6 +504,8 @@ fun LgDigitalAppShell(
             onSaveBitstamp = viewModel::saveBitstampCredentials,
             onSaveBinance = viewModel::saveBinanceCredentials,
             onSaveGemini = viewModel::saveGeminiCredentials,
+            onSaveNdax = viewModel::saveNdaxCredentials,
+            onSaveDydx = viewModel::saveDydxCredentials,
             onSaveLgServerToken = viewModel::saveLgServerToken,
             onTestConnection = viewModel::testExchangeConnection,
             onPingKrakenAndCoinbase = viewModel::pingKrakenAndCoinbase,
@@ -524,7 +526,9 @@ fun LgDigitalAppShell(
             creds.hasKuCoin,
             creds.hasBitstamp,
             creds.hasBinance,
-            creds.hasGemini
+            creds.hasGemini,
+            creds.hasNdax,
+            creds.hasDydx
         ).count { it }
         SecureSettingsScreen(
             configuredExchangeCount = linkedExchanges,

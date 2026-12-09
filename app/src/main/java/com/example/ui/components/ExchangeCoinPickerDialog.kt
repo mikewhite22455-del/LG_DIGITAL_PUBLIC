@@ -221,7 +221,9 @@ fun ExchangeCoinPickerDialog(
                         ConnectedExchange.BITSTAMP to "Bitstamp",
                         ConnectedExchange.BINANCE to "Binance",
                         ConnectedExchange.GEMINI to "Gemini",
-                        ConnectedExchange.ALL_CONNECTED to if (catalog.attachedExchangeIds.isNotEmpty()) "Attached All" else "All 6"
+                        ConnectedExchange.NDAX to "NDAX",
+                        ConnectedExchange.DYDX to "dYdX",
+                        ConnectedExchange.ALL_CONNECTED to if (catalog.attachedExchangeIds.isNotEmpty()) "Attached All" else "All 8"
                     )
                 }
                 LazyRow(

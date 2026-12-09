@@ -121,6 +121,8 @@ fun ExchangeConfigurationScreen(
     onSaveBitstamp: (apiKey: String, apiSecret: String) -> Unit,
     onSaveBinance: (apiKey: String, apiSecret: String) -> Unit = { _, _ -> },
     onSaveGemini: (apiKey: String, apiSecret: String) -> Unit = { _, _ -> },
+    onSaveNdax: (userId: String, apiKey: String, apiSecret: String) -> Unit = { _, _, _ -> },
+    onSaveDydx: (walletAddress: String, subaccountNumber: String) -> Unit = { _, _ -> },
     onSaveLgServerToken: (token: String) -> Unit = {},
     onTestConnection: (exchangeId: String) -> Unit,
     onPingKrakenAndCoinbase: () -> Unit,
@@ -169,6 +171,13 @@ fun ExchangeConfigurationScreen(
 
     var geminiKey by remember(credentials.geminiApiKey) { mutableStateOf(credentials.geminiApiKey) }
     var geminiSecret by remember(credentials.geminiApiSecret) { mutableStateOf(credentials.geminiApiSecret) }
+
+    var ndaxUserId by remember(credentials.ndaxUserId) { mutableStateOf(credentials.ndaxUserId) }
+    var ndaxKey by remember(credentials.ndaxApiKey) { mutableStateOf(credentials.ndaxApiKey) }
+    var ndaxSecret by remember(credentials.ndaxApiSecret) { mutableStateOf(credentials.ndaxApiSecret) }
+
+    var dydxWalletAddress by remember(credentials.dydxWalletAddress) { mutableStateOf(credentials.dydxWalletAddress) }
+    var dydxSubaccount by remember(credentials.dydxSubaccountNumber) { mutableStateOf(credentials.dydxSubaccountNumber) }
 
     var lgServerToken by remember(credentials.lgServerToken) { mutableStateOf(credentials.lgServerToken) }
 
@@ -243,6 +252,28 @@ fun ExchangeConfigurationScreen(
                     )
                 }
             }
+            "ndax" -> {
+                if (parsed.passphrase.isNotBlank()) ndaxUserId = parsed.passphrase
+                if (parsed.apiKey.isNotBlank()) ndaxKey = parsed.apiKey
+                if (parsed.apiSecret.isNotBlank()) ndaxSecret = parsed.apiSecret
+                if (saveImmediately) {
+                    onSaveNdax(
+                        parsed.passphrase.ifBlank { ndaxUserId },
+                        parsed.apiKey.ifBlank { ndaxKey },
+                        parsed.apiSecret.ifBlank { ndaxSecret }
+                    )
+                }
+            }
+            "dydx" -> {
+                if (parsed.apiKey.isNotBlank()) dydxWalletAddress = parsed.apiKey
+                if (parsed.passphrase.isNotBlank()) dydxSubaccount = parsed.passphrase
+                if (saveImmediately) {
+                    onSaveDydx(
+                        parsed.apiKey.ifBlank { dydxWalletAddress },
+                        parsed.passphrase.ifBlank { dydxSubaccount }.ifBlank { "0" }
+                    )
+                }
+            }
             "lg_server" -> {
                 if (parsed.lgServerToken.isNotBlank()) lgServerToken = parsed.lgServerToken
                 if (saveImmediately) {
@@ -266,7 +297,7 @@ fun ExchangeConfigurationScreen(
             title = { Text("Wipe All Encrypted API Keys?", fontWeight = FontWeight.Bold) },
             text = {
                 Text(
-                    "This removes all saved Kraken, Coinbase, KuCoin, Bitstamp, Binance, Gemini, and LG Server credentials from your local AES-256-GCM encrypted DataStore.",
+                    "This removes all saved Kraken, Coinbase, KuCoin, Bitstamp, Binance, Gemini, NDAX, dYdX, and LG Server credentials from your local AES-256-GCM encrypted DataStore.",
                     style = MaterialTheme.typography.bodyMedium
                 )
             },
@@ -302,9 +333,19 @@ fun ExchangeConfigurationScreen(
     val bitstampStatus = connectionStatuses["bitstamp"] ?: defaultStatus("bitstamp", credentials.hasBitstamp)
     val binanceStatus = connectionStatuses["binance"] ?: defaultStatus("binance", credentials.hasBinance)
     val geminiStatus = connectionStatuses["gemini"] ?: defaultStatus("gemini", credentials.hasGemini)
+    val ndaxStatus = connectionStatuses["ndax"] ?: defaultStatus("ndax", credentials.hasNdax)
+    val dydxStatus = connectionStatuses["dydx"] ?: defaultStatus("dydx", credentials.hasDydx)
 
-    val liveOnlineCount = listOf(krakenStatus, coinbaseStatus, kucoinStatus, bitstampStatus, binanceStatus, geminiStatus)
-        .count { it.state == ExchangeHealthState.CONNECTED }
+    val liveOnlineCount = listOf(
+        krakenStatus,
+        coinbaseStatus,
+        kucoinStatus,
+        bitstampStatus,
+        binanceStatus,
+        geminiStatus,
+        ndaxStatus,
+        dydxStatus
+    ).count { it.state == ExchangeHealthState.CONNECTED }
 
     LgCircuitBackground(modifier = Modifier.fillMaxSize()) {
         Column(
@@ -428,7 +469,7 @@ fun ExchangeConfigurationScreen(
                                     )
                                     Column {
                                         Text(
-                                            text = "$liveOnlineCount / 6 EXCHANGES LIVE VERIFIED",
+                                            text = "$liveOnlineCount / 8 EXCHANGES LIVE VERIFIED",
                                             style = TabLabelTextStyle,
                                             color = if (liveOnlineCount > 0) LgColors.Turquoise else LgColors.GoldBright
                                         )
@@ -549,6 +590,29 @@ fun ExchangeConfigurationScreen(
                                     modifier = Modifier
                                         .weight(1f)
                                         .testTag("live_status_tile_gemini")
+                                )
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                LiveExchangeStatusTile(
+                                    label = "NDAX Canada",
+                                    status = ndaxStatus,
+                                    nowMs = nowMs,
+                                    onClick = { onTestConnection("ndax") },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .testTag("live_status_tile_ndax")
+                                )
+                                LiveExchangeStatusTile(
+                                    label = "dYdX v4",
+                                    status = dydxStatus,
+                                    nowMs = nowMs,
+                                    onClick = { onTestConnection("dydx") },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .testTag("live_status_tile_dydx")
                                 )
                             }
 
@@ -701,12 +765,12 @@ fun ExchangeConfigurationScreen(
                         }
                     }
 
-                    // 6 Compatible Exchanges — Quick Account Signup Hub (Affiliate / Official Partner Links)
+                    // 8 Compatible Exchanges — Quick Account Signup Hub (Affiliate / Official Partner Links)
                     item {
                         val uriHandler = LocalUriHandler.current
                         CyberFrameCard(title = "OPEN A COMPATIBLE EXCHANGE ACCOUNT") {
                             Text(
-                                text = "Don't have an account on one of our 6 supported exchanges yet? Open one directly below, then create a trade-only API key (Withdrawals OFF) and scan it above.",
+                                text = "Don't have an account on one of our 8 supported exchanges yet? Open one directly below, then create a trade-only API key (Withdrawals OFF) or copy your public dydx1... wallet address.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = LgColors.InkSecondary
                             )
@@ -1003,6 +1067,148 @@ fun ExchangeConfigurationScreen(
                                 label = "Gemini API Secret",
                                 testTag = "gemini_api_secret_input"
                             )
+                        }
+                    }
+
+                    // 7. NDAX CANADA
+                    item {
+                        ExchangeCredentialCard(
+                            title = "NDAX CANADA API",
+                            venueName = "NDAX",
+                            subtitle = "Canadian CAD & Crypto Spot · AlphaPoint HMAC-SHA256 User ID + API Key + Secret (Withdrawals OFF)",
+                            isConfigured = credentials.hasNdax,
+                            maskedPreview = EncryptedExchangeCredentialStore.maskSecret(credentials.ndaxApiKey),
+                            liveStatus = ndaxStatus,
+                            nowMs = nowMs,
+                            isTesting = testingExchangeId == "ndax" || ndaxStatus.state == ExchangeHealthState.CHECKING,
+                            testTagPrefix = "ndax",
+                            onScanQr = { activeQrScannerTarget = QrExchangeTarget.NDAX },
+                            onSave = { onSaveNdax(ndaxUserId, ndaxKey, ndaxSecret) },
+                            onTest = { onTestConnection("ndax") },
+                            onClear = {
+                                ndaxUserId = ""
+                                ndaxKey = ""
+                                ndaxSecret = ""
+                                onClearExchange("ndax")
+                            }
+                        ) {
+                            OutlinedTextField(
+                                value = ndaxUserId,
+                                onValueChange = { ndaxUserId = it.filter { ch -> ch.isDigit() } },
+                                label = { Text("NDAX User ID (numeric)") },
+                                singleLine = true,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                colors = OutlinedTextFieldDefaults.colors(
+                                    focusedBorderColor = LgColors.GoldBright,
+                                    unfocusedBorderColor = LgColors.BorderHairline,
+                                    focusedLabelColor = LgColors.GoldBright,
+                                    unfocusedLabelColor = LgColors.InkSecondary,
+                                    focusedTextColor = LgColors.InkPrimary,
+                                    unfocusedTextColor = LgColors.InkPrimary,
+                                    cursorColor = LgColors.GoldBright
+                                ),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .circuitTextFieldBackdrop()
+                                    .testTag("ndax_user_id_input")
+                            )
+                            SecretCredentialField(
+                                value = ndaxKey,
+                                onValueChange = { ndaxKey = it },
+                                label = "NDAX API Key",
+                                testTag = "ndax_api_key_input"
+                            )
+                            SecretCredentialField(
+                                value = ndaxSecret,
+                                onValueChange = { ndaxSecret = it },
+                                label = "NDAX API Secret",
+                                testTag = "ndax_api_secret_input"
+                            )
+                        }
+                    }
+
+                    // 8. DYDX V4 PERPETUALS (NON-CUSTODIAL WALLET SYNC)
+                    item {
+                        val uriHandler = LocalUriHandler.current
+                        ExchangeCredentialCard(
+                            title = "DYDX V4 PERPS (NON-CUSTODIAL)",
+                            venueName = "dYdX",
+                            subtitle = "On-Chain Read-Only Sync · Public dydx1... Address + Subaccount (Never Enter Seed Phrases)",
+                            isConfigured = credentials.hasDydx,
+                            maskedPreview = EncryptedExchangeCredentialStore.maskSecret(credentials.dydxWalletAddress),
+                            liveStatus = dydxStatus,
+                            nowMs = nowMs,
+                            isTesting = testingExchangeId == "dydx" || dydxStatus.state == ExchangeHealthState.CHECKING,
+                            testTagPrefix = "dydx",
+                            onScanQr = { activeQrScannerTarget = QrExchangeTarget.DYDX },
+                            onSave = { onSaveDydx(dydxWalletAddress, dydxSubaccount.ifBlank { "0" }) },
+                            onTest = { onTestConnection("dydx") },
+                            onClear = {
+                                dydxWalletAddress = ""
+                                dydxSubaccount = "0"
+                                onClearExchange("dydx")
+                            }
+                        ) {
+                            OutlinedTextField(
+                                value = dydxWalletAddress,
+                                onValueChange = { dydxWalletAddress = it.trim() },
+                                label = { Text("Public dYdX v4 Address (dydx1...)") },
+                                placeholder = { Text("dydx1...") },
+                                singleLine = true,
+                                colors = OutlinedTextFieldDefaults.colors(
+                                    focusedBorderColor = LgColors.Turquoise,
+                                    unfocusedBorderColor = LgColors.BorderHairline,
+                                    focusedLabelColor = LgColors.Turquoise,
+                                    unfocusedLabelColor = LgColors.InkSecondary,
+                                    focusedTextColor = LgColors.InkPrimary,
+                                    unfocusedTextColor = LgColors.InkPrimary,
+                                    cursorColor = LgColors.Turquoise
+                                ),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .circuitTextFieldBackdrop()
+                                    .testTag("dydx_wallet_address_input")
+                            )
+                            OutlinedTextField(
+                                value = dydxSubaccount,
+                                onValueChange = { dydxSubaccount = it.filter { ch -> ch.isDigit() } },
+                                label = { Text("Subaccount Number (default 0)") },
+                                singleLine = true,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                colors = OutlinedTextFieldDefaults.colors(
+                                    focusedBorderColor = LgColors.GoldBright,
+                                    unfocusedBorderColor = LgColors.BorderHairline,
+                                    focusedLabelColor = LgColors.GoldBright,
+                                    unfocusedLabelColor = LgColors.InkSecondary,
+                                    focusedTextColor = LgColors.InkPrimary,
+                                    unfocusedTextColor = LgColors.InkPrimary,
+                                    cursorColor = LgColors.GoldBright
+                                ),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .circuitTextFieldBackdrop()
+                                    .testTag("dydx_subaccount_input")
+                            )
+                            OutlinedButton(
+                                onClick = { runCatching { uriHandler.openUri("https://dydx.trade/") } },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 48.dp)
+                                    .testTag("dydx_open_trade_portal_button")
+                            ) {
+                                Text(
+                                    text = "OPEN DYDX.TRADE TO SIGN PERP ORDERS",
+                                    color = LgColors.Turquoise,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Spacer(modifier = Modifier.size(6.dp))
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+                                    contentDescription = "Open dYdX v4 web terminal",
+                                    tint = LgColors.Turquoise,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
                         }
                     }
 

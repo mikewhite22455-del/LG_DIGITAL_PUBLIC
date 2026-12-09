@@ -41,6 +41,11 @@ data class EncryptedExchangeCredentials(
     val binanceApiSecret: String = "",
     val geminiApiKey: String = "",
     val geminiApiSecret: String = "",
+    val ndaxUserId: String = "",
+    val ndaxApiKey: String = "",
+    val ndaxApiSecret: String = "",
+    val dydxWalletAddress: String = "",
+    val dydxSubaccountNumber: String = "0",
     val lgServerToken: String = "",
     val niceHashOrgId: String = "",
     val niceHashApiKey: String = "",
@@ -53,6 +58,8 @@ data class EncryptedExchangeCredentials(
     val hasBitstamp: Boolean get() = bitstampApiKey.isNotBlank() && bitstampApiSecret.isNotBlank()
     val hasBinance: Boolean get() = binanceApiKey.isNotBlank() && binanceApiSecret.isNotBlank()
     val hasGemini: Boolean get() = geminiApiKey.isNotBlank() && geminiApiSecret.isNotBlank()
+    val hasNdax: Boolean get() = ndaxUserId.isNotBlank() && ndaxApiKey.isNotBlank() && ndaxApiSecret.isNotBlank()
+    val hasDydx: Boolean get() = dydxWalletAddress.startsWith("dydx1", ignoreCase = true) && dydxWalletAddress.length >= 30
     val hasLgServerToken: Boolean get() = lgServerToken.isNotBlank()
     val hasNiceHash: Boolean get() = niceHashOrgId.isNotBlank() && niceHashApiKey.isNotBlank() && niceHashApiSecret.isNotBlank()
     val hasMiningTelemetryPairingToken: Boolean get() = miningTelemetryPairingToken.isNotBlank()
@@ -81,6 +88,11 @@ class EncryptedExchangeCredentialStore(private val context: Context) {
         val BINANCE_SECRET = stringPreferencesKey("enc_binance_secret")
         val GEMINI_KEY = stringPreferencesKey("enc_gemini_key")
         val GEMINI_SECRET = stringPreferencesKey("enc_gemini_secret")
+        val NDAX_USER_ID = stringPreferencesKey("enc_ndax_user_id")
+        val NDAX_KEY = stringPreferencesKey("enc_ndax_key")
+        val NDAX_SECRET = stringPreferencesKey("enc_ndax_secret")
+        val DYDX_WALLET_ADDRESS = stringPreferencesKey("enc_dydx_wallet_address")
+        val DYDX_SUBACCOUNT = stringPreferencesKey("enc_dydx_subaccount")
         val LG_SERVER_TOKEN = stringPreferencesKey("enc_lg_server_token")
         val NICEHASH_ORG_ID = stringPreferencesKey("enc_nicehash_org_id")
         val NICEHASH_API_KEY = stringPreferencesKey("enc_nicehash_api_key")
@@ -107,6 +119,13 @@ class EncryptedExchangeCredentialStore(private val context: Context) {
                 binanceApiSecret = sanitizeHeaderCredential(decryptOrEmpty(prefs[Keys.BINANCE_SECRET])),
                 geminiApiKey = sanitizeHeaderCredential(decryptOrEmpty(prefs[Keys.GEMINI_KEY])),
                 geminiApiSecret = sanitizeHeaderCredential(decryptOrEmpty(prefs[Keys.GEMINI_SECRET])),
+                ndaxUserId = sanitizeHeaderCredential(decryptOrEmpty(prefs[Keys.NDAX_USER_ID])),
+                ndaxApiKey = sanitizeHeaderCredential(decryptOrEmpty(prefs[Keys.NDAX_KEY])),
+                ndaxApiSecret = sanitizeHeaderCredential(decryptOrEmpty(prefs[Keys.NDAX_SECRET])),
+                dydxWalletAddress = sanitizeHeaderCredential(decryptOrEmpty(prefs[Keys.DYDX_WALLET_ADDRESS])).lowercase(),
+                dydxSubaccountNumber = sanitizeHeaderCredential(decryptOrEmpty(prefs[Keys.DYDX_SUBACCOUNT]))
+                    .filter { it.isDigit() }
+                    .ifBlank { "0" },
                 lgServerToken = sanitizeHeaderCredential(decryptOrEmpty(prefs[Keys.LG_SERVER_TOKEN])),
                 niceHashOrgId = sanitizeHeaderCredential(decryptOrEmpty(prefs[Keys.NICEHASH_ORG_ID])),
                 niceHashApiKey = sanitizeHeaderCredential(decryptOrEmpty(prefs[Keys.NICEHASH_API_KEY])),
@@ -162,6 +181,27 @@ class EncryptedExchangeCredentialStore(private val context: Context) {
         }
     }
 
+    suspend fun saveNdaxCredentials(userId: String, apiKey: String, apiSecret: String) = withContext(Dispatchers.IO) {
+        context.exchangeVaultDataStore.edit { prefs ->
+            putOrRemoveEncrypted(prefs, Keys.NDAX_USER_ID, sanitizeHeaderCredential(userId))
+            putOrRemoveEncrypted(prefs, Keys.NDAX_KEY, sanitizeHeaderCredential(apiKey))
+            putOrRemoveEncrypted(prefs, Keys.NDAX_SECRET, sanitizeHeaderCredential(apiSecret))
+        }
+    }
+
+    suspend fun saveDydxCredentials(walletAddress: String, subaccountNumber: String = "0") = withContext(Dispatchers.IO) {
+        val cleanAddress = sanitizeHeaderCredential(walletAddress).lowercase()
+        val cleanSubaccount = sanitizeHeaderCredential(subaccountNumber).filter { it.isDigit() }.ifBlank { "0" }
+        context.exchangeVaultDataStore.edit { prefs ->
+            putOrRemoveEncrypted(prefs, Keys.DYDX_WALLET_ADDRESS, cleanAddress)
+            if (cleanAddress.isBlank()) {
+                prefs.remove(Keys.DYDX_SUBACCOUNT)
+            } else {
+                putOrRemoveEncrypted(prefs, Keys.DYDX_SUBACCOUNT, cleanSubaccount)
+            }
+        }
+    }
+
     suspend fun saveLgServerToken(token: String) = withContext(Dispatchers.IO) {
         context.exchangeVaultDataStore.edit { prefs ->
             putOrRemoveEncrypted(prefs, Keys.LG_SERVER_TOKEN, sanitizeHeaderCredential(token))
@@ -210,6 +250,15 @@ class EncryptedExchangeCredentialStore(private val context: Context) {
                 "gemini" -> {
                     prefs.remove(Keys.GEMINI_KEY)
                     prefs.remove(Keys.GEMINI_SECRET)
+                }
+                "ndax" -> {
+                    prefs.remove(Keys.NDAX_USER_ID)
+                    prefs.remove(Keys.NDAX_KEY)
+                    prefs.remove(Keys.NDAX_SECRET)
+                }
+                "dydx" -> {
+                    prefs.remove(Keys.DYDX_WALLET_ADDRESS)
+                    prefs.remove(Keys.DYDX_SUBACCOUNT)
                 }
                 "lg_server" -> prefs.remove(Keys.LG_SERVER_TOKEN)
                 "nicehash" -> {

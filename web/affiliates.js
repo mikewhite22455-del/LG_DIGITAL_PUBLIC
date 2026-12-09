@@ -1,11 +1,12 @@
 /**
- * LG Digital — 6-Exchange, Crypto Tax & Hardware Cold-Storage Partner Hub
+ * LG Digital — 8-Exchange, Crypto Tax & Hardware Cold-Storage Partner Hub
  *
  * HOW TO ACTIVATE YOUR AFFILIATE LINKS ON LG-DIGITAL.CA:
  * Option A (Recommended — Zero Code Edits):
  *   Set any of these environment variables in Render -> lg-digital-ca -> Environment:
  *     Exchanges: KRAKEN_AFFILIATE_URL, COINBASE_AFFILIATE_URL, KUCOIN_AFFILIATE_URL,
- *                BITSTAMP_AFFILIATE_URL, BINANCE_AFFILIATE_URL, GEMINI_AFFILIATE_URL
+ *                BITSTAMP_AFFILIATE_URL, BINANCE_AFFILIATE_URL, GEMINI_AFFILIATE_URL,
+ *                NDAX_AFFILIATE_URL, DYDX_AFFILIATE_URL
  *     Tax:       KOINLY_AFFILIATE_URL, COINTRACKER_AFFILIATE_URL, AWAKEN_AFFILIATE_URL
  *     Wallets:   LEDGER_AFFILIATE_URL, TREZOR_AFFILIATE_URL
  *     Mining:    F2POOL_AFFILIATE_URL, VIABTC_AFFILIATE_URL, BRAIINS_AFFILIATE_URL,
@@ -83,6 +84,24 @@ export const DEFAULT_EXCHANGE_PARTNERS = [
     officialUrl: "https://exchange.gemini.com/register",
     affiliateUrl: "",
   },
+  {
+    id: "ndax",
+    name: "NDAX Canada",
+    badge: "CANADIAN CAD · 0.2% SPOT",
+    highlight: "FINTRAC-registered Canadian exchange with fast Interac e-Transfer CAD deposits and AlphaPoint spot API.",
+    scopeHint: "API Scope: User ID + Trading Key/Secret · Withdrawals OFF",
+    officialUrl: "https://ndax.io/",
+    affiliateUrl: "",
+  },
+  {
+    id: "dydx",
+    name: "dYdX v4",
+    badge: "ON-CHAIN PERPS · NON-CUSTODIAL",
+    highlight: "Decentralized Cosmos perpetuals orderbook with read-only dydx1... on-chain equity sync (zero seed phrases).",
+    scopeHint: "Wallet Sync: Public dydx1... Address + Subaccount # (Sign on dydx.trade)",
+    officialUrl: "https://dydx.trade/",
+    affiliateUrl: "",
+  },
 ];
 
 export const DEFAULT_TAX_PARTNERS = [
@@ -99,7 +118,7 @@ export const DEFAULT_TAX_PARTNERS = [
     id: "cointracker",
     name: "CoinTracker",
     badge: "AUTO CSV & PORTFOLIO",
-    highlight: "Import spot trades, track cost basis across all 6 exchanges, and preview tax-loss harvesting opportunities.",
+    highlight: "Import spot trades, track cost basis across all 8 exchanges, and preview tax-loss harvesting opportunities.",
     ctaLabel: "Open CoinTracker ↗",
     officialUrl: "https://www.cointracker.io/",
     affiliateUrl: "",

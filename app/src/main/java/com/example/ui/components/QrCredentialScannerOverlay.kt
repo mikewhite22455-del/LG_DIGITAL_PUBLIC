@@ -542,7 +542,7 @@ fun QrCredentialScannerOverlay(
                                 textAlign = TextAlign.Center
                             )
                             Text(
-                                text = "Supports Kraken Pro (kraken://), Coinbase CDP JSON, KuCoin & Bitstamp QR codes · 100% On-Device",
+                                text = "Supports Kraken, Coinbase, KuCoin, Bitstamp, Binance, Gemini, NDAX & dYdX wallet QR codes · 100% On-Device",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = LgColors.InkSecondary,
                                 textAlign = TextAlign.Center
@@ -842,22 +842,42 @@ private fun DetectedCredentialConfirmationCard(
                     .padding(10.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                Text(
-                    text = "API Key: ${EncryptedExchangeCredentialStore.maskSecret(credentials.apiKey)}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = LgColors.InkPrimary
-                )
-                Text(
-                    text = "API Secret: ${if (credentials.apiSecret.isNotBlank()) "•••••••• (${credentials.apiSecret.length} chars)" else "Not included in QR"}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (credentials.apiSecret.isNotBlank()) LgColors.Turquoise else LgColors.Gold
-                )
-                if (credentials.exchangeId == "kucoin") {
+                if (credentials.exchangeId == "dydx") {
                     Text(
-                        text = "Passphrase: ${if (credentials.passphrase.isNotBlank()) "•••••••• (captured)" else "Required — enter manually after fill"}",
+                        text = "dYdX Wallet: ${EncryptedExchangeCredentialStore.maskSecret(credentials.apiKey)}",
                         style = MaterialTheme.typography.bodySmall,
-                        color = if (credentials.passphrase.isNotBlank()) LgColors.Turquoise else LgColors.Gold
+                        color = LgColors.Turquoise
                     )
+                    Text(
+                        text = "Subaccount: #${credentials.passphrase.ifBlank { "0" }} (Non-Custodial Read-Only)",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = LgColors.InkSecondary
+                    )
+                } else {
+                    Text(
+                        text = "API Key: ${EncryptedExchangeCredentialStore.maskSecret(credentials.apiKey)}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = LgColors.InkPrimary
+                    )
+                    Text(
+                        text = "API Secret: ${if (credentials.apiSecret.isNotBlank()) "•••••••• (${credentials.apiSecret.length} chars)" else "Not included in QR"}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (credentials.apiSecret.isNotBlank()) LgColors.Turquoise else LgColors.Gold
+                    )
+                    if (credentials.exchangeId == "kucoin") {
+                        Text(
+                            text = "Passphrase: ${if (credentials.passphrase.isNotBlank()) "•••••••• (captured)" else "Required — enter manually after fill"}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (credentials.passphrase.isNotBlank()) LgColors.Turquoise else LgColors.Gold
+                        )
+                    }
+                    if (credentials.exchangeId == "ndax") {
+                        Text(
+                            text = "NDAX User ID: ${if (credentials.passphrase.isNotBlank()) credentials.passphrase else "Required — enter numeric User ID after fill"}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (credentials.passphrase.isNotBlank()) LgColors.Turquoise else LgColors.Gold
+                        )
+                    }
                 }
             }
 
@@ -880,7 +900,9 @@ private fun DetectedCredentialConfirmationCard(
                     QrExchangeTarget.KUCOIN,
                     QrExchangeTarget.BITSTAMP,
                     QrExchangeTarget.BINANCE,
-                    QrExchangeTarget.GEMINI
+                    QrExchangeTarget.GEMINI,
+                    QrExchangeTarget.NDAX,
+                    QrExchangeTarget.DYDX
                 ).forEach { target ->
                     val active = credentials.exchangeId == target.id
                     Surface(

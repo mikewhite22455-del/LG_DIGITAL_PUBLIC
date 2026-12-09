@@ -1,5 +1,6 @@
 package com.example.data.remote
 
+import com.example.BuildConfig
 import com.example.data.local.EncryptedExchangeCredentialStore
 import com.example.data.local.EncryptedExchangeCredentials
 import com.example.viewmodel.ExchangeConnectionStatus
@@ -43,6 +44,8 @@ class ExchangePingService(
         "bitstamp" -> "Bitstamp"
         "binance" -> "Binance Spot"
         "gemini" -> "Gemini"
+        "ndax" -> "NDAX Canada"
+        "dydx" -> "dYdX v4"
         else -> id.uppercase(Locale.US)
     }
 
@@ -53,6 +56,8 @@ class ExchangePingService(
         "bitstamp" -> "https://www.bitstamp.net/api/v2/ticker/btcusd/"
         "binance" -> "https://api.binance.com/api/v3/ping"
         "gemini" -> "https://api.gemini.com/v1/pubticker/btcusd"
+        "ndax" -> "https://api.ndax.io:8443/AP/GetInstruments?OMSId=1"
+        "dydx" -> "https://indexer.dydx.trade/v4/perpetualMarkets?limit=1"
         else -> "https://api.kraken.com/0/public/SystemStatus"
     }
 
@@ -66,16 +71,59 @@ class ExchangePingService(
         "bitstamp" -> "POST /api/v2/account_balances/"
         "binance" -> "GET /api/v3/account"
         "gemini" -> "POST /v1/balances"
+        "ndax" -> "POST /AP/GetAccountPositions"
+        "dydx" -> "GET /v4/addresses/{wallet}/subaccountNumber/0"
         else -> ""
     }
 
+    private fun isRealBuildSecret(value: String): Boolean {
+        val t = value.trim()
+        return t.isNotBlank() && !t.endsWith("_DEFAULT_VALUE") && !t.endsWith("_PLACEHOLDER")
+    }
+
     private fun credentialSourceLabel(id: String, creds: EncryptedExchangeCredentials): String = when (id) {
-        "kraken" -> if (creds.hasKraken) "Encrypted DataStore" else "Not Stored"
-        "coinbase" -> if (creds.hasCoinbase) "Encrypted DataStore" else "Not Stored"
-        "kucoin" -> if (creds.hasKuCoin) "Encrypted DataStore" else "Not Stored"
-        "bitstamp" -> if (creds.hasBitstamp) "Encrypted DataStore" else "Not Stored"
-        "binance" -> if (creds.hasBinance) "Encrypted DataStore" else "Not Stored"
-        "gemini" -> if (creds.hasGemini) "Encrypted DataStore" else "Not Stored"
+        "kraken" -> when {
+            creds.hasKraken -> "Encrypted DataStore"
+            isRealBuildSecret(BuildConfig.KRAKEN_API_KEY) && isRealBuildSecret(BuildConfig.KRAKEN_API_SECRET) -> "App Secrets"
+            else -> "Not Stored"
+        }
+        "coinbase" -> when {
+            creds.hasCoinbase -> "Encrypted DataStore"
+            isRealBuildSecret(BuildConfig.COINBASE_API_KEY) && isRealBuildSecret(BuildConfig.COINBASE_API_SECRET) -> "App Secrets"
+            else -> "Not Stored"
+        }
+        "kucoin" -> when {
+            creds.hasKuCoin -> "Encrypted DataStore"
+            isRealBuildSecret(BuildConfig.KUCOIN_API_KEY) && isRealBuildSecret(BuildConfig.KUCOIN_API_SECRET) &&
+                isRealBuildSecret(BuildConfig.KUCOIN_API_PASSPHRASE) -> "App Secrets"
+            else -> "Not Stored"
+        }
+        "bitstamp" -> when {
+            creds.hasBitstamp -> "Encrypted DataStore"
+            isRealBuildSecret(BuildConfig.BITSTAMP_API_KEY) && isRealBuildSecret(BuildConfig.BITSTAMP_API_SECRET) -> "App Secrets"
+            else -> "Not Stored"
+        }
+        "binance" -> when {
+            creds.hasBinance -> "Encrypted DataStore"
+            isRealBuildSecret(BuildConfig.BINANCE_API_KEY) && isRealBuildSecret(BuildConfig.BINANCE_API_SECRET) -> "App Secrets"
+            else -> "Not Stored"
+        }
+        "gemini" -> when {
+            creds.hasGemini -> "Encrypted DataStore"
+            isRealBuildSecret(BuildConfig.GEMINI_API_KEY) && isRealBuildSecret(BuildConfig.GEMINI_API_SECRET) -> "App Secrets"
+            else -> "Not Stored"
+        }
+        "ndax" -> when {
+            creds.hasNdax -> "Encrypted DataStore"
+            isRealBuildSecret(BuildConfig.NDAX_USER_ID) && isRealBuildSecret(BuildConfig.NDAX_API_KEY) &&
+                isRealBuildSecret(BuildConfig.NDAX_API_SECRET) -> "App Secrets"
+            else -> "Not Stored"
+        }
+        "dydx" -> when {
+            creds.hasDydx -> "Public Wallet (Read-Only)"
+            isRealBuildSecret(BuildConfig.DYDX_WALLET_ADDRESS) -> "App Secrets (Read-Only)"
+            else -> "Not Stored"
+        }
         else -> "Not Stored"
     }
 
@@ -99,10 +147,15 @@ class ExchangePingService(
         val baseStatus = liveTradingClient.verifyExchangeConnectivity(id, creds)
         val unauthenticated = baseStatus.state == ExchangeHealthState.NOT_CONFIGURED
         val resolvedDetail = if (unauthenticated) {
-            if (pubReachable) {
-                "Public API reachable (${pubLatency}ms) · Add encrypted keys to authenticate"
-            } else {
-                "Public API unreachable · Check network, then add encrypted keys to authenticate"
+            when {
+                id == "dydx" && pubReachable ->
+                    "dYdX v4 Indexer reachable (${pubLatency}ms) · Add public dydx1... address to sync equity & perps"
+                id == "dydx" ->
+                    "dYdX v4 Indexer unreachable · Check network, then add public dydx1... address"
+                pubReachable ->
+                    "Public API reachable (${pubLatency}ms) · Add encrypted keys to authenticate"
+                else ->
+                    "Public API unreachable · Check network, then add encrypted keys to authenticate"
             }
         } else {
             baseStatus.detail
@@ -134,7 +187,7 @@ class ExchangePingService(
         pingBatch(listOf("kraken", "coinbase"), "Kraken & Coinbase")
 
     suspend fun pingAllExchanges(): ExchangePingBatchReport =
-        pingBatch(listOf("kraken", "coinbase", "kucoin", "bitstamp", "binance", "gemini"), "All Exchanges")
+        pingBatch(listOf("kraken", "coinbase", "kucoin", "bitstamp", "binance", "gemini", "ndax", "dydx"), "All Exchanges")
 
     private suspend fun pingBatch(ids: List<String>, label: String): ExchangePingBatchReport = coroutineScope {
         val reports = ids.map { id -> async { pingExchange(id) } }.awaitAll()

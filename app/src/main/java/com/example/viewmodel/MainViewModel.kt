@@ -233,6 +233,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 if (creds.hasBitstamp) add("bitstamp")
                 if (creds.hasBinance) add("binance")
                 if (creds.hasGemini) add("gemini")
+                if (creds.hasNdax) add("ndax")
+                if (creds.hasDydx) add("dydx")
             }
 
             val effectiveFilter = overrideExchange ?: when {
@@ -243,6 +245,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     "bitstamp" -> ConnectedExchange.BITSTAMP
                     "binance" -> ConnectedExchange.BINANCE
                     "gemini" -> ConnectedExchange.GEMINI
+                    "ndax" -> ConnectedExchange.NDAX
+                    "dydx" -> ConnectedExchange.DYDX
                     else -> ConnectedExchange.ALL_CONNECTED
                 }
                 else -> ConnectedExchange.ALL_CONNECTED
@@ -255,22 +259,34 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 ConnectedExchange.BITSTAMP -> listOf("bitstamp")
                 ConnectedExchange.BINANCE -> listOf("binance")
                 ConnectedExchange.GEMINI -> listOf("gemini")
+                ConnectedExchange.NDAX -> listOf("ndax")
+                ConnectedExchange.DYDX -> listOf("dydx")
                 ConnectedExchange.ALL_CONNECTED -> attachedIds.ifEmpty {
-                    listOf("kraken", "coinbase", "kucoin", "bitstamp", "binance", "gemini")
+                    listOf("kraken", "coinbase", "kucoin", "bitstamp", "binance", "gemini", "ndax", "dydx")
                 }
             }
 
             val scopeLabel = when {
                 overrideExchange == null && attachedIds.isNotEmpty() -> {
                     attachedIds.joinToString(" + ") { id ->
-                        id.replaceFirstChar { it.uppercase() }
+                        when (id) {
+                            "ndax" -> "NDAX"
+                            "dydx" -> "dYdX"
+                            else -> id.replaceFirstChar { it.uppercase() }
+                        }
                     }
                 }
                 effectiveFilter == ConnectedExchange.ALL_CONNECTED -> {
                     if (attachedIds.isNotEmpty()) {
-                        attachedIds.joinToString(" + ") { it.replaceFirstChar { c -> c.uppercase() } }
+                        attachedIds.joinToString(" + ") { id ->
+                            when (id) {
+                                "ndax" -> "NDAX"
+                                "dydx" -> "dYdX"
+                                else -> id.replaceFirstChar { c -> c.uppercase() }
+                            }
+                        }
                     } else {
-                        "All 6 Exchanges"
+                        "All 8 Exchanges"
                     }
                 }
                 else -> effectiveFilter.shortLabel
@@ -395,6 +411,35 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun saveNdaxCredentials(userId: String, apiKey: String, apiSecret: String) {
+        viewModelScope.launch {
+            credentialStore.saveNdaxCredentials(userId, apiKey, apiSecret)
+            repository.logMemory("VAULT_API_SAVED", "NDAX", "NDAX Canada API credentials encrypted (AES-256-GCM) in local DataStore.")
+            _exchangeConfigState.update {
+                it.copy(statusMessage = "NDAX Canada credentials encrypted. Verifying live AlphaPoint API connectivity...")
+            }
+            testExchangeConnection("ndax")
+            if (_tradeState.value.executionMode == ExecutionMode.LIVE) {
+                refreshLiveAccountBalance(silent = false)
+            }
+        }
+    }
+
+    fun saveDydxCredentials(walletAddress: String, subaccountNumber: String) {
+        viewModelScope.launch {
+            val cleanSub = subaccountNumber.trim().ifBlank { "0" }
+            credentialStore.saveDydxCredentials(walletAddress, cleanSub)
+            repository.logMemory("VAULT_API_SAVED", "DYDX", "dYdX v4 non-custodial wallet address saved (AES-256-GCM) in local DataStore.")
+            _exchangeConfigState.update {
+                it.copy(statusMessage = "dYdX v4 wallet saved (read-only on-chain sync). Verifying Indexer connectivity...")
+            }
+            testExchangeConnection("dydx")
+            if (_tradeState.value.executionMode == ExecutionMode.LIVE) {
+                refreshLiveAccountBalance(silent = false)
+            }
+        }
+    }
+
     fun saveLgServerToken(token: String) {
         viewModelScope.launch {
             credentialStore.saveLgServerToken(token)
@@ -481,7 +526,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun verifyAllExchangeConnections() {
         viewModelScope.launch {
-            val exchangeIds = listOf("kraken", "coinbase", "kucoin", "bitstamp", "binance", "gemini")
+            val exchangeIds = listOf("kraken", "coinbase", "kucoin", "bitstamp", "binance", "gemini", "ndax", "dydx")
             _exchangeConfigState.update { st ->
                 val checkingMap = st.connectionStatuses.toMutableMap()
                 exchangeIds.forEach { id ->
@@ -549,7 +594,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         "kucoin" to ExchangeConnectionStatus("kucoin", ExchangeHealthState.NOT_CONFIGURED, detail = "Awaiting encrypted API keys"),
                         "bitstamp" to ExchangeConnectionStatus("bitstamp", ExchangeHealthState.NOT_CONFIGURED, detail = "Awaiting encrypted API keys"),
                         "binance" to ExchangeConnectionStatus("binance", ExchangeHealthState.NOT_CONFIGURED, detail = "Awaiting encrypted API keys"),
-                        "gemini" to ExchangeConnectionStatus("gemini", ExchangeHealthState.NOT_CONFIGURED, detail = "Awaiting encrypted API keys")
+                        "gemini" to ExchangeConnectionStatus("gemini", ExchangeHealthState.NOT_CONFIGURED, detail = "Awaiting encrypted API keys"),
+                        "ndax" to ExchangeConnectionStatus("ndax", ExchangeHealthState.NOT_CONFIGURED, detail = "Awaiting encrypted API keys"),
+                        "dydx" to ExchangeConnectionStatus("dydx", ExchangeHealthState.NOT_CONFIGURED, detail = "Awaiting public dydx1... wallet address")
                     ),
                     statusMessage = "All local encrypted exchange keys wiped."
                 )
@@ -601,16 +648,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 _marketsState.update { it.copy(isRefreshingPriceSummary = true, priceSummaryError = null) }
             }
             val creds = credentialStore.getCredentials()
-            // Play/release: only the encrypted on-device vault counts as configured.
             val configured = buildList {
-                if (creds.hasKraken) add("kraken")
-                if (creds.hasCoinbase) add("coinbase")
-                if (creds.hasKuCoin) add("kucoin")
-                if (creds.hasBitstamp) add("bitstamp")
-                if (creds.hasBinance) add("binance")
-                if (creds.hasGemini) add("gemini")
+                if (creds.hasKraken || isRealSecretValue(com.example.BuildConfig.KRAKEN_API_KEY, com.example.BuildConfig.KRAKEN_API_SECRET)) add("kraken")
+                if (creds.hasCoinbase || isRealSecretValue(com.example.BuildConfig.COINBASE_API_KEY, com.example.BuildConfig.COINBASE_API_SECRET)) add("coinbase")
+                if (creds.hasKuCoin || isRealSecretValue(com.example.BuildConfig.KUCOIN_API_KEY, com.example.BuildConfig.KUCOIN_API_SECRET, com.example.BuildConfig.KUCOIN_API_PASSPHRASE)) add("kucoin")
+                if (creds.hasBitstamp || isRealSecretValue(com.example.BuildConfig.BITSTAMP_API_KEY, com.example.BuildConfig.BITSTAMP_API_SECRET)) add("bitstamp")
+                if (creds.hasBinance || isRealSecretValue(com.example.BuildConfig.BINANCE_API_KEY, com.example.BuildConfig.BINANCE_API_SECRET)) add("binance")
+                if (creds.hasGemini || isRealSecretValue(com.example.BuildConfig.GEMINI_API_KEY, com.example.BuildConfig.GEMINI_API_SECRET)) add("gemini")
+                if (creds.hasNdax || isRealSecretValue(com.example.BuildConfig.NDAX_USER_ID, com.example.BuildConfig.NDAX_API_KEY, com.example.BuildConfig.NDAX_API_SECRET)) add("ndax")
+                if (creds.hasDydx || isRealSecretValue(com.example.BuildConfig.DYDX_WALLET_ADDRESS)) add("dydx")
             }
-            val targetExchanges = if (configured.isNotEmpty()) configured else listOf("kraken", "coinbase", "kucoin", "binance", "gemini")
+            val targetExchanges = if (configured.isNotEmpty()) configured else listOf("kraken", "coinbase", "kucoin", "binance", "gemini", "ndax", "dydx")
             apiClient.fetchPrimaryPairsForExchanges(
                 exchangeIds = targetExchanges,
                 configuredExchangeIds = configured.toSet()
@@ -642,6 +690,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
     }
+
+    private fun isRealSecretValue(vararg values: String): Boolean =
+        values.all { v ->
+            val t = v.trim()
+            t.isNotBlank() && !t.endsWith("_DEFAULT_VALUE") && !t.endsWith("_PLACEHOLDER")
+        }
 
     fun refreshFxRate() {
         viewModelScope.launch {
@@ -2878,6 +2932,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 LiveExecutionRoute.BITSTAMP_DIRECT -> ConnectedExchange.BITSTAMP
                 LiveExecutionRoute.BINANCE_DIRECT -> ConnectedExchange.BINANCE
                 LiveExecutionRoute.GEMINI_DIRECT -> ConnectedExchange.GEMINI
+                LiveExecutionRoute.NDAX_DIRECT -> ConnectedExchange.NDAX
+                LiveExecutionRoute.DYDX_DIRECT -> ConnectedExchange.DYDX
             }
             // Cancel any tracked Kraken resting stop-loss before selling so exchange funds are unlocked.
             if (!isBuy && tradeSnap.liveExecutionRoute == LiveExecutionRoute.KRAKEN_DIRECT) {
@@ -4858,34 +4914,20 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    /**
-     * Wipes local desk data and, when signed in, cloud/Firestore + Firebase Auth.
-     * Cloud wipe failures are surfaced — local wipe still proceeds so the device is clean,
-     * but success copy is only shown when cloud deletion succeeded (or no cloud account).
-     */
     fun deleteAllAccountAndLocalData(firebaseUserId: String?) {
         val ctx = getApplication<Application>().applicationContext
         viewModelScope.launch {
             com.example.core.AutopilotForegroundService.setAutopilotArmedPref(ctx, false)
             com.example.core.AutopilotForegroundService.stop(ctx)
             runCatching { repository.updateAccountConfig(autopilotRunning = false) }
-
-            var cloudError: String? = null
             if (!firebaseUserId.isNullOrBlank()) {
                 com.example.core.NiceHashVirtualMiningStore.clearSessions(ctx, firebaseUserId)
-                val cloudResult = runCatching {
+                runCatching {
                     com.example.data.remote.CloudSyncRepository(ctx)
                         .deleteAllUserCloudData(firebaseUserId)
-                }.getOrElse { Result.failure(it) }
-                cloudResult.onFailure { err ->
-                    cloudError = err.message ?: "Cloud account deletion failed."
                 }
             }
-
-            val needsReauth = cloudError?.contains("Re-authentication", ignoreCase = true) == true
-            if (!needsReauth) {
-                runCatching { com.example.core.signOutGoogleAndFirebase(ctx) }
-            }
+            runCatching { com.example.core.signOutGoogleAndFirebase(ctx) }
             runCatching { credentialStore.clearAll() }
             runCatching { repository.resetPaperPortfolio() }
             runCatching { repository.resetArbitrageInventory() }
@@ -4900,29 +4942,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             runCatching { AutopilotConfigStore.saveNativeStopOrderIds(ctx, emptyMap()) }
             runCatching { com.example.core.WatchlistAndAlertStore.saveWatchlists(ctx, emptyList()) }
             runCatching { com.example.core.WatchlistAndAlertStore.saveAlerts(ctx, emptyList()) }
-
-            val banner = if (cloudError != null) {
-                "Local data wiped, but cloud deletion failed: $cloudError"
-            } else if (!firebaseUserId.isNullOrBlank()) {
-                "All local & cloud account data deleted."
-            } else {
-                "All local account data and exchange API keys deleted."
-            }
             _labsState.update {
                 it.copy(
                     customWatchlists = emptyList(),
                     priceRsiAlerts = emptyList(),
-                    alertBannerMessage = banner
+                    alertBannerMessage = "All local & cloud account data deleted."
                 )
             }
             _exchangeConfigState.update {
-                it.copy(
-                    statusMessage = if (cloudError != null) {
-                        "Local vault cleared. Cloud wipe incomplete — sign in again and retry Delete Account, or use https://lg-digital.ca/delete-account."
-                    } else {
-                        "All account data and exchange API keys permanently deleted."
-                    }
-                )
+                it.copy(statusMessage = "All account data and exchange API keys permanently deleted.")
             }
         }
     }

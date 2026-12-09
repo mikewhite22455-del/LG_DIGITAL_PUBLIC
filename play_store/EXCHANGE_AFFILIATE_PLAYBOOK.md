@@ -1,10 +1,10 @@
-# LG Digital — 6-Exchange Affiliate Program Playbook
+# LG Digital — 8-Exchange Affiliate Program Playbook
 
 Everything is already wired inside both the **LG Digital Android App** (`ExchangeConfigurationScreen`) and **`lg-digital.ca`** (`/` and `/how-it-works`). Right now, every "Open Account" button safely links to each exchange's official signup page. As soon as an exchange approves your affiliate/referral link, paste it into the matching environment variable below and both the website and app will immediately route signups through your tracked link.
 
 ---
 
-## 1. Where to Apply (All 6 Compatible Exchanges)
+## 1. Where to Apply (All 8 Compatible Exchanges)
 
 | # | Exchange | Official Partner / Affiliate Program | Typical Payout Structure | Env / Secret Variable Name |
 |---|----------|--------------------------------------|--------------------------|----------------------------|
@@ -14,8 +14,10 @@ Everything is already wired inside both the **LG Digital Android App** (`Exchang
 | 4 | **Bitstamp** | https://www.bitstamp.net/affiliate-program/ | Revenue share on referred trader volume | `BITSTAMP_AFFILIATE_URL` |
 | 5 | **Binance** | https://www.binance.com/en/activity/affiliate | Up to 40–50% spot trading commission | `BINANCE_AFFILIATE_URL` |
 | 6 | **Gemini** | https://www.gemini.com/affiliates (Impact network) | CPA bounty per funded/active trader | `GEMINI_AFFILIATE_URL` |
+| 7 | **NDAX Canada** | https://ndax.io/affiliate-program | Canadian CAD Interac spot referral commission | `NDAX_AFFILIATE_URL` |
+| 8 | **dYdX v4** | https://dydx.trade/ (dYdX Affiliate Program) | Perpetuals trading fee share (non-custodial) | `DYDX_AFFILIATE_URL` |
 
-> **Regional Note (Canada / USA):** Some affiliate networks (like Binance) restrict certain provinces/states (e.g., Ontario/US). Always disclose your target geography honestly on the application — Kraken, Coinbase, and Gemini are the strongest North America-friendly programs, while KuCoin, Bitstamp, and Binance convert international Android users well.
+> **Regional Note (Canada / USA):** Some affiliate networks (like Binance) restrict certain provinces/states (e.g., Ontario/US). Always disclose your target geography honestly on the application — NDAX Canada, Kraken, Coinbase, and Gemini are the strongest North America-friendly programs, while KuCoin, Bitstamp, Binance, and dYdX v4 convert international Android users well.
 
 ---
 
@@ -40,6 +42,8 @@ Use this short description when each portal asks *"How will you promote our exch
    - `BITSTAMP_AFFILIATE_URL` = `https://...`
    - `BINANCE_AFFILIATE_URL` = `https://...`
    - `GEMINI_AFFILIATE_URL` = `https://...`
+   - `NDAX_AFFILIATE_URL` = `https://...`
+   - `DYDX_AFFILIATE_URL` = `https://...`
 3. Click **Save Changes** — Render restarts in ~30 seconds and `/api/affiliates` updates all signup buttons on `/` and `/how-it-works` automatically.
 
 ### B. Inside the Android App

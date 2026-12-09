@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -15,17 +16,20 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -43,7 +47,9 @@ private val MobileDirectRoutes = listOf(
     LiveExecutionRoute.KUCOIN_DIRECT,
     LiveExecutionRoute.BITSTAMP_DIRECT,
     LiveExecutionRoute.BINANCE_DIRECT,
-    LiveExecutionRoute.GEMINI_DIRECT
+    LiveExecutionRoute.GEMINI_DIRECT,
+    LiveExecutionRoute.NDAX_DIRECT,
+    LiveExecutionRoute.DYDX_DIRECT
 )
 
 @Composable
@@ -241,7 +247,11 @@ fun LiveServerAndExecutionCard(
                         color = if (selected) LgColors.GoldBright else LgColors.InkPrimary
                     )
                     StatusPill(
-                        text = if (ready) "READY" else "ADD KEYS",
+                        text = when {
+                            ready -> "READY"
+                            route == LiveExecutionRoute.DYDX_DIRECT -> "ADD WALLET"
+                            else -> "ADD KEYS"
+                        },
                         color = if (ready) LgColors.Turquoise else LgColors.Gold
                     )
                 }
@@ -253,10 +263,43 @@ fun LiveServerAndExecutionCard(
             val routeName = state.liveExecutionRoute.shortBadge.lowercase()
                 .split(" ").joinToString(" ") { w -> w.replaceFirstChar { it.uppercase() } }
             Text(
-                text = if (activeStatus.isConfigured) activeStatus.detail else "Configure $routeName keys in Exchange Configuration",
+                text = if (activeStatus.isConfigured) {
+                    activeStatus.detail
+                } else if (state.liveExecutionRoute == LiveExecutionRoute.DYDX_DIRECT) {
+                    "Add your public dydx1... address in Exchange Configuration (non-custodial, zero seed phrases)"
+                } else {
+                    "Configure $routeName keys in Exchange Configuration"
+                },
                 style = MaterialTheme.typography.bodySmall,
                 color = if (activeStatus.isConfigured) LgColors.Turquoise else LgColors.InkSecondary
             )
+        }
+
+        if (state.liveExecutionRoute == LiveExecutionRoute.DYDX_DIRECT) {
+            val uriHandler = LocalUriHandler.current
+            val baseSym = state.symbol.uppercase().substringBefore("-").substringBefore("/")
+            OutlinedButton(
+                onClick = {
+                    runCatching { uriHandler.openUri("https://dydx.trade/trade/${baseSym}-USD") }
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .testTag("trade_open_dydx_web_button")
+            ) {
+                Text(
+                    text = "OPEN DYDX.TRADE ($baseSym-USD) TO SIGN PERPS",
+                    color = LgColors.Turquoise,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(modifier = Modifier.size(6.dp))
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+                    contentDescription = "Open dYdX v4 web terminal",
+                    tint = LgColors.Turquoise,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
         }
 
         GoldMetallicButton(

@@ -290,7 +290,9 @@ enum class ConnectedExchange(
     KUCOIN("kucoin", "KuCoin Spot", "KuCoin"),
     BITSTAMP("bitstamp", "Bitstamp Spot", "Bitstamp"),
     BINANCE("binance", "Binance Spot", "Binance"),
-    GEMINI("gemini", "Gemini ActiveTrader", "Gemini")
+    GEMINI("gemini", "Gemini ActiveTrader", "Gemini"),
+    NDAX("ndax", "NDAX Canada", "NDAX"),
+    DYDX("dydx", "dYdX v4 Perps", "dYdX")
 }
 
 enum class ExecutionMode(val label: String) {
@@ -339,6 +341,18 @@ enum class LiveExecutionRoute(
         label = "Gemini Direct API",
         shortBadge = "GEMINI",
         description = "Direct HMAC-SHA384 signed spot orders on Gemini"
+    ),
+    NDAX_DIRECT(
+        id = "ndax_direct",
+        label = "NDAX Canada Direct API",
+        shortBadge = "NDAX",
+        description = "Direct HMAC-SHA256 signed CAD & crypto spot orders on NDAX"
+    ),
+    DYDX_DIRECT(
+        id = "dydx_direct",
+        label = "dYdX v4 On-Chain Sync",
+        shortBadge = "DYDX V4",
+        description = "Non-custodial on-chain equity, collateral & perp position sync (sign orders on dydx.trade)"
     )
 }
 
