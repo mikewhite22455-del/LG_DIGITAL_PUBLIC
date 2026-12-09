@@ -518,7 +518,7 @@ class LiveTradingClient {
             val krakenPx = runCatching {
                 val req = Request.Builder()
                     .url("https://api.kraken.com/0/public/Ticker?pair=$pair")
-                    .header("User-Agent", "LGDigital-Android/2.5.0")
+                    .header("User-Agent", "LGDigital-Android/${BuildConfig.VERSION_NAME}")
                     .get()
                     .build()
                 client.newCall(req).execute().use { resp ->
@@ -537,7 +537,7 @@ class LiveTradingClient {
         val cbPx = runCatching {
             val req = Request.Builder()
                 .url("https://api.coinbase.com/v2/prices/$sym-USD/spot")
-                .header("User-Agent", "LGDigital-Android/2.5.0")
+                .header("User-Agent", "LGDigital-Android/${BuildConfig.VERSION_NAME}")
                 .get()
                 .build()
             client.newCall(req).execute().use { resp ->
@@ -552,7 +552,7 @@ class LiveTradingClient {
         return runCatching {
             val req = Request.Builder()
                 .url("https://api.binance.com/api/v3/ticker/price?symbol=${sym}USDT")
-                .header("User-Agent", "LGDigital-Android/2.5.0")
+                .header("User-Agent", "LGDigital-Android/${BuildConfig.VERSION_NAME}")
                 .get()
                 .build()
             client.newCall(req).execute().use { resp ->
@@ -724,7 +724,7 @@ class LiveTradingClient {
                     .url("https://api.kraken.com$tbPath")
                     .header("API-Key", apiKey)
                     .header("API-Sign", tbSig)
-                    .header("User-Agent", "LGDigital-Android/2.5.0")
+                    .header("User-Agent", "LGDigital-Android/${BuildConfig.VERSION_NAME}")
                     .post(tbPost.toRequestBody(formMediaType))
                     .build()
                 client.newCall(tbReq).execute().use { tbResp ->

@@ -1,5 +1,6 @@
 package com.example.data.remote
 
+import com.example.BuildConfig
 import com.example.core.RemoteMiningPoolProvider
 import com.example.core.SavedAsicRigConfig
 import com.example.core.SavedRemotePoolAccount
@@ -826,7 +827,7 @@ class AsicFarmClient(
             .header("X-Organization-Id", orgId)
             .header("X-Request-Id", xRequestId)
             .header("X-Auth", "$apiKey:$signatureHex")
-            .header("User-Agent", "LGDigital-Android/2.5.0")
+            .header("User-Agent", "LGDigital-Android/${BuildConfig.VERSION_NAME}")
             .get()
             .build()
 
@@ -844,7 +845,7 @@ class AsicFarmClient(
         val req = Request.Builder()
             .url(url)
             .header("Accept", "application/json")
-            .header("User-Agent", "LGDigital-Android/2.5.0")
+            .header("User-Agent", "LGDigital-Android/${BuildConfig.VERSION_NAME}")
             .get()
             .build()
         httpClient.newCall(req).execute().use { resp ->

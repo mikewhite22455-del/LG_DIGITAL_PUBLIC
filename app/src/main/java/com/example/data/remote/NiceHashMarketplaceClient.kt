@@ -1,5 +1,6 @@
 package com.example.data.remote
 
+import com.example.BuildConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -216,7 +217,7 @@ class NiceHashMarketplaceClient {
     private fun fetchJson(url: String): String {
         val req = Request.Builder()
             .url(url)
-            .header("User-Agent", "LGDigital-Android/2.5.0")
+            .header("User-Agent", "LGDigital-Android/${BuildConfig.VERSION_NAME}")
             .header("Accept", "application/json")
             .build()
         client.newCall(req).execute().use { resp ->
