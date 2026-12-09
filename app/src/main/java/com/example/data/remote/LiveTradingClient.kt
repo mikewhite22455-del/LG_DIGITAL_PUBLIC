@@ -266,7 +266,7 @@ class LiveTradingClient {
             .url("https://api.kraken.com$path")
             .header("API-Key", apiKey)
             .header("API-Sign", signature)
-            .header("User-Agent", "LGDigital-Android/2.0")
+            .header("User-Agent", "LGDigital-Android/${BuildConfig.VERSION_NAME}")
             .post(postData.toRequestBody(formMediaType))
             .build()
 
@@ -294,7 +294,7 @@ class LiveTradingClient {
         val path = "/api/v3/brokerage/accounts"
         val reqBuilder = Request.Builder()
             .url("https://api.coinbase.com$path?limit=25")
-            .header("User-Agent", "LGDigital-Android/2.0")
+            .header("User-Agent", "LGDigital-Android/${BuildConfig.VERSION_NAME}")
             .header("Accept", "application/json")
             .get()
 
@@ -402,7 +402,7 @@ class LiveTradingClient {
         val request = Request.Builder()
             .url("https://api.binance.com/api/v3/account?$query&signature=$signature")
             .header("X-MBX-APIKEY", apiKey)
-            .header("User-Agent", "LGDigital-Android/2.4")
+            .header("User-Agent", "LGDigital-Android/${BuildConfig.VERSION_NAME}")
             .get()
             .build()
 
@@ -688,7 +688,7 @@ class LiveTradingClient {
             .url("https://api.kraken.com$path")
             .header("API-Key", apiKey)
             .header("API-Sign", signature)
-            .header("User-Agent", "LGDigital-Android/2.0")
+            .header("User-Agent", "LGDigital-Android/${BuildConfig.VERSION_NAME}")
             .post(postData.toRequestBody(formMediaType))
             .build()
 
@@ -764,7 +764,7 @@ class LiveTradingClient {
         val path = "/api/v3/brokerage/accounts"
         val reqBuilder = Request.Builder()
             .url("https://api.coinbase.com$path?limit=250")
-            .header("User-Agent", "LGDigital-Android/2.0")
+            .header("User-Agent", "LGDigital-Android/${BuildConfig.VERSION_NAME}")
             .header("Accept", "application/json")
             .get()
 
@@ -956,7 +956,7 @@ class LiveTradingClient {
         val request = Request.Builder()
             .url("https://api.binance.com/api/v3/account?$query&signature=$signature")
             .header("X-MBX-APIKEY", apiKey)
-            .header("User-Agent", "LGDigital-Android/2.4")
+            .header("User-Agent", "LGDigital-Android/${BuildConfig.VERSION_NAME}")
             .get()
             .build()
 
@@ -1719,7 +1719,7 @@ class LiveTradingClient {
                 .url("https://api.kraken.com$path")
                 .header("API-Key", apiKey)
                 .header("API-Sign", signature)
-                .header("User-Agent", "LGDigital-Android/2.0")
+                .header("User-Agent", "LGDigital-Android/${BuildConfig.VERSION_NAME}")
                 .post(postData.toRequestBody(formMediaType))
                 .build()
 
@@ -1810,7 +1810,7 @@ class LiveTradingClient {
                 .url("https://api.kraken.com$path")
                 .header("API-Key", apiKey)
                 .header("API-Sign", signature)
-                .header("User-Agent", "LGDigital-Android/2.0")
+                .header("User-Agent", "LGDigital-Android/${BuildConfig.VERSION_NAME}")
                 .post(postData.toRequestBody(formMediaType))
                 .build()
 
