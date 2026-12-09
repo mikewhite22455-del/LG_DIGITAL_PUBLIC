@@ -53,40 +53,14 @@ jobs:
             fi
           fi
 
-      - name: Prepare optional runtime API secrets (.env)
+      - name: Prepare Play-safe .env (no exchange API secrets in the APK)
         shell: bash
-        env:
-          LG_LIVE_API_TOKEN: ${{ secrets.LG_LIVE_API_TOKEN }}
-          KRAKEN_API_KEY: ${{ secrets.KRAKEN_API_KEY }}
-          KRAKEN_API_SECRET: ${{ secrets.KRAKEN_API_SECRET }}
-          COINBASE_API_KEY: ${{ secrets.COINBASE_API_KEY }}
-          COINBASE_API_SECRET: ${{ secrets.COINBASE_API_SECRET }}
-          KUCOIN_API_KEY: ${{ secrets.KUCOIN_API_KEY }}
-          KUCOIN_API_SECRET: ${{ secrets.KUCOIN_API_SECRET }}
-          KUCOIN_API_PASSPHRASE: ${{ secrets.KUCOIN_API_PASSPHRASE }}
-          BITSTAMP_API_KEY: ${{ secrets.BITSTAMP_API_KEY }}
-          BITSTAMP_API_SECRET: ${{ secrets.BITSTAMP_API_SECRET }}
         run: |
+          # Keep placeholder defaults from .env.example so BuildConfig fields exist,
+          # but never inject real Kraken/Coinbase/KuCoin/Bitstamp/Binance/Gemini
+          # API keys into release/Play builds. Live trading uses the on-device vault.
           cp .env.example .env
-          write_secret() {
-            local key="$1"
-            local val="$2"
-            if [ -n "$val" ]; then
-              grep -v "^${key}=" .env > .env.tmp || true
-              mv .env.tmp .env
-              printf '%s=%s\n' "$key" "$val" >> .env
-            fi
-          }
-          write_secret "LG_LIVE_API_TOKEN" "$LG_LIVE_API_TOKEN"
-          write_secret "KRAKEN_API_KEY" "$KRAKEN_API_KEY"
-          write_secret "KRAKEN_API_SECRET" "$KRAKEN_API_SECRET"
-          write_secret "COINBASE_API_KEY" "$COINBASE_API_KEY"
-          write_secret "COINBASE_API_SECRET" "$COINBASE_API_SECRET"
-          write_secret "KUCOIN_API_KEY" "$KUCOIN_API_KEY"
-          write_secret "KUCOIN_API_SECRET" "$KUCOIN_API_SECRET"
-          write_secret "KUCOIN_API_PASSPHRASE" "$KUCOIN_API_PASSPHRASE"
-          write_secret "BITSTAMP_API_KEY" "$BITSTAMP_API_KEY"
-          write_secret "BITSTAMP_API_SECRET" "$BITSTAMP_API_SECRET"
+          echo "Play-safe .env prepared (exchange API secrets left as placeholders)."
 
       - name: Prepare Firebase google-services.json
         shell: bash

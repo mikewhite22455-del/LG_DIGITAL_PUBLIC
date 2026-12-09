@@ -355,6 +355,35 @@ async function fetchCoinbaseVenue(fetchFn) {
   return quotes;
 }
 
+/**
+ * Live exchange order/account routes require either:
+ * - Authorization: Bearer <LG_LIVE_API_TOKEN>, or
+ * - a valid owner-session bearer from /api/owner/auth/login
+ * When neither token nor owner auth can succeed and LG_LIVE_API_TOKEN is unset, returns 503.
+ */
+async function authorizeLiveTrading(req, growth, env) {
+  const configured = String(env?.LG_LIVE_API_TOKEN || "").trim();
+  const authHeader = String(req.headers.authorization || "");
+  if (configured && authHeader === `Bearer ${configured}`) {
+    return { ok: true };
+  }
+  if (await growth.verifyBearerHeader(authHeader)) {
+    return { ok: true };
+  }
+  if (!configured) {
+    return {
+      ok: false,
+      status: 503,
+      error: "Live exchange endpoints are disabled until LG_LIVE_API_TOKEN or owner authentication is configured.",
+    };
+  }
+  return {
+    ok: false,
+    status: 401,
+    error: "Live trading authentication required.",
+  };
+}
+
 async function readJsonBody(req, maxBytes = 16_384) {
   const chunks = [];
   let total = 0;
@@ -583,6 +612,14 @@ export function createApp({
         res.writeHead(405, { Allow: "GET" }).end();
         return;
       }
+      {
+        const gate = await authorizeLiveTrading(req, growth, env);
+        if (!gate.ok) {
+          res.writeHead(gate.status, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+          res.end(JSON.stringify({ error: gate.error }));
+          return;
+        }
+      }
       try {
         const body = await readJsonBody(req);
         const receipt = await executeLiveExchangeOrder(body, { env, fetchFn: fetchLive });
@@ -661,6 +698,14 @@ export function createApp({
       return;
     }
     if (path === "/api/live/account") {
+      {
+        const gate = await authorizeLiveTrading(req, growth, env);
+        if (!gate.ok) {
+          res.writeHead(gate.status, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+          res.end(JSON.stringify({ error: gate.error }));
+          return;
+        }
+      }
       try {
         const venue = urlObj.searchParams.get("venue") || "coinbase";
         const account = await fetchLiveExchangeAccount(venue, { env, fetchFn: fetchLive });

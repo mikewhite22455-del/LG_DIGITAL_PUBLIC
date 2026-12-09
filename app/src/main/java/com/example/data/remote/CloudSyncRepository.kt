@@ -293,23 +293,78 @@ class CloudSyncRepository(
 
     /**
      * Permanently deletes all user-owned Firestore documents (portfolios, alerts, strategies,
-     * watchlists, and user profile) and attempts to delete or sign out the Firebase Auth user.
+     * watchlists, and user profile) and the Firebase Auth user.
+     *
+     * Failures are returned — callers must not report success when this Result is failure.
+     * Auth deletion that requires recent login returns a clear re-authentication error.
      */
     suspend fun deleteAllUserCloudData(userId: String): Result<Unit> {
         val uid = runCatching { requireUserId(userId) }.getOrElse { return Result.failure(it) }
+        val failures = mutableListOf<String>()
         return try {
             val userDoc = db.collection("users").document(uid)
             val subCollections = listOf("portfolios", "alerts", "strategies", "watchlists")
             for (colName in subCollections) {
-                val snap = runCatching { userDoc.collection(colName).get().await() }.getOrNull()
-                snap?.documents?.forEach { doc ->
-                    runCatching { doc.reference.delete().await() }
+                val path = "${userDoc.path}/$colName"
+                try {
+                    val snap = userDoc.collection(colName).get().await()
+                    for (doc in snap.documents) {
+                        try {
+                            doc.reference.delete().await()
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            handleFirestoreError(e, OperationType.DELETE, doc.reference.path)
+                            failures += "Failed to delete ${doc.reference.path}: ${e.message ?: e.javaClass.simpleName}"
+                        }
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    handleFirestoreError(e, OperationType.LIST, path)
+                    failures += "Failed to list $path: ${e.message ?: e.javaClass.simpleName}"
                 }
             }
-            runCatching { userDoc.delete().await() }
-            runCatching { auth.currentUser?.delete()?.await() }
+            try {
+                userDoc.delete().await()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                handleFirestoreError(e, OperationType.DELETE, userDoc.path)
+                failures += "Failed to delete profile ${userDoc.path}: ${e.message ?: e.javaClass.simpleName}"
+            }
+
+            val current = auth.currentUser
+            if (current != null) {
+                try {
+                    current.delete().await()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    val msg = e.message.orEmpty()
+                    val needsReauth = msg.contains("recent", ignoreCase = true) ||
+                        msg.contains("requires-recent-login", ignoreCase = true) ||
+                        e.javaClass.simpleName.contains("RecentLogin", ignoreCase = true)
+                    if (needsReauth) {
+                        return Result.failure(
+                            IllegalStateException(
+                                "Re-authentication required before account deletion. Sign in again, then retry Delete Account.",
+                                e
+                            )
+                        )
+                    }
+                    failures += "Failed to delete Firebase Auth account: ${e.message ?: e.javaClass.simpleName}"
+                }
+            }
             runCatching { auth.signOut() }
-            Result.success(Unit)
+
+            if (failures.isEmpty()) {
+                Result.success(Unit)
+            } else {
+                Result.failure(
+                    IllegalStateException("Account deletion incomplete: ${failures.joinToString("; ")}")
+                )
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

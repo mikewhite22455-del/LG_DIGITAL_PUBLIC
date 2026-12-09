@@ -1,6 +1,5 @@
 package com.example.data.remote
 
-import com.example.BuildConfig
 import com.example.data.local.EncryptedExchangeCredentialStore
 import com.example.data.local.EncryptedExchangeCredentials
 import com.example.viewmodel.ExchangeConnectionStatus
@@ -70,43 +69,13 @@ class ExchangePingService(
         else -> ""
     }
 
-    private fun isRealBuildSecret(value: String): Boolean {
-        val t = value.trim()
-        return t.isNotBlank() && !t.endsWith("_DEFAULT_VALUE") && !t.endsWith("_PLACEHOLDER")
-    }
-
     private fun credentialSourceLabel(id: String, creds: EncryptedExchangeCredentials): String = when (id) {
-        "kraken" -> when {
-            creds.hasKraken -> "Encrypted DataStore"
-            isRealBuildSecret(BuildConfig.KRAKEN_API_KEY) && isRealBuildSecret(BuildConfig.KRAKEN_API_SECRET) -> "App Secrets"
-            else -> "Not Stored"
-        }
-        "coinbase" -> when {
-            creds.hasCoinbase -> "Encrypted DataStore"
-            isRealBuildSecret(BuildConfig.COINBASE_API_KEY) && isRealBuildSecret(BuildConfig.COINBASE_API_SECRET) -> "App Secrets"
-            else -> "Not Stored"
-        }
-        "kucoin" -> when {
-            creds.hasKuCoin -> "Encrypted DataStore"
-            isRealBuildSecret(BuildConfig.KUCOIN_API_KEY) && isRealBuildSecret(BuildConfig.KUCOIN_API_SECRET) &&
-                isRealBuildSecret(BuildConfig.KUCOIN_API_PASSPHRASE) -> "App Secrets"
-            else -> "Not Stored"
-        }
-        "bitstamp" -> when {
-            creds.hasBitstamp -> "Encrypted DataStore"
-            isRealBuildSecret(BuildConfig.BITSTAMP_API_KEY) && isRealBuildSecret(BuildConfig.BITSTAMP_API_SECRET) -> "App Secrets"
-            else -> "Not Stored"
-        }
-        "binance" -> when {
-            creds.hasBinance -> "Encrypted DataStore"
-            isRealBuildSecret(BuildConfig.BINANCE_API_KEY) && isRealBuildSecret(BuildConfig.BINANCE_API_SECRET) -> "App Secrets"
-            else -> "Not Stored"
-        }
-        "gemini" -> when {
-            creds.hasGemini -> "Encrypted DataStore"
-            isRealBuildSecret(BuildConfig.GEMINI_API_KEY) && isRealBuildSecret(BuildConfig.GEMINI_API_SECRET) -> "App Secrets"
-            else -> "Not Stored"
-        }
+        "kraken" -> if (creds.hasKraken) "Encrypted DataStore" else "Not Stored"
+        "coinbase" -> if (creds.hasCoinbase) "Encrypted DataStore" else "Not Stored"
+        "kucoin" -> if (creds.hasKuCoin) "Encrypted DataStore" else "Not Stored"
+        "bitstamp" -> if (creds.hasBitstamp) "Encrypted DataStore" else "Not Stored"
+        "binance" -> if (creds.hasBinance) "Encrypted DataStore" else "Not Stored"
+        "gemini" -> if (creds.hasGemini) "Encrypted DataStore" else "Not Stored"
         else -> "Not Stored"
     }
 

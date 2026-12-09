@@ -550,7 +550,12 @@ fun SecureSettingsScreen(
                         color = LgColors.InkSecondary
                     )
                     Text(
-                        text = "Your real exchange funds on $supportedExchangeNames are never affected.",
+                        text = "Your real exchange funds on $supportedExchangeNames are never affected." +
+                            if (isSignedIn) {
+                                " If Google requires recent login, sign in again and retry deletion, or use https://lg-digital.ca/delete-account."
+                            } else {
+                                ""
+                            },
                         style = MaterialTheme.typography.labelSmall,
                         color = LgColors.Turquoise
                     )

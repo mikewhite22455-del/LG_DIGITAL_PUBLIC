@@ -11,6 +11,9 @@ async function usingServer(app, run) {
   }
 }
 
+const LIVE_TOKEN = "test-live-api-token";
+const liveAuth = { Authorization: `Bearer ${LIVE_TOKEN}` };
+
 test("market data is filtered, cached, and served alongside the site", async () => {
   let calls = 0;
   let clock = 1_000;
@@ -206,13 +209,21 @@ test("live exchange routes enforce server secrets, explicit confirmation, safety
     assert.equal(statusBody.venues.coinbase.configured, false);
     assert.equal(statusBody.venues.kucoin.configured, false);
 
-    const accRes = await fetch(`${base}/api/live/account?venue=coinbase`);
-    assert.equal(accRes.status, 400);
-    assert.match((await accRes.json()).error, /not configured/);
+    const accResUnauth = await fetch(`${base}/api/live/account?venue=coinbase`);
+    assert.equal(accResUnauth.status, 503);
+    assert.match((await accResUnauth.json()).error, /disabled|authentication/i);
+
+    const orderUnauth = await fetch(`${base}/api/live/order`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ venue: "coinbase", side: "BUY", coinId: "bitcoin", amountUsd: 10, price: 1, maxOrderUsd: 100, confirmed: true }),
+    });
+    assert.equal(orderUnauth.status, 503);
   });
 
   const appConfigured = createApp({
     env: {
+      LG_LIVE_API_TOKEN: LIVE_TOKEN,
       COINBASE_API_KEY: "cb-test-key",
       COINBASE_API_SECRET: "cb-test-secret",
       KUCOIN_API_KEY: "kc-test-key",
@@ -265,18 +276,18 @@ test("live exchange routes enforce server secrets, explicit confirmation, safety
     assert.equal(st.venues.coinbase.configured, true);
     assert.equal(st.venues.kucoin.configured, true);
 
-    const cbAcc = await (await fetch(`${base}/api/live/account?venue=coinbase`)).json();
+    const cbAcc = await (await fetch(`${base}/api/live/account?venue=coinbase`, { headers: liveAuth })).json();
     assert.equal(cbAcc.cash, 2500.5);
     assert.equal(cbAcc.holdings.bitcoin, 25_000_000);
 
-    const kcAcc = await (await fetch(`${base}/api/live/account?venue=kucoin`)).json();
+    const kcAcc = await (await fetch(`${base}/api/live/account?venue=kucoin`, { headers: liveAuth })).json();
     assert.equal(kcAcc.cash, 1200);
     assert.equal(kcAcc.holdings.kaspa, 500_000_000_000);
 
     // Reject unconfirmed order
     const unconfirmed = await fetch(`${base}/api/live/order`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...liveAuth },
       body: JSON.stringify({ venue: "coinbase", side: "BUY", coinId: "bitcoin", amountUsd: 50, price: 95000, maxOrderUsd: 100, confirmed: false }),
     });
     assert.equal(unconfirmed.status, 400);
@@ -284,7 +295,7 @@ test("live exchange routes enforce server secrets, explicit confirmation, safety
     // Reject order over safety cap
     const overCap = await fetch(`${base}/api/live/order`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...liveAuth },
       body: JSON.stringify({ venue: "coinbase", side: "BUY", coinId: "bitcoin", amountUsd: 250, price: 95000, maxOrderUsd: 100, confirmed: true }),
     });
     assert.equal(overCap.status, 400);
@@ -293,7 +304,7 @@ test("live exchange routes enforce server secrets, explicit confirmation, safety
     // Execute confirmed Coinbase order
     const cbOrd = await fetch(`${base}/api/live/order`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...liveAuth },
       body: JSON.stringify({ venue: "coinbase", side: "BUY", coinId: "bitcoin", amountUsd: 75, price: 95000, maxOrderUsd: 100, confirmed: true }),
     });
     assert.equal(cbOrd.status, 200);
@@ -304,7 +315,7 @@ test("live exchange routes enforce server secrets, explicit confirmation, safety
     // Execute confirmed KuCoin order (including KAS)
     const kcOrd = await fetch(`${base}/api/live/order`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...liveAuth },
       body: JSON.stringify({ venue: "kucoin", side: "BUY", coinId: "kaspa", amountUsd: 50, price: 0.15, maxOrderUsd: 100, confirmed: true }),
     });
     assert.equal(kcOrd.status, 200);
@@ -323,6 +334,7 @@ test("compliance pages, SEO files, healthz, security headers, and Kraken Pro liv
   const krakenSecretBase64 = Buffer.from("super-secret-kraken-test-key-bytes").toString("base64");
   const app = createApp({
     env: {
+      LG_LIVE_API_TOKEN: LIVE_TOKEN,
       KRAKEN_API_KEY: "krk-test-key",
       KRAKEN_API_SECRET: krakenSecretBase64,
       KRAKEN_AFFILIATE_URL: "https://kraken.pxf.io/lg-digital-test",
@@ -485,14 +497,14 @@ test("compliance pages, SEO files, healthz, security headers, and Kraken Pro liv
     const st = await (await fetch(`${base}/api/live/status`)).json();
     assert.equal(st.venues.kraken.configured, true);
 
-    const krkAcc = await (await fetch(`${base}/api/live/account?venue=kraken`)).json();
+    const krkAcc = await (await fetch(`${base}/api/live/account?venue=kraken`, { headers: liveAuth })).json();
     assert.equal(krkAcc.cash, 3450.25);
     assert.equal(krkAcc.holdings.bitcoin, 50_000_000);
     assert.equal(krkAcc.holdings.kaspa, 250_000_000_000);
 
     const krkOrd = await fetch(`${base}/api/live/order`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...liveAuth },
       body: JSON.stringify({ venue: "kraken", side: "BUY", coinId: "kaspa", amountUsd: 60, price: 0.12, maxOrderUsd: 100, confirmed: true }),
     });
     assert.equal(krkOrd.status, 200);
@@ -690,6 +702,7 @@ test("exchange broker tags attach Kraken userref, KuCoin KC-API-PARTNER headers,
   const krakenSecretBase64 = Buffer.from("kraken-broker-test-secret-bytes").toString("base64");
   const app = createApp({
     env: {
+      LG_LIVE_API_TOKEN: LIVE_TOKEN,
       KRAKEN_API_KEY: "krk-key",
       KRAKEN_API_SECRET: krakenSecretBase64,
       KRAKEN_BROKER_ID: "777001",
@@ -725,7 +738,7 @@ test("exchange broker tags attach Kraken userref, KuCoin KC-API-PARTNER headers,
 
     const krkRes = await (await fetch(`${base}/api/live/order`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...liveAuth },
       body: JSON.stringify({ venue: "kraken", side: "BUY", coinId: "bitcoin", amountUsd: 50, price: 95000, maxOrderUsd: 100, confirmed: true }),
     })).json();
     assert.equal(krkRes.brokerTagApplied, true);
@@ -735,7 +748,7 @@ test("exchange broker tags attach Kraken userref, KuCoin KC-API-PARTNER headers,
 
     const kcRes = await (await fetch(`${base}/api/live/order`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...liveAuth },
       body: JSON.stringify({ venue: "kucoin", side: "BUY", coinId: "kaspa", amountUsd: 40, price: 0.15, maxOrderUsd: 100, confirmed: true }),
     })).json();
     assert.equal(kcRes.brokerTagApplied, true);
@@ -747,7 +760,7 @@ test("exchange broker tags attach Kraken userref, KuCoin KC-API-PARTNER headers,
 
     const cbRes = await (await fetch(`${base}/api/live/order`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...liveAuth },
       body: JSON.stringify({ venue: "coinbase", side: "BUY", coinId: "ethereum", amountUsd: 60, price: 3200, maxOrderUsd: 100, confirmed: true }),
     })).json();
     assert.equal(cbRes.brokerTagApplied, true);

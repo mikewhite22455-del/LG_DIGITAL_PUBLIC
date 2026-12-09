@@ -296,7 +296,8 @@ fun LgDigitalAppShell(
                 val synced = MemberSession(
                     displayName = user.displayName?.takeIf { it.isNotBlank() } ?: "LG Trader",
                     provider = "Google Cloud Sync",
-                    handleOrEmail = user.email ?: user.uid
+                    handleOrEmail = user.email ?: user.uid,
+                    verifiedCloudAccount = true
                 )
                 memberSession = synced
                 MemberSessionPrefs.save(context, synced)
@@ -1133,7 +1134,8 @@ fun LgDigitalAppShell(
                                 val synced = MemberSession(
                                     displayName = user.displayName?.takeIf { it.isNotBlank() } ?: "LG Trader",
                                     provider = "Google Cloud Sync",
-                                    handleOrEmail = user.email ?: user.uid
+                                    handleOrEmail = user.email ?: user.uid,
+                                    verifiedCloudAccount = true
                                 )
                                 memberSession = synced
                                 MemberSessionPrefs.save(context, synced)
@@ -1259,7 +1261,8 @@ fun LgDigitalAppShell(
                                 val synced = MemberSession(
                                     displayName = user.displayName?.takeIf { it.isNotBlank() } ?: "LG Trader",
                                     provider = "Google Cloud Sync",
-                                    handleOrEmail = user.email ?: user.uid
+                                    handleOrEmail = user.email ?: user.uid,
+                                    verifiedCloudAccount = true
                                 )
                                 memberSession = synced
                                 MemberSessionPrefs.save(context, synced)

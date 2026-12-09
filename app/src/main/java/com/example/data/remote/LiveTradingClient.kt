@@ -32,9 +32,10 @@ import com.example.core.KrakenPairRegistry
  * Direct signed spot trading API client for Android Command:
  *  - Kraken Pro, Coinbase Advanced Trade, KuCoin, and Bitstamp
  *
- * Credential resolution priority:
+ * Credential resolution:
  *  1) Local AndroidKeyStore AES-256-GCM Encrypted DataStore vault (Exchange Configuration screen)
- *  2) Optional BuildConfig fallback (AI Studio Secrets panel)
+ *  2) Debug builds only: optional BuildConfig placeholders for local engineering
+ *  Release/Play builds never use baked-in exchange API secrets.
  *
  * Security notes:
  *  - Secrets, signatures, and Authorization headers are never logged or leaked into error strings.
@@ -74,9 +75,14 @@ class LiveTradingClient {
         return trimmed.isNotBlank() && !trimmed.endsWith("_DEFAULT_VALUE") && !trimmed.endsWith("_PLACEHOLDER")
     }
 
+    /**
+     * Release/Play builds use the on-device vault only.
+     * Debug builds may fall back to BuildConfig placeholders for local engineering.
+     */
     private fun resolveSecret(stored: String, fallback: String): String {
         val s = com.example.data.local.EncryptedExchangeCredentialStore.sanitizeHeaderCredential(stored)
         if (s.isNotBlank()) return s
+        if (!BuildConfig.DEBUG) return ""
         val f = com.example.data.local.EncryptedExchangeCredentialStore.sanitizeHeaderCredential(fallback)
         return if (isRealSecret(f)) f else ""
     }

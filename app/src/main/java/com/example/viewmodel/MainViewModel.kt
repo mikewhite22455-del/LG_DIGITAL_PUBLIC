@@ -601,13 +601,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 _marketsState.update { it.copy(isRefreshingPriceSummary = true, priceSummaryError = null) }
             }
             val creds = credentialStore.getCredentials()
+            // Play/release: only the encrypted on-device vault counts as configured.
             val configured = buildList {
-                if (creds.hasKraken || isRealSecretValue(com.example.BuildConfig.KRAKEN_API_KEY, com.example.BuildConfig.KRAKEN_API_SECRET)) add("kraken")
-                if (creds.hasCoinbase || isRealSecretValue(com.example.BuildConfig.COINBASE_API_KEY, com.example.BuildConfig.COINBASE_API_SECRET)) add("coinbase")
-                if (creds.hasKuCoin || isRealSecretValue(com.example.BuildConfig.KUCOIN_API_KEY, com.example.BuildConfig.KUCOIN_API_SECRET, com.example.BuildConfig.KUCOIN_API_PASSPHRASE)) add("kucoin")
-                if (creds.hasBitstamp || isRealSecretValue(com.example.BuildConfig.BITSTAMP_API_KEY, com.example.BuildConfig.BITSTAMP_API_SECRET)) add("bitstamp")
-                if (creds.hasBinance || isRealSecretValue(com.example.BuildConfig.BINANCE_API_KEY, com.example.BuildConfig.BINANCE_API_SECRET)) add("binance")
-                if (creds.hasGemini || isRealSecretValue(com.example.BuildConfig.GEMINI_API_KEY, com.example.BuildConfig.GEMINI_API_SECRET)) add("gemini")
+                if (creds.hasKraken) add("kraken")
+                if (creds.hasCoinbase) add("coinbase")
+                if (creds.hasKuCoin) add("kucoin")
+                if (creds.hasBitstamp) add("bitstamp")
+                if (creds.hasBinance) add("binance")
+                if (creds.hasGemini) add("gemini")
             }
             val targetExchanges = if (configured.isNotEmpty()) configured else listOf("kraken", "coinbase", "kucoin", "binance", "gemini")
             apiClient.fetchPrimaryPairsForExchanges(
@@ -641,12 +642,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
     }
-
-    private fun isRealSecretValue(vararg values: String): Boolean =
-        values.all { v ->
-            val t = v.trim()
-            t.isNotBlank() && !t.endsWith("_DEFAULT_VALUE") && !t.endsWith("_PLACEHOLDER")
-        }
 
     fun refreshFxRate() {
         viewModelScope.launch {
@@ -4863,20 +4858,34 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /**
+     * Wipes local desk data and, when signed in, cloud/Firestore + Firebase Auth.
+     * Cloud wipe failures are surfaced — local wipe still proceeds so the device is clean,
+     * but success copy is only shown when cloud deletion succeeded (or no cloud account).
+     */
     fun deleteAllAccountAndLocalData(firebaseUserId: String?) {
         val ctx = getApplication<Application>().applicationContext
         viewModelScope.launch {
             com.example.core.AutopilotForegroundService.setAutopilotArmedPref(ctx, false)
             com.example.core.AutopilotForegroundService.stop(ctx)
             runCatching { repository.updateAccountConfig(autopilotRunning = false) }
+
+            var cloudError: String? = null
             if (!firebaseUserId.isNullOrBlank()) {
                 com.example.core.NiceHashVirtualMiningStore.clearSessions(ctx, firebaseUserId)
-                runCatching {
+                val cloudResult = runCatching {
                     com.example.data.remote.CloudSyncRepository(ctx)
                         .deleteAllUserCloudData(firebaseUserId)
+                }.getOrElse { Result.failure(it) }
+                cloudResult.onFailure { err ->
+                    cloudError = err.message ?: "Cloud account deletion failed."
                 }
             }
-            runCatching { com.example.core.signOutGoogleAndFirebase(ctx) }
+
+            val needsReauth = cloudError?.contains("Re-authentication", ignoreCase = true) == true
+            if (!needsReauth) {
+                runCatching { com.example.core.signOutGoogleAndFirebase(ctx) }
+            }
             runCatching { credentialStore.clearAll() }
             runCatching { repository.resetPaperPortfolio() }
             runCatching { repository.resetArbitrageInventory() }
@@ -4891,15 +4900,29 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             runCatching { AutopilotConfigStore.saveNativeStopOrderIds(ctx, emptyMap()) }
             runCatching { com.example.core.WatchlistAndAlertStore.saveWatchlists(ctx, emptyList()) }
             runCatching { com.example.core.WatchlistAndAlertStore.saveAlerts(ctx, emptyList()) }
+
+            val banner = if (cloudError != null) {
+                "Local data wiped, but cloud deletion failed: $cloudError"
+            } else if (!firebaseUserId.isNullOrBlank()) {
+                "All local & cloud account data deleted."
+            } else {
+                "All local account data and exchange API keys deleted."
+            }
             _labsState.update {
                 it.copy(
                     customWatchlists = emptyList(),
                     priceRsiAlerts = emptyList(),
-                    alertBannerMessage = "All local & cloud account data deleted."
+                    alertBannerMessage = banner
                 )
             }
             _exchangeConfigState.update {
-                it.copy(statusMessage = "All account data and exchange API keys permanently deleted.")
+                it.copy(
+                    statusMessage = if (cloudError != null) {
+                        "Local vault cleared. Cloud wipe incomplete — sign in again and retry Delete Account, or use https://lg-digital.ca/delete-account."
+                    } else {
+                        "All account data and exchange API keys permanently deleted."
+                    }
+                )
             }
         }
     }

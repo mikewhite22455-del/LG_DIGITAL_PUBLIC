@@ -74,25 +74,32 @@ LG Digital is a non-custodial software tool and does not hold, custody, or trans
 
 ## 3. Play Console — Data Safety Form Answers
 
+Answer from **actual app behavior**, not aspirational marketing copy.
+
 | Play Console Question | Recommended Answer |
 | :--- | :--- |
-| Does your app collect or share any of the required user data types? | **Yes** (only when user opts into Google Sign-In / Cloud Sync) |
-| Is all of the user data collected by your app encrypted in transit? | **Yes** (HTTPS/TLS enforced; `usesCleartextTraffic="false"`) |
-| Do you provide a way for users to request that their data is deleted? | **Yes** — Both in-app (`Secure Settings → Account & Data Deletion`) and web (`https://lg-digital.ca/delete-account`) |
-| **Personal Info → Name** | **Collected** (Optional; Google Sign-In display name) · Purpose: App functionality, Account management · Not shared · Not sold |
-| **Personal Info → Email address** | **Collected** (Optional; Google Sign-In email) · Purpose: App functionality, Account management · Not shared · Not sold |
-| **Personal Info → User IDs** | **Collected** (Optional; Firebase UID for owner-only Firestore sync) · Purpose: App functionality, Account management · Not shared · Not sold |
-| **Financial Info** | **Not collected off-device by developer** (Exchange API keys stay encrypted locally in Android Keystore AES-256-GCM; never uploaded to LG Digital servers or Firestore) |
-| **Photos / Videos / Camera** | **Not collected** (Optional camera QR scan is processed 100% on-device via ML Kit and discarded immediately) |
+| Does your app collect or share any of the required user data types? | **Yes** |
+| Is all of the user data collected by your app encrypted in transit? | **Yes** (HTTPS/TLS; `usesCleartextTraffic="false"`) |
+| Do you provide a way for users to request that their data is deleted? | **Yes** — In-app (`Secure Settings → Account & Data Deletion`) and web (`https://lg-digital.ca/delete-account`). Cloud wipe failures are reported honestly; re-authentication may be required. |
+| **Personal Info → Name** | **Collected** (Optional; Google / email account display name) · App functionality, Account management · Not shared · Not sold |
+| **Personal Info → Email address** | **Collected** (Optional; Google Sign-In or Firebase email/password) · App functionality, Account management · Not shared · Not sold |
+| **Personal Info → User IDs** | **Collected** (Optional; Firebase UID for owner-only Firestore sync) · App functionality, Account management · Not shared · Not sold |
+| **Financial Info → User payment info** | **Collected by Google Play** for subscriptions (Play Billing). LG Digital does not collect card numbers. |
+| **Financial Info → Other financial info** | **Processed on-device / optionally sent to Firebase AI when the user requests AI portfolio insights** — paper/live holdings, cash, and equity context may be included in AI prompts. Exchange API **secrets** stay in the on-device AES-256-GCM vault and are **never** uploaded to LG Digital servers or Firestore. Declare portfolio/holdings processing if Play Console asks about financial info used for app functionality / personalization. |
+| **App activity / In-app search / Other actions** | AI Advisor prompts the user types are sent to **Firebase AI** (Google) to generate responses. |
+| **Photos / Videos / Camera** | **Not collected** (Optional camera QR scan is processed on-device via ML Kit and discarded) |
+| **Device or other IDs** | App Check / Play Integrity attestation tokens (release) · App functionality / fraud prevention · Handled by Google Play Integrity / Firebase App Check |
 | **Third-party Ads / Tracking** | **No** (Zero ad SDKs, zero cross-app tracking, zero data brokering) |
+
+**Sign-in honesty for reviewers:** Only **Google Sign-In** and **Firebase email/password** create verified cloud accounts. **Paper Mode** is a local unverified profile (no cloud identity). Facebook/Telegram are community links only — not sign-in providers.
 
 ---
 
 ## 4. Play Console — Financial Features Declaration
 
-- **Financial Features Selection:** Select **Cryptocurrency exchange / trading software** (or **My app doesn't provide any financial features** only if Play Console scopes cryptocurrency specifically to custodial exchanges — if prompted for crypto/trading tools, select the non-custodial software / API client option or explain clearly in the notes):
+- **Financial Features Selection:** Select **Cryptocurrency exchange / trading software** (non-custodial client). Do **not** claim “no financial features” — the app supports paper trading, live trade-only API execution, subscriptions, and portfolio analytics.
 - **Pasteable Explanation (if prompted for details):**
-  > LG Digital is strictly a **non-custodial** software utility and market-analytics desk. LG Digital does not hold, custody, pool, transmit, or exchange user funds, fiat currency, or cryptocurrency, does not perform on-device cryptocurrency mining (Adaptive Miner provides remote read-only hardware/pool monitoring and educational profitability calculators only, with live hashpower purchasing disabled), and does not provide custodial wallets, lending, credit, or investment advice. Users may connect their own pre-existing Kraken Pro, Coinbase Advanced, KuCoin, Bitstamp, Binance Spot, or Gemini accounts via trade-only API keys (with withdrawals disabled) stored solely in local hardware-backed Android Keystore encryption on the user's device, or switch to Paper Simulation mode at any time.
+  > LG Digital is a **non-custodial** cryptocurrency portfolio and risk-management desk. It does not hold, custody, pool, transmit, or exchange user funds, and does not provide custodial wallets, lending, credit, or investment advice. Users may practice in Paper Simulation mode or connect their own pre-existing Kraken Pro, Coinbase Advanced, KuCoin, Bitstamp, Binance Spot, or Gemini accounts via trade-only API keys (withdrawals disabled) stored only in local Android Keystore encryption on the device. Optional Google Play subscriptions unlock membership tiers. Adaptive Miner provides remote read-only pool/hardware monitoring and educational calculators only — LG Digital never mines cryptocurrency on the phone. Authorized NiceHash checkout (when enabled) opens official NiceHash URLs after quote/spend-cap checks; LG never calls NiceHash private order, pool-switch, or withdrawal APIs.
 
 ---
 
@@ -114,37 +121,63 @@ LG Digital is a non-custodial software tool and does not hold, custody, or trans
 
 ## 6. Play Console — App Access (Play Reviewer Instructions)
 
-Under **Policy → App content → App access**, select **All or some functionality is restricted** (or explain optional login) and paste:
+Under **Policy → App content → App access**, select **All or some functionality is restricted** and paste:
 
 ```text
-LG Digital works in full Paper Simulation mode without requiring any real exchange API keys or funds.
+LG Digital reviewer access (no personal funds or exchange keys required)
 
-To review all features including optional Cloud Sync and AI Advisor:
-1. Launch the app and either tap "Continue with Google" (standard Google Sign-In) or continue without signing in.
-2. Live Kraken Pro mode is selected by default and stays safely locked until the user enters their own read/trade-only API keys. No exchange API keys are required to test charting, backtesting, AI research briefings, Adaptive Miner calculators, Autopilot strategy controls, Exit-Only drawdown settings, or CSV export.
-3. To test full simulated order placement and rebalancing without real funds, tap the execution mode toggle to switch to **Paper Mode**, then open Trade → Order / Autopilot Risk Controls, or Vault → Export CSV.
+PRIMARY PATH — Paper Mode (covers most features):
+1. Launch the app → tap “Continue in Paper Mode (local profile)”.
+2. Confirm the desk shows Paper / simulation mode.
+3. Review: Dashboard quotes, Trade charts + paper orders, Autopilot risk controls (Exit-Only), Adaptive Miner calculators, Vault CSV export, membership plan UI.
+
+VERIFIED ACCOUNT PATH — Google or Email (Cloud Sync + account deletion):
+1. Tap “Continue with Google” (use any test Google account) OR create/sign in with Firebase email/password on the same screen.
+2. Open Secure Settings → confirm Cloud Sync surfaces and Account & Data Deletion.
+3. Optional: exercise AI Advisor in Paper Mode (prompts may include portfolio context).
+
+PREMIUM / BILLING:
+1. Add the reviewer Google account as a Play License tester.
+2. Open Membership & Billing → purchase a test subscription (or use license-tester free checkout) → Restore Purchases.
+3. No real exchange API keys are required for premium UI review.
+
+LIVE EXCHANGE TRADING:
+Locked until the reviewer enters their own trade-only API keys in Exchange Configuration (withdrawals off). Do not require funded accounts for approval — Paper Mode is sufficient for functional review.
 ```
 
+**Also attach:** a short Internal Testing video covering Paper Mode entry, one paper order, Autopilot notification Pause, membership screen, and Delete Account confirmation dialog.
+
 ---
+
 
 ## 7. Final Pre-Launch Engineering Checklist (Outside This Workspace)
 
 1. **Deploy `web/` to `lg-digital.ca`**
    - Verify `https://lg-digital.ca/privacy`, `https://lg-digital.ca/terms`, `https://lg-digital.ca/delete-account`, `https://lg-digital.ca/tools`, `https://lg-digital.ca/hashrate-lab`, and `https://lg-digital.ca/healthz` all return HTTP `200` (with `"version": "2.5.5"` on `/healthz`).
    - Confirm `support@lg-digital.ca` receives mail cleanly.
+   - Keep `/api/live/order` and `/api/live/account` gated by `LG_LIVE_API_TOKEN` or owner auth — do not expose funded server keys publicly.
 2. **Export & Sign Release AAB**
-   - Export the project or AAB from AI Studio (or open in Android Studio).
-   - Generate your private **Play Store Upload Keystore** (`upload-keystore.jks`) locally and back it up securely offline.
-   - Build and sign the release `.aab` (`bundleRelease`) with your upload key and upload it to Google Play Console with **Google Play App Signing** enabled.
+   - Build `bundleRelease` with your **Play upload keystore** (never commit keystores).
+   - Confirm the CI/Play build does **not** inject real exchange API secrets into `.env` / BuildConfig (placeholders only; vault-only at runtime).
 3. **CRITICAL — Add Play App Signing SHA-1 & SHA-256 to Firebase Console**
-   - In Play Console: **Setup → App signing → App signing key certificate** → copy both **SHA-1** and **SHA-256**.
-   - In Firebase Console (project `gen-lang-client-0651956804`): **Project Settings → Your apps → Android (`com.aistudio.lgdigital.kxrmqp`) → Add fingerprint** → paste both SHA-1 and SHA-256.
-   - *(Without this step, Google Sign-In works in debug builds but fails on Play Store downloads!)*
-4. **Organization Account Verification & Internal Test Smoke Check**
-   - Verify your **Google Play Organization** profile with your **D-U-N-S number**, registered business address, verified website (`https://lg-digital.ca`), domain support email (`support@lg-digital.ca`), and business Payments/Merchant profile.
-   - Because Organization accounts skip the 12-tester / 14-day personal closed-testing gate, upload your signed AAB to **Internal Testing**, verify on your device (Google Sign-In, Cloud Sync, AI Advisor, Play Billing test checkout + Restore Purchases, Paper trade + CSV export, Background Autopilot notification + 1-tap Pause, and a small live Kraken dry run), and then submit directly to **Production**.
+   - Play Console → **Setup → App signing** → copy **SHA-1** and **SHA-256**.
+   - Firebase project `gen-lang-client-0651956804` → Android app `com.aistudio.lgdigital.kxrmqp` → Add both fingerprints (SHA-1 for Google Sign-In; SHA-256 for App Check / Play Integrity).
+4. **Firebase Auth providers**
+   - Enable **Google** and **Email/Password** in Firebase Authentication.
+5. **Internal Testing smoke (Play-installed build)**
+   - Google sign-in + email create/sign-in
+   - Cloud Sync read/write
+   - Sign-out
+   - Account deletion (including reauth path if prompted)
+   - Play Billing test purchase + Restore
+   - Paper trade + CSV export
+   - Background Autopilot notification + Pause
+   - Adaptive Miner calculators (confirm no on-device mining claims in UI)
+6. **Organization profile**
+   - D-U-N-S, business address, `https://lg-digital.ca`, `support@lg-digital.ca`, Payments profile.
 
 ---
+
 
 ## 8. Google Play Billing Subscription Setup (Play Console)
 

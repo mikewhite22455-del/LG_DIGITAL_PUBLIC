@@ -30,7 +30,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Login
-import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.CandlestickChart
@@ -42,7 +41,6 @@ import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.QueryStats
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material.icons.filled.WorkspacePremium
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -69,9 +67,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import com.example.core.createAccountWithEmailPassword
+import com.example.core.signInWithEmailPassword
 import com.example.core.signInWithGoogleInteractive
 import kotlinx.coroutines.launch
 import androidx.compose.ui.text.font.FontWeight
@@ -97,7 +96,9 @@ import com.example.ui.theme.TabLabelTextStyle
 data class MemberSession(
     val displayName: String,
     val provider: String,
-    val handleOrEmail: String
+    val handleOrEmail: String,
+    /** True only for Firebase-verified identities (Google / email-password). */
+    val verifiedCloudAccount: Boolean = false
 )
 
 object MemberSessionPrefs {
@@ -106,6 +107,7 @@ object MemberSessionPrefs {
     private const val KEY_NAME = "display_name"
     private const val KEY_PROVIDER = "provider"
     private const val KEY_HANDLE = "handle"
+    private const val KEY_VERIFIED = "verified_cloud"
     private const val KEY_SEEN_WELCOME_VERSION = "seen_welcome_version"
 
     fun hasSeenWelcomeVersion(context: Context, versionName: String): Boolean {
@@ -125,7 +127,8 @@ object MemberSessionPrefs {
         return MemberSession(
             displayName = prefs.getString(KEY_NAME, "LG Member") ?: "LG Member",
             provider = prefs.getString(KEY_PROVIDER, "Guest") ?: "Guest",
-            handleOrEmail = prefs.getString(KEY_HANDLE, "") ?: ""
+            handleOrEmail = prefs.getString(KEY_HANDLE, "") ?: "",
+            verifiedCloudAccount = prefs.getBoolean(KEY_VERIFIED, false)
         )
     }
 
@@ -135,6 +138,7 @@ object MemberSessionPrefs {
             .putString(KEY_NAME, session.displayName)
             .putString(KEY_PROVIDER, session.provider)
             .putString(KEY_HANDLE, session.handleOrEmail)
+            .putBoolean(KEY_VERIFIED, session.verifiedCloudAccount)
             .apply()
     }
 
@@ -144,6 +148,7 @@ object MemberSessionPrefs {
             .remove(KEY_NAME)
             .remove(KEY_PROVIDER)
             .remove(KEY_HANDLE)
+            .remove(KEY_VERIFIED)
             .apply()
     }
 }
@@ -169,8 +174,9 @@ fun WelcomeSignInScreen(
         onCompleted(
             existingSession ?: MemberSession(
                 displayName = "LG Trader",
-                provider = "Quick Access",
-                handleOrEmail = "Live Desk"
+                provider = "Paper Desk",
+                handleOrEmail = "Local Paper Session",
+                verifiedCloudAccount = false
             )
         )
     }
@@ -544,117 +550,26 @@ private fun MemberSignInContent(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val uriHandler = LocalUriHandler.current
     var emailInput by remember { mutableStateOf("") }
     var passwordInput by remember { mutableStateOf("") }
     var emailError by remember { mutableStateOf<String?>(null) }
     var googleLoading by remember { mutableStateOf(false) }
-    var activeSocialDialog by remember { mutableStateOf<SocialPlatform?>(null) }
-    var socialHandleInput by remember { mutableStateOf("") }
+    var emailLoading by remember { mutableStateOf(false) }
+    val authBusy = googleLoading || emailLoading
 
-    activeSocialDialog?.let { provider ->
-        val promptLabel = when (provider) {
-            SocialPlatform.GOOGLE -> "Google Email (e.g. trader@gmail.com)"
-            SocialPlatform.FACEBOOK -> "Facebook Name or Email"
-            SocialPlatform.TELEGRAM -> "Telegram @username"
-            else -> "Account Handle"
-        }
-        val portalUrl = when (provider) {
-            SocialPlatform.GOOGLE -> "https://accounts.google.com"
-            SocialPlatform.FACEBOOK -> "https://www.facebook.com/login/"
-            SocialPlatform.TELEGRAM -> "https://oauth.telegram.org"
-            else -> provider.url
-        }
-
-        AlertDialog(
-            onDismissRequest = { activeSocialDialog = null },
-            containerColor = LgColors.PanelSlate,
-            title = {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    SocialBrandBadge(platform = provider, size = 30.dp)
-                    Text(
-                        text = "Continue with ${provider.label}",
-                        style = MaterialTheme.typography.titleLarge,
-                        color = LgColors.GoldBright
-                    )
-                }
-            },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(
-                        text = "Connect your ${provider.label} member profile to unlock your LG Digital desk session.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = LgColors.InkSecondary
-                    )
-                    OutlinedTextField(
-                        value = socialHandleInput,
-                        onValueChange = { socialHandleInput = it },
-                        label = { Text(promptLabel) },
-                        singleLine = true,
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = LgColors.Turquoise,
-                            unfocusedBorderColor = LgColors.Gold.copy(alpha = 0.55f),
-                            focusedContainerColor = Color.Transparent,
-                            unfocusedContainerColor = Color.Transparent
-                        ),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .circuitTextFieldBackdrop(cornerRadius = 10.dp, drawBorder = false)
-                            .testTag("signin_provider_handle_input")
-                    )
-                    OutlinedButton(
-                        onClick = { runCatching { uriHandler.openUri(portalUrl) } },
-                        border = BorderStroke(1.dp, LgColors.Turquoise.copy(alpha = 0.65f)),
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 46.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.OpenInNew,
-                            contentDescription = null,
-                            tint = LgColors.Turquoise,
-                            modifier = Modifier.size(16.dp).padding(end = 6.dp)
-                        )
-                        Text("Open ${provider.label} Portal", color = LgColors.Turquoise)
-                    }
-                }
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        val cleaned = socialHandleInput.trim()
-                        val display = when {
-                            cleaned.isNotBlank() -> cleaned.substringBefore("@").ifBlank { cleaned }
-                            else -> "${provider.label} Member"
-                        }
-                        val handle = cleaned.ifBlank { "${provider.label.lowercase()}@lg-digital.ca" }
-                        activeSocialDialog = null
-                        socialHandleInput = ""
-                        onSignedIn(
-                            MemberSession(
-                                displayName = display,
-                                provider = provider.label,
-                                handleOrEmail = handle
-                            )
-                        )
-                    },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = LgColors.GoldBright,
-                        contentColor = LgColors.ObsidianBg
-                    ),
-                    modifier = Modifier.testTag("confirm_social_signin_button")
-                ) {
-                    Text("Sign In", fontWeight = FontWeight.ExtraBold)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { activeSocialDialog = null }) {
-                    Text("Cancel", color = LgColors.InkSecondary)
-                }
-            }
-        )
-    }
+    fun sessionFromFirebaseUser(
+        displayName: String?,
+        email: String?,
+        uid: String,
+        providerLabel: String
+    ): MemberSession = MemberSession(
+        displayName = displayName?.takeIf { it.isNotBlank() }
+            ?: email?.substringBefore("@")
+            ?: "LG Trader",
+        provider = providerLabel,
+        handleOrEmail = email ?: uid,
+        verifiedCloudAccount = true
+    )
 
     Column(
         modifier = Modifier
@@ -709,7 +624,7 @@ private fun MemberSignInContent(
             modifier = Modifier.fillMaxWidth()
         ) {
             Text(
-                text = "Sign in with Google, Facebook, Telegram, or your Member Email to access your LG Digital desk.",
+                text = "Verified cloud accounts use Google Sign-In or Firebase email/password. Paper Mode is a local profile only — it does not create a cloud identity.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = LgColors.InkSecondary,
                 textAlign = TextAlign.Center,
@@ -726,10 +641,11 @@ private fun MemberSignInContent(
                             onLoadingChange = { googleLoading = it },
                             onSuccess = { user ->
                                 onSignedIn(
-                                    MemberSession(
-                                        displayName = user.displayName ?: user.email?.substringBefore("@") ?: "LG Trader",
-                                        provider = "Google Cloud Sync",
-                                        handleOrEmail = user.email ?: user.uid
+                                    sessionFromFirebaseUser(
+                                        displayName = user.displayName,
+                                        email = user.email,
+                                        uid = user.uid,
+                                        providerLabel = "Google Cloud Sync"
                                     )
                                 )
                             },
@@ -737,7 +653,7 @@ private fun MemberSignInContent(
                         )
                     }
                 },
-                enabled = !googleLoading,
+                enabled = !authBusy,
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = Color.White,
@@ -762,66 +678,6 @@ private fun MemberSignInContent(
                 }
             }
 
-            // 2. FACEBOOK Sign-In Button
-            Button(
-                onClick = {
-                    socialHandleInput = ""
-                    activeSocialDialog = SocialPlatform.FACEBOOK
-                },
-                shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFF1877F2),
-                    contentColor = Color.White
-                ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 52.dp)
-                    .testTag("signin_facebook_button")
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    SocialBrandBadge(platform = SocialPlatform.FACEBOOK, size = 24.dp)
-                    Text(
-                        text = "Continue with Facebook",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White
-                    )
-                }
-            }
-
-            // 3. TELEGRAM Sign-In Button
-            Button(
-                onClick = {
-                    socialHandleInput = ""
-                    activeSocialDialog = SocialPlatform.TELEGRAM
-                },
-                shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFF229ED9),
-                    contentColor = Color.White
-                ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 52.dp)
-                    .testTag("signin_telegram_button")
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    SocialBrandBadge(platform = SocialPlatform.TELEGRAM, size = 24.dp)
-                    Text(
-                        text = "Continue with Telegram",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White
-                    )
-                }
-            }
-
             Row(
                 modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -829,7 +685,7 @@ private fun MemberSignInContent(
             ) {
                 HorizontalDivider(modifier = Modifier.weight(1f), color = LgColors.Gold.copy(alpha = 0.35f))
                 Text(
-                    text = "OR EMAIL SIGN IN",
+                    text = "OR VERIFIED EMAIL",
                     style = MaterialTheme.typography.labelSmall,
                     color = LgColors.InkMuted
                 )
@@ -888,26 +744,69 @@ private fun MemberSignInContent(
             }
 
             GoldMetallicButton(
-                text = "SIGN IN WITH EMAIL",
+                text = if (emailLoading) "SIGNING IN…" else "SIGN IN WITH EMAIL",
                 onClick = {
-                    val trimmed = emailInput.trim()
-                    if (trimmed.isBlank() || !trimmed.contains("@")) {
-                        emailError = "Enter a valid email address or choose Google, Facebook, or Telegram above."
-                    } else {
-                        onSignedIn(
-                            MemberSession(
-                                displayName = trimmed.substringBefore("@"),
-                                provider = "Email",
-                                handleOrEmail = trimmed
-                            )
+                    emailError = null
+                    scope.launch {
+                        signInWithEmailPassword(
+                            context = context,
+                            email = emailInput,
+                            password = passwordInput,
+                            onLoadingChange = { emailLoading = it },
+                            onSuccess = { user ->
+                                onSignedIn(
+                                    sessionFromFirebaseUser(
+                                        displayName = user.displayName,
+                                        email = user.email,
+                                        uid = user.uid,
+                                        providerLabel = "Email"
+                                    )
+                                )
+                            },
+                            onError = { err -> emailError = err }
                         )
                     }
                 },
+                enabled = !authBusy,
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 52.dp)
                     .testTag("signin_email_submit_button")
             )
+
+            OutlinedButton(
+                onClick = {
+                    emailError = null
+                    scope.launch {
+                        createAccountWithEmailPassword(
+                            context = context,
+                            email = emailInput,
+                            password = passwordInput,
+                            onLoadingChange = { emailLoading = it },
+                            onSuccess = { user ->
+                                onSignedIn(
+                                    sessionFromFirebaseUser(
+                                        displayName = user.displayName,
+                                        email = user.email,
+                                        uid = user.uid,
+                                        providerLabel = "Email"
+                                    )
+                                )
+                            },
+                            onError = { err -> emailError = err }
+                        )
+                    }
+                },
+                enabled = !authBusy,
+                border = BorderStroke(1.2.dp, LgColors.Turquoise.copy(alpha = 0.8f)),
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .testTag("signin_email_create_button")
+            ) {
+                Text("Create Email Account", color = LgColors.Turquoise, fontWeight = FontWeight.Bold)
+            }
 
             OutlinedButton(
                 onClick = onOpenMembershipSignUp,
@@ -924,7 +823,7 @@ private fun MemberSignInContent(
                     tint = LgColors.GoldBright,
                     modifier = Modifier.size(18.dp).padding(end = 6.dp)
                 )
-                Text("New Member? Sign Up & Billing Plans", color = LgColors.GoldBright)
+                Text("Membership & Billing Plans", color = LgColors.GoldBright)
             }
 
             TextButton(
@@ -933,10 +832,12 @@ private fun MemberSignInContent(
                         MemberSession(
                             displayName = "LG Guest",
                             provider = "Paper Desk",
-                            handleOrEmail = "Local Paper Session"
+                            handleOrEmail = "Local Paper Session",
+                            verifiedCloudAccount = false
                         )
                     )
                 },
+                enabled = !authBusy,
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("signin_guest_button")
@@ -947,8 +848,15 @@ private fun MemberSignInContent(
                     tint = LgColors.Turquoise,
                     modifier = Modifier.size(18.dp).padding(end = 6.dp)
                 )
-                Text("Continue to Paper Trading Desk", color = LgColors.Turquoise)
+                Text("Continue in Paper Mode (local profile)", color = LgColors.Turquoise)
             }
+            Text(
+                text = "Paper Mode does not verify identity and cannot sync or delete a cloud account.",
+                style = MaterialTheme.typography.labelSmall,
+                color = LgColors.InkMuted,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
+            )
         }
 
         CyberFrameCard(
