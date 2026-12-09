@@ -52,7 +52,7 @@ fun VirtualPackageScannerSection(
             NiceHashWordmark(
                 markSize = 28.dp,
                 fontSize = 17.sp,
-                subtitle = "VIRTUAL PACKAGE SCANNER (${selectedFiat.code})"
+                subtitle = "TOP 10 PROFIT OPTIMIZER (${selectedFiat.code})"
             )
             StatusPill(
                 text = if (state.mode == VirtualPackageScannerMath.Mode.EASYMINING_PACKAGES) "EASYMINING" else "HASHPOWER",
@@ -61,7 +61,7 @@ fun VirtualPackageScannerSection(
         }
 
         Text(
-            text = "Real-time NiceHash package calculator translated into ${selectedFiat.code}. Toggle Hashpower Rentals vs EasyMining Packages and jump straight to NiceHash.",
+            text = "Compare mining opportunities in ${selectedFiat.code}. Rental rankings require verified pool revenue and complete fees; EasyMining is a separate chance-based estimate.",
             fontFamily = NiceHashFontFamily,
             fontSize = 12.sp,
             color = NiceHashColors.InkSecondary
@@ -115,6 +115,10 @@ fun VirtualPackageScannerSection(
 
         state.error?.let {
             Text(it, color = LgColors.AmberWarn, style = MaterialTheme.typography.labelSmall)
+        }
+
+        if (!state.scanning && state.mode == VirtualPackageScannerMath.Mode.HASHPOWER_RENTALS && state.offers.isEmpty()) {
+            Text("No verified rental opportunities available. Pool revenue feed required.", color = LgColors.AmberWarn)
         }
 
         state.offers.forEach { offer ->
@@ -239,7 +243,7 @@ private fun OfferRow(
                 color = NiceHashColors.InkMuted
             )
             NiceHashBrandedLinkButton(
-                text = "Buy on NiceHash",
+                text = "View on NiceHash",
                 url = directUrl,
                 filled = offer.worthIt,
                 compact = true,
