@@ -485,6 +485,8 @@ test("compliance pages, SEO files, healthz, security headers, and Kraken Pro liv
     assert.equal(asicCall.affiliateActive, false);
     assert.equal(affBody.founderPassUrl, "https://buy.stripe.com/lg-digital-founder-lifetime");
     assert.equal(affBody.playStoreUrl, "https://play.google.com/store/apps/details?id=com.aistudio.lgdigital.kxrmqp");
+    assert.equal(affBody.androidApkUrl, "https://github.com/mikewhite22455-del/LG_DIGITAL_PUBLIC/releases/latest");
+    assert.equal(affBody.appVersion, "2.5.5");
     assert.equal(affBody.walkthroughVideos.length, 9);
     const beginnerVid = affBody.walkthroughVideos.find(v => v.id === "beginner-5-step");
     assert.equal(beginnerVid.url, "https://youtube.com/shorts/beginner5step");

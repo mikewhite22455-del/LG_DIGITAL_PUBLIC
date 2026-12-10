@@ -6228,3 +6228,138 @@ form textarea { min-height: 76px; resize: vertical; }
     .hl-strategy-inputs label { display:grid; gap:0.3rem; }
     .hl-strategy-inputs input { width:100%; box-sizing:border-box; padding:0.65rem; background:#0c141b; color:#f8f4e7; border:1px solid #697783; border-radius:0.35rem; }
     #hl-strategy-result { display:block; color:#52ebd6; }
+
+/* Android v2.5.5 Download Hub (#download) */
+.download-section {
+  background: radial-gradient(circle at 18% 20%, rgba(28, 232, 208, 0.1), transparent 52%),
+              radial-gradient(circle at 82% 80%, rgba(255, 216, 107, 0.08), transparent 50%);
+}
+.download-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.95fr);
+  gap: 24px;
+  align-items: stretch;
+}
+.download-copy-card,
+.download-apk-card {
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  border-color: rgba(28, 232, 208, 0.35);
+}
+.download-copy-card h2 {
+  margin: 8px 0 12px;
+  font-size: clamp(26px, 3.2vw, 38px);
+  line-height: 1.12;
+}
+.download-lead {
+  color: var(--ink-muted);
+  font-size: 15px;
+  line-height: 1.6;
+  margin: 0 0 18px;
+}
+.download-highlights {
+  list-style: none;
+  margin: 0 0 20px;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.download-highlights li {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ink-muted);
+  padding-left: 14px;
+  border-left: 2px solid var(--teal);
+}
+.download-highlights strong {
+  color: var(--ink);
+}
+.download-callout {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: rgba(28, 232, 208, 0.08);
+  border: 1px solid rgba(28, 232, 208, 0.25);
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.download-card-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 20px;
+}
+.download-card-head strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 17px;
+  letter-spacing: 0.06em;
+  color: var(--ink);
+}
+.download-card-head small {
+  color: var(--gold-bright);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+.download-card-head .venue-pill {
+  margin-left: auto;
+}
+.download-btn-stack {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.download-meta-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--ink-dim);
+  margin-bottom: 10px;
+}
+.download-release-link {
+  display: inline-block;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--teal);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.download-divider {
+  border: 0;
+  border-top: 1px solid var(--border);
+  margin: 16px 0;
+}
+.download-install-note {
+  margin: 0 0 14px;
+  font-size: 13px;
+  color: var(--ink-muted);
+  line-height: 1.55;
+}
+.download-upgrade-note {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: rgba(255, 216, 107, 0.08);
+  border: 1px solid rgba(255, 216, 107, 0.3);
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--ink-muted);
+}
+.download-upgrade-note strong {
+  display: block;
+  color: var(--gold-bright);
+  margin-bottom: 4px;
+}
+.download-upgrade-note p {
+  margin: 0;
+}
+@media (max-width: 860px) {
+  .download-grid {
+    grid-template-columns: 1fr;
+  }
+}
+

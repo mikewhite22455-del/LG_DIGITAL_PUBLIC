@@ -245,9 +245,16 @@ function getSocialLinks(env = {}) {
   return resolveAffiliateCatalog(SOCIAL_CHANNEL_CATALOG, env);
 }
 
+const DEFAULT_ANDROID_APK_URL = "https://github.com/mikewhite22455-del/LG_DIGITAL_PUBLIC/releases/latest";
+
 function getPlayStoreUrl(env = {}) {
   const raw = String(env.PLAY_STORE_URL || "").trim();
   return /^https:\/\//i.test(raw) && !/placeholder/i.test(raw) ? raw : "";
+}
+
+function getAndroidApkUrl(env = {}) {
+  const raw = String(env.ANDROID_APK_URL || "").trim();
+  return /^https:\/\//i.test(raw) && !/placeholder/i.test(raw) ? raw : DEFAULT_ANDROID_APK_URL;
 }
 
 function getEnterpriseCallUrl(env = {}) {
@@ -688,6 +695,8 @@ export function createApp({
         conciergeSessions: getConciergeBookingLinks(env),
         founderPassUrl: getFounderPassLink(env),
         playStoreUrl: getPlayStoreUrl(env),
+        androidApkUrl: getAndroidApkUrl(env),
+        appVersion: "2.5.5",
         walkthroughVideos: getWalkthroughVideos(env),
         socialLinks: getSocialLinks(env),
         enterpriseCallUrl: getEnterpriseCallUrl(env),

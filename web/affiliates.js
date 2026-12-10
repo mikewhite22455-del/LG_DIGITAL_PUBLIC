@@ -686,6 +686,16 @@ async function loadAffiliatePartners() {
       mergeRemoteList(localOpsec, data.opsecPartners),
       mergeRemoteList(localCharting, data.chartingPartners)
     );
+    const apkBtn = document.getElementById("download-apk-btn");
+    if (apkBtn && data.androidApkUrl) {
+      apkBtn.href = safeHttpsUrl(data.androidApkUrl, apkBtn.href);
+    }
+    const playBtn = document.getElementById("download-play-btn");
+    const safePlay = safeHttpsUrl(data.playStoreUrl, "");
+    if (playBtn && safePlay) {
+      playBtn.href = safePlay;
+      playBtn.hidden = false;
+    }
   } catch {
     // Keep official fallback URLs gracefully on network errors
   }
