@@ -12,17 +12,17 @@
   <meta property="og:url" content="https://lg-digital.ca/hashrate-lab">
   <title>Adaptive Miner · Mining Intelligence | TOP TIER · LG Digital</title>
   <link rel="icon" type="image/png" href="/assets/android/lg_digital_emblem.png">
-  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/styles.css?v=20261210">
   <style>
     :root {
-      --nh-yellow: #EDC56A;
-      --nh-yellow-bright: #FFDA7B;
+      --nh-yellow: #FFD447;
+      --nh-yellow-bright: #FFEE88;
       --nh-charcoal: #020A0D;
-      --nh-card: rgba(1, 9, 14, 0.95);
-      --nh-card-elev: #071E26;
-      --nh-font: "DM Sans", "Segoe UI", system-ui, sans-serif;
+      --nh-card: rgba(3, 18, 25, 0.94);
+      --nh-card-elev: #07232E;
+      --nh-font: "Chakra Petch", "DM Sans", "Segoe UI", system-ui, sans-serif;
     }
-    .nh-font { font-family: var(--nh-font); }
+    .nh-font { font-family: var(--font-app-display); font-weight: 400; }
     .hl-table-wrap { overflow-x: auto; margin-top: 1rem; }
     .hl-table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
     .hl-table th, .hl-table td { padding: 0.75rem 0.85rem; border-top: 1px solid var(--border); text-align: left; vertical-align: middle; }
@@ -46,6 +46,7 @@
       font-family: var(--nh-font); font-weight: 700; font-size: 0.74rem; color: #f6f8fa;
     }
     .hl-coin-pill .hl-coin-badge { width: 20px; height: 20px; font-size: 0.54rem; }
+    .hl-coin-icon { width: 20px; height: 20px; border-radius: 50%; object-fit: cover; flex-shrink: 0; border: 1px solid rgba(255, 212, 71, 0.55); }
     .hl-currency-bar {
       display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.85rem;
       margin-top: 1rem; padding: 0.85rem 1.05rem;
@@ -183,7 +184,7 @@
         url("/assets/lg-turquoise-circuit-background-v1.webp") center / cover;
     }
     .hl-hero-copy { min-width: 0; }
-    .hl-hero-copy h1 { font-family: var(--font-display); font-weight: 600; letter-spacing: -0.035em; }
+    .hl-hero-copy h1 { font-family: var(--font-app-display); font-weight: 400; letter-spacing: -0.015em; }
     .hl-brand-row {
       display: flex; flex-wrap: wrap; align-items: center; gap: 0.85rem 1.1rem; margin-bottom: 1rem;
     }
@@ -215,20 +216,20 @@
     .hl-nh-btn-outline:hover { border-color: var(--nh-yellow-bright); color: var(--nh-yellow-bright); }
     .hl-nh-btn-outline img { width: 18px; height: 18px; border-radius: 4px; }
     .hl-hero-art {
-      position: relative; margin: 0; width: 100%; max-width: 320px; justify-self: end;
-      aspect-ratio: 1.15; display: grid; place-items: center;
+      position: relative; margin: 0; width: 100%; max-width: 390px; justify-self: end;
+      display: flex; flex-direction: column; gap: 0.7rem; align-items: center;
     }
     .hl-hero-art img {
-      width: 88%; max-width: 260px; border-radius: 50%;
-      border: 2px solid rgba(237, 197, 106, 0.55);
-      box-shadow: 0 0 40px rgba(237, 197, 106, 0.22);
+      width: 100%; max-width: 390px; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 16px;
+      border: 2px solid var(--teal);
+      box-shadow: 0 0 0 1px rgba(255, 212, 71, 0.4), 0 0 36px rgba(0, 255, 240, 0.24);
     }
     .hl-hero-art figcaption {
-      position: absolute; bottom: 2%; left: 2%; right: 2%;
+      width: 100%;
       padding: 0.7rem 0.85rem; text-align: center;
-      border: 1px solid rgba(237, 197, 106, 0.45); border-radius: 10px;
-      background: rgba(1, 9, 14, 0.96); box-shadow: 0 12px 30px rgba(0,0,0,0.45);
-      backdrop-filter: blur(12px); font-family: var(--nh-font); font-size: 0.78rem; color: var(--ink-muted);
+      border: 1px solid rgba(255, 212, 71, 0.45); border-radius: 10px;
+      background: rgba(3, 18, 25, 0.96); box-shadow: 0 12px 30px rgba(0,0,0,0.45);
+      backdrop-filter: blur(12px); font-family: var(--font-display); font-size: 0.78rem; color: var(--ink-muted);
     }
     .hl-buy-row { display: flex; flex-wrap: wrap; gap: 0.65rem; margin-top: 1.1rem; }
     .hl-opt-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 0.45rem; }
@@ -398,14 +399,14 @@
             Equal flagship to Adaptive Agent (trading autopilot). Strategy Lab compares <strong>owned ASICs vs rental</strong> with TOU electricity, Virtual Mining Studio tracks estimates vs actuals, and pool/ASIC boards stay <strong>advisory only</strong>. Live hashpower purchases remain disabled — use official NiceHash links.
           </p>
           <div class="hl-coin-strip" aria-label="Supported proof-of-work coins">
-            <span class="hl-coin-pill"><span class="hl-coin-badge" style="background:#F7931A">BTC</span>SHA256</span>
-            <span class="hl-coin-pill"><span class="hl-coin-badge" style="background:#345D9D">LTC</span>Scrypt</span>
-            <span class="hl-coin-pill"><span class="hl-coin-badge" style="background:#C2A633">DOGE</span>Scrypt</span>
+            <span class="hl-coin-pill"><img class="hl-coin-icon" src="/assets/coins/coin_btc.png" alt="BTC" width="20" height="20">BTC · SHA256</span>
+            <span class="hl-coin-pill"><img class="hl-coin-icon" src="/assets/coins/coin_ltc.png" alt="LTC" width="20" height="20">LTC · Scrypt</span>
+            <span class="hl-coin-pill"><img class="hl-coin-icon" src="/assets/coins/coin_doge.png" alt="DOGE" width="20" height="20">DOGE · Scrypt</span>
             <span class="hl-coin-pill"><span class="hl-coin-badge" style="background:#49EACB;color:#082026">KAS</span>kHeavyHash</span>
-            <span class="hl-coin-pill"><span class="hl-coin-badge" style="background:#F4B728;color:#020A0D">ZEC</span>Equihash</span>
+            <span class="hl-coin-pill"><img class="hl-coin-icon" src="/assets/coins/coin_zec.png" alt="ZEC" width="20" height="20">ZEC · Equihash</span>
+            <span class="hl-coin-pill"><img class="hl-coin-icon" src="/assets/coins/coin_bch.png" alt="BCH" width="20" height="20">BCH · SHA256</span>
             <span class="hl-coin-pill"><span class="hl-coin-badge" style="background:#328332">ETC</span>Etchash</span>
             <span class="hl-coin-pill"><span class="hl-coin-badge" style="background:#FF6600">XMR</span>RandomX</span>
-            <span class="hl-coin-pill"><span class="hl-coin-badge" style="background:#384182">RVN</span>KawPow</span>
           </div>
           <div class="hl-buy-row">
             <a
@@ -441,10 +442,10 @@
         </div>
         <figure class="hl-hero-art">
           <img
-            src="/assets/mining-circuit-circle.jpg"
-            alt="LG Digital Adaptive Miner NiceHash intelligence"
-            width="260"
-            height="260"
+            src="/assets/app/img_miner_rig.jpg"
+            alt="LG Digital gold and glowing turquoise dual-fan ASIC miner rig"
+            width="390"
+            height="244"
             loading="eager"
           >
           <figcaption>Adaptive Miner by LG Digital · NiceHash partner marketplace · CAD / USD · purchases disabled.</figcaption>

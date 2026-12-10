@@ -60,6 +60,15 @@
     ],
     "headers": [
       {
+        "source": "**/*.html",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache, must-revalidate"
+          }
+        ]
+      },
+      {
         "source": "**/*.@(js|css|webp|svg|png|jpg|jpeg|woff2|ttf)",
         "headers": [
           {

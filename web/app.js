@@ -999,6 +999,32 @@ function renderMinerGrid() {
     return;
   }
 
+const MINER_PHOTO_MAP = {
+  "antminer-z15-pro": { src: "/assets/miners/z15-pro.jpg", contain: true },
+  "antminer-s21-pro": { src: "/assets/miners/s21-pro.webp", contain: true },
+  "antminer-s21-xp": { src: "/assets/miners/s21-xp.webp", contain: true },
+  "whatsminer-m60s": { src: "/assets/miners/s19k-pro.jpg", contain: true },
+  "antminer-l9-16g": { src: "/assets/miners/l9.webp", contain: true },
+  "iceriver-ks5l": { src: "/assets/app/img_user_miner_ae2.jpg", contain: false },
+  "iceriver-ks0-ultra": { src: "/assets/app/img_miner_rig.jpg", contain: false },
+  "avalon-nano-3s": { src: "/assets/miners/avalon-q.webp", contain: true },
+  "bitaxe-gamma-601": { src: "/assets/brand-art/miner-concept.webp", contain: false },
+  "lg-smart-pdu-240v": { src: "/assets/brand-art/mining-racks.webp", contain: false },
+  "asic-silencer-box": { src: "/assets/miners/s21e-hyd.webp", contain: true },
+};
+
+function createMinerVisualMedia(product) {
+  const mapped = MINER_PHOTO_MAP[product.id];
+  if (!mapped) return createHardwareSvg(product.visualType);
+  const img = document.createElement("img");
+  img.src = mapped.src;
+  img.alt = product.name;
+  img.loading = "lazy";
+  img.decoding = "async";
+  img.className = mapped.contain ? "miner-photo-contain" : "miner-photo";
+  return img;
+}
+
   for (const product of list) {
     const est = estimateMinerDaily(product, state.pricesMap, state.kwhRateUsd);
     const card = el("article", "miner-card");
@@ -1006,7 +1032,7 @@ function renderMinerGrid() {
     const visual = el("div", "miner-visual");
     visual.append(el("span", "miner-badge", product.badge));
     visual.append(el("span", "miner-algo", product.algorithm));
-    visual.append(createHardwareSvg(product.visualType));
+    visual.append(createMinerVisualMedia(product));
     card.append(visual);
 
     const body = el("div", "miner-body");
