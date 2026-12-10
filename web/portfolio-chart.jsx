@@ -271,8 +271,8 @@ function TradeDot(props) {
       cx={cx}
       cy={cy}
       r={isPinned ? 6 : isLatest ? 4.5 : 3.5}
-      fill={isPinned ? "#FFDA7B" : isLatest ? "#42D9D5" : "#FFDA7B"}
-      stroke="#020A0D"
+      fill={isPinned ? "#F7E19C" : isLatest ? "#F0CE6E" : "#E6D5B8"}
+      stroke="#050505"
       strokeWidth={isPinned ? 2.2 : 1.8}
     />
   );
@@ -286,14 +286,14 @@ function RsiSignalDot(props) {
   const isLatest = index === total - 1;
   if (!isOverbought && !isOversold && !isLatest) return null;
 
-  const fill = isOverbought ? "#FF5A6E" : isOversold ? "#42D9D5" : "#A78BFA";
+  const fill = isOverbought ? "#B8A58A" : isOversold ? "#F0CE6E" : "#E6D5B8";
   return (
     <circle
       cx={cx}
       cy={cy}
       r={isLatest ? 4 : 3.2}
       fill={fill}
-      stroke="#020A0D"
+      stroke="#050505"
       strokeWidth={1.6}
     />
   );
@@ -624,20 +624,20 @@ function PortfolioProgressionChart({
             onMouseLeave={handleChartMouseLeave}
             onClick={handleChartClick}
           >
-            <CartesianGrid stroke="rgba(66, 217, 213, 0.22)" strokeDasharray="3 4" vertical={false} />
+            <CartesianGrid stroke="rgba(230, 213, 184, 0.16)" strokeDasharray="3 4" vertical={false} />
             <XAxis
               dataKey="label"
-              stroke="#799AA6"
-              tick={{ fill: "#799AA6", fontSize: 11, fontFamily: "DM Mono, monospace" }}
+              stroke="#B8A58A"
+              tick={{ fill: "#B8A58A", fontSize: 11, fontFamily: "DM Mono, monospace" }}
               tickLine={false}
-              axisLine={{ stroke: "#1D4454" }}
+              axisLine={{ stroke: "rgba(212, 175, 55, 0.28)" }}
               minTickGap={xMinTickGap}
             />
             <YAxis
               yAxisId="equity"
               domain={yDomain}
-              stroke="#799AA6"
-              tick={{ fill: "#799AA6", fontSize: 11, fontFamily: "DM Mono, monospace" }}
+              stroke="#B8A58A"
+              tick={{ fill: "#B8A58A", fontSize: 11, fontFamily: "DM Mono, monospace" }}
               tickLine={false}
               axisLine={false}
               width={74}
@@ -649,10 +649,10 @@ function PortfolioProgressionChart({
                 orientation="right"
                 domain={[0, 100]}
                 ticks={[0, 30, 50, 70, 100]}
-                stroke="#A78BFA"
-                tick={{ fill: "#B8A4FA", fontSize: 10, fontFamily: "DM Mono, monospace" }}
+                stroke="#E6D5B8"
+                tick={{ fill: "#E6D5B8", fontSize: 10, fontFamily: "DM Mono, monospace" }}
                 tickLine={false}
-                axisLine={{ stroke: "rgba(167, 139, 250, 0.35)" }}
+                axisLine={{ stroke: "rgba(230, 213, 184, 0.35)" }}
                 width={38}
               />
             )}
@@ -666,7 +666,7 @@ function PortfolioProgressionChart({
                   showMovingAverages={showMovingAverages}
                 />
               }
-              cursor={{ stroke: "#FFDA7B", strokeWidth: 1.4, strokeDasharray: "4 4" }}
+              cursor={{ stroke: "#F0CE6E", strokeWidth: 1.4, strokeDasharray: "4 4" }}
               isAnimationActive={false}
             />
             {showRsiOverlay && (
@@ -675,28 +675,28 @@ function PortfolioProgressionChart({
                   yAxisId="rsi"
                   y1={70}
                   y2={100}
-                  fill="#FF5A6E"
-                  fillOpacity={0.09}
+                  fill="#B8A58A"
+                  fillOpacity={0.11}
                   ifOverflow="extendDomain"
                 />
                 <ReferenceArea
                   yAxisId="rsi"
                   y1={0}
                   y2={30}
-                  fill="#42D9D5"
-                  fillOpacity={0.09}
+                  fill="#D4AF37"
+                  fillOpacity={0.1}
                   ifOverflow="extendDomain"
                 />
                 <ReferenceLine
                   yAxisId="rsi"
                   y={70}
-                  stroke="#FF5A6E"
+                  stroke="#B8A58A"
                   strokeDasharray="3 3"
-                  strokeOpacity={0.72}
+                  strokeOpacity={0.75}
                   label={{
                     value: "OB 70",
                     position: "insideTopRight",
-                    fill: "#FF8493",
+                    fill: "#E6D5B8",
                     fontSize: 10,
                     fontFamily: "DM Mono, monospace",
                   }}
@@ -704,20 +704,20 @@ function PortfolioProgressionChart({
                 <ReferenceLine
                   yAxisId="rsi"
                   y={50}
-                  stroke="#A78BFA"
+                  stroke="#E6D5B8"
                   strokeDasharray="2 5"
                   strokeOpacity={0.35}
                 />
                 <ReferenceLine
                   yAxisId="rsi"
                   y={30}
-                  stroke="#42D9D5"
+                  stroke="#D4AF37"
                   strokeDasharray="3 3"
-                  strokeOpacity={0.72}
+                  strokeOpacity={0.75}
                   label={{
                     value: "OS 30",
                     position: "insideBottomRight",
-                    fill: "#6DF2E2",
+                    fill: "#F0CE6E",
                     fontSize: 10,
                     fontFamily: "DM Mono, monospace",
                   }}
@@ -727,15 +727,15 @@ function PortfolioProgressionChart({
             <ReferenceLine
               yAxisId="equity"
               y={INITIAL_CASH}
-              stroke="#E5B84B"
+              stroke="#D4AF37"
               strokeDasharray="4 4"
-              strokeOpacity={0.7}
+              strokeOpacity={0.72}
             />
             {pinnedPoint && (
               <ReferenceLine
                 yAxisId="equity"
                 x={pinnedPoint.label}
-                stroke="#FFDA7B"
+                stroke="#F7E19C"
                 strokeDasharray="2 3"
                 strokeOpacity={0.85}
               />
@@ -747,10 +747,10 @@ function PortfolioProgressionChart({
                   type="monotone"
                   dataKey="bbUpper"
                   name="BB Upper (+2σ)"
-                  stroke="#38BDF8"
+                  stroke="#FAF8F4"
                   strokeWidth={1.35}
                   strokeDasharray="4 4"
-                  strokeOpacity={0.75}
+                  strokeOpacity={0.62}
                   dot={false}
                   isAnimationActive={false}
                 />
@@ -759,10 +759,10 @@ function PortfolioProgressionChart({
                   type="monotone"
                   dataKey="bbLower"
                   name="BB Lower (-2σ)"
-                  stroke="#38BDF8"
+                  stroke="#FAF8F4"
                   strokeWidth={1.35}
                   strokeDasharray="4 4"
-                  strokeOpacity={0.75}
+                  strokeOpacity={0.62}
                   dot={false}
                   isAnimationActive={false}
                 />
@@ -775,7 +775,7 @@ function PortfolioProgressionChart({
                   type="monotone"
                   dataKey="sma10"
                   name="SMA (10)"
-                  stroke="#FFDA7B"
+                  stroke="#F7E19C"
                   strokeWidth={1.6}
                   strokeOpacity={0.9}
                   dot={false}
@@ -786,10 +786,10 @@ function PortfolioProgressionChart({
                   type="monotone"
                   dataKey="ema12"
                   name="EMA (12)"
-                  stroke="#FB923C"
+                  stroke="#E6D5B8"
                   strokeWidth={1.5}
                   strokeDasharray="3 2"
-                  strokeOpacity={0.9}
+                  strokeOpacity={0.88}
                   dot={false}
                   isAnimationActive={false}
                 />
@@ -800,7 +800,7 @@ function PortfolioProgressionChart({
               type="monotone"
               dataKey="value"
               name="Portfolio Value"
-              stroke={isPositive ? "#42D9D5" : "#FF5A6E"}
+              stroke={isPositive ? "#F0CE6E" : "#B8A58A"}
               strokeWidth={2.6}
               isAnimationActive={false}
               dot={dotProps => (
@@ -811,7 +811,7 @@ function PortfolioProgressionChart({
                   pinnedDate={pinnedDate}
                 />
               )}
-              activeDot={{ r: 6.5, fill: "#FFDA7B", stroke: "#020A0D", strokeWidth: 2.2 }}
+              activeDot={{ r: 6.5, fill: "#F7E19C", stroke: "#050505", strokeWidth: 2.2 }}
             />
             {showRsiOverlay && (
               <Line
@@ -819,7 +819,7 @@ function PortfolioProgressionChart({
                 type="monotone"
                 dataKey="rsi"
                 name="RSI (14)"
-                stroke="#A78BFA"
+                stroke="#E6D5B8"
                 strokeWidth={2}
                 strokeDasharray="5 3"
                 isAnimationActive={false}
@@ -830,7 +830,7 @@ function PortfolioProgressionChart({
                     total={series.length}
                   />
                 )}
-                activeDot={{ r: 5, fill: "#A78BFA", stroke: "#020A0D", strokeWidth: 2 }}
+                activeDot={{ r: 5, fill: "#E6D5B8", stroke: "#050505", strokeWidth: 2 }}
               />
             )}
           </LineChart>
@@ -862,35 +862,35 @@ function PortfolioProgressionChart({
             <AreaChart data={drawdown.points} syncId="lg-paper-desk" margin={{ top: 8, right: 18, left: 6, bottom: 4 }}>
               <defs>
                 <linearGradient id="lgDrawdownFill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#FF5A6E" stopOpacity={0.14} />
-                  <stop offset="95%" stopColor="#FF5A6E" stopOpacity={0.48} />
+                  <stop offset="5%" stopColor="#B8A58A" stopOpacity={0.14} />
+                  <stop offset="95%" stopColor="#B8A58A" stopOpacity={0.46} />
                 </linearGradient>
               </defs>
-              <CartesianGrid stroke="rgba(66, 217, 213, 0.18)" strokeDasharray="3 4" vertical={false} />
+              <CartesianGrid stroke="rgba(230, 213, 184, 0.14)" strokeDasharray="3 4" vertical={false} />
               <XAxis
                 dataKey="label"
-                stroke="#799AA6"
-                tick={{ fill: "#799AA6", fontSize: 10, fontFamily: "DM Mono, monospace" }}
+                stroke="#B8A58A"
+                tick={{ fill: "#B8A58A", fontSize: 10, fontFamily: "DM Mono, monospace" }}
                 tickLine={false}
-                axisLine={{ stroke: "#1D4454" }}
+                axisLine={{ stroke: "rgba(212, 175, 55, 0.28)" }}
                 minTickGap={xMinTickGap}
               />
               <YAxis
                 domain={[ddMin, 0]}
-                stroke="#799AA6"
-                tick={{ fill: "#FF8493", fontSize: 10, fontFamily: "DM Mono, monospace" }}
+                stroke="#B8A58A"
+                tick={{ fill: "#E6D5B8", fontSize: 10, fontFamily: "DM Mono, monospace" }}
                 tickLine={false}
                 axisLine={false}
                 width={74}
                 tickFormatter={val => `${Number(val).toFixed(1)}%`}
               />
-              <ReferenceLine y={0} stroke="rgba(66, 217, 213, 0.45)" strokeDasharray="3 3" />
+              <ReferenceLine y={0} stroke="rgba(212, 175, 55, 0.45)" strokeDasharray="3 3" />
               <Tooltip content={<DrawdownTooltip currency={currency} />} isAnimationActive={false} />
               <Area
                 type="monotone"
                 dataKey="drawdownPct"
                 name="Drawdown %"
-                stroke="#FF5A6E"
+                stroke="#B8A58A"
                 strokeWidth={2}
                 fill="url(#lgDrawdownFill)"
                 isAnimationActive={false}
@@ -920,18 +920,18 @@ function PortfolioProgressionChart({
         <div className="recharts-canvas-wrap recharts-volume-wrap" aria-label={`${activeOption.fullLabel} trading volume by asset bar chart`}>
           <ResponsiveContainer width="100%" height={165}>
             <BarChart data={assetSeries} margin={{ top: 10, right: 18, left: 6, bottom: 4 }}>
-              <CartesianGrid stroke="rgba(66, 217, 213, 0.18)" strokeDasharray="3 4" vertical={false} />
+              <CartesianGrid stroke="rgba(230, 213, 184, 0.14)" strokeDasharray="3 4" vertical={false} />
               <XAxis
                 dataKey="symbol"
-                stroke="#799AA6"
-                tick={{ fill: "#EBF4F8", fontSize: 11, fontFamily: "DM Mono, monospace" }}
+                stroke="#B8A58A"
+                tick={{ fill: "#FAF8F4", fontSize: 11, fontFamily: "DM Mono, monospace" }}
                 tickLine={false}
-                axisLine={{ stroke: "#1D4454" }}
+                axisLine={{ stroke: "rgba(212, 175, 55, 0.28)" }}
               />
               <YAxis
                 domain={assetVolumeDomain}
-                stroke="#799AA6"
-                tick={{ fill: "#799AA6", fontSize: 11, fontFamily: "DM Mono, monospace" }}
+                stroke="#B8A58A"
+                tick={{ fill: "#B8A58A", fontSize: 11, fontFamily: "DM Mono, monospace" }}
                 tickLine={false}
                 axisLine={false}
                 width={74}
@@ -939,14 +939,14 @@ function PortfolioProgressionChart({
               />
               <Tooltip
                 content={<AssetVolumeTooltip currency={currency} totalAssetVolume={assetTotalVolume} />}
-                cursor={{ fill: "rgba(237, 197, 106, 0.08)" }}
+                cursor={{ fill: "rgba(212, 175, 55, 0.1)" }}
                 isAnimationActive={false}
               />
               <Bar
                 dataKey="buyVolume"
                 stackId="assetVol"
                 name="Buy Volume"
-                fill="#42D9D5"
+                fill="#D4AF37"
                 radius={[3, 3, 0, 0]}
                 maxBarSize={38}
                 isAnimationActive={false}
@@ -955,7 +955,7 @@ function PortfolioProgressionChart({
                 dataKey="sellVolume"
                 stackId="assetVol"
                 name="Sell Volume"
-                fill="#FF5A6E"
+                fill="#B8A58A"
                 radius={[3, 3, 0, 0]}
                 maxBarSize={38}
                 isAnimationActive={false}
@@ -990,19 +990,19 @@ function PortfolioProgressionChart({
         <div className="recharts-canvas-wrap recharts-volume-wrap" aria-label={`${activeOption.fullLabel} simulated trading volume bar chart`}>
           <ResponsiveContainer width="100%" height={155}>
             <BarChart data={series} syncId="lg-paper-desk" margin={{ top: 10, right: 18, left: 6, bottom: 4 }}>
-              <CartesianGrid stroke="rgba(66, 217, 213, 0.18)" strokeDasharray="3 4" vertical={false} />
+              <CartesianGrid stroke="rgba(230, 213, 184, 0.14)" strokeDasharray="3 4" vertical={false} />
               <XAxis
                 dataKey="label"
-                stroke="#799AA6"
-                tick={{ fill: "#799AA6", fontSize: 11, fontFamily: "DM Mono, monospace" }}
+                stroke="#B8A58A"
+                tick={{ fill: "#B8A58A", fontSize: 11, fontFamily: "DM Mono, monospace" }}
                 tickLine={false}
-                axisLine={{ stroke: "#1D4454" }}
+                axisLine={{ stroke: "rgba(212, 175, 55, 0.28)" }}
                 minTickGap={xMinTickGap}
               />
               <YAxis
                 domain={volumeDomain}
-                stroke="#799AA6"
-                tick={{ fill: "#799AA6", fontSize: 11, fontFamily: "DM Mono, monospace" }}
+                stroke="#B8A58A"
+                tick={{ fill: "#B8A58A", fontSize: 11, fontFamily: "DM Mono, monospace" }}
                 tickLine={false}
                 axisLine={false}
                 width={74}
@@ -1010,13 +1010,13 @@ function PortfolioProgressionChart({
               />
               <Tooltip
                 content={<VolumeTooltip currency={currency} />}
-                cursor={{ fill: "rgba(66, 217, 213, 0.08)" }}
+                cursor={{ fill: "rgba(212, 175, 55, 0.1)" }}
               />
               <Bar
                 dataKey="buyVolume"
                 stackId="volume"
                 name="Buy Volume"
-                fill="#42D9D5"
+                fill="#D4AF37"
                 radius={[3, 3, 0, 0]}
                 maxBarSize={24}
                 isAnimationActive={false}
@@ -1025,7 +1025,7 @@ function PortfolioProgressionChart({
                 dataKey="sellVolume"
                 stackId="volume"
                 name="Sell Volume"
-                fill="#FF5A6E"
+                fill="#B8A58A"
                 radius={[3, 3, 0, 0]}
                 maxBarSize={24}
                 isAnimationActive={false}
