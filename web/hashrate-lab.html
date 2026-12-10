@@ -3,23 +3,23 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#050505">
+  <meta name="theme-color" content="#020A0D">
   <meta name="description" content="LG Digital Adaptive Miner — NiceHash-powered mining intelligence: Strategy Lab, Virtual Mining Studio, biggest pools, 47 ASICs & My Fleet ROI in CAD/USD. Live purchases disabled.">
   <link rel="canonical" href="https://lg-digital.ca/hashrate-lab">
-  <meta property="og:title" content="Adaptive Miner · NiceHash Mining Intelligence (CAD/USD) | TOP TIER · LG Digital">
+  <meta property="og:title" content="Adaptive Miner · NiceHash Mining Intelligence (CAD/USD) | LG DIGITAL">
   <meta property="og:description" content="Physical-vs-rental Strategy Lab, Virtual Mining Studio, ViaBTC & biggest pools, ASIC ROI — advisory only. Live hashpower purchases stay off.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://lg-digital.ca/hashrate-lab">
-  <title>Adaptive Miner · Mining Intelligence | TOP TIER · LG Digital</title>
+  <title>Adaptive Miner · Mining Intelligence | LG DIGITAL</title>
   <link rel="icon" type="image/png" href="/assets/android/lg_digital_emblem.png">
-  <link rel="stylesheet" href="/styles.css?v=20261210b">
+  <link rel="stylesheet" href="/styles.css?v=20261210c">
   <style>
     :root {
-      --nh-yellow: #D4AF37;
-      --nh-yellow-bright: #F0CE6E;
-      --nh-charcoal: #050505;
-      --nh-card: rgba(11, 10, 8, 0.96);
-      --nh-card-elev: #13110E;
+      --nh-yellow: #EDC56A;
+      --nh-yellow-bright: #FFDA7B;
+      --nh-charcoal: #020A0D;
+      --nh-card: rgba(1, 9, 14, 0.95);
+      --nh-card-elev: #020B10;
       --nh-font: "Chakra Petch", "DM Sans", "Segoe UI", system-ui, sans-serif;
     }
     .nh-font { font-family: var(--font-app-display); font-weight: 400; }
@@ -35,35 +35,35 @@
       display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
       width: 28px; height: 28px; border-radius: 50%;
       font-family: var(--nh-font); font-weight: 800; font-size: 0.66rem; letter-spacing: 0.02em;
-      color: #050505; background: #E6D5B8; border: 1.5px solid rgba(212, 175, 55, 0.75);
+      color: #020A0D; background: #EDC56A; border: 1.5px solid rgba(66, 217, 213, 0.65);
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
     }
     .hl-coin-strip { display: flex; flex-wrap: wrap; gap: 0.45rem; margin: 0.9rem 0 0.25rem; }
     .hl-coin-pill {
       display: inline-flex; align-items: center; gap: 0.4rem;
       padding: 0.22rem 0.6rem 0.22rem 0.24rem; border-radius: 999px;
-      background: rgba(11, 10, 8, 0.94); border: 1px solid rgba(212, 175, 55, 0.45);
-      font-family: var(--nh-font); font-weight: 700; font-size: 0.74rem; color: #FAF8F4;
+      background: rgba(1, 9, 14, 0.94); border: 1px solid rgba(66, 217, 213, 0.5);
+      font-family: var(--nh-font); font-weight: 700; font-size: 0.74rem; color: #F2FAFC;
     }
     .hl-coin-pill .hl-coin-badge { width: 20px; height: 20px; font-size: 0.54rem; }
-    .hl-coin-icon { width: 20px; height: 20px; border-radius: 50%; object-fit: cover; flex-shrink: 0; border: 1px solid rgba(212, 175, 55, 0.65); }
+    .hl-coin-icon { width: 20px; height: 20px; border-radius: 50%; object-fit: cover; flex-shrink: 0; border: 1px solid rgba(66, 217, 213, 0.65); }
     .hl-currency-bar {
       display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.85rem;
       margin-top: 1rem; padding: 0.85rem 1.05rem;
       border-radius: var(--radius-sm);
-      border: 1.5px solid rgba(212, 175, 55, 0.55);
-      background: linear-gradient(120deg, rgba(11, 10, 8, 0.96), rgba(28, 25, 20, 0.92));
+      border: 1.5px solid rgba(66, 217, 213, 0.58);
+      background: linear-gradient(120deg, rgba(1, 9, 14, 0.96), rgba(7, 30, 38, 0.92));
     }
     .hl-currency-toggle { display: inline-flex; gap: 0.4rem; align-items: center; }
     .hl-curr-btn {
       font-family: var(--nh-font); font-weight: 800; font-size: 0.82rem;
       padding: 0.45rem 0.95rem; border-radius: 999px; cursor: pointer;
-      border: 1px solid rgba(212, 175, 55, 0.45);
-      background: var(--nh-card-elev); color: #E6D5B8;
+      border: 1px solid rgba(66, 217, 213, 0.5);
+      background: var(--nh-card-elev); color: #EDC56A;
       transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
     }
     .hl-curr-btn.active {
-      background: var(--nh-yellow-bright); color: var(--nh-charcoal); border-color: var(--nh-yellow-bright);
+      background: var(--nh-yellow-bright); color: var(--nh-charcoal); border-color: var(--teal);
     }
     .hl-rate-meta {
       display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem;
@@ -81,9 +81,9 @@
     .hl-hud {
       position: fixed; right: 1rem; bottom: 1rem; z-index: 40;
       width: min(22rem, calc(100vw - 2rem));
-      background: rgba(11, 10, 8, 0.97); border: 1.5px solid rgba(212, 175, 55, 0.7);
+      background: rgba(1, 9, 14, 0.96); border: 2px solid var(--teal);
       border-radius: var(--radius); padding: 0.9rem 1rem; backdrop-filter: blur(10px);
-      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.65);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55);
     }
     .hl-hud-top { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
     .hl-chart-frame {
@@ -100,15 +100,15 @@
       border: 1px solid var(--border); border-radius: var(--radius-sm);
       background: var(--panel-elev); padding: 0.75rem 0.9rem;
     }
-    .hl-opt-item.top { border-color: rgba(212, 175, 55, 0.75); background: rgba(212, 175, 55, 0.1); }
+    .hl-opt-item.top { border-color: var(--teal); background: rgba(66, 217, 213, 0.08); }
     .hl-opt-item .rank { font-family: var(--nh-font); font-weight: 800; color: var(--nh-yellow-bright); min-width: 2rem; font-variant-numeric: tabular-nums; }
     .hl-opt-meta { font-family: var(--font-mono); font-size: 0.75rem; color: var(--ink-dim); margin-top: 0.25rem; }
     .hl-opt-score { text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
-    .hl-opt-score strong { display: block; color: var(--gold-bright); font-size: 1rem; }
+    .hl-opt-score strong { display: block; color: var(--teal); font-size: 1rem; }
     .hl-formula {
       margin: 0; padding: 0.9rem 1rem; border-radius: var(--radius-sm);
-      border: 1px solid var(--border); background: #050505;
-      font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.55; color: #FAF8F4;
+      border: 1px solid var(--border); background: #020A0D;
+      font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.55; color: #F2FAFC;
       white-space: pre-wrap;
     }
     .hl-reality-grid {
@@ -131,13 +131,13 @@
     .hl-var-bars {
       display: flex; align-items: flex-end; gap: 1px; height: 4.5rem; margin-top: 0.75rem;
       padding: 0.35rem 0.2rem 0; border-radius: var(--radius-sm);
-      background: rgba(5, 5, 5, 0.85); border: 1px solid var(--border);
+      background: rgba(2, 10, 13, 0.85); border: 1px solid var(--border);
     }
     .hl-var-bars span {
       flex: 1; min-width: 0; border-radius: 2px 2px 0 0;
-      background: rgba(212, 175, 55, 0.85);
+      background: rgba(66, 217, 213, 0.85);
     }
-    .hl-var-bars span.neg { background: rgba(230, 213, 184, 0.45); }
+    .hl-var-bars span.neg { background: rgba(255, 90, 110, 0.65); }
     .hl-radar {
       position: relative; width: min(12rem, 100%); aspect-ratio: 1; margin: 0.5rem auto 0;
     }
@@ -146,15 +146,15 @@
       border-radius: 50%;
     }
     .hl-radar-ring {
-      width: 100%; height: 100%; border: 1px solid rgba(212, 175, 55, 0.3);
+      width: 100%; height: 100%; border: 1px solid rgba(66, 217, 213, 0.35);
     }
     .hl-radar-ring-mid {
-      width: 68%; height: 68%; border: 1px solid rgba(212, 175, 55, 0.5);
+      width: 68%; height: 68%; border: 1px solid rgba(66, 217, 213, 0.55);
     }
     .hl-radar-core {
       width: 42%; height: 42%;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
-      background: rgba(212, 175, 55, 0.14); border: 1px solid rgba(240, 206, 110, 0.65);
+      background: rgba(66, 217, 213, 0.14); border: 1px solid rgba(66, 217, 213, 0.7);
       text-align: center;
     }
     .hl-radar-core strong {
@@ -165,24 +165,24 @@
       margin-top: 0.75rem; padding: 0.7rem 0.85rem; border-radius: 8px;
       border: 1px solid var(--border); font-family: var(--font-mono); font-size: 0.75rem;
     }
-    .hl-band.good { border-color: rgba(240, 206, 110, 0.55); color: var(--gold-bright); background: rgba(212, 175, 55, 0.12); }
-    .hl-band.warn { border-color: rgba(230, 213, 184, 0.5); color: var(--beige-soft); background: rgba(230, 213, 184, 0.08); }
-    .hl-band.bad { border-color: rgba(255, 255, 255, 0.35); color: var(--white); background: rgba(28, 25, 20, 0.9); }
+    .hl-band.good { border-color: rgba(66, 217, 213, 0.55); color: var(--teal); background: rgba(66, 217, 213, 0.1); }
+    .hl-band.warn { border-color: rgba(237, 197, 106, 0.55); color: var(--gold-bright); background: rgba(237, 197, 106, 0.08); }
+    .hl-band.bad { border-color: rgba(255, 90, 110, 0.55); color: #FF8493; background: rgba(255, 90, 110, 0.1); }
     .hl-hero {
       position: relative; isolation: isolate; overflow: hidden;
       display: grid; gap: 1.5rem; align-items: center;
       grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
-      padding: 2rem; border: 1.5px solid rgba(212, 175, 55, 0.7);
+      padding: 2rem; border: 2px solid var(--teal);
       background:
-        radial-gradient(ellipse at 90% 25%, rgba(212, 175, 55, 0.14), transparent 62%),
-        rgba(11, 10, 8, 0.96);
-      box-shadow: 0 0 0 1px rgba(230, 213, 184, 0.18), 0 18px 48px rgba(0, 0, 0, 0.65);
+        radial-gradient(ellipse at 90% 25%, rgba(66, 217, 213, 0.14), transparent 62%),
+        rgba(1, 9, 14, 0.95);
+      box-shadow: 0 0 0 1px rgba(237, 197, 106, 0.2), 0 18px 48px rgba(0, 0, 0, 0.55);
     }
     .hl-hero::before {
-      content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0.45;
+      content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0.34;
       background:
-        radial-gradient(circle at 14% 20%, rgba(230, 213, 184, 0.12), transparent 52%),
-        linear-gradient(100deg, #050505, #0B0A08 55%, #13110E);
+        linear-gradient(100deg, rgba(1, 9, 14, 0.92), rgba(2, 11, 16, 0.55) 55%, rgba(1, 9, 14, 0.78)),
+        url("/assets/lg-turquoise-circuit-background-v1.webp") center / cover no-repeat;
     }
     .hl-hero-copy { min-width: 0; }
     .hl-hero-copy h1 { font-family: var(--font-app-display); font-weight: 400; letter-spacing: -0.015em; }
@@ -192,8 +192,8 @@
     .hl-nh-logo {
       display: inline-flex; align-items: center; gap: 0.55rem;
       padding: 0.38rem 0.78rem 0.38rem 0.45rem;
-      border-radius: 999px; border: 1.5px solid rgba(212, 175, 55, 0.65);
-      background: rgba(11, 10, 8, 0.96); text-decoration: none; color: inherit;
+      border-radius: 999px; border: 1.5px solid var(--teal);
+      background: rgba(1, 9, 14, 0.96); text-decoration: none; color: inherit;
     }
     .hl-nh-logo img { display: block; width: 132px; height: auto; }
     .hl-nh-mark { width: 28px; height: 28px; border-radius: 7px; }
@@ -201,20 +201,20 @@
       display: inline-flex; align-items: center; gap: 0.5rem;
       font-family: var(--nh-font); font-weight: 800; font-size: 0.85rem;
       padding: 0.6rem 1.05rem; border-radius: 10px; text-decoration: none;
-      background: linear-gradient(125deg, #F7E19C, #D4AF37); color: #050505;
-      border: 1.5px solid #F0CE6E;
+      background: linear-gradient(125deg, #FFE09B, #DBAA40); color: #041015;
+      border: 2px solid var(--teal);
       transition: transform 0.12s ease, background 0.15s ease;
     }
-    .hl-nh-btn:hover { background: linear-gradient(125deg, #FAF0C8, #E2BC4A); transform: translateY(-1px); }
+    .hl-nh-btn:hover { background: #FFE5A4; transform: translateY(-1px); }
     .hl-nh-btn img { width: 18px; height: 18px; border-radius: 4px; }
     .hl-nh-btn-outline {
       display: inline-flex; align-items: center; gap: 0.5rem;
       font-family: var(--nh-font); font-weight: 700; font-size: 0.85rem;
       padding: 0.6rem 1.05rem; border-radius: 10px; text-decoration: none;
-      background: rgba(11, 10, 8, 0.95); color: var(--gold-bright);
-      border: 1.5px solid rgba(212, 175, 55, 0.65);
+      background: #020B10; color: var(--gold-bright);
+      border: 2px solid var(--teal);
     }
-    .hl-nh-btn-outline:hover { border-color: var(--beige-soft); color: var(--white); }
+    .hl-nh-btn-outline:hover { border-color: var(--teal); color: var(--teal); background: #0A282B; }
     .hl-nh-btn-outline img { width: 18px; height: 18px; border-radius: 4px; }
     .hl-hero-art {
       position: relative; margin: 0; width: 100%; max-width: 390px; justify-self: end;
@@ -222,32 +222,32 @@
     }
     .hl-hero-art img {
       width: 100%; max-width: 390px; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 16px;
-      border: 2px solid var(--gold);
-      box-shadow: 0 0 0 1px rgba(230, 213, 184, 0.35), 0 0 36px rgba(212, 175, 55, 0.22);
+      border: 2px solid var(--teal);
+      box-shadow: 0 0 0 1px rgba(237, 197, 106, 0.28), 0 0 32px rgba(66, 217, 213, 0.2);
     }
     .hl-hero-art figcaption {
       width: 100%;
       padding: 0.7rem 0.85rem; text-align: center;
-      border: 1px solid rgba(212, 175, 55, 0.45); border-radius: 10px;
-      background: rgba(11, 10, 8, 0.96); box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
-      backdrop-filter: blur(12px); font-family: var(--font-display); font-size: 0.78rem; color: var(--beige);
+      border: 1.5px solid var(--teal); border-radius: 10px;
+      background: rgba(1, 9, 14, 0.96); box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(12px); font-family: var(--font-display); font-size: 0.78rem; color: var(--ink-muted);
     }
     .hl-buy-row { display: flex; flex-wrap: wrap; gap: 0.65rem; margin-top: 1.1rem; }
     .hl-opt-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 0.45rem; }
     .hl-buy-link {
       display: inline-flex; align-items: center; gap: 0.4rem;
       font-family: var(--nh-font); font-weight: 800; font-size: 0.74rem; letter-spacing: 0.02em;
-      color: #050505; text-decoration: none;
-      border: 1px solid #F0CE6E; border-radius: 999px;
-      padding: 0.36rem 0.78rem; background: linear-gradient(125deg, #F7E19C, #D4AF37); white-space: nowrap;
+      color: #041015; text-decoration: none;
+      border: 1.5px solid var(--teal); border-radius: 999px;
+      padding: 0.36rem 0.78rem; background: linear-gradient(125deg, #FFE09B, #DBAA40); white-space: nowrap;
     }
-    .hl-buy-link:hover { background: linear-gradient(125deg, #FAF0C8, #E2BC4A); }
+    .hl-buy-link:hover { background: #FFE5A4; }
     .hl-buy-link img { width: 14px; height: 14px; border-radius: 3px; }
     .hl-partner-strip {
       display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem;
       margin-top: 1rem; padding: 0.9rem 1rem;
-      border: 1px solid rgba(212, 175, 55, 0.42); border-radius: var(--radius-sm);
-      background: linear-gradient(120deg, rgba(11, 10, 8, 0.96), rgba(28, 25, 20, 0.9));
+      border: 1.5px solid rgba(66, 217, 213, 0.52); border-radius: var(--radius-sm);
+      background: linear-gradient(120deg, rgba(1, 9, 14, 0.96), rgba(7, 30, 38, 0.9));
     }
     .hl-partner-strip p { margin: 0; color: var(--ink-muted); font-size: 0.88rem; max-width: 38rem; }
     .hl-tut-strip {
@@ -257,22 +257,22 @@
     .hl-tut-btn {
       display: flex; flex-direction: column; align-items: flex-start; gap: 0.35rem;
       padding: 0.85rem 0.95rem; border-radius: var(--radius-sm); cursor: pointer; text-align: left;
-      border: 1px solid rgba(212, 175, 55, 0.42);
-      background: linear-gradient(135deg, rgba(19, 17, 14, 0.96), rgba(11, 10, 8, 0.96));
-      color: #FAF8F4; transition: transform 0.14s ease, border-color 0.14s ease;
+      border: 1px solid rgba(66, 217, 213, 0.5);
+      background: linear-gradient(135deg, rgba(7, 30, 38, 0.96), rgba(1, 9, 14, 0.96));
+      color: #F2FAFC; transition: transform 0.14s ease, border-color 0.14s ease;
     }
-    .hl-tut-btn:hover { transform: translateY(-2px); border-color: var(--gold-bright); }
-    .hl-tut-btn small { font-family: var(--font-mono); font-size: 0.68rem; color: var(--gold-bright); letter-spacing: 0.06em; font-variant-numeric: tabular-nums; }
-    .hl-tut-btn strong { font-family: var(--nh-font); font-size: 0.86rem; line-height: 1.3; color: #FFFFFF; }
-    .hl-tut-btn span { font-size: 0.76rem; color: var(--beige-muted); }
+    .hl-tut-btn:hover { transform: translateY(-2px); border-color: var(--teal); }
+    .hl-tut-btn small { font-family: var(--font-mono); font-size: 0.68rem; color: var(--teal); letter-spacing: 0.06em; font-variant-numeric: tabular-nums; }
+    .hl-tut-btn strong { font-family: var(--nh-font); font-size: 0.86rem; line-height: 1.3; color: var(--gold-bright); }
+    .hl-tut-btn span { font-size: 0.76rem; color: var(--ink-muted); }
     .hl-filter-row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0.85rem 0; }
     .hl-chip {
       font-family: var(--nh-font); font-weight: 700; font-size: 0.78rem;
       padding: 0.42rem 0.82rem; border-radius: 999px; cursor: pointer;
-      border: 1px solid var(--border); background: var(--panel-elev); color: var(--ink-muted);
+      border: 1px solid var(--border); background: var(--panel-elev); color: var(--gold);
     }
-    .hl-chip.active { background: var(--gold-bright); color: #050505; border-color: var(--gold-bright); }
-    .hl-chip.teal.active { background: var(--beige); color: #050505; border-color: var(--beige); }
+    .hl-chip.active { background: var(--gold-bright); color: #041015; border-color: var(--teal); }
+    .hl-chip.teal.active { background: var(--teal); color: #041015; border-color: var(--teal); }
     .hl-kpi-row {
       display: grid; gap: 0.75rem; margin: 0.9rem 0;
       grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -282,14 +282,14 @@
       padding: 0.75rem 0.9rem;
     }
     .hl-kpi small { display: block; font-family: var(--font-mono); font-size: 0.68rem; text-transform: uppercase; color: var(--ink-dim); }
-    .hl-kpi strong { display: block; margin-top: 0.25rem; font-family: var(--nh-font); font-size: 1.15rem; color: #FFFFFF; font-variant-numeric: tabular-nums; }
+    .hl-kpi strong { display: block; margin-top: 0.25rem; font-family: var(--nh-font); font-size: 1.15rem; color: #F2FAFC; font-variant-numeric: tabular-nums; }
     .hl-progress-bar {
       width: 100%; height: 9px; border-radius: 999px; background: rgba(255, 255, 255, 0.08);
       overflow: hidden; margin-top: 0.5rem;
     }
     .hl-progress-fill {
       height: 100%; border-radius: 999px;
-      background: linear-gradient(90deg, #D4AF37, #E6D5B8);
+      background: linear-gradient(90deg, #42D9D5, #FFDA7B);
       transition: width 0.25s ease;
     }
     .hl-2m-grid {
@@ -300,18 +300,18 @@
       background: var(--panel-elev); border: 1px solid var(--border); border-radius: var(--radius-sm);
       padding: 0.85rem; display: flex; flex-direction: column; gap: 0.35rem;
     }
-    .hl-2m-card.live { border-color: rgba(212, 175, 55, 0.55); }
+    .hl-2m-card.live { border-color: var(--teal); }
     .hl-2m-wallet-form {
       display: grid; gap: 0.75rem; margin-top: 1rem; padding: 1rem;
-      border-radius: var(--radius-sm); border: 1px solid rgba(212, 175, 55, 0.45);
-      background: rgba(11, 10, 8, 0.92);
+      border-radius: var(--radius-sm); border: 1.5px solid rgba(66, 217, 213, 0.52);
+      background: rgba(1, 9, 14, 0.92);
       grid-template-columns: 150px minmax(0, 1fr) auto;
       align-items: end;
     }
     .hl-fleet-drawer {
       margin-top: 1rem; padding: 1rem; border-radius: var(--radius-sm);
-      border: 1.5px solid rgba(212, 175, 55, 0.5);
-      background: linear-gradient(135deg, rgba(19, 17, 14, 0.96), rgba(11, 10, 8, 0.96));
+      border: 1.5px solid var(--teal);
+      background: linear-gradient(135deg, rgba(7, 30, 38, 0.96), rgba(1, 9, 14, 0.96));
     }
     .hl-fleet-list { display: grid; gap: 0.5rem; margin-top: 0.75rem; }
     .hl-fleet-item {
@@ -321,15 +321,15 @@
     .hl-qty-box { display: inline-flex; align-items: center; gap: 0.4rem; }
     .hl-qty-btn {
       width: 28px; height: 28px; border-radius: 6px; border: 1px solid var(--border);
-      background: var(--nh-card); color: #FFFFFF; font-weight: 800; cursor: pointer;
+      background: var(--nh-card); color: #F2FAFC; font-weight: 800; cursor: pointer;
     }
     .hl-delta-pill {
       display: inline-block; padding: 0.22rem 0.55rem; border-radius: 999px;
       font-family: var(--font-mono); font-size: 0.75rem; font-weight: 700; font-variant-numeric: tabular-nums;
     }
-    .hl-delta-pill.up { background: rgba(212, 175, 55, 0.16); color: #F0CE6E; border: 1px solid rgba(212, 175, 55, 0.5); }
-    .hl-delta-pill.down { background: rgba(230, 213, 184, 0.1); color: #E6D5B8; border: 1px solid rgba(230, 213, 184, 0.4); }
-    .hl-delta-pill.flat { background: rgba(255, 255, 255, 0.08); color: #FAF8F4; border: 1px solid rgba(255, 255, 255, 0.25); }
+    .hl-delta-pill.up { background: rgba(66, 217, 213, 0.16); color: #42D9D5; border: 1px solid rgba(66, 217, 213, 0.55); }
+    .hl-delta-pill.down { background: rgba(255, 90, 110, 0.16); color: #FF8493; border: 1px solid rgba(255, 90, 110, 0.5); }
+    .hl-delta-pill.flat { background: rgba(237, 197, 106, 0.12); color: #FFDA7B; border: 1px solid rgba(237, 197, 106, 0.4); }
     .hl-search-row {
       display: grid; gap: 0.75rem; margin-top: 0.75rem;
       grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.9fr) minmax(0, 0.9fr);
@@ -349,7 +349,7 @@
       .hl-opt-actions { align-items: flex-start; width: 100%; flex-direction: row; justify-content: space-between; }
     }
   </style>
-  <script type="module" src="/hashrate-lab.js?v=20261210b"></script>
+  <script type="module" src="/hashrate-lab.js?v=20261210c"></script>
   <script type="module" src="/walkthrough-player.js"></script>
   <script type="module" src="/lead-funnel.js"></script>
   <script type="module" src="/analytics.js"></script>
@@ -360,8 +360,8 @@
       <a href="/" class="brand" aria-label="LG Digital home">
         <img src="/assets/android/lg_digital_emblem.png" alt="LG Digital emblem" width="40" height="40" class="brand-emblem">
         <span class="brand-text">
-          <strong>TOP TIER</strong>
-          <small>LG DIGITAL</small>
+          <strong>LG DIGITAL</strong>
+          <small>ANDROID COMMAND</small>
         </span>
       </a>
       <nav class="main-nav" aria-label="NiceHash toolkit navigation">
@@ -403,11 +403,11 @@
             <span class="hl-coin-pill"><img class="hl-coin-icon" src="/assets/coins/coin_btc.png" alt="BTC" width="20" height="20">BTC · SHA256</span>
             <span class="hl-coin-pill"><img class="hl-coin-icon" src="/assets/coins/coin_ltc.png" alt="LTC" width="20" height="20">LTC · Scrypt</span>
             <span class="hl-coin-pill"><img class="hl-coin-icon" src="/assets/coins/coin_doge.png" alt="DOGE" width="20" height="20">DOGE · Scrypt</span>
-            <span class="hl-coin-pill"><span class="hl-coin-badge" style="background:#F0CE6E;color:#050505">KAS</span>kHeavyHash</span>
+            <span class="hl-coin-pill"><span class="hl-coin-badge" style="background:#49EACB;color:#082026">KAS</span>kHeavyHash</span>
             <span class="hl-coin-pill"><img class="hl-coin-icon" src="/assets/coins/coin_zec.png" alt="ZEC" width="20" height="20">ZEC · Equihash</span>
             <span class="hl-coin-pill"><img class="hl-coin-icon" src="/assets/coins/coin_bch.png" alt="BCH" width="20" height="20">BCH · SHA256</span>
-            <span class="hl-coin-pill"><span class="hl-coin-badge" style="background:#E6D5B8;color:#050505">ETC</span>Etchash</span>
-            <span class="hl-coin-pill"><span class="hl-coin-badge" style="background:#FFFFFF;color:#050505">XMR</span>RandomX</span>
+            <span class="hl-coin-pill"><span class="hl-coin-badge" style="background:#328332;color:#FFFFFF">ETC</span>Etchash</span>
+            <span class="hl-coin-pill"><span class="hl-coin-badge" style="background:#FF6600;color:#FFFFFF">XMR</span>RandomX</span>
           </div>
           <div class="hl-buy-row">
             <a
@@ -453,8 +453,8 @@
         </figure>
       </section>
 
-      <section id="hl-strategy-lab" class="panel" aria-labelledby="hl-strategy-title" style="margin-top:1.25rem;border:1.5px solid rgba(212,175,55,0.55)">
-        <p class="eyebrow" style="color:var(--gold-bright)">01 · ADAPTIVE MINER STRATEGY LAB · ADVISORY ONLY</p>
+      <section id="hl-strategy-lab" class="panel" aria-labelledby="hl-strategy-title" style="margin-top:1.25rem;border:2px solid var(--teal)">
+        <p class="eyebrow" style="color:var(--teal)">01 · ADAPTIVE MINER STRATEGY LAB · ADVISORY ONLY</p>
         <h2 id="hl-strategy-title" class="nh-font">Physical ASIC vs NiceHash rental</h2>
         <p class="legal-meta">Ranks owned hardware (TOU electricity) against marketplace rental estimates. <strong>Estimates only. LG Digital does not place orders.</strong></p>
         <div id="hl-strategy-kpis" class="hl-kpi-row" aria-live="polite">
@@ -511,10 +511,10 @@
       </section>
 
       <!-- 02: Interactive NiceHash Virtual Mining Studio & Real-Time Payout Chart -->
-      <section id="hl-virtual-studio" class="panel tool-panel" aria-labelledby="hl-virtual-heading" style="border-color:rgba(212,175,55,0.5)">
+      <section id="hl-virtual-studio" class="panel tool-panel" aria-labelledby="hl-virtual-heading" style="border-color:var(--teal)">
         <div class="panel-heading">
           <div>
-            <p class="eyebrow" style="color:var(--gold-bright)">02 · INTERACTIVE NICEHASH VIRTUAL MINING STUDIO</p>
+            <p class="eyebrow" style="color:var(--teal)">02 · INTERACTIVE NICEHASH VIRTUAL MINING STUDIO</p>
             <h2 id="hl-virtual-heading" class="nh-font">Scan Live Packages &amp; Watch Real-Time Payout Progress (<span data-curr-label>CAD</span>)</h2>
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center">
@@ -539,7 +539,7 @@
           <div class="tool-result-card">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap">
               <div>
-                <p class="eyebrow" style="margin:0;color:var(--beige)">VIRTUAL MINING LIVE DASHBOARD</p>
+                <p class="eyebrow" style="margin:0;color:var(--teal)">VIRTUAL MINING LIVE DASHBOARD</p>
                 <strong id="hl-vm-selected-title" class="nh-font" style="font-size:1.05rem">SHA256AsicBoost · BTC</strong>
               </div>
               <span id="hl-vm-state-pill" class="venue-pill">Ready</span>
@@ -570,8 +570,8 @@
               <svg id="hl-vm-chart" viewBox="0 0 600 185" role="img" aria-label="Real-time virtual mining payout vs spend chart"></svg>
             </div>
             <div class="hl-legend">
-              <span><i class="hl-dot" style="background:#F0CE6E"></i>Real-time payout (<span data-curr-label>CAD</span>)</span>
-              <span><i class="hl-dot" style="background:#E6D5B8"></i>Cumulative spend + 3% fee (<span data-curr-label>CAD</span>)</span>
+              <span><i class="hl-dot" style="background:#42D9D5"></i>Real-time payout (<span data-curr-label>CAD</span>)</span>
+              <span><i class="hl-dot" style="background:#EDC56A"></i>Cumulative spend + 3% fee (<span data-curr-label>CAD</span>)</span>
             </div>
 
             <label class="tool-field" style="margin-top:0.75rem">
@@ -601,7 +601,7 @@
       <section id="hl-movers" class="panel tool-panel" aria-labelledby="hl-movers-heading">
         <div class="panel-heading">
           <div>
-            <p class="eyebrow" style="color:var(--beige)">03 · REAL-TIME DAILY PAYOUT MOVERS (10 POOLS)</p>
+            <p class="eyebrow" style="color:var(--teal)">03 · REAL-TIME DAILY PAYOUT MOVERS (10 POOLS)</p>
             <h2 id="hl-movers-heading" class="nh-font">Algorithm &amp; Pool Top Gainers / Losers (<span data-curr-label>CAD</span>/day)</h2>
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center">
@@ -735,10 +735,10 @@
       </section>
 
       <!-- 05: Biggest Global Pools Hub — ViaBTC Live First + Tier-1 Pools (+ 2Miners Altcoin Monitor) -->
-      <section id="hl-top-pools" class="panel tool-panel" aria-labelledby="hl-pools-heading" style="border-color:rgba(212,175,55,0.5)">
+      <section id="hl-top-pools" class="panel tool-panel" aria-labelledby="hl-pools-heading" style="border-color:var(--teal)">
         <div class="panel-heading">
           <div>
-            <p class="eyebrow" style="color:var(--beige)">05 · BIGGEST GLOBAL POOLS FIRST · VIABTC LIVE + TIER-1 RANKINGS + 2MINERS</p>
+            <p class="eyebrow" style="color:var(--teal)">05 · BIGGEST GLOBAL POOLS FIRST · VIABTC LIVE + TIER-1 RANKINGS + 2MINERS</p>
             <h2 id="hl-pools-heading" class="nh-font">ViaBTC Live Multi-Coin Hub &amp; Biggest Best-Payout Pools (<span data-curr-label>CAD</span>)</h2>
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center">
@@ -766,7 +766,7 @@
         </div>
 
         <!-- Sub-block 05B: ViaBTC Live Multi-Coin Pool Desk -->
-        <p class="eyebrow" style="margin:1.35rem 0 0.45rem;color:var(--beige)">05B · VIABTC LIVE MULTI-COIN PAYOUTS &amp; STRATUM SETUP (LTC+DOGE MERGED)</p>
+        <p class="eyebrow" style="margin:1.35rem 0 0.45rem;color:var(--teal)">05B · VIABTC LIVE MULTI-COIN PAYOUTS &amp; STRATUM SETUP (LTC+DOGE MERGED)</p>
         <div id="hl-viabtc-grid" class="hl-2m-grid"></div>
 
         <!-- Sub-block 05C: 2Miners Live Altcoin Pool & Wallet Worker Monitor (alongside the bigger pools) -->
@@ -923,7 +923,7 @@
         </div>
       </section>
 
-      <section id="hl-howto" class="panel tool-panel" aria-labelledby="hl-howto-heading" style="border-color:rgba(212,175,55,0.55)">
+      <section id="hl-howto" class="panel tool-panel" aria-labelledby="hl-howto-heading" style="border-color:var(--teal)">
         <div class="panel-heading">
           <div>
             <p class="eyebrow" style="color:var(--gold-bright)">08 · BUYER LAB · HOW BUYING WORKS</p>
@@ -1246,8 +1246,8 @@
           <svg id="hl-chart-svg" viewBox="0 0 640 220" role="img" aria-label="Earnings versus cost chart"></svg>
         </div>
         <div class="hl-legend">
-          <span><i class="hl-dot" style="background:#F0CE6E"></i>Pool earnings (<span data-curr-label>CAD</span>/day)</span>
-          <span><i class="hl-dot" style="background:#E6D5B8"></i>Buy cost + 3% fee (<span data-curr-label>CAD</span>/day)</span>
+          <span><i class="hl-dot" style="background:#42D9D5"></i>Pool earnings (<span data-curr-label>CAD</span>/day)</span>
+          <span><i class="hl-dot" style="background:#EDC56A"></i>Buy cost + 3% fee (<span data-curr-label>CAD</span>/day)</span>
         </div>
       </section>
 

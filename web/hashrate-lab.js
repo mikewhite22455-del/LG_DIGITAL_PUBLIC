@@ -41,17 +41,17 @@ const NH_VERIFIED_ALGO_SLUGS = new Set([
 ]);
 
 const COIN_COLORS = {
-  BTC: { bg: "#D4AF37", fg: "#050505" },
-  LTC: { bg: "#E6D5B8", fg: "#050505" },
-  DOGE: { bg: "#F0CE6E", fg: "#050505" },
-  KAS: { bg: "#FAF8F4", fg: "#050505" },
-  ZEC: { bg: "#9E7B22", fg: "#FAF8F4" },
-  XMR: { bg: "#1C1914", fg: "#F0CE6E" },
-  RVN: { bg: "#13110E", fg: "#E6D5B8" },
-  ETC: { bg: "#B8A58A", fg: "#050505" },
-  ERG: { bg: "#0B0A08", fg: "#F7E19C" },
-  CFX: { bg: "#1C1914", fg: "#FAF8F4" },
-  FLUX: { bg: "#F3E8D2", fg: "#050505" },
+  BTC: { bg: "#F7931A", fg: "#FFFFFF" },
+  LTC: { bg: "#345D9D", fg: "#FFFFFF" },
+  DOGE: { bg: "#C2A633", fg: "#020A0D" },
+  KAS: { bg: "#49EACB", fg: "#082026" },
+  ZEC: { bg: "#F4B728", fg: "#020A0D" },
+  XMR: { bg: "#FF6600", fg: "#FFFFFF" },
+  RVN: { bg: "#384182", fg: "#FFFFFF" },
+  ETC: { bg: "#328332", fg: "#FFFFFF" },
+  ERG: { bg: "#1E1E1E", fg: "#EDC56A" },
+  CFX: { bg: "#1F2937", fg: "#38BDF8" },
+  FLUX: { bg: "#2B61D1", fg: "#FFFFFF" },
 };
 
 const state = {
@@ -113,7 +113,7 @@ function inferTickerFromAlgo(algo, fallback = "BTC") {
 
 function coinBadgeHtml(ticker) {
   const sym = String(ticker || "BTC").toUpperCase().split("/")[0].slice(0, 4);
-  const palette = COIN_COLORS[sym] || { bg: "#1C1914", fg: "#F0CE6E" };
+  const palette = COIN_COLORS[sym] || { bg: "#071E26", fg: "#EDC56A" };
   return `<span class="hl-coin-badge" style="background:${palette.bg};color:${palette.fg}" aria-hidden="true">${sym}</span>`;
 }
 
@@ -460,12 +460,12 @@ function renderChart() {
   const topLabel = fmtBtcAsFiat(maxY, { showCode: true });
   svg.innerHTML = `
     <rect x="0" y="0" width="${w}" height="${h}" fill="transparent"></rect>
-    <path d="${line("earnings")}" fill="none" stroke="#F0CE6E" stroke-width="2.5"></path>
-    <path d="${line("cost")}" fill="none" stroke="#E6D5B8" stroke-width="2.5"></path>
-    <text x="${pad}" y="16" fill="#F0CE6E" font-size="11" font-family="DM Sans, sans-serif" font-weight="700">Pool earnings vs buy cost+3% · ${coin.ticker} (${state.currency}/day)</text>
-    <text x="${w - pad}" y="16" text-anchor="end" fill="#E6D5B8" font-size="10.5" font-family="DM Mono, monospace">Peak ${topLabel}/d</text>
-    <text x="${pad}" y="${h - 8}" fill="#B8A58A" font-size="10" font-family="DM Mono, monospace">0</text>
-    <text x="${w - pad}" y="${h - 8}" text-anchor="end" fill="#B8A58A" font-size="10" font-family="DM Mono, monospace">${maxX} ${coin.unit}</text>
+    <path d="${line("earnings")}" fill="none" stroke="#42D9D5" stroke-width="2.5"></path>
+    <path d="${line("cost")}" fill="none" stroke="#EDC56A" stroke-width="2.5"></path>
+    <text x="${pad}" y="16" fill="#EDC56A" font-size="11" font-family="DM Sans, sans-serif" font-weight="700">Pool earnings vs buy cost+3% · ${coin.ticker} (${state.currency}/day)</text>
+    <text x="${w - pad}" y="16" text-anchor="end" fill="#42D9D5" font-size="10.5" font-family="DM Mono, monospace">Peak ${topLabel}/d</text>
+    <text x="${pad}" y="${h - 8}" fill="#8EAFBA" font-size="10" font-family="DM Mono, monospace">0</text>
+    <text x="${w - pad}" y="${h - 8}" text-anchor="end" fill="#8EAFBA" font-size="10" font-family="DM Mono, monospace">${maxX} ${coin.unit}</text>
   `;
 }
 
@@ -646,7 +646,7 @@ function renderBookRank() {
       .map((order, index) => {
         const isYou = order.id === "you";
         return `
-        <li class="hl-opt-item" style="${isYou ? "border-color:rgba(212,175,55,0.65);background:rgba(212,175,55,0.12)" : ""}">
+        <li class="hl-opt-item" style="${isYou ? "border-color:rgba(237,197,106,0.65);background:rgba(237,197,106,0.1)" : ""}">
           <div>
             <strong class="nh-font">#${index + 1} · ${isYou ? "YOU" : order.kind.toUpperCase()}</strong>
             <small class="mono ink-dim" style="display:block;margin-top:0.2rem">
@@ -1081,15 +1081,15 @@ function renderVirtualSession() {
     <rect x="0" y="0" width="${w}" height="${h}" fill="transparent"></rect>
     <line x1="${pad}" y1="${h - pad}" x2="${w - pad}" y2="${h - pad}" stroke="rgba(255,255,255,0.12)" stroke-width="1"></line>
     <line x1="${pad}" y1="${pad}" x2="${w - pad}" y2="${pad}" stroke="rgba(255,255,255,0.06)" stroke-dasharray="4 4"></line>
-    <path d="${spendPath}" fill="none" stroke="#E6D5B8" stroke-width="2.4" stroke-dasharray="5 3"></path>
-    <path d="${payoutPath}" fill="none" stroke="#F0CE6E" stroke-width="2.8"></path>
-    <circle cx="${lastX}" cy="${lastPayoutY}" r="4.5" fill="#F0CE6E"></circle>
-    <circle cx="${lastX}" cy="${lastSpendY}" r="3.5" fill="#E6D5B8"></circle>
-    <text x="${pad}" y="17" fill="#F0CE6E" font-size="11" font-family="DM Sans, sans-serif" font-weight="700">Live Payout vs Spend · ${escHtml(offer.title || offer.algorithm)} (${state.currency})</text>
-    <text x="${w - pad}" y="17" text-anchor="end" fill="#E6D5B8" font-size="10.5" font-family="DM Mono, monospace">Target ${fmtFiat(maxY, { showCode: false })}</text>
-    <text x="${pad}" y="${h - 9}" fill="#B8A58A" font-size="10" font-family="DM Mono, monospace">0h</text>
-    <text x="${w / 2}" y="${h - 9}" text-anchor="middle" fill="#B8A58A" font-size="10" font-family="DM Mono, monospace">${(vmState.targetHours / 2).toFixed(0)}h</text>
-    <text x="${w - pad}" y="${h - 9}" text-anchor="end" fill="#B8A58A" font-size="10" font-family="DM Mono, monospace">${vmState.targetHours}h</text>
+    <path d="${spendPath}" fill="none" stroke="#EDC56A" stroke-width="2.4" stroke-dasharray="5 3"></path>
+    <path d="${payoutPath}" fill="none" stroke="#42D9D5" stroke-width="2.8"></path>
+    <circle cx="${lastX}" cy="${lastPayoutY}" r="4.5" fill="#42D9D5"></circle>
+    <circle cx="${lastX}" cy="${lastSpendY}" r="3.5" fill="#EDC56A"></circle>
+    <text x="${pad}" y="17" fill="#EDC56A" font-size="11" font-family="DM Sans, sans-serif" font-weight="700">Live Payout vs Spend · ${escHtml(offer.title || offer.algorithm)} (${state.currency})</text>
+    <text x="${w - pad}" y="17" text-anchor="end" fill="#42D9D5" font-size="10.5" font-family="DM Mono, monospace">Target ${fmtFiat(maxY, { showCode: false })}</text>
+    <text x="${pad}" y="${h - 9}" fill="#8EAFBA" font-size="10" font-family="DM Mono, monospace">0h</text>
+    <text x="${w / 2}" y="${h - 9}" text-anchor="middle" fill="#8EAFBA" font-size="10" font-family="DM Mono, monospace">${(vmState.targetHours / 2).toFixed(0)}h</text>
+    <text x="${w - pad}" y="${h - 9}" text-anchor="end" fill="#8EAFBA" font-size="10" font-family="DM Mono, monospace">${vmState.targetHours}h</text>
   `;
 }
 
@@ -1373,19 +1373,19 @@ function renderFleetPanel() {
     .map((p, i) => {
       const cx = x(i);
       const cy = y(p.netFiat);
-      const col = p.netFiat >= 0 ? "#F0CE6E" : "#B8A58A";
+      const col = p.netFiat >= 0 ? "#42D9D5" : "#FF5A6E";
       return `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="4" fill="${col}"></circle>
-        <text x="${cx.toFixed(1)}" y="${h - 9}" text-anchor="middle" fill="#B8A58A" font-size="9.5" font-family="DM Mono, monospace">$${p.rate.toFixed(2)}</text>`;
+        <text x="${cx.toFixed(1)}" y="${h - 9}" text-anchor="middle" fill="#8EAFBA" font-size="9.5" font-family="DM Mono, monospace">$${p.rate.toFixed(2)}</text>`;
     })
     .join("");
 
   svg.innerHTML = `
     <rect x="0" y="0" width="${w}" height="${h}" fill="transparent"></rect>
     <line x1="${pad}" y1="${zeroY.toFixed(1)}" x2="${w - pad}" y2="${zeroY.toFixed(1)}" stroke="rgba(255,255,255,0.2)" stroke-dasharray="4 4"></line>
-    <path d="${d}" fill="none" stroke="#D4AF37" stroke-width="2.5"></path>
+    <path d="${d}" fill="none" stroke="#EDC56A" stroke-width="2.5"></path>
     ${bars}
-    <text x="${pad}" y="17" fill="#F0CE6E" font-size="11" font-family="DM Sans, sans-serif" font-weight="700">My Fleet Electricity Stress Test · Daily Net (${state.currency}) from $0.04 to $0.20/kWh</text>
-    <text x="${w - pad}" y="${(zeroY - 5).toFixed(1)}" text-anchor="end" fill="#B8A58A" font-size="9.5" font-family="DM Mono, monospace">Break-even ($0)</text>
+    <text x="${pad}" y="17" fill="#EDC56A" font-size="11" font-family="DM Sans, sans-serif" font-weight="700">My Fleet Electricity Stress Test · Daily Net (${state.currency}) from $0.04 to $0.20/kWh</text>
+    <text x="${w - pad}" y="${(zeroY - 5).toFixed(1)}" text-anchor="end" fill="#8EAFBA" font-size="9.5" font-family="DM Mono, monospace">Break-even ($0)</text>
   `;
 }
 
@@ -1424,7 +1424,7 @@ function renderBiggestPoolsTable() {
         </td>
         <td class="mono"><strong>${Number(p.sharePct).toFixed(1)}%</strong></td>
         <td>${escHtml(p.feeLabel)}</td>
-        <td><span class="tool-note tool-note-tight" style="color:#E6D5B8">${escHtml(p.coins)}</span></td>
+        <td><span class="tool-note tool-note-tight" style="color:#C7D5D3">${escHtml(p.coins)}</span></td>
         <td><a class="hl-buy-link" href="${escHtml(safeUrl)}" target="_blank" rel="noopener noreferrer">Open →</a></td>
       </tr>`;
     })
@@ -1544,10 +1544,10 @@ function renderTwoMinersWallet() {
     )
     .join("");
 
-  box.innerHTML = `<div class="hl-fleet-drawer" style="border-color:rgba(212,175,55,0.5)">
+  box.innerHTML = `<div class="hl-fleet-drawer" style="border-color:rgba(66,217,213,0.55)">
     <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0.5rem">
       <div>
-        <p class="eyebrow" style="margin:0;color:#F0CE6E">LIVE 2MINERS WALLET · ${escHtml(d.ticker)} (${escHtml(d.algorithm)})</p>
+        <p class="eyebrow" style="margin:0;color:#42D9D5">LIVE 2MINERS WALLET · ${escHtml(d.ticker)} (${escHtml(d.algorithm)})</p>
         <strong class="mono" style="font-size:0.84rem;word-break:break-all">${escHtml(d.wallet)}</strong>
       </div>
       <a href="${escHtml(d.poolUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm">Open on 2Miners →</a>
@@ -1659,7 +1659,7 @@ function renderPoolCompareResult() {
   const start = Date.parse(history[0].observedAt);
   const duration = Math.max(1, Date.parse(history.at(-1).observedAt) - start);
   chart.replaceChildren();
-  for (const [provider, color] of [["niceHash", "#F0CE6E"], ["viaBtc", "#E6D5B8"]]) {
+  for (const [provider, color] of [["niceHash", "#EDC56A"], ["viaBtc", "#42D9D5"]]) {
     let penDown = false;
     const pathData = history.map((row) => {
       const value = row[provider]?.netUsdPerDay;
@@ -1677,7 +1677,7 @@ function renderPoolCompareResult() {
     path.setAttribute("stroke-width", "2");
     chart.append(path);
   }
-  setText("hl-pc-history-status", `${history.length} estimates · ${fmtFiat(min, { showCode: false })} to ${fmtFiat(min + span, { showCode: false })} USD/day · NiceHash (gold), ViaBTC (beige)`);
+  setText("hl-pc-history-status", `${history.length} estimates · ${fmtFiat(min, { showCode: false })} to ${fmtFiat(min + span, { showCode: false })} USD/day · NiceHash (gold), ViaBTC (turquoise)`);
 }
 
 async function runPoolCompare() {
