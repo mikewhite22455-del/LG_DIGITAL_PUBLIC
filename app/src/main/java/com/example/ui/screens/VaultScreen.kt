@@ -1223,10 +1223,10 @@ fun HelpWalkthroughContent(
     val steps = remember {
         listOf(
             "1. Practice Risk-Free First" to "LG Digital starts in Paper Mode with simulated USD/CAD funds. Test trades, strategies, and charts with zero real money or API keys.",
-            "2. Search 6 Live Exchanges" to "Tap any coin picker to browse live markets across Kraken Pro, Coinbase Advanced, KuCoin, Bitstamp, Binance Spot, and Gemini.",
-            "3. Connect Trade-Only Keys" to "Ready for live trading? Create an API key on your exchange with Withdrawals OFF, then scan its QR code or paste it into our AES-256 hardware vault.",
+            "2. Search 8 Live Exchanges" to "Tap any coin picker to browse live markets across Kraken Pro, Coinbase Advanced, KuCoin, Bitstamp, Binance Spot, Gemini, NDAX Canada, and dYdX v4.",
+            "3. Connect Trade-Only Keys" to "Ready for live trading? Create an API key on your exchange with Withdrawals OFF (or connect your dYdX v4 address), then scan its QR code or paste it into our AES-256 hardware vault.",
             "4. Built-In Safety Guards" to "Set your max order size, Stop-Loss / Take-Profit, and Exit-Only Drawdown Lock (pauses new buys during dips while keeping protective exits active).",
-            "5. Ask the AI Copilot" to "Tap the sparkle icon on any tab to ask plain-English questions about a coin, chart trend, or risk setting before you trade.",
+            "5. Ask the AI Copilot" to "Tap the floating AI chat button on any tab to ask plain-English questions about a coin, chart trend, or risk setting before you trade.",
             "6. Export & Sync Anytime" to "View trade receipts in Account, export clean CSV ledgers with one tap, or sign in with Google to back up your settings."
         )
     }
@@ -1251,7 +1251,7 @@ fun HelpWalkthroughContent(
                 )
                 Column(modifier = Modifier.weight(1f)) {
                     Text("LG Digital Desk Support", style = MaterialTheme.typography.titleMedium, color = LgColors.InkPrimary)
-                    Text("6 Compatible Spot Exchanges · Plain-English Guides & Support", style = MaterialTheme.typography.bodyMedium, color = LgColors.InkSecondary)
+                    Text("8 Compatible Exchanges · Plain-English Guides & Support", style = MaterialTheme.typography.bodyMedium, color = LgColors.InkSecondary)
                 }
             }
             SocialMediaLinksBar(compact = true)

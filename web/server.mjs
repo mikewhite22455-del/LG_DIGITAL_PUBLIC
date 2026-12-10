@@ -220,7 +220,7 @@ function getFounderPassLink(env = {}) {
 const WALKTHROUGH_VIDEO_CATALOG = [
   { id: "beginner-5-step", name: "Beginner's 5-Step Start-Here Guide (Bank → Exchange → API)", envKey: "VIDEO_BEGINNER_GUIDE_URL", officialUrl: "" },
   { id: "paper-start", name: "Start Risk-Free in Paper Mode", envKey: "VIDEO_PAPER_URL", officialUrl: "" },
-  { id: "connect-exchanges", name: "Connect Any of 6 Exchanges Safely", envKey: "VIDEO_API_URL", officialUrl: "" },
+  { id: "connect-exchanges", name: "Connect Any of 8 Exchanges Safely", envKey: "VIDEO_API_URL", officialUrl: "" },
   { id: "autopilot-guards", name: "Set Up Exit-Only Drawdown & Stop-Loss", envKey: "VIDEO_RISK_URL", officialUrl: "" },
   { id: "csv-cloud-sync", name: "Export CSV Ledger & Cloud Sync", envKey: "VIDEO_CSV_URL", officialUrl: "" },
   { id: "nicehash-virtual-studio", name: "NiceHash Virtual Mining & Live Payout Chart", envKey: "VIDEO_NICEHASH_VIRTUAL_URL", officialUrl: "" },

@@ -1,0 +1,477 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LG Digital — Google Play 1080×1920 Screenshot Framer (v2.5.5)</title>
+  <style>
+    :root {
+      --bg: #040f14;
+      --panel: #0a1f26;
+      --border: rgba(34, 211, 238, 0.25);
+      --gold: #e3c58a;
+      --cyan: #22d3ee;
+      --ink: #f8fafc;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: radial-gradient(circle at top right, #0c2b35 0%, var(--bg) 55%);
+      color: var(--ink);
+      padding: 28px 20px 64px;
+    }
+    .wrap { max-width: 1320px; margin: 0 auto; }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 24px;
+      padding: 20px 24px;
+      background: rgba(10, 31, 38, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+    }
+    h1 { margin: 0 0 6px; font-size: 24px; color: var(--gold); }
+    .sub { margin: 0; color: var(--muted); font-size: 14px; max-width: 720px; line-height: 1.5; }
+    .top-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    button, .file-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: linear-gradient(135deg, #0d3a46, #08242c);
+      color: var(--ink);
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: transform 0.12s ease, border-color 0.12s ease;
+    }
+    button:hover, .file-btn:hover { border-color: var(--cyan); transform: translateY(-1px); }
+    button.primary {
+      background: linear-gradient(135deg, #d4af64, #b58d3e);
+      color: #041014;
+      border-color: #f3dcab;
+    }
+    button:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 20px;
+    }
+    .card {
+      background: rgba(10, 31, 38, 0.88);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .card.dragover { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(227, 197, 138, 0.35); }
+    .card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .slot-badge {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--cyan);
+      text-transform: uppercase;
+    }
+    .status-pill {
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.15);
+      color: var(--muted);
+    }
+    .status-pill.ready { background: rgba(34, 211, 238, 0.18); color: var(--cyan); }
+    .preview-box {
+      width: 100%;
+      aspect-ratio: 9 / 16;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px dashed rgba(34, 211, 238, 0.35);
+      background: #061317;
+      position: relative;
+      cursor: pointer;
+    }
+    .preview-box canvas { width: 100%; height: 100%; display: block; }
+    .field label {
+      display: block;
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .field input {
+      width: 100%;
+      background: #041014;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      color: var(--ink);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 13px;
+    }
+    .field input:focus { outline: none; border-color: var(--cyan); }
+    .card-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .card-actions > * { flex: 1; justify-content: center; }
+    input[type="file"] { display: none; }
+    .checklist-tip {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.45;
+      background: rgba(4, 15, 20, 0.65);
+      padding: 8px 10px;
+      border-radius: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>LG Digital — Google Play 1080×1920 Screenshot Framer</h1>
+        <p class="sub">
+          Drop your 8 real in-app screenshots (from your Android phone or the AI Studio preview emulator in Paper Mode) onto the cards below.
+          Each card automatically frames your real capture into a Play-Store-ready <strong>1080 × 1920 PNG</strong> matching LG Digital's Obsidian/Gold/Cyan brand.
+        </p>
+      </div>
+      <div class="top-actions">
+        <button id="download-all-btn" class="primary" disabled>Download All Ready PNGs</button>
+      </div>
+    </header>
+
+    <main id="cards" class="grid"></main>
+  </div>
+
+  <script>
+    const SLOTS = [
+      {
+        num: "01",
+        file: "01_dashboard_paper_mode.png",
+        badge: "PAPER MODE SANDBOX",
+        headline: "Practice Before You Risk",
+        sub: "Live market quotes & Paper Simulation — zero API keys needed",
+        tip: "Capture Dashboard with Paper Mode ON and live BTC/ETH/SOL prices visible.",
+      },
+      {
+        num: "02",
+        file: "02_beginner_5_step_guide.png",
+        badge: "5-STEP START-HERE GUIDE",
+        headline: "New to Crypto? Start Here",
+        sub: "5 guided steps from online banking to Trade-Only APIs",
+        tip: "Capture the Beginner's 5-Step Guide with Step 2 or Step 5 expanded.",
+      },
+      {
+        num: "03",
+        file: "03_trade_risk_controls.png",
+        badge: "EXIT-ONLY DRAWDOWN GUARD",
+        headline: "Automated Risk Protection",
+        sub: "Stop-loss, trailing stops & Exit-Only drawdown lock",
+        tip: "Capture the Trade screen with Stop-Loss sliders & Exit-Only Guard ON.",
+      },
+      {
+        num: "04",
+        file: "04_exchange_api_8_venues.png",
+        badge: "8 COMPATIBLE EXCHANGES",
+        headline: "Trade-Only API Security",
+        sub: "Withdrawals OFF · Encrypted locally in Android Keystore",
+        tip: "Capture Exchange Setup showing all 8 exchanges (never show real API keys).",
+      },
+      {
+        num: "05",
+        file: "05_ai_advisor_briefing.png",
+        badge: "AI MARKET BRIEFINGS",
+        headline: "Live AI Research & Support",
+        sub: "Instant technical briefings & guided setup help",
+        tip: "Capture an AI Market Briefing or AI Chat answer in clean dark mode.",
+      },
+      {
+        num: "06",
+        file: "06_nicehash_portal_lab.png",
+        badge: "NICEHASH MARKETPLACE LAB",
+        headline: "Mining Portal & Live Links",
+        sub: "Profit optimizer, reachability pings & how-to videos",
+        tip: "Capture the NiceHash Profit Optimizer or NiceHash Links Hub.",
+      },
+      {
+        num: "07",
+        file: "07_universal_miner_hub.png",
+        badge: "47 ASIC & RIG PROFILES",
+        headline: "Track Any ASIC or GPU Rig",
+        sub: "Read-only pool tracking, kWh calculator & ROI estimator",
+        tip: "Capture the Universal Miner & Pool Hub in CAD or USD.",
+      },
+      {
+        num: "08",
+        file: "08_vault_wallets_csv.png",
+        badge: "ZERO-PERMISSION CSV",
+        headline: "1-Tap Tax CSV & Cold Vault",
+        sub: "Track watch-only wallets & export clean CRA/IRS CSVs",
+        tip: "Capture Vault showing demo watch-only addresses & Export CSV button.",
+      },
+    ];
+
+    const state = SLOTS.map(s => ({ ...s, img: null }));
+    const W = 1080;
+    const H = 1920;
+
+    function roundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    function wrapLines(ctx, text, maxWidth) {
+      const words = String(text || "").trim().split(/\s+/).filter(Boolean);
+      const lines = [];
+      let current = "";
+      for (const word of words) {
+        const test = current ? `${current} ${word}` : word;
+        if (ctx.measureText(test).width > maxWidth && current) {
+          lines.push(current);
+          current = word;
+        } else {
+          current = test;
+        }
+      }
+      if (current) lines.push(current);
+      return lines;
+    }
+
+    function drawSlot(index) {
+      const item = state[index];
+      const canvas = document.getElementById(`canvas-${index}`);
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+
+      // Obsidian gradient background matching LG Digital brand
+      const bg = ctx.createLinearGradient(0, 0, 0, H);
+      bg.addColorStop(0, "#061317");
+      bg.addColorStop(0.55, "#092129");
+      bg.addColorStop(1, "#040d11");
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, W, H);
+
+      // Subtle cyan/gold top glow
+      const glow = ctx.createRadialGradient(W * 0.5, 190, 40, W * 0.5, 220, 620);
+      glow.addColorStop(0, "rgba(34, 211, 238, 0.16)");
+      glow.addColorStop(0.6, "rgba(227, 197, 138, 0.06)");
+      glow.addColorStop(1, "rgba(6, 19, 23, 0)");
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, W, 760);
+
+      // Top brand pill
+      ctx.font = "700 28px system-ui, -apple-system, Segoe UI, sans-serif";
+      const pillText = `LG DIGITAL  ·  ${item.badge}`;
+      const pillW = Math.min(W - 120, ctx.measureText(pillText).width + 64);
+      const pillX = (W - pillW) / 2;
+      roundRect(ctx, pillX, 64, pillW, 56, 28);
+      ctx.fillStyle = "rgba(34, 211, 238, 0.12)";
+      ctx.fill();
+      ctx.strokeStyle = "rgba(34, 211, 238, 0.45)";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.fillStyle = "#22d3ee";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(pillText, W / 2, 92);
+
+      // Headline
+      ctx.fillStyle = "#e3c58a";
+      ctx.font = "800 66px system-ui, -apple-system, Segoe UI, sans-serif";
+      const headLines = wrapLines(ctx, item.headline, W - 120).slice(0, 2);
+      headLines.forEach((line, i) => {
+        ctx.fillText(line, W / 2, 188 + i * 78);
+      });
+
+      // Sub-caption
+      const subStartY = headLines.length > 1 ? 344 : 284;
+      ctx.fillStyle = "#e2e8f0";
+      ctx.font = "500 34px system-ui, -apple-system, Segoe UI, sans-serif";
+      const subLines = wrapLines(ctx, item.sub, W - 140).slice(0, 2);
+      subLines.forEach((line, i) => {
+        ctx.fillText(line, W / 2, subStartY + i * 46);
+      });
+
+      // Phone frame geometry
+      const frameX = 110;
+      const frameY = 435;
+      const frameW = W - 220;
+      const frameH = H - frameY - 56;
+
+      // Soft drop shadow
+      ctx.save();
+      ctx.shadowColor = "rgba(0, 0, 0, 0.65)";
+      ctx.shadowBlur = 48;
+      ctx.shadowOffsetY = 18;
+      roundRect(ctx, frameX, frameY, frameW, frameH, 56);
+      ctx.fillStyle = "#0b1920";
+      ctx.fill();
+      ctx.restore();
+
+      // Outer metallic border
+      roundRect(ctx, frameX, frameY, frameW, frameH, 56);
+      ctx.strokeStyle = "rgba(227, 197, 138, 0.55)";
+      ctx.lineWidth = 4;
+      ctx.stroke();
+
+      // Inner screen clip
+      const pad = 18;
+      const sx = frameX + pad;
+      const sy = frameY + pad;
+      const sw = frameW - pad * 2;
+      const sh = frameH - pad * 2;
+
+      ctx.save();
+      roundRect(ctx, sx, sy, sw, sh, 42);
+      ctx.clip();
+
+      if (item.img) {
+        // Cover-fit screenshot cleanly from the top so status bar/headers align naturally
+        const imgRatio = item.img.width / item.img.height;
+        const boxRatio = sw / sh;
+        let dw, dh, dx, dy;
+        if (imgRatio > boxRatio) {
+          dh = sh;
+          dw = sh * imgRatio;
+          dx = sx + (sw - dw) / 2;
+          dy = sy;
+        } else {
+          dw = sw;
+          dh = sw / imgRatio;
+          dx = sx;
+          dy = sy;
+        }
+        ctx.drawImage(item.img, dx, dy, dw, dh);
+      } else {
+        ctx.fillStyle = "#06141a";
+        ctx.fillRect(sx, sy, sw, sh);
+        ctx.fillStyle = "rgba(34, 211, 238, 0.25)";
+        ctx.font = "700 42px system-ui, sans-serif";
+        ctx.fillText(`SCREENSHOT ${item.num}`, W / 2, sy + sh * 0.44);
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "500 30px system-ui, sans-serif";
+        ctx.fillText("Click or drop your real app", W / 2, sy + sh * 0.51);
+        ctx.fillText("screenshot PNG/JPG here", W / 2, sy + sh * 0.55);
+      }
+      ctx.restore();
+    }
+
+    function updateDownloadAllState() {
+      const btn = document.getElementById("download-all-btn");
+      const readyCount = state.filter(s => s.img).length;
+      btn.disabled = readyCount === 0;
+      btn.textContent = readyCount > 0
+        ? `Download All Ready PNGs (${readyCount}/8)`
+        : "Download All Ready PNGs";
+    }
+
+    function loadFile(index, file) {
+      if (!file || !file.type.startsWith("image/")) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          state[index].img = img;
+          drawSlot(index);
+          const pill = document.getElementById(`status-${index}`);
+          if (pill) {
+            pill.textContent = "Ready · 1080×1920";
+            pill.classList.add("ready");
+          }
+          const dl = document.getElementById(`dl-${index}`);
+          if (dl) dl.disabled = false;
+          updateDownloadAllState();
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function downloadSlot(index) {
+      const canvas = document.getElementById(`canvas-${index}`);
+      if (!canvas || !state[index].img) return;
+      const a = document.createElement("a");
+      a.download = state[index].file;
+      a.href = canvas.toDataURL("image/png");
+      a.click();
+    }
+
+    const container = document.getElementById("cards");
+    state.forEach((slot, index) => {
+      const card = document.createElement("section");
+      card.className = "card";
+      card.innerHTML = `
+        <div class="card-head">
+          <span class="slot-badge">Screenshot ${slot.num} / 08</span>
+          <span id="status-${index}" class="status-pill">Waiting for capture</span>
+        </div>
+        <div class="preview-box" id="drop-${index}" title="Click or drag screenshot here">
+          <canvas id="canvas-${index}" width="${W}" height="${H}"></canvas>
+        </div>
+        <div class="checklist-tip">${slot.tip}</div>
+        <div class="field">
+          <label for="head-${index}">Top Headline</label>
+          <input id="head-${index}" type="text" value="${slot.headline}">
+        </div>
+        <div class="field">
+          <label for="sub-${index}">Sub-Caption</label>
+          <input id="sub-${index}" type="text" value="${slot.sub}">
+        </div>
+        <div class="card-actions">
+          <label class="file-btn" for="file-${index}">Choose Image</label>
+          <input id="file-${index}" type="file" accept="image/png,image/jpeg,image/webp">
+          <button id="dl-${index}" class="primary" disabled>Download PNG</button>
+        </div>
+      `;
+      container.appendChild(card);
+      drawSlot(index);
+
+      const fileInput = document.getElementById(`file-${index}`);
+      const dropZone = document.getElementById(`drop-${index}`);
+      dropZone.addEventListener("click", () => fileInput.click());
+      fileInput.addEventListener("change", e => loadFile(index, e.target.files?.[0]));
+
+      ["dragenter", "dragover"].forEach(ev => {
+        card.addEventListener(ev, e => { e.preventDefault(); card.classList.add("dragover"); });
+      });
+      ["dragleave", "drop"].forEach(ev => {
+        card.addEventListener(ev, e => { e.preventDefault(); card.classList.remove("dragover"); });
+      });
+      card.addEventListener("drop", e => loadFile(index, e.dataTransfer?.files?.[0]));
+
+      document.getElementById(`head-${index}`).addEventListener("input", e => {
+        state[index].headline = e.target.value;
+        drawSlot(index);
+      });
+      document.getElementById(`sub-${index}`).addEventListener("input", e => {
+        state[index].sub = e.target.value;
+        drawSlot(index);
+      });
+      document.getElementById(`dl-${index}`).addEventListener("click", () => downloadSlot(index));
+    });
+
+    document.getElementById("download-all-btn").addEventListener("click", () => {
+      let delay = 0;
+      state.forEach((slot, index) => {
+        if (!slot.img) return;
+        setTimeout(() => downloadSlot(index), delay);
+        delay += 250;
+      });
+    });
+  </script>
+</body>
+</html>

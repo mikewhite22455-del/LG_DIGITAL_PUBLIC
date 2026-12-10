@@ -2,7 +2,7 @@
  * LG Digital — Free Public SEO Crypto Calculators (/tools)
  * 1. Spot Position Size & Stop-Loss Risk Calculator (with live /api/markets price quick-fill)
  * 2. Canadian Crypto Capital Gains & ACB Tax Estimator (CRA)
- * 3. 6-Exchange Spot Fee & Annual Savings Comparator (hydrated with /api/affiliates links)
+ * 3. 8-Exchange Fee & Annual Savings Comparator (hydrated with /api/affiliates links)
  */
 
 const EXCHANGE_FEE_TIERS = [
@@ -45,6 +45,22 @@ const EXCHANGE_FEE_TIERS = [
     takerPct: 0.40,
     officialUrl: "https://www.bitstamp.net/onboarding/register/account-type",
     note: "Est. 2011 · USD/EUR spot",
+  },
+  {
+    id: "dydx",
+    name: "dYdX v4",
+    makerPct: 0.01,
+    takerPct: 0.05,
+    officialUrl: "https://dydx.trade/",
+    note: "Non-custodial on-chain perps",
+  },
+  {
+    id: "ndax",
+    name: "NDAX Canada",
+    makerPct: 0.20,
+    takerPct: 0.20,
+    officialUrl: "https://ndax.io/",
+    note: "Canada FINTRAC · Interac CAD spot",
   },
   {
     id: "coinbase",

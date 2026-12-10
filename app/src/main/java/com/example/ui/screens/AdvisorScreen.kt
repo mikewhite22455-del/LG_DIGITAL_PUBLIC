@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -22,8 +24,10 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -31,6 +35,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
@@ -128,6 +133,7 @@ fun AdvisorScreen(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
+            .imePadding()
             .background(Color.Transparent),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -155,6 +161,55 @@ fun AdvisorScreen(
                         )
                         StatusPill(text = tradeState.strategy.title, color = LgColors.Gold)
                     }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        OutlinedButton(
+                            onClick = onRefreshContext,
+                            enabled = !advisorState.isRefreshingContext,
+                            border = BorderStroke(1.dp, LgColors.Turquoise.copy(alpha = 0.7f)),
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp)
+                                .testTag("advisor_refresh_context_button")
+                        ) {
+                            if (advisorState.isRefreshingContext) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(16.dp),
+                                    strokeWidth = 2.dp,
+                                    color = LgColors.Turquoise
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Filled.Sync,
+                                    contentDescription = null,
+                                    tint = LgColors.Turquoise,
+                                    modifier = Modifier.size(16.dp).padding(end = 4.dp)
+                                )
+                            }
+                            Text(
+                                text = if (advisorState.isRefreshingContext) "Syncing..." else "Sync Context",
+                                color = LgColors.Turquoise
+                            )
+                        }
+                        OutlinedButton(
+                            onClick = onClearChat,
+                            border = BorderStroke(1.dp, LgColors.Gold.copy(alpha = 0.7f)),
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp)
+                                .testTag("advisor_clear_chat_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.DeleteSweep,
+                                contentDescription = null,
+                                tint = LgColors.Gold,
+                                modifier = Modifier.size(16.dp).padding(end = 4.dp)
+                            )
+                            Text("New Chat", color = LgColors.Gold)
+                        }
+                    }
                     CoinDropdownSelector(
                         selectedSymbol = tradeState.symbol,
                         symbols = com.example.core.ExchangeCoinCatalogStore.snapshot.allKrakenEnabledSymbols(),
@@ -169,7 +224,7 @@ fun AdvisorScreen(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    advisorState.messages.takeLast(8).forEach { msg ->
+                    advisorState.messages.takeLast(30).forEach { msg ->
                         val shape = RoundedCornerShape(12.dp)
                         Column(
                             modifier = Modifier
@@ -440,7 +495,7 @@ private fun StrategyDiagnosticsCard(
                 ) {
                     ExchangeLogo("Kraken", size = 18.dp)
                     ExchangeLogo("KuCoin", size = 18.dp)
-                    Text("Feed: Kraken / KuCoin Spot", style = MaterialTheme.typography.labelMedium, color = LgColors.Turquoise)
+                    Text("Feeds: 8 Live Exchanges", style = MaterialTheme.typography.labelMedium, color = LgColors.Turquoise)
                 }
                 Text(
                     text = "Signal: ${tradeState.liveSignal?.action?.name ?: "LOADING"} · Backtest ${tradeState.backtestResult?.let { Formatters.formatPct(it.totalReturnPct) } ?: "--"}",

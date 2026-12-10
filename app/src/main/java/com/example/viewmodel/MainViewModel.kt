@@ -4686,8 +4686,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    private var advisorJob: kotlinx.coroutines.Job? = null
+
     fun clearAdvisorConversation() {
-        if (_advisorState.value.isGenerating) return
+        advisorJob?.cancel()
+        advisorJob = null
         val sym = _tradeState.value.symbol
         val summary = buildDeskContextSummary()
         _advisorState.update {
@@ -4696,7 +4699,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     AdvisorMessage(
                         id = "welcome_${System.currentTimeMillis()}",
                         isUser = false,
-                        text = "Fresh Gemini session started with live $sym market telemetry, Fear & Greed sentiment, active strategy signal, and current portfolio state."
+                        text = "Fresh AI session started with live $sym market telemetry, Fear & Greed sentiment, active strategy signal, and current portfolio state."
                     )
                 ),
                 liveContextPreview = summary,
@@ -4726,44 +4729,67 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             )
         }
 
-        viewModelScope.launch {
+        advisorJob?.cancel()
+        advisorJob = viewModelScope.launch {
             var latestReply = ""
-            aiRepository.streamAdvisorReply(currentHistory, clean, deskContext)
-                .catch { err ->
-                    val errText = err.localizedMessage ?: "AI request failed."
+            var hadError = false
+            try {
+                aiRepository.streamAdvisorReply(currentHistory, clean, deskContext)
+                    .catch { err ->
+                        if (err is kotlinx.coroutines.CancellationException) throw err
+                        hadError = true
+                        val errText = err.localizedMessage?.takeIf { it.isNotBlank() } ?: "AI request failed."
+                        _advisorState.update {
+                            it.copy(
+                                isGenerating = false,
+                                streamingReply = "",
+                                errorMessage = errText,
+                                messages = it.messages + AdvisorMessage(
+                                    id = "err_${System.currentTimeMillis()}",
+                                    isUser = false,
+                                    text = "Error: $errText",
+                                    isError = true
+                                )
+                            )
+                        }
+                    }
+                    .collect { accumulated ->
+                        latestReply = accumulated
+                        _advisorState.update { it.copy(streamingReply = accumulated) }
+                    }
+
+                if (!hadError && latestReply.isNotBlank()) {
                     _advisorState.update {
                         it.copy(
                             isGenerating = false,
                             streamingReply = "",
-                            errorMessage = errText,
                             messages = it.messages + AdvisorMessage(
-                                id = "err_${System.currentTimeMillis()}",
+                                id = "ai_${System.currentTimeMillis()}",
                                 isUser = false,
-                                text = "Error: $errText",
-                                isError = true
+                                text = latestReply
                             )
                         )
                     }
+                } else if (!hadError && _advisorState.value.isGenerating) {
+                    _advisorState.update { it.copy(isGenerating = false, streamingReply = "") }
                 }
-                .collect { accumulated ->
-                    latestReply = accumulated
-                    _advisorState.update { it.copy(streamingReply = accumulated) }
-                }
-
-            if (latestReply.isNotBlank()) {
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                val errText = e.localizedMessage?.takeIf { it.isNotBlank() } ?: "AI request failed."
                 _advisorState.update {
                     it.copy(
                         isGenerating = false,
                         streamingReply = "",
+                        errorMessage = errText,
                         messages = it.messages + AdvisorMessage(
-                            id = "ai_${System.currentTimeMillis()}",
+                            id = "err_${System.currentTimeMillis()}",
                             isUser = false,
-                            text = latestReply
+                            text = "Error: $errText",
+                            isError = true
                         )
                     )
                 }
-            } else if (_advisorState.value.isGenerating) {
-                _advisorState.update { it.copy(isGenerating = false) }
             }
         }
     }

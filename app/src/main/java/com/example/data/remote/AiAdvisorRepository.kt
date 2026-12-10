@@ -56,7 +56,7 @@ class AiAdvisorRepository {
             Guidelines:
             - Ground every answer in the live portfolio, execution mode (Paper vs Live), market ticker, and deterministic strategy metrics supplied in the prompt context.
             - Focus on risk management, position sizing, drawdown limits, strategy behavior (SMA/EMA/MACD/RSI/Bollinger/Supertrend/Breakout/Grid/VWAP/ATR), and cross-exchange arbitrage spread mechanics (taker fees, slippage, rebalance reserve).
-            - Clearly distinguish between Paper Mode (simulated local ledger) and Live Mode (direct user-signed exchange API execution on Kraken, Coinbase, KuCoin, or Bitstamp). Remind users that you provide analysis only and never execute orders automatically without operator action.
+            - Clearly distinguish between Paper Mode (simulated local ledger) and Live Mode (direct user-signed exchange API execution on Kraken Pro, Coinbase Advanced, KuCoin Spot, Bitstamp, Binance Spot, Gemini, NDAX Canada, or non-custodial dYdX v4). Remind users that you provide analysis only and never execute orders automatically without operator action.
             - Keep formatting crisp with concise bullet points and clear numbers. Never give personalized legal or tax advice.
             """.trimIndent()
         )
@@ -174,8 +174,8 @@ class AiAdvisorRepository {
     }
 
     private fun streamWithFailover(
-        primary: GenerativeModel,
-        fallback: GenerativeModel,
+        primaryProvider: () -> GenerativeModel,
+        fallbackProvider: () -> GenerativeModel,
         chatHistory: List<Content>,
         prompt: String,
         emptyErrorLabel: String
@@ -201,12 +201,13 @@ class AiAdvisorRepository {
         }
 
         val finalText = try {
+            val primary = primaryProvider()
             try {
                 streamFrom(primary, PRIMARY_TIMEOUT_MS)
             } catch (e: TimeoutCancellationException) {
                 currentCoroutineContext().ensureActive()
                 Log.w(TAG, "Primary model timed out after ${PRIMARY_TIMEOUT_MS}ms; failing over to $FALLBACK_MODEL_NAME", e)
-                streamFrom(fallback, FALLBACK_TIMEOUT_MS)
+                streamFrom(fallbackProvider(), FALLBACK_TIMEOUT_MS)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -214,7 +215,7 @@ class AiAdvisorRepository {
                     throw e
                 }
                 Log.w(TAG, "Primary model hit transient error; failing over to $FALLBACK_MODEL_NAME", e)
-                streamFrom(fallback, FALLBACK_TIMEOUT_MS)
+                streamFrom(fallbackProvider(), FALLBACK_TIMEOUT_MS)
             }
         } catch (e: TimeoutCancellationException) {
             Log.e(TAG, "Gemini response timed out after fallback attempt", e)
@@ -244,8 +245,8 @@ class AiAdvisorRepository {
             append(userPrompt)
         }
         return streamWithFailover(
-            primary = primaryTradingModel,
-            fallback = fallbackTradingModel,
+            primaryProvider = { primaryTradingModel },
+            fallbackProvider = { fallbackTradingModel },
             chatHistory = chatHistory,
             prompt = groundedPrompt,
             emptyErrorLabel = "AI Trading Advisor"
@@ -258,8 +259,8 @@ class AiAdvisorRepository {
     ): Flow<String> {
         val chatHistory = buildAlternatingHistory(history)
         return streamWithFailover(
-            primary = primarySupportModel,
-            fallback = fallbackSupportModel,
+            primaryProvider = { primarySupportModel },
+            fallbackProvider = { fallbackSupportModel },
             chatHistory = chatHistory,
             prompt = userPrompt,
             emptyErrorLabel = "AI Support Bot"

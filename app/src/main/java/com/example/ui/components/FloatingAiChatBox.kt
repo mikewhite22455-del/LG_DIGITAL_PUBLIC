@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -31,8 +33,6 @@ import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.ChatBubble
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DeleteSweep
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material3.Button
@@ -49,6 +49,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -69,17 +70,12 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
-import com.example.core.Formatters
-import com.example.domain.models.UiState
 import com.example.ui.screens.advisorDisplayText
 import com.example.ui.theme.LgColors
 import com.example.ui.theme.TradingViewFontFamily
 import com.example.viewmodel.AdvisorUiState
 import com.example.viewmodel.MarketsUiState
 import com.example.viewmodel.TradeUiState
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 /**
  * Floating bottom-right AI Chat Box launcher button displayed across every screen.
@@ -170,8 +166,9 @@ fun FloatingAiChatBoxSheet(
     onDismiss: () -> Unit
 ) {
     var inputText by remember { mutableStateOf("") }
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val chatListState = rememberLazyListState()
-    val visibleMessages = remember(advisorState.messages) { advisorState.messages.takeLast(8) }
+    val visibleMessages = remember(advisorState.messages) { advisorState.messages.takeLast(20) }
     val quickPrompts = remember(activeSymbol) {
         listOf(
             "Quick $activeSymbol outlook",
@@ -190,6 +187,7 @@ fun FloatingAiChatBoxSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
+        sheetState = sheetState,
         containerColor = LgColors.PanelSlate,
         modifier = Modifier.testTag("floating_ai_chat_sheet")
     ) {
@@ -197,8 +195,10 @@ fun FloatingAiChatBoxSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = 620.dp)
+                .navigationBarsPadding()
+                .imePadding()
                 .padding(horizontal = 16.dp, vertical = 6.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -207,7 +207,8 @@ fun FloatingAiChatBoxSheet(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.weight(1f)
                 ) {
                     Image(
                         painter = painterResource(id = R.drawable.img_advisor_robot),
@@ -226,19 +227,75 @@ fun FloatingAiChatBoxSheet(
                             color = LgColors.GoldBright
                         )
                         Text(
-                            text = "Live Quant Copilot · $activeSymbol",
+                            text = if (advisorState.isRefreshingContext) {
+                                "Syncing live $activeSymbol context..."
+                            } else {
+                                "Live Quant Copilot · $activeSymbol"
+                            },
                             style = MaterialTheme.typography.labelSmall,
                             color = LgColors.Turquoise
                         )
                     }
                 }
+                IconButton(
+                    onClick = onRefreshContext,
+                    enabled = !advisorState.isRefreshingContext,
+                    modifier = Modifier.testTag("floating_ai_refresh_context_button")
+                ) {
+                    if (advisorState.isRefreshingContext) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.dp,
+                            color = LgColors.Turquoise
+                        )
+                    } else {
+                        Icon(
+                            imageVector = Icons.Filled.Sync,
+                            contentDescription = "Sync live market context",
+                            tint = LgColors.Turquoise
+                        )
+                    }
+                }
+                IconButton(
+                    onClick = onClearChat,
+                    modifier = Modifier.testTag("floating_ai_clear_chat_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.DeleteSweep,
+                        contentDescription = "Start new AI chat session",
+                        tint = LgColors.Gold
+                    )
+                }
+                IconButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.testTag("floating_ai_close_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Close,
+                        contentDescription = "Close AI Chat",
+                        tint = LgColors.GoldBright
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                StatusPill(
+                    text = "${tradeState?.executionMode?.name ?: "PAPER"} · ${tradeState?.strategy?.title ?: "COPILOT"}",
+                    color = LgColors.Gold
+                )
                 OutlinedButton(
                     onClick = {
                         onDismiss()
                         onOpenFullAdvisor()
                     },
                     border = BorderStroke(1.dp, LgColors.Turquoise.copy(alpha = 0.7f)),
-                    modifier = Modifier.heightIn(min = 40.dp)
+                    modifier = Modifier
+                        .heightIn(min = 40.dp)
+                        .testTag("floating_ai_open_full_desk_button")
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.OpenInNew,
@@ -248,20 +305,13 @@ fun FloatingAiChatBoxSheet(
                     )
                     Text("Full Desk", color = LgColors.Turquoise, fontSize = 11.sp)
                 }
-                IconButton(onClick = onDismiss) {
-                    Icon(
-                        imageVector = Icons.Filled.Close,
-                        contentDescription = "Close AI Chat",
-                        tint = LgColors.GoldBright
-                    )
-                }
             }
 
             LazyColumn(
                 state = chatListState,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 160.dp, max = 280.dp)
+                    .heightIn(min = 160.dp, max = 300.dp)
                     .clip(RoundedCornerShape(12.dp))
                     .circuitTextFieldBackdrop(cornerRadius = 12.dp)
                     .padding(10.dp),

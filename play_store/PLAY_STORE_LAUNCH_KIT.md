@@ -18,7 +18,7 @@ Non-custodial crypto portfolio desk with adaptive risk controls & paper trading
 
 ### Full Description
 ```text
-LG Digital is a non-custodial cryptocurrency portfolio desk and automated risk-management companion for Android. Practice strategies in Paper Simulation mode with live market prices, or connect your own read-and-trade-only exchange API keys (Kraken Pro, Coinbase Advanced, KuCoin, Bitstamp, Binance Spot, and Gemini) directly from your device.
+LG Digital is a non-custodial cryptocurrency portfolio desk and automated risk-management companion for Android. Practice strategies in Paper Simulation mode with live market prices, or connect your own read-and-trade-only exchange API keys (Kraken Pro, Coinbase Advanced, KuCoin, Bitstamp, Binance Spot, Gemini, NDAX Canada, or non-custodial dYdX v4) directly from your device.
 
 KEY CAPABILITIES
 
@@ -81,8 +81,8 @@ Answer from **actual app behavior**, not aspirational marketing copy.
 | Does your app collect or share any of the required user data types? | **Yes** |
 | Is all of the user data collected by your app encrypted in transit? | **Yes** (HTTPS/TLS; `usesCleartextTraffic="false"`) |
 | Do you provide a way for users to request that their data is deleted? | **Yes** — In-app (`Secure Settings → Account & Data Deletion`) and web (`https://lg-digital.ca/delete-account`). Cloud wipe failures are reported honestly; re-authentication may be required. |
-| **Personal Info → Name** | **Collected** (Optional; Google / email account display name) · App functionality, Account management · Not shared · Not sold |
-| **Personal Info → Email address** | **Collected** (Optional; Google Sign-In or Firebase email/password) · App functionality, Account management · Not shared · Not sold |
+| **Personal Info → Name** | **Collected** (Optional; Google Sign-In display name) · App functionality, Account management · Not shared · Not sold |
+| **Personal Info → Email address** | **Collected** (Optional; Google Sign-In email) · App functionality, Account management · Not shared · Not sold |
 | **Personal Info → User IDs** | **Collected** (Optional; Firebase UID for owner-only Firestore sync) · App functionality, Account management · Not shared · Not sold |
 | **Financial Info → User payment info** | **Collected by Google Play** for subscriptions (Play Billing). LG Digital does not collect card numbers. |
 | **Financial Info → Other financial info** | **Processed on-device / optionally sent to Firebase AI when the user requests AI portfolio insights** — paper/live holdings, cash, and equity context may be included in AI prompts. Exchange API **secrets** stay in the on-device AES-256-GCM vault and are **never** uploaded to LG Digital servers or Firestore. Declare portfolio/holdings processing if Play Console asks about financial info used for app functionality / personalization. |
@@ -91,7 +91,7 @@ Answer from **actual app behavior**, not aspirational marketing copy.
 | **Device or other IDs** | App Check / Play Integrity attestation tokens (release) · App functionality / fraud prevention · Handled by Google Play Integrity / Firebase App Check |
 | **Third-party Ads / Tracking** | **No** (Zero ad SDKs, zero cross-app tracking, zero data brokering) |
 
-**Sign-in honesty for reviewers:** Only **Google Sign-In** and **Firebase email/password** create verified cloud accounts. **Paper Mode** is a local unverified profile (no cloud identity). Facebook/Telegram are community links only — not sign-in providers.
+**Sign-in honesty for reviewers:** Only **Google Sign-In** (via Jetpack Credential Manager + Firebase Auth) creates a verified cloud account. **Paper Mode** is a local unverified profile (no cloud identity). Social links are community links only — not sign-in providers.
 
 ---
 
@@ -99,7 +99,7 @@ Answer from **actual app behavior**, not aspirational marketing copy.
 
 - **Financial Features Selection:** Select **Cryptocurrency exchange / trading software** (non-custodial client). Do **not** claim “no financial features” — the app supports paper trading, live trade-only API execution, subscriptions, and portfolio analytics.
 - **Pasteable Explanation (if prompted for details):**
-  > LG Digital is a **non-custodial** cryptocurrency portfolio and risk-management desk. It does not hold, custody, pool, transmit, or exchange user funds, and does not provide custodial wallets, lending, credit, or investment advice. Users may practice in Paper Simulation mode or connect their own pre-existing Kraken Pro, Coinbase Advanced, KuCoin, Bitstamp, Binance Spot, or Gemini accounts via trade-only API keys (withdrawals disabled) stored only in local Android Keystore encryption on the device. Optional Google Play subscriptions unlock membership tiers. Adaptive Miner provides remote read-only pool/hardware monitoring and educational calculators only — LG Digital never mines cryptocurrency on the phone. Authorized NiceHash checkout (when enabled) opens official NiceHash URLs after quote/spend-cap checks; LG never calls NiceHash private order, pool-switch, or withdrawal APIs.
+  > LG Digital is a **non-custodial** cryptocurrency portfolio and risk-management desk. It does not hold, custody, pool, transmit, or exchange user funds, and does not provide custodial wallets, lending, credit, or investment advice. Users may practice in Paper Simulation mode or connect their own pre-existing Kraken Pro, Coinbase Advanced, KuCoin, Bitstamp, Binance Spot, Gemini, NDAX Canada, or non-custodial dYdX v4 accounts via trade-only API keys (withdrawals disabled) or read-only wallet addresses stored only in local Android Keystore encryption on the device. Optional Google Play subscriptions unlock membership tiers. Adaptive Miner provides remote read-only pool/hardware monitoring and educational calculators only — LG Digital never mines cryptocurrency on the phone. Authorized NiceHash checkout (when enabled) opens official NiceHash URLs after quote/spend-cap checks; LG never calls NiceHash private order, pool-switch, or withdrawal APIs.
 
 ---
 
@@ -131,8 +131,8 @@ PRIMARY PATH — Paper Mode (covers most features):
 2. Confirm the desk shows Paper / simulation mode.
 3. Review: Dashboard quotes, Trade charts + paper orders, Autopilot risk controls (Exit-Only), Adaptive Miner calculators, Vault CSV export, membership plan UI.
 
-VERIFIED ACCOUNT PATH — Google or Email (Cloud Sync + account deletion):
-1. Tap “Continue with Google” (use any test Google account) OR create/sign in with Firebase email/password on the same screen.
+VERIFIED ACCOUNT PATH — Google Sign-In (Cloud Sync + account deletion):
+1. Tap “Continue with Google” using any test Google account.
 2. Open Secure Settings → confirm Cloud Sync surfaces and Account & Data Deletion.
 3. Optional: exercise AI Advisor in Paper Mode (prompts may include portfolio context).
 
@@ -162,10 +162,10 @@ Locked until the reviewer enters their own trade-only API keys in Exchange Confi
 3. **CRITICAL — Add Play App Signing SHA-1 & SHA-256 to Firebase Console**
    - Play Console → **Setup → App signing** → copy **SHA-1** and **SHA-256**.
    - Firebase project `gen-lang-client-0651956804` → Android app `com.aistudio.lgdigital.kxrmqp` → Add both fingerprints (SHA-1 for Google Sign-In; SHA-256 for App Check / Play Integrity).
-4. **Firebase Auth providers**
-   - Enable **Google** and **Email/Password** in Firebase Authentication.
+4. **Firebase Auth provider**
+   - Confirm **Google Sign-In** is enabled in Firebase Authentication (already provisioned).
 5. **Internal Testing smoke (Play-installed build)**
-   - Google sign-in + email create/sign-in
+   - Google Sign-In
    - Cloud Sync read/write
    - Sign-out
    - Account deletion (including reauth path if prompted)
@@ -212,7 +212,7 @@ Capture these 8 screens cleanly in **Paper Mode** (so no private balances or rea
 | **1** | **Home Dashboard** (Paper Mode badge + live BTC/ETH/SOL/KAS cards + Beginner's 5-Step Guide card) | *"Practice Crypto Risk-Free in Paper Mode"* | Immediately proves non-custodial Paper Simulation mode + clean M3 UI. |
 | **2** | **Beginner's 5-Step Start-Here Guide** (Expanded Step 2 showing exchange cards + Step 5 API Video button) | *"New to Crypto? Start Here in 5 Steps"* | Shows beginner accessibility & highlights exchange partner value to BD teams. |
 | **3** | **Trade Desk + Candlestick Chart** (RSI(14), Stop-Loss / Trailing Stop, Live Spread Guard) | *"Trade-Only Controls & Adaptive Risk Guards"* | Demonstrates serious market analytics without making profit guarantees. |
-| **4** | **Exchange Configuration Screen** (6 Supported Venues + **Withdrawals OFF** badge + AES-256 Vault) | *"Connect 6 Exchanges · Withdrawals Always OFF"* | Directly reassures both Play reviewers and users about zero-custody security. |
+| **4** | **Exchange Configuration Screen** (8 Supported Venues + **Withdrawals OFF** badge + AES-256 Vault) | *"Connect 8 Exchanges · Withdrawals Always OFF"* | Directly reassures both Play reviewers and users about zero-custody security. |
 | **5** | **NiceHash Web Portal & Verified Links Hub** (Desktop/Mobile toggle + live ping checkmarks) | *"Built-In NiceHash Portal & Live Diagnostics"* | Showcases the integrated mining portal & live link health tools. |
 | **6** | **Online Setup & How-To Video Snippets** (Interactive walkthrough player open on a scene) | *"Interactive How-To Walkthroughs & Setup Help"* | Highlights guided onboarding & plain-English usability. |
 | **7** | **Universal Miner & Pool Hub** (47 ASIC profiles + live CAD/USD kWh calculator, zero on-device mining) | *"Remote Pool Monitor & Live kWh ASIC Calculator"* | Clearly shows remote calculators/telemetry only (compliant with Play's no on-device mining rule). |

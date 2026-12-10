@@ -116,14 +116,14 @@ fun DigitalWalkthroughScreen(
             WalkthroughStepData(
                 number = 1,
                 badge = "START HERE · RISK-FREE",
-                title = "Live Markets & 6-Exchange Coin Picker",
-                subtitle = "Browse live prices across Kraken, Coinbase, KuCoin, Bitstamp, Binance Spot, and Gemini — no API keys required.",
+                title = "Live Markets & 8-Exchange Coin Picker",
+                subtitle = "Browse live prices across Kraken, Coinbase, KuCoin, Bitstamp, Binance Spot, Gemini, NDAX Canada, and dYdX v4 — no API keys required.",
                 icon = Icons.Filled.Home,
                 accent = LgColors.Turquoise,
                 bullets = listOf(
                     "Start in Paper Mode automatically: practice trades and test strategies with simulated USD or CAD funds.",
-                    "Tap any coin selector to search hundreds of live tradable pairs across all 6 compatible exchanges.",
-                    "Filter by a single exchange or scan all 6 together, then jump straight into charts, arbitrage, or AI analysis."
+                    "Tap any coin selector to search hundreds of live tradable pairs across all 8 compatible exchanges.",
+                    "Filter by a single exchange or scan all 8 together, then jump straight into charts, arbitrage, or AI analysis."
                 ),
                 proTip = "New to crypto automation? Spend 5 minutes in Paper Mode first—every chart, alert, and safety guard works identically to Live Mode.",
                 actionLabel = "RETURN TO HOME COMMAND CENTER"
@@ -145,9 +145,9 @@ fun DigitalWalkthroughScreen(
             ),
             WalkthroughStepData(
                 number = 3,
-                badge = "6 COMPATIBLE EXCHANGES",
-                title = "Connect Kraken, Coinbase, KuCoin, Bitstamp, Binance & Gemini",
-                subtitle = "Link your own exchange account in under 60 seconds using a trade-only API key—manually or via QR scan.",
+                badge = "8 COMPATIBLE EXCHANGES",
+                title = "Connect Kraken, Coinbase, KuCoin, Bitstamp, Binance, Gemini, NDAX & dYdX",
+                subtitle = "Link your own exchange account in under 60 seconds using a trade-only API key or dYdX v4 address—manually or via QR scan.",
                 icon = Icons.Filled.Key,
                 accent = LgColors.Turquoise,
                 bullets = listOf(
@@ -155,7 +155,7 @@ fun DigitalWalkthroughScreen(
                     "Scan the exchange QR code locally with CameraX + ML Kit (zero photos uploaded) or paste your key and secret.",
                     "Tap Verify All to test live latency and confirm signed authentication before placing your first live order."
                 ),
-                proTip = "You can connect one exchange or all six—and wipe any key with a single tap whenever you want.",
+                proTip = "You can connect one exchange or all eight—and wipe any key with a single tap whenever you want.",
                 actionLabel = "OPEN EXCHANGE CONFIGURATION"
             ),
             WalkthroughStepData(

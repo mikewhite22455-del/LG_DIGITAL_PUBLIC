@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#040F14">
-  <meta name="description" content="Learn LG Digital in 3 minutes — short interactive video guides, 6-exchange trade-only API setup (Kraken, Coinbase, KuCoin, Bitstamp, Binance Spot, Gemini), and plain-English risk guard explanations.">
+  <meta name="description" content="Learn LG Digital in 3 minutes — short interactive video guides, 8-exchange trade-only API setup (Kraken, Coinbase, KuCoin, Bitstamp, Binance Spot, Gemini, NDAX Canada, dYdX v4), and plain-English risk guard explanations.">
   <link rel="canonical" href="https://lg-digital.ca/how-it-works">
   <title>Quick Start &amp; Short Video Guides | LG Digital (lg-digital.ca)</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
@@ -44,7 +44,7 @@
       <section class="legal-hero">
         <p class="eyebrow">5-STEP BEGINNER ROADMAP + 9 SHORT INTERACTIVE VIDEO WALKTHROUGHS</p>
         <h1>How LG Digital Works</h1>
-        <p class="legal-meta">Start from scratch with our <strong>5-Step Beginner's Guide</strong> (online banking → crypto exchange → trade-only API), practice risk-free in Paper Mode, connect any of <strong>6 compatible spot exchanges</strong>, or launch the <strong>NiceHash Portal &amp; Top Pools Hub</strong>.</p>
+        <p class="legal-meta">Start from scratch with our <strong>5-Step Beginner's Guide</strong> (online banking → crypto exchange → trade-only API), practice risk-free in Paper Mode, connect any of <strong>8 compatible exchanges</strong>, or launch the <strong>NiceHash Portal &amp; Top Pools Hub</strong>.</p>
       </section>
 
       <!-- 5-Step Beginner's Start-Here Roadmap -->
@@ -95,14 +95,14 @@
             </button>
             <div class="video-card-body">
               <h3>Start Risk-Free in Paper Mode</h3>
-              <p>Browse live prices across 6 exchanges, search 350+ coins, and place simulated USD/CAD orders with zero real money or API keys.</p>
+              <p>Browse live prices across 8 exchanges, search 350+ coins, and place simulated USD/CAD orders with zero real money or API keys.</p>
               <button type="button" class="btn btn-teal btn-sm" data-walkthrough-id="paper-start">Watch 45s Guide</button>
             </div>
           </article>
 
           <article class="video-card">
-            <button type="button" class="video-thumb tone-gold" data-walkthrough-id="connect-exchanges" aria-label="Play Connect Any of 6 Exchanges Safely walkthrough">
-              <span class="video-badge">02 · 6 EXCHANGES</span>
+            <button type="button" class="video-thumb tone-gold" data-walkthrough-id="connect-exchanges" aria-label="Play Connect Any of 8 Exchanges Safely walkthrough">
+              <span class="video-badge">02 · 8 EXCHANGES</span>
               <span class="video-duration">1:00</span>
               <span class="video-play-circle" aria-hidden="true">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
@@ -110,8 +110,8 @@
               <span class="video-thumb-caption">QR SCAN · AES-256-GCM VAULT</span>
             </button>
             <div class="video-card-body">
-              <h3>Connect Any of 6 Exchanges Safely</h3>
-              <p>Create a trade-only API key (Withdrawals OFF) on Kraken, Coinbase, KuCoin, Bitstamp, Binance Spot, or Gemini and import via on-device QR scan.</p>
+              <h3>Connect Any of 8 Exchanges Safely</h3>
+              <p>Create a trade-only API key (Withdrawals OFF) on Kraken, Coinbase, KuCoin, Bitstamp, Binance Spot, Gemini, or NDAX Canada—or sync a read-only dYdX v4 address.</p>
               <button type="button" class="btn btn-gold btn-sm" data-walkthrough-id="connect-exchanges">Watch 60s Guide</button>
             </div>
           </article>
@@ -239,7 +239,7 @@
         </div>
       </article>
 
-      <!-- 6 Compatible Exchanges — Partner Signup Hub -->
+      <!-- 8 Compatible Exchanges — Partner Signup Hub -->
       <section id="partner-exchanges" class="panel legal-card" aria-label="Open a compatible exchange account">
         <div data-affiliate-hub="full"></div>
       </section>
@@ -259,9 +259,9 @@
         <div data-mining-hub="full"></div>
       </section>
 
-      <!-- 6 Compatible Exchanges Table -->
+      <!-- 8 Compatible Exchanges Table -->
       <article class="panel legal-card">
-        <h2>6 Compatible Spot Exchanges (Non-Custodial)</h2>
+        <h2>8 Compatible Exchanges (Non-Custodial)</h2>
         <p>LG Digital connects directly from your phone to your own exchange account using encrypted, hardware-backed keys. Always leave <strong>Withdrawals / Fund Transfers OFF</strong> when generating API credentials.</p>
         <div class="table-wrap">
           <table class="legal-table">
@@ -309,6 +309,18 @@
                 <td>HMAC-SHA384</td>
                 <td>API Key + Secret</td>
                 <td>Auditor + Trader scope only. <strong>Fund Management / Withdrawals OFF.</strong></td>
+              </tr>
+              <tr>
+                <td><strong>NDAX Canada</strong></td>
+                <td>HMAC-SHA256</td>
+                <td>User ID + API Key + Secret</td>
+                <td>Canadian CAD Spot Trading &amp; Account Balance (Interac e-Transfer on-ramp). <strong>Withdrawals OFF.</strong></td>
+              </tr>
+              <tr>
+                <td><strong>dYdX v4</strong></td>
+                <td>On-Chain Indexer (Read-Only)</td>
+                <td>Public <code>dydx1...</code> Address</td>
+                <td>Non-custodial on-chain position &amp; equity sync. <strong>Zero private key or custody required.</strong></td>
               </tr>
             </tbody>
           </table>

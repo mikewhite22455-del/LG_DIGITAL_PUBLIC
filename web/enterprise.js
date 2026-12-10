@@ -34,8 +34,8 @@ const ENTERPRISE_TIERS = [
     tagline: "Your logo, palette, custom domain, Play Store app ID, and 100% of your own affiliate partner links.",
     features: [
       "Rebranded Android app + custom-domain desktop web companion",
-      "Your own affiliate IDs wired across all 6 exchanges, tax, wallet & mining partners",
-      "6-exchange non-custodial spot engine + Exit-Only Drawdown Lock",
+      "Your own affiliate IDs wired across all 8 exchanges, tax, wallet & mining partners",
+      "8-exchange non-custodial trading engine + Exit-Only Drawdown Lock",
       "Ongoing security updates, Play Billing setup & 7–14 day launch delivery",
     ],
   },

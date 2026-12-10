@@ -734,7 +734,7 @@ fun ExchangeConfigurationScreen(
                                     )
                                 }
                                 Text(
-                                    text = "Every API key, secret, and passphrase is encrypted locally with an AndroidKeyStore AES-256-GCM key before saving to Jetpack DataStore. Always create TRADE-ONLY keys (disable Withdrawals) on Kraken Pro, Coinbase Advanced, KuCoin, Bitstamp, Binance Spot, or Gemini — then scan a QR code or paste below.",
+                                    text = "Every API key, secret, and passphrase is encrypted locally with an AndroidKeyStore AES-256-GCM key before saving to Jetpack DataStore. Always create TRADE-ONLY keys (disable Withdrawals) on Kraken Pro, Coinbase Advanced, KuCoin, Bitstamp, Binance Spot, Gemini, NDAX Canada, or connect your non-custodial dYdX v4 address — then scan a QR code or paste below.",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = LgColors.InkSecondary
                                 )

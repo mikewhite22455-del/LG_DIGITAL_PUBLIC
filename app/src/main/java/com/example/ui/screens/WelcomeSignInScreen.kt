@@ -35,8 +35,6 @@ import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.CandlestickChart
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloudDone
-import androidx.compose.material.icons.filled.Email
-import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.QueryStats
 import androidx.compose.material.icons.filled.VerifiedUser
@@ -48,8 +46,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -69,12 +65,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
-import com.example.core.createAccountWithEmailPassword
-import com.example.core.signInWithEmailPassword
 import com.example.core.signInWithGoogleInteractive
 import kotlinx.coroutines.launch
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -97,7 +90,7 @@ data class MemberSession(
     val displayName: String,
     val provider: String,
     val handleOrEmail: String,
-    /** True only for Firebase-verified identities (Google / email-password). */
+    /** True only for Firebase-verified Google Sign-In identities. */
     val verifiedCloudAccount: Boolean = false
 )
 
@@ -550,12 +543,9 @@ private fun MemberSignInContent(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var emailInput by remember { mutableStateOf("") }
-    var passwordInput by remember { mutableStateOf("") }
-    var emailError by remember { mutableStateOf<String?>(null) }
+    var authError by remember { mutableStateOf<String?>(null) }
     var googleLoading by remember { mutableStateOf(false) }
-    var emailLoading by remember { mutableStateOf(false) }
-    val authBusy = googleLoading || emailLoading
+    val authBusy = googleLoading
 
     fun sessionFromFirebaseUser(
         displayName: String?,
@@ -624,7 +614,7 @@ private fun MemberSignInContent(
             modifier = Modifier.fillMaxWidth()
         ) {
             Text(
-                text = "Verified cloud accounts use Google Sign-In or Firebase email/password. Paper Mode is a local profile only — it does not create a cloud identity.",
+                text = "Verified cloud accounts use Google Sign-In for encrypted multi-device sync of watchlists, alerts, and strategies. Paper Mode is a local profile only — it does not create a cloud identity.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = LgColors.InkSecondary,
                 textAlign = TextAlign.Center,
@@ -634,7 +624,7 @@ private fun MemberSignInContent(
             // 1. GOOGLE Sign-In Button (Real Jetpack Credential Manager + Firebase Auth)
             Button(
                 onClick = {
-                    emailError = null
+                    authError = null
                     scope.launch {
                         signInWithGoogleInteractive(
                             context = context,
@@ -649,7 +639,7 @@ private fun MemberSignInContent(
                                     )
                                 )
                             },
-                            onError = { err -> emailError = err }
+                            onError = { err -> authError = err }
                         )
                     }
                 },
@@ -678,135 +668,20 @@ private fun MemberSignInContent(
                 }
             }
 
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                HorizontalDivider(modifier = Modifier.weight(1f), color = LgColors.Gold.copy(alpha = 0.35f))
-                Text(
-                    text = "OR VERIFIED EMAIL",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = LgColors.InkMuted
-                )
-                HorizontalDivider(modifier = Modifier.weight(1f), color = LgColors.Gold.copy(alpha = 0.35f))
-            }
-
-            OutlinedTextField(
-                value = emailInput,
-                onValueChange = {
-                    emailInput = it
-                    emailError = null
-                },
-                label = { Text("Member Email") },
-                leadingIcon = { Icon(Icons.Filled.Email, contentDescription = null, tint = LgColors.Turquoise) },
-                singleLine = true,
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = LgColors.Turquoise,
-                    unfocusedBorderColor = LgColors.Gold.copy(alpha = 0.55f),
-                    focusedContainerColor = Color.Transparent,
-                    unfocusedContainerColor = Color.Transparent
-                ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .circuitTextFieldBackdrop(cornerRadius = 12.dp, drawBorder = false)
-                    .testTag("signin_email_input")
-            )
-
-            OutlinedTextField(
-                value = passwordInput,
-                onValueChange = {
-                    passwordInput = it
-                    emailError = null
-                },
-                label = { Text("Password") },
-                leadingIcon = { Icon(Icons.Filled.Lock, contentDescription = null, tint = LgColors.Gold) },
-                visualTransformation = PasswordVisualTransformation(),
-                singleLine = true,
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = LgColors.Turquoise,
-                    unfocusedBorderColor = LgColors.Gold.copy(alpha = 0.55f),
-                    focusedContainerColor = Color.Transparent,
-                    unfocusedContainerColor = Color.Transparent
-                ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .circuitTextFieldBackdrop(cornerRadius = 12.dp, drawBorder = false)
-                    .testTag("signin_password_input")
-            )
-
-            emailError?.let { err ->
+            authError?.let { err ->
                 Text(
                     text = err,
                     style = MaterialTheme.typography.labelMedium,
-                    color = LgColors.Crimson
+                    color = LgColors.Crimson,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
 
-            GoldMetallicButton(
-                text = if (emailLoading) "SIGNING IN…" else "SIGN IN WITH EMAIL",
-                onClick = {
-                    emailError = null
-                    scope.launch {
-                        signInWithEmailPassword(
-                            context = context,
-                            email = emailInput,
-                            password = passwordInput,
-                            onLoadingChange = { emailLoading = it },
-                            onSuccess = { user ->
-                                onSignedIn(
-                                    sessionFromFirebaseUser(
-                                        displayName = user.displayName,
-                                        email = user.email,
-                                        uid = user.uid,
-                                        providerLabel = "Email"
-                                    )
-                                )
-                            },
-                            onError = { err -> emailError = err }
-                        )
-                    }
-                },
-                enabled = !authBusy,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 52.dp)
-                    .testTag("signin_email_submit_button")
+            HorizontalDivider(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                color = LgColors.Gold.copy(alpha = 0.3f)
             )
-
-            OutlinedButton(
-                onClick = {
-                    emailError = null
-                    scope.launch {
-                        createAccountWithEmailPassword(
-                            context = context,
-                            email = emailInput,
-                            password = passwordInput,
-                            onLoadingChange = { emailLoading = it },
-                            onSuccess = { user ->
-                                onSignedIn(
-                                    sessionFromFirebaseUser(
-                                        displayName = user.displayName,
-                                        email = user.email,
-                                        uid = user.uid,
-                                        providerLabel = "Email"
-                                    )
-                                )
-                            },
-                            onError = { err -> emailError = err }
-                        )
-                    }
-                },
-                enabled = !authBusy,
-                border = BorderStroke(1.2.dp, LgColors.Turquoise.copy(alpha = 0.8f)),
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 48.dp)
-                    .testTag("signin_email_create_button")
-            ) {
-                Text("Create Email Account", color = LgColors.Turquoise, fontWeight = FontWeight.Bold)
-            }
 
             OutlinedButton(
                 onClick = onOpenMembershipSignUp,
