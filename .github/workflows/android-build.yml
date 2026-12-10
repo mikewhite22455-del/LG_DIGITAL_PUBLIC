@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - android-fraud-defense-v2.5.6
   pull_request:
     branches:
       - main
@@ -15,7 +16,7 @@ permissions:
 jobs:
   build-release:
     name: Build Signed Release APK & AAB
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' || (github.event_name == 'push' && github.ref == 'refs/heads/android-fraud-defense-v2.5.6')
     runs-on: ubuntu-latest
 
     steps:
@@ -266,7 +267,13 @@ jobs:
             --key-pass env:ANDROID_KEY_PASSWORD \
             --out dist-release/LG-Digital-release.apk \
             "$RUNNER_TEMP/aligned.apk"
-          "$APKSIGNER" verify --verbose dist-release/LG-Digital-release.apk > /dev/null
+          CERT_REPORT="$("$APKSIGNER" verify --verbose --print-certs dist-release/LG-Digital-release.apk)"
+          printf '%s\n' "$CERT_REPORT"
+          ACTUAL_CERT="$(awk -F ': ' '/Signer #1 certificate SHA-256 digest/ { print tolower($2) }' <<< "$CERT_REPORT")"
+          if [ "$ACTUAL_CERT" != "72ccd0f00b9562b696c54719c305ce09eef053cc05451ea96cfc3be770960038" ]; then
+            echo "::error::The APK signing certificate differs from the published LG Digital v2.5.5 certificate."
+            exit 1
+          fi
 
           # Strip previous signature block and sign AAB with production upload key
           cp "$RAW_AAB" dist-release/LG-Digital-release.aab

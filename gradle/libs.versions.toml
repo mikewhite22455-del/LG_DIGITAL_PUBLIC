@@ -20,7 +20,7 @@ coil = "2.7.0"
 okhttp = "4.12.0"
 kotlinxSerialization = "1.8.1"
 kotlinxCoroutines = "1.10.2"
-firebaseBom = "34.1.0"
+firebaseBom = "34.17.0"
 credentials = "1.5.0"
 googleid = "1.1.1"
 playBilling = "8.0.0"
@@ -66,7 +66,7 @@ firebase-bom = { group = "com.google.firebase", name = "firebase-bom", version.r
 firebase-ai = { group = "com.google.firebase", name = "firebase-ai" }
 firebase-firestore = { group = "com.google.firebase", name = "firebase-firestore" }
 firebase-auth = { group = "com.google.firebase", name = "firebase-auth" }
-firebase-appcheck-recaptcha = { group = "com.google.firebase", name = "firebase-appcheck-playintegrity" }
+firebase-appcheck-recaptcha = { group = "com.google.firebase", name = "firebase-appcheck-recaptcha" }
 firebase-appcheck-debug = { group = "com.google.firebase", name = "firebase-appcheck-debug" }
 
 androidx-credentials = { group = "androidx.credentials", name = "credentials", version.ref = "credentials" }
