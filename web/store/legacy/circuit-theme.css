@@ -1,0 +1,71 @@
+/* The original LG DIGITAL turquoise circuit background and gold palette. */
+:root{--bg:#020a0d;--panel:#020b10;--raised:#071e26;--teal:#42d9d5;--cyan:#45f4ee;--gold:#edc56a;--gold-bright:#ffda7b;--text:#f4dd9a;--muted:#c7d5d3;--line:rgba(66,217,213,.55)}
+body,body.mining-store,body.app-info-page{background-color:var(--bg);background-image:linear-gradient(180deg,rgba(1,8,12,.12),rgba(1,8,12,.3)),url('../assets/lg-turquoise-circuit-background-v1.webp');background-position:center top;background-size:cover;background-attachment:fixed}
+body:before{display:none}
+h1,h2,h3{color:var(--gold);text-shadow:0 1px 3px #0008}
+h1 .gold,.hero h1 span{color:var(--teal);text-shadow:0 0 22px #42d9d51c}
+.eyebrow{color:var(--teal)}
+.brand-name{color:var(--gold-bright)}
+.site-header{background:#01090ef5;border-bottom:2px solid var(--teal);box-shadow:0 2px 18px #42d9d522}
+.nav a{color:var(--gold)}
+.nav a:hover,.nav a[aria-current]{color:var(--teal)}
+.nav .nav-download{color:var(--gold-bright);border:1px solid var(--teal);background:#06151c}
+.menu-toggle{border-color:var(--teal);background:#020b10;color:var(--gold-bright)}
+.button{border:2px solid var(--teal);background:#020b10;color:var(--gold-bright);box-shadow:inset 0 1px #edc56a30}
+.button.primary{background:linear-gradient(125deg,#ffe09b,#dbaa40);color:#041015;border:2px solid var(--teal);box-shadow:0 0 17px #42d9d51a}
+.button.secondary{background:#020b10;color:var(--gold-bright)}
+.button.primary:hover{background:#ffe5a4;box-shadow:0 0 24px #42d9d54d}
+.button.secondary:hover{background:#0a282b;box-shadow:0 0 20px #42d9d52b}
+.text-link{color:var(--gold-bright);border-bottom-color:var(--teal)}
+.text-link:hover{color:var(--teal)}
+.hero-copy,.membership-intro,.info-hero-copy,.store-hero>div:first-child,.tour-hero,.story-copy,.download-grid>div:first-child,.faq-intro,.access-grid>div:first-child,.access-details,.info-privacy-intro,.info-security-list,.hardware-planning-grid>div{background:#01090ef2;border:2px solid var(--teal);border-radius:16px;padding:30px;box-shadow:0 0 0 1px #edc56a28,0 14px 45px #0004;min-width:0}
+.hero h1{font-size:clamp(2.7rem,5vw,4.9rem)}
+.membership-intro h1,.app-info-page .info-hero h1,.store-hero h1,.tour-hero h1{font-size:clamp(2.6rem,4.6vw,4.8rem)}
+.hero-art,.store-hero-art img,.story-art img,.membership-art figcaption,.info-art,.hardware-planning figure>img{border:2px solid var(--teal);box-shadow:0 0 0 1px #edc56a3d,0 0 27px #42d9d51b}
+.art-badge{background:#01090ef5;border:2px solid var(--teal);box-shadow:0 0 0 1px #edc56a3d,0 14px 40px #0007}
+.art-badge strong{color:var(--gold-bright)}
+.release-label{border-color:var(--teal);background:#020b10}
+.section-heading{background:#01090ef2;border:1px solid var(--teal);border-radius:11px;padding:24px;box-shadow:0 0 20px #0003}
+.explorer,.tool-card,.walkthrough-inner,.store-spotlight,.membership-spotlight,.download-card,.tour-detail,.membership-card,.membership-art figcaption,.info-card,.info-source-card,.info-disclosure,.info-release,.info-social,.mining-store .card,.mining-store .filters,.mining-store .shortlist,.mining-store .policy-expand,.mining-store dialog,.mining-store .pricing-note{background:#01090ef5;border:2px solid var(--teal);box-shadow:0 0 0 1px #edc56a21,0 12px 35px #0004}
+.feature-tabs{background:#000b10;border-color:var(--teal)}
+.feature-tabs button{color:var(--gold);border-color:#42d9d559}
+.feature-tabs button[aria-selected=true]{color:var(--teal);background:#082022;box-shadow:inset 0 -3px var(--gold)}
+.feature-copy h3,.tool-card h3,.walkthrough-copy h2,.membership-card h3,.info-card h3,.mining-store .card h3{color:var(--gold-bright)}
+.workspace-story,.download-section,.membership-access,.info-privacy-band,.hardware-planning{background:transparent;border-color:var(--teal)}
+.capability-strip,.info-jump{background:#01090eeb;border-block:1px solid var(--teal)}
+.capability-inner span:before{color:var(--teal)}
+.faq-list{background:#01090ef5;border:2px solid var(--teal);border-radius:12px;padding:3px 24px}
+.faq-list details:first-child{border-top:0}
+.faq-list details:last-child{border-bottom:0}
+.faq-list summary{color:var(--gold-bright)}
+.faq-list summary:after{color:var(--teal)}
+.tour-menu button,.tour-controls{background:#01090ef5;border:1px solid var(--teal);border-radius:7px;color:var(--gold);box-shadow:0 4px 20px #0005}
+.tour-menu button[aria-selected=true]{color:var(--teal);border:2px solid var(--gold);background:#082022}
+.tour-controls{padding:20px}
+.tour-controls button{border-color:var(--teal);background:#06151c;color:var(--gold)}
+.brand-concepts{background:#01090ef2;border:2px solid var(--teal);border-radius:16px;padding:30px;margin-block:35px}
+.brand-concepts-grid figure{border-color:var(--teal);background:#01090e}
+.brand-concepts-grid figcaption{color:var(--gold);border-color:var(--teal)}
+.membership-card-featured{border-color:var(--gold-bright);box-shadow:0 0 0 1px var(--teal),0 0 30px #42d9d524}
+.membership-context{background:#01090eea;border-left:2px solid var(--gold);border-radius:4px;padding:15px 18px;color:var(--muted)}
+.info-card .info-card-note,.detail-row,.access-item,.info-security-list article{border-color:#42d9d56b}
+.info-social-links a{border-color:var(--teal);background:#020b10;color:var(--gold)}
+.mining-store .coin-categories button{background:#020b10;border-color:var(--teal);color:var(--gold)}
+.mining-store .coin-categories button[aria-pressed=true]{border-color:var(--gold-bright);background:#082022;color:var(--teal);box-shadow:inset 0 -2px var(--teal)}
+.mining-store .maker-heading{background:#01090ef2;border:1px solid var(--teal);border-radius:7px;padding:14px 18px}
+.mining-store .filters input,.mining-store .filters select,.mining-store .variant-label select,.mining-store #coin-menu summary,.mining-store .shortlist-row input{background-color:#020b10;border-color:#42d9d580;color:#f0e2bb}
+.mining-store #coin-menu fieldset{background:#020b10;border-color:var(--teal)}
+.mining-store #coin-menu fieldset label:hover{background:#0a282b}
+.mining-store .card-actions button{background:#020b10;border-color:var(--teal);color:var(--gold)}
+.mining-store .card-actions button[data-add]{background:#0a282b;color:var(--gold-bright);border-color:var(--gold)}
+.mining-store .card-actions button:hover{background:#123c3c;border-color:var(--teal);box-shadow:0 0 14px #42d9d523}
+.mining-store .product-art{border-color:var(--gold);background:#f6f7f8}
+.site-footer{background:#01090ef2;border-top:2px solid var(--teal)}
+.footer-links a{color:var(--gold)}
+.footer-links a:hover{color:var(--teal)}
+.footer-contact{margin:0 0 20px;font-size:1rem}
+.footer-contact a{color:var(--gold);text-decoration:underline;overflow-wrap:anywhere}
+.footer-contact a:hover{color:var(--teal)}
+@media(max-width:1100px){.hero-copy,.membership-intro,.info-hero-copy,.store-hero>div:first-child{padding:25px}.hero h1{font-size:clamp(2.5rem,4.7vw,4.3rem)}.membership-intro h1,.app-info-page .info-hero h1,.store-hero h1{font-size:clamp(2.5rem,4.4vw,4rem)}}
+@media(max-width:800px){.nav{background:#01090efc;border-bottom:2px solid var(--teal)}.hero-copy,.membership-intro,.info-hero-copy,.store-hero>div:first-child,.tour-hero,.story-copy,.download-grid>div:first-child,.faq-intro,.access-grid>div:first-child,.access-details,.info-privacy-intro,.info-security-list,.hardware-planning-grid>div{padding:24px}.hero h1,.membership-intro h1,.app-info-page .info-hero h1,.store-hero h1,.tour-hero h1{font-size:clamp(2.4rem,6.8vw,3.8rem)}.section-heading{padding:21px}.faq-list{padding-inline:21px}.brand-concepts{padding:24px}.tour-controls{padding:16px}.tour-menu button[aria-selected=true]{padding:12px}.access-details,.info-security-list{padding-top:24px}}
+@media(max-width:600px){body,body.mining-store,body.app-info-page{background-image:linear-gradient(180deg,rgba(1,8,12,.12),rgba(1,8,12,.3)),url('assets/lg-turquoise-circuit-background-mobile-v1.webp');background-size:100% 100%,100% auto;background-repeat:no-repeat,repeat-y;background-position:center top;background-attachment:scroll}.hero-copy,.membership-intro,.info-hero-copy,.store-hero>div:first-child,.tour-hero{padding:23px}.hero h1,.membership-intro h1,.app-info-page .info-hero h1,.store-hero h1,.tour-hero h1{font-size:clamp(2.15rem,7.5vw,2.7rem)}.hero-lede,.membership-lede,.info-lede,.store-lede{font-size:1rem}.brand-concepts{padding:20px}.tour-controls{gap:10px}.tour-controls button{padding:9px 12px}}
