@@ -6,7 +6,8 @@ plugins {
     alias(libs.plugins.secrets)
 }
 
-if (file("google-services.json").exists()) {
+val hasFirebaseConfiguration = file("google-services.json").isFile
+if (hasFirebaseConfiguration) {
     apply(plugin = "com.google.gms.google-services")
 }
 
@@ -20,6 +21,12 @@ android {
         targetSdk = 36
         versionCode = 33
         versionName = "2.5.6"
+
+        // The Google Services plugin generates this only on Firebase-configured builds.
+        // Config-free builds compile with an empty ID and leave Google sign-in unavailable.
+        if (!hasFirebaseConfiguration) {
+            resValue("string", "default_web_client_id", "")
+        }
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -62,6 +69,7 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+        resValues = true
     }
 }
 
