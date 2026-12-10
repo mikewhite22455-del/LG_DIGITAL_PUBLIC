@@ -344,7 +344,7 @@ function initCircuitCanvas() {
     ctx.clearRect(0, 0, w, h);
 
     const step = 68;
-    ctx.strokeStyle = "rgba(28, 232, 208, 0.08)";
+    ctx.strokeStyle = "rgba(66, 217, 213, 0.08)";
     ctx.lineWidth = 1;
     for (let x = 0; x < w; x += step) {
       ctx.beginPath();
@@ -360,7 +360,7 @@ function initCircuitCanvas() {
     }
 
     // Subtle geometric circuit traces
-    ctx.strokeStyle = "rgba(255, 216, 107, 0.14)";
+    ctx.strokeStyle = "rgba(237, 197, 106, 0.14)";
     ctx.lineWidth = 1.25;
     for (let i = 0; i < 6; i++) {
       const startX = (i * 230 + 60) % Math.max(240, w);
@@ -371,7 +371,7 @@ function initCircuitCanvas() {
       ctx.lineTo(startX + 104, startY + 34);
       ctx.lineTo(startX + 170, startY + 34);
       ctx.stroke();
-      ctx.fillStyle = i % 2 === 0 ? "rgba(28, 232, 208, 0.45)" : "rgba(255, 216, 107, 0.45)";
+      ctx.fillStyle = i % 2 === 0 ? "rgba(66, 217, 213, 0.45)" : "rgba(237, 197, 106, 0.45)";
       ctx.beginPath();
       ctx.arc(startX + 170, startY + 34, 3, 0, Math.PI * 2);
       ctx.fill();
@@ -398,38 +398,38 @@ function createHardwareSvg(type) {
   };
 
   if (type === "rack-asic") {
-    add("rect", { x: 24, y: 22, width: 172, height: 76, rx: 10, fill: "#0B222E", stroke: "#1CE8D0", "stroke-width": 2 });
+    add("rect", { x: 24, y: 22, width: 172, height: 76, rx: 10, fill: "#0B222E", stroke: "#42D9D5", "stroke-width": 2 });
     add("rect", { x: 34, y: 32, width: 58, height: 56, rx: 6, fill: "#05121A", stroke: "#28586B", "stroke-width": 1.5 });
-    add("circle", { cx: 63, cy: 60, r: 21, fill: "none", stroke: "#FFD86B", "stroke-width": 2 });
-    add("circle", { cx: 63, cy: 60, r: 6, fill: "#1CE8D0" });
+    add("circle", { cx: 63, cy: 60, r: 21, fill: "none", stroke: "#FFDA7B", "stroke-width": 2 });
+    add("circle", { cx: 63, cy: 60, r: 6, fill: "#42D9D5" });
     add("rect", { x: 102, y: 32, width: 58, height: 56, rx: 6, fill: "#05121A", stroke: "#28586B", "stroke-width": 1.5 });
-    add("circle", { cx: 131, cy: 60, r: 21, fill: "none", stroke: "#1CE8D0", "stroke-width": 2 });
-    add("circle", { cx: 131, cy: 60, r: 6, fill: "#FFD86B" });
+    add("circle", { cx: 131, cy: 60, r: 21, fill: "none", stroke: "#42D9D5", "stroke-width": 2 });
+    add("circle", { cx: 131, cy: 60, r: 6, fill: "#FFDA7B" });
     add("rect", { x: 168, y: 34, width: 18, height: 52, rx: 4, fill: "#102C3A", stroke: "#1D4454" });
-    add("circle", { cx: 177, cy: 46, r: 3.5, fill: "#1CE8D0" });
-    add("circle", { cx: 177, cy: 58, r: 3.5, fill: "#FFD86B" });
+    add("circle", { cx: 177, cy: 46, r: 3.5, fill: "#42D9D5" });
+    add("circle", { cx: 177, cy: 58, r: 3.5, fill: "#FFDA7B" });
   } else if (type === "desk-box") {
-    add("rect", { x: 46, y: 24, width: 128, height: 72, rx: 14, fill: "#0C2532", stroke: "#FFD86B", "stroke-width": 2 });
-    add("rect", { x: 60, y: 38, width: 64, height: 44, rx: 8, fill: "#041017", stroke: "#1CE8D0", "stroke-width": 1.5 });
-    add("path", { d: "M72 64 L84 52 L96 58 L112 45", fill: "none", stroke: "#1CE8D0", "stroke-width": 2.4, "stroke-linecap": "round" });
+    add("rect", { x: 46, y: 24, width: 128, height: 72, rx: 14, fill: "#0C2532", stroke: "#FFDA7B", "stroke-width": 2 });
+    add("rect", { x: 60, y: 38, width: 64, height: 44, rx: 8, fill: "#041017", stroke: "#42D9D5", "stroke-width": 1.5 });
+    add("path", { d: "M72 64 L84 52 L96 58 L112 45", fill: "none", stroke: "#42D9D5", "stroke-width": 2.4, "stroke-linecap": "round" });
     add("circle", { cx: 146, cy: 60, r: 16, fill: "#05121A", stroke: "#295C70", "stroke-width": 2 });
-    add("circle", { cx: 146, cy: 60, r: 4, fill: "#FFD86B" });
+    add("circle", { cx: 146, cy: 60, r: 4, fill: "#FFDA7B" });
   } else if (type === "solo-mini") {
-    add("rect", { x: 68, y: 18, width: 84, height: 84, rx: 14, fill: "#0B2330", stroke: "#1CE8D0", "stroke-width": 2 });
-    add("rect", { x: 82, y: 28, width: 56, height: 24, rx: 4, fill: "#041017", stroke: "#FFD86B", "stroke-width": 1.5 });
-    add("line", { x1: 90, y1: 40, x2: 130, y2: 40, stroke: "#1CE8D0", "stroke-width": 2.5, "stroke-linecap": "round" });
-    add("circle", { cx: 110, cy: 74, r: 18, fill: "#05121A", stroke: "#FFD86B", "stroke-width": 2 });
-    add("circle", { cx: 110, cy: 74, r: 5, fill: "#1CE8D0" });
+    add("rect", { x: 68, y: 18, width: 84, height: 84, rx: 14, fill: "#0B2330", stroke: "#42D9D5", "stroke-width": 2 });
+    add("rect", { x: 82, y: 28, width: 56, height: 24, rx: 4, fill: "#041017", stroke: "#FFDA7B", "stroke-width": 1.5 });
+    add("line", { x1: 90, y1: 40, x2: 130, y2: 40, stroke: "#42D9D5", "stroke-width": 2.5, "stroke-linecap": "round" });
+    add("circle", { cx: 110, cy: 74, r: 18, fill: "#05121A", stroke: "#FFDA7B", "stroke-width": 2 });
+    add("circle", { cx: 110, cy: 74, r: 5, fill: "#42D9D5" });
   } else if (type === "pdu-unit") {
-    add("rect", { x: 20, y: 40, width: 180, height: 40, rx: 8, fill: "#0B222E", stroke: "#FFD86B", "stroke-width": 2 });
+    add("rect", { x: 20, y: 40, width: 180, height: 40, rx: 8, fill: "#0B222E", stroke: "#FFDA7B", "stroke-width": 2 });
     for (let i = 0; i < 6; i++) {
-      add("rect", { x: 32 + i * 21, y: 50, width: 14, height: 20, rx: 3, fill: "#041017", stroke: "#1CE8D0", "stroke-width": 1.3 });
+      add("rect", { x: 32 + i * 21, y: 50, width: 14, height: 20, rx: 3, fill: "#041017", stroke: "#42D9D5", "stroke-width": 1.3 });
     }
-    add("rect", { x: 160, y: 48, width: 30, height: 24, rx: 4, fill: "#041017", stroke: "#FFD86B", "stroke-width": 1.5 });
+    add("rect", { x: 160, y: 48, width: 30, height: 24, rx: 4, fill: "#041017", stroke: "#FFDA7B", "stroke-width": 1.5 });
   } else {
-    add("rect", { x: 36, y: 20, width: 148, height: 80, rx: 12, fill: "#0B222E", stroke: "#1CE8D0", "stroke-width": 2 });
-    add("circle", { cx: 110, cy: 60, r: 26, fill: "#05121A", stroke: "#FFD86B", "stroke-width": 2.2 });
-    add("circle", { cx: 110, cy: 60, r: 14, fill: "none", stroke: "#1CE8D0", "stroke-width": 1.5, "stroke-dasharray": "4 4" });
+    add("rect", { x: 36, y: 20, width: 148, height: 80, rx: 12, fill: "#0B222E", stroke: "#42D9D5", "stroke-width": 2 });
+    add("circle", { cx: 110, cy: 60, r: 26, fill: "#05121A", stroke: "#FFDA7B", "stroke-width": 2.2 });
+    add("circle", { cx: 110, cy: 60, r: 14, fill: "none", stroke: "#42D9D5", "stroke-width": 1.5, "stroke-dasharray": "4 4" });
   }
   return svg;
 }
@@ -2375,7 +2375,7 @@ function createOrderModalChartSvg(points, changePct, fillPrice) {
   const max = Math.max(...points);
   const span = max - min;
   const isUp = Number.isFinite(changePct) ? changePct >= 0 : points[points.length - 1] >= points[0];
-  const strokeColor = isUp ? "#1CE8D0" : "#FF5A6E";
+  const strokeColor = isUp ? "#42D9D5" : "#FF5A6E";
 
   const coords = points.map((val, idx) => {
     const x = padLeft + (idx / (points.length - 1)) * (width - padLeft - padRight);
@@ -2398,7 +2398,7 @@ function createOrderModalChartSvg(points, changePct, fillPrice) {
     line.setAttribute("x2", String(width - padRight));
     line.setAttribute("y1", gy.toFixed(1));
     line.setAttribute("y2", gy.toFixed(1));
-    line.setAttribute("stroke", "rgba(29, 68, 84, 0.55)");
+    line.setAttribute("stroke", "rgba(66, 217, 213, 0.22)");
     line.setAttribute("stroke-dasharray", "4 4");
     line.setAttribute("stroke-width", "1");
     svg.appendChild(line);
@@ -2427,15 +2427,15 @@ function createOrderModalChartSvg(points, changePct, fillPrice) {
   halo.setAttribute("cx", String(lastX));
   halo.setAttribute("cy", String(lastY));
   halo.setAttribute("r", "7");
-  halo.setAttribute("fill", "rgba(255, 216, 107, 0.28)");
+  halo.setAttribute("fill", "rgba(237, 197, 106, 0.28)");
   svg.appendChild(halo);
 
   const dot = document.createElementNS(ns, "circle");
   dot.setAttribute("cx", String(lastX));
   dot.setAttribute("cy", String(lastY));
   dot.setAttribute("r", "4");
-  dot.setAttribute("fill", "#FFD86B");
-  dot.setAttribute("stroke", "#040F14");
+  dot.setAttribute("fill", "#FFDA7B");
+  dot.setAttribute("stroke", "#020A0D");
   dot.setAttribute("stroke-width", "1.4");
   svg.appendChild(dot);
 
@@ -2574,7 +2574,7 @@ function createOrderSparkline(points, changePct, symbol, fillPrice) {
   const isUp = Number.isFinite(changePct)
     ? changePct >= 0
     : points[points.length - 1] >= points[0];
-  const strokeColor = isUp ? "#1CE8D0" : "#FF5A6E";
+  const strokeColor = isUp ? "#42D9D5" : "#FF5A6E";
 
   const wrap = el("div", "order-sparkline-cell");
   const pctText = Number.isFinite(changePct)
@@ -2614,8 +2614,8 @@ function createOrderSparkline(points, changePct, symbol, fillPrice) {
   dot.setAttribute("cx", String(lastX));
   dot.setAttribute("cy", String(lastY));
   dot.setAttribute("r", "2.8");
-  dot.setAttribute("fill", "#FFD86B");
-  dot.setAttribute("stroke", "#040F14");
+  dot.setAttribute("fill", "#FFDA7B");
+  dot.setAttribute("stroke", "#020A0D");
   dot.setAttribute("stroke-width", "1.1");
   svg.appendChild(dot);
 
