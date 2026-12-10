@@ -269,7 +269,7 @@ jobs:
             "$RUNNER_TEMP/aligned.apk"
           CERT_REPORT="$("$APKSIGNER" verify --verbose --print-certs dist-release/LG-Digital-release.apk)"
           printf '%s\n' "$CERT_REPORT"
-          ACTUAL_CERT="$(awk -F ': ' '/Signer #1 certificate SHA-256 digest/ { print tolower($2) }' <<< "$CERT_REPORT")"
+          ACTUAL_CERT="$(awk -F ': ' '/[Ss]igner( #[0-9]+)?:? certificate SHA-256 digest:/ { print tolower($NF) }' <<< "$CERT_REPORT" | sort -u)"
           if [ "$ACTUAL_CERT" != "72ccd0f00b9562b696c54719c305ce09eef053cc05451ea96cfc3be770960038" ]; then
             echo "::error::The APK signing certificate differs from the published LG Digital v2.5.5 certificate."
             exit 1
