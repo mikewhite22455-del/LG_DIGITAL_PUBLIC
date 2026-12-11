@@ -1,7 +1,12 @@
 package com.example.data.remote
 
 import android.util.Log
+import com.google.android.gms.tasks.Tasks
 import com.google.firebase.Firebase
+import com.google.firebase.appcheck.FirebaseAppCheck
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import com.google.firebase.ai.GenerativeModel
 import com.google.firebase.ai.ai
 import com.google.firebase.ai.type.Content
@@ -223,8 +228,18 @@ class AiAdvisorRepository {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.e(TAG, "Firebase AI generation failed", e)
-            throw IllegalStateException(e.localizedMessage ?: "$emptyErrorLabel request failed.", e)
+            val apiStatus = verificationDiagnostic(e)
+            val verificationStatus = withContext(Dispatchers.IO) {
+                try {
+                    Tasks.await(FirebaseAppCheck.getInstance().getAppCheckToken(true), 12, TimeUnit.SECONDS)
+                    "TOKEN_ISSUED"
+                } catch (failure: CancellationException) {
+                    throw failure
+                } catch (failure: Exception) {
+                    verificationDiagnostic(failure)
+                }
+            }
+            throw IllegalStateException("Chat AI test: service $apiStatus; verification $verificationStatus.")
         }
 
         if (finalText.isBlank()) {

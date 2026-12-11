@@ -1,10 +1,10 @@
-name: Android Signed APK & AAB Release Build
+name: Android owner-only Chat AI diagnostic
 
 on:
   push:
     branches:
       - main
-      - android-fraud-defense-v2.5.6
+      - android-chat-ai-diagnostic-256
   pull_request:
     branches:
       - main
@@ -16,7 +16,7 @@ permissions:
 jobs:
   build-release:
     name: Build Signed Release APK & AAB
-    if: github.ref == 'refs/heads/main' || (github.event_name == 'push' && github.ref == 'refs/heads/android-fraud-defense-v2.5.6')
+    if: github.event_name == 'push' && github.ref == 'refs/heads/android-chat-ai-diagnostic-256'
     runs-on: ubuntu-latest
 
     steps:
@@ -299,34 +299,22 @@ jobs:
             rm -f app/google-services.json
           fi
 
-      - name: Upload Signed Release APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: LG-Digital-release-apk
-          path: dist-release/LG-Digital-release.apk
-          retention-days: 30
-          if-no-files-found: error
-
-      - name: Upload Signed Release AAB
-        uses: actions/upload-artifact@v4
-        with:
-          name: LG-Digital-release-aab
-          path: dist-release/LG-Digital-release.aab
-          retention-days: 30
-          if-no-files-found: error
-
-      - name: Write Build Summary
+      - name: Encrypt owner-only diagnostic APK
         shell: bash
         run: |
-          APK_SIZE="$(du -h dist-release/LG-Digital-release.apk | cut -f1)"
-          AAB_SIZE="$(du -h dist-release/LG-Digital-release.aab | cut -f1)"
-          {
-            echo "## LG Digital Release Build Complete"
-            echo ""
-            echo "- **Signing Mode**: ${{ steps.sign_release.outputs.signing_mode }}"
-            echo "- **Signed APK**: \`LG-Digital-release.apk\` ($APK_SIZE) — install directly on Android devices"
-            echo "- **Signed AAB**: \`LG-Digital-release.aab\` ($AAB_SIZE) — upload directly to Google Play Console"
-          } >> "$GITHUB_STEP_SUMMARY"
+          set -euo pipefail
+          openssl cms -encrypt -binary -aes-256-cbc \
+            -in dist-release/LG-Digital-release.apk -outform DER \
+            -out dist-release/LG-Digital-2.5.6-diagnostic.apk.cms \
+            .github/android-diagnostic-recipient.pem
+
+      - name: Upload encrypted diagnostic only
+        uses: actions/upload-artifact@v4
+        with:
+          name: LG-Digital-owner-diagnostic-encrypted
+          path: dist-release/LG-Digital-2.5.6-diagnostic.apk.cms
+          retention-days: 1
+          if-no-files-found: error
 
   compile-check:
     if: github.ref != 'refs/heads/main'

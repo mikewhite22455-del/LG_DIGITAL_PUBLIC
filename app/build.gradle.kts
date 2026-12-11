@@ -19,8 +19,8 @@ android {
         applicationId = "com.aistudio.lgdigital.kxrmqp"
         minSdk = 26
         targetSdk = 36
-        versionCode = 33
-        versionName = "2.5.6"
+        versionCode = 34
+        versionName = "2.5.6-diagnostic"
 
         // The Google Services plugin generates this only on Firebase-configured builds.
         // Config-free builds compile with an empty ID and leave Google sign-in unavailable.
