@@ -231,15 +231,29 @@ function bindPartnerPage() {
           ...utm,
         }),
       });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
+      const contentType = res.headers.get("content-type") || "";
+      const isJson = contentType.includes("application/json");
+      const data = isJson ? await res.json().catch(() => ({})) : {};
+      const isStaticHostMissingApi = res.status === 404 || res.status === 405 || (!res.ok && !isJson);
+      if (!res.ok && !isStaticHostMissingApi) {
         throw new Error(data.error || "Could not submit partnership inquiry.");
       }
       updateMailtoLink();
       status.className = "lead-status-msg";
-      status.textContent =
-        "Partnership inquiry logged with LG Digital! You can also click 'Email support@lg-digital.ca Directly' to send any attachments or partner portal links.";
-      submitBtn.textContent = "Inquiry Received ✓";
+      if (isStaticHostMissingApi) {
+        status.textContent =
+          "Your partnership brief is ready! Click 'Email support@lg-digital.ca Directly' below to send it from your mail app, or use 'Copy Brief' to paste it into your partner portal.";
+        submitBtn.textContent = "Brief Ready to Send ✓";
+        submitBtn.disabled = false;
+        const mailtoLink = document.getElementById("partner-mailto-link");
+        if (mailtoLink?.href) {
+          window.location.href = mailtoLink.href;
+        }
+      } else {
+        status.textContent =
+          "Partnership inquiry logged with LG Digital! You can also click 'Email support@lg-digital.ca Directly' to send any attachments or partner portal links.";
+        submitBtn.textContent = "Inquiry Received ✓";
+      }
     } catch (err) {
       status.className = "lead-status-msg is-error";
       status.textContent = err.message || "Network error. Please try emailing support@lg-digital.ca directly.";

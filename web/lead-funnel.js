@@ -262,9 +262,20 @@ function mountFunnel(container) {
           ...utm,
         }),
       });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
+      const contentType = res.headers.get("content-type") || "";
+      const isJson = contentType.includes("application/json");
+      const data = isJson ? await res.json().catch(() => ({})) : {};
+      const isStaticHostMissingApi = res.status === 404 || res.status === 405 || (!res.ok && !isJson);
+      if (!res.ok && !isStaticHostMissingApi) {
         throw new Error(data.error || "Could not unlock checklist right now.");
+      }
+
+      if (isStaticHostMissingApi) {
+        try {
+          localStorage.setItem("lg_digital_checklist_email_v1", email);
+        } catch {
+          // Ignore private browsing storage limits
+        }
       }
 
       form.hidden = true;

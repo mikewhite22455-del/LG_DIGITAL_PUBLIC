@@ -27,7 +27,7 @@ import { scanVirtualPackages } from "./virtual-package-scanner.mjs";
 import { scanPoolProfitCompare } from "./pool-profit-compare.mjs";
 import {
   fetchDailyPayoutMovers, fetchViaBtcOverview, fetchTwoMinersOverview,
-  rankAsicCatalog,
+  fetchTwoMinersWallet, rankAsicCatalog,
 } from "./mining-hub-live.mjs";
 
 const NH_BUY_URL = "https://www.nicehash.com/marketplace";
@@ -1594,11 +1594,25 @@ async function trackTwoMinersWallet(coin, wallet) {
   }
 
   try {
-    const res = await fetch(`/api/mining/2miners?coin=${encodeURIComponent(coin)}&wallet=${encodeURIComponent(clean)}`, {
-      headers: { Accept: "application/json" },
-    });
-    const body = await res.json();
-    if (!res.ok) throw new Error(body.error || "Wallet lookup failed");
+    let body = null;
+    try {
+      const res = await fetch(`/api/mining/2miners?coin=${encodeURIComponent(coin)}&wallet=${encodeURIComponent(clean)}`, {
+        headers: { Accept: "application/json" },
+      });
+      const isJson = (res.headers.get("content-type") || "").includes("application/json");
+      if (isJson) {
+        const parsed = await res.json();
+        if (!res.ok) throw new Error(parsed.error || "Wallet lookup failed");
+        body = parsed;
+      }
+    } catch (apiErr) {
+      if (apiErr?.message && apiErr.message !== "Failed to fetch" && !/JSON|Unexpected token/i.test(apiErr.message)) {
+        throw apiErr;
+      }
+    }
+    if (!body) {
+      body = await fetchTwoMinersWallet(coin, clean, { fetchImpl: browserPublicGet, usdToCad: state.usdToCad });
+    }
     twoMinersState.walletData = body;
   } catch (err) {
     twoMinersState.walletData = null;

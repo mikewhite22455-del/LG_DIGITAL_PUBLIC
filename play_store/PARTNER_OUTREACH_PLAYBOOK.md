@@ -28,7 +28,7 @@ Use `https://lg-digital.ca/partners` as your official business card whenever you
 > Happy to jump on a quick call or fill out your partner portal application — what's the best next step?
 >
 > Best regards,
-> LG Digital Desk (`support@lg-digital.ca`)
+> Lyle Gough, Founder — LG Digital (`lyle.gough@lg-digital.ca`)
 > https://lg-digital.ca/partners
 
 ---
@@ -51,7 +51,7 @@ Use `https://lg-digital.ca/partners` as your official business card whenever you
 > Let me know where we can apply or if you'd like to collaborate on a security walkthrough!
 >
 > Thanks,
-> LG Digital (`support@lg-digital.ca`)
+> Lyle Gough, Founder — LG Digital (`lyle.gough@lg-digital.ca`)
 
 ---
 
@@ -79,7 +79,7 @@ Use `https://lg-digital.ca/partners` as your official business card whenever you
 > Happy to share screenshots, a Test Track build, or jump on a short call. What’s the best next step on your side?
 >
 > Best regards,  
-> LG Digital Desk (`support@lg-digital.ca`)  
+> Lyle Gough, Founder — LG Digital (`lyle.gough@lg-digital.ca`)  
 > https://lg-digital.ca/partners
 
 **Notes before you send**
@@ -108,7 +108,7 @@ Use `https://lg-digital.ca/partners` as your official business card whenever you
 > Who is the best person on your partnerships team to connect with?
 >
 > Best,
-> LG Digital (`support@lg-digital.ca`)
+> Lyle Gough, Founder — LG Digital (`lyle.gough@lg-digital.ca`)
 
 ---
 
@@ -155,7 +155,7 @@ Happy to share a test APK or jump on a quick 10-minute call. What is the best ne
 Best regards,
 Lyle Gough
 Founder, LG Digital
-support@lg-digital.ca | https://lg-digital.ca/partners
+lyle.gough@lg-digital.ca | https://lg-digital.ca/partners
 ```
 
 ### Email 2 — Kraken Pro (Affiliate & API Broker Program)
@@ -184,7 +184,7 @@ Could you point me to the right application link or team member to review our in
 Best regards,
 Lyle Gough
 Founder, LG Digital
-support@lg-digital.ca | https://lg-digital.ca/partners
+lyle.gough@lg-digital.ca | https://lg-digital.ca/partners
 ```
 
 ### Email 3 — NiceHash (Business Development & Marketplace Affiliate)
@@ -214,7 +214,7 @@ Happy to send screenshots or an Android test build. Who is the best person on yo
 Best regards,
 Lyle Gough
 Founder, LG Digital
-support@lg-digital.ca | https://lg-digital.ca/partners
+lyle.gough@lg-digital.ca | https://lg-digital.ca/partners
 ```
 
 ### Email 4 — Koinly (Crypto Tax Affiliate — CRA & IRS)
@@ -240,7 +240,7 @@ I'll also submit through your affiliate portal—please let me know if you need 
 Best regards,
 Lyle Gough
 Founder, LG Digital
-support@lg-digital.ca | https://lg-digital.ca/partners
+lyle.gough@lg-digital.ca | https://lg-digital.ca/partners
 ```
 
 ### Email 5 — Ledger (or Coinkite / Coldcard Canada — Hardware Cold-Storage Partner)
@@ -265,5 +265,5 @@ Let me know the best way to get approved and set up!
 Best regards,
 Lyle Gough
 Founder, LG Digital
-support@lg-digital.ca | https://lg-digital.ca/partners
+lyle.gough@lg-digital.ca | https://lg-digital.ca/partners
 ```

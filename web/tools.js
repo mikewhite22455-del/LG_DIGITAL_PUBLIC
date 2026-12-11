@@ -269,28 +269,53 @@ function renderExchangeFeeTable() {
 }
 
 async function hydrateLiveData() {
-  // 1. Live market spot prices for Position Size quick-fill
+  // 1. Live market spot prices for Position Size quick-fill (Node /api/markets with CoinGecko static-host fallback)
   try {
-    const res = await fetch("/api/markets", { headers: { accept: "application/json" } });
-    if (res.ok) {
-      const data = await res.json();
-      if (Array.isArray(data?.coins)) {
-        data.coins.forEach(c => {
-          if (c?.id && Number.isFinite(c.price) && c.price > 0) {
-            liveCoinPrices[c.id] = c.price;
-          }
-        });
-        document.querySelectorAll("[data-live-coin]").forEach(btn => {
-          const id = btn.getAttribute("data-live-coin");
-          const px = liveCoinPrices[id];
-          if (px) {
-            const sym = btn.textContent.split(" ")[0];
-            const pxLabel = px >= 100 ? `$${Math.round(px).toLocaleString("en-US")}` : `$${px.toFixed(px >= 1 ? 2 : 4)}`;
-            btn.textContent = `${sym} · ${pxLabel}`;
-          }
-        });
-        setText("pos-live-feed-pill", "Live spot feeds connected");
+    let hydrated = false;
+    try {
+      const res = await fetch("/api/markets", { headers: { accept: "application/json" } });
+      if (res.ok && (res.headers.get("content-type") || "").includes("application/json")) {
+        const data = await res.json();
+        if (Array.isArray(data?.coins)) {
+          data.coins.forEach(c => {
+            if (c?.id && Number.isFinite(c.price) && c.price > 0) {
+              liveCoinPrices[c.id] = c.price;
+            }
+          });
+          hydrated = Object.keys(liveCoinPrices).length > 0;
+        }
       }
+    } catch {
+      // Fall through to CoinGecko public API
+    }
+
+    if (!hydrated) {
+      const cg = await fetch(
+        "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,solana,kaspa,litecoin&vs_currencies=usd",
+        { headers: { accept: "application/json" } },
+      );
+      if (cg.ok) {
+        const map = await cg.json();
+        for (const [id, entry] of Object.entries(map || {})) {
+          if (Number.isFinite(entry?.usd) && entry.usd > 0) {
+            liveCoinPrices[id] = entry.usd;
+          }
+        }
+        hydrated = Object.keys(liveCoinPrices).length > 0;
+      }
+    }
+
+    if (hydrated) {
+      document.querySelectorAll("[data-live-coin]").forEach(btn => {
+        const id = btn.getAttribute("data-live-coin");
+        const px = liveCoinPrices[id];
+        if (px) {
+          const sym = btn.textContent.split(" ")[0];
+          const pxLabel = px >= 100 ? `$${Math.round(px).toLocaleString("en-US")}` : `$${px.toFixed(px >= 1 ? 2 : 4)}`;
+          btn.textContent = `${sym} · ${pxLabel}`;
+        }
+      });
+      setText("pos-live-feed-pill", "Live spot feeds connected");
     }
   } catch {
     // Keep manual inputs gracefully

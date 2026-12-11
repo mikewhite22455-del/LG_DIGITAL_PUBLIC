@@ -161,6 +161,17 @@ function showAuthGate() {
 async function initAuthGate() {
   try {
     const res = await fetch("/api/owner/auth/status", { headers: { accept: "application/json" } });
+    const isJson = (res.headers.get("content-type") || "").includes("application/json");
+    if (!res.ok || !isJson) {
+      const title = document.getElementById("owner-auth-title");
+      const copy = document.getElementById("owner-auth-copy");
+      if (title) title.textContent = "Server Analytics Desk (Optional Node Backend)";
+      if (copy) {
+        copy.textContent =
+          "lg-digital.ca is currently running on fast static Firebase Hosting. Use the 1-Click Affiliate Email Launchpad above anytime; server-side click/lead analytics activate automatically if you connect the Node API backend.";
+      }
+      return;
+    }
     const data = await res.json();
     authMode = data.mode || "login";
 
@@ -189,7 +200,10 @@ async function initAuthGate() {
     }
     form.hidden = false;
   } catch {
-    setError("Could not reach the LG Digital server. Please reload.");
+    const copy = document.getElementById("owner-auth-copy");
+    if (copy) {
+      copy.textContent = "Server analytics endpoint is offline on static hosting. Your 1-Click Affiliate Email Launchpad above works directly from your browser.";
+    }
   }
 }
 
@@ -271,12 +285,331 @@ function bindEvents() {
   });
 }
 
+const OUTREACH_STORAGE_KEY = "lg_owner_outreach_sent_v1";
+
+const AFFILIATE_OUTREACH_CAMPAIGNS = [
+  {
+    id: "ndax",
+    partner: "1. NDAX Canada",
+    category: "Canadian CAD Exchange · Interac e-Transfer",
+    to: "support@ndax.io",
+    portalUrl: "https://ndax.io/affiliate-program",
+    subject: "Canadian App Integration + Affiliate Partnership — LG Digital (Android & Web)",
+    body: `Hi NDAX Partnerships Team,
+
+I'm Lyle Gough, founder of LG Digital (https://lg-digital.ca) — a Canadian-built, 100% non-custodial Android trading desk and companion web app for everyday crypto traders and home miners.
+
+We have already integrated NDAX Canada directly inside LG Digital:
+- Dedicated NDAX Canada market quotes and live CAD/USD pricing
+- Direct NDAX account onboarding inside our 5-Step Beginner's Start-Here Guide (Interac e-Transfer CAD flow) and Exchange Configuration screen
+- Trade-only API setup with Withdrawals OFF, encrypted locally on-device using Android Keystore AES-256-GCM (we never hold keys or funds)
+- Built-in Paper Mode practice, Exit-Only Drawdown protection, and 1-tap CSV export for Canadian tax reporting
+
+We are finalizing our Google Play release and would love to:
+1. Join the NDAX Affiliate Program so we can route Canadian signups from our app and lg-digital.ca through an approved referral link, and
+2. Explore listing LG Digital as a compatible non-custodial trading tool for NDAX users.
+
+Partner overview & compliance summary: https://lg-digital.ca/partners
+
+Happy to share a test APK or jump on a quick 10-minute call. What is the best next step on your end?
+
+Best regards,
+Lyle Gough
+Founder, LG Digital
+lyle.gough@lg-digital.ca | https://lg-digital.ca/partners`,
+  },
+  {
+    id: "kraken",
+    partner: "2. Kraken Pro",
+    category: "Flagship Exchange · Affiliate & API Broker",
+    to: "partnerships@kraken.com",
+    portalUrl: "https://www.kraken.com/features/affiliate-program",
+    subject: "Kraken Pro Integration & Affiliate / Broker Inquiry — LG Digital (Android & Web)",
+    body: `Hi Kraken Partnerships Team,
+
+I'm Lyle Gough, founder of LG Digital (https://lg-digital.ca), a Canadian-built, non-custodial crypto trading and risk-management desk for Android and web.
+
+Kraken Pro is our flagship exchange integration inside LG Digital, including:
+- Live Kraken spot market feeds, multi-timeframe strategy backtesting, and Paper Mode practice
+- Optional exchange-native resting stop-loss orders and live pre-trade spread guards
+- Guided trade-only API key onboarding (Withdrawals OFF) with on-device QR scanning and Android Keystore AES-256-GCM local encryption
+- Ready-to-enable Kraken partner attribution (userref / referral links) across our Android Beginner's Guide, Exchange Vault, and website
+
+We keep strict FTC/Competition Bureau partner disclosures visible on every screen, make zero guaranteed-profit claims, and never bid on Kraken brand keywords.
+
+We would love to join the Kraken Affiliate Program (and explore API Broker attribution as volume grows) ahead of our Google Play public launch.
+
+Partner & security overview: https://lg-digital.ca/partners
+
+Could you point me to the right application link or team member to review our integration?
+
+Best regards,
+Lyle Gough
+Founder, LG Digital
+lyle.gough@lg-digital.ca | https://lg-digital.ca/partners`,
+  },
+  {
+    id: "nicehash",
+    partner: "3. NiceHash BD & Marketing",
+    category: "Mining Marketplace · Hashrate Lab",
+    to: "info@nicehash.com",
+    cc: "marketing@nicehash.com",
+    portalUrl: "https://www.nicehash.com/mining-affiliate/apply",
+    subject: "Product Feedback + Partnership Inquiry — LG Digital NiceHash Toolkit & Hashrate Lab",
+    body: `Hi NiceHash Business Development & Partnerships Team,
+
+I'm Lyle Gough, founder of LG Digital (https://lg-digital.ca) — a Canadian non-custodial Android trading and mining-tools desk (com.aistudio.lgdigital.kxrmqp).
+
+We built a dedicated NiceHash Toolkit inside LG Digital alongside a public web companion (https://lg-digital.ca/hashrate-lab) that helps miners and hashrate buyers:
+- Scan NiceHash public marketplace APIs to compare live algorithm payouts and buyer edges
+- Run educational Hashrate Buyer Lab & order-book simulations (fees, variance, and break-even math)
+- Use a built-in NiceHash Web Portal with Desktop/Mobile toggle, live link diagnostics, and guided setup help (QuickMiner, Stratum Generator, 4-hour BTC payout guides)
+- Deep-link straight to NiceHash.com to open accounts or place orders (we never perform on-device mining, never hold funds, and never call private withdrawal or order APIs)
+
+I'd love to connect on two things:
+1. Quick product feedback on our NiceHash framing and brand compliance, and
+2. Affiliate/referral tracking or third-party tool listing options for miners and buyers we send to NiceHash.
+
+Live web preview: https://lg-digital.ca/hashrate-lab
+Partner overview: https://lg-digital.ca/partners
+
+Happy to send screenshots or an Android test build. Who is the best person on your side to chat with?
+
+Best regards,
+Lyle Gough
+Founder, LG Digital
+lyle.gough@lg-digital.ca | https://lg-digital.ca/partners`,
+  },
+  {
+    id: "koinly",
+    partner: "4. Koinly Crypto Tax",
+    category: "Fastest Approval · CRA & IRS Tax Affiliate",
+    to: "partners@koinly.io",
+    portalUrl: "https://koinly.io/affiliate/",
+    subject: "Affiliate Partnership — LG Digital 1-Tap CSV Tax Ledger (Canada / US Android App)",
+    body: `Hi Koinly Partnerships Team,
+
+I'm Lyle Gough, founder of LG Digital (https://lg-digital.ca), a Canadian-built non-custodial Android trading desk and ASIC mining tracker serving Canada and North America.
+
+Inside our Vault tab, every trader and miner can export a clean 1-tap CSV trade and P&L ledger (zero storage permissions required). Right beside our CSV Export button—and on our web workflow guide at https://lg-digital.ca/how-it-works—we feature Koinly as a recommended CRA & IRS tax reporting workflow.
+
+We'd love to activate an official Koinly affiliate link (and, if available, a community promo code like LGDIGITAL) across:
+- Our Android Vault CSV Export screen
+- lg-digital.ca and lg-digital.ca/links
+- Our upcoming short-form video tutorials on crypto trade tracking and tax prep
+
+Partner overview: https://lg-digital.ca/partners
+
+I'll also submit through your affiliate portal—please let me know if you need any extra details or screenshots to approve our account!
+
+Best regards,
+Lyle Gough
+Founder, LG Digital
+lyle.gough@lg-digital.ca | https://lg-digital.ca/partners`,
+  },
+  {
+    id: "ledger_coinkite",
+    partner: "5. Ledger / Coinkite Coldcard",
+    category: "Hardware Cold Storage · Security Stack",
+    to: "support@coinkite.com",
+    portalUrl: "https://affiliate.ledger.com/",
+    subject: "Self-Custody Affiliate & Co-Marketing — LG Digital Cold-Wallet Vault",
+    body: `Hi Partnerships Team,
+
+I'm Lyle Gough, founder of LG Digital (https://lg-digital.ca) — a Canadian non-custodial Android crypto portfolio desk and Watch-Only Cold Wallet tracker.
+
+Security and self-custody are core to our app: users trade strictly with Withdrawals-OFF exchange API keys, monitor long-term holdings via watch-only cold wallet addresses in our Vault tab, and follow our 7-Point Paper-to-Live Security Checklist recommending hardware cold storage for profits.
+
+We already have a dedicated Hardware Cold-Storage placement wired inside our Android Vault and at https://lg-digital.ca/partners, and we'd love to partner with you via:
+- An approved affiliate link for our Android app, website, and short-form security guides, and
+- Optional community discount code (e.g., LGDIGITAL) or co-branded self-custody setup guide.
+
+Partner & placement overview: https://lg-digital.ca/partners
+
+Let me know the best way to get approved and set up!
+
+Best regards,
+Lyle Gough
+Founder, LG Digital
+lyle.gough@lg-digital.ca | https://lg-digital.ca/partners`,
+  },
+  {
+    id: "viabtc",
+    partner: "6. ViaBTC Mining Pool",
+    category: "10%–20% Recurring Pool Fee Rebate",
+    to: "support@viabtc.com",
+    portalUrl: "https://www.viabtc.com/ambassador",
+    subject: "ViaBTC Ambassador & Pool Integration Inquiry — LG Digital (Android & Web)",
+    body: `Hi ViaBTC Ambassador & Partnerships Team,
+
+I'm Lyle Gough, founder of LG Digital (https://lg-digital.ca), a Canadian non-custodial Android crypto trading desk and ASIC mining hub (https://lg-digital.ca/hashrate-lab).
+
+We already feature ViaBTC prominently inside both our Android app and Hashrate Lab web companion—including live ViaBTC vs NiceHash net profit comparisons, LTC+DOGE merged mining calculators, and 1-tap Stratum endpoint copy guides.
+
+We would love to join the ViaBTC Ambassador / Partner program to route miner signups from LG Digital through an approved referral link.
+
+Live web hub: https://lg-digital.ca/hashrate-lab
+Partner sheet: https://lg-digital.ca/partners
+
+Who is the best contact on your ambassador team to get our account activated?
+
+Best regards,
+Lyle Gough
+Founder, LG Digital
+lyle.gough@lg-digital.ca | https://lg-digital.ca/partners`,
+  },
+  {
+    id: "dcentral",
+    partner: "7. D-Central Technologies (Canada)",
+    category: "Canadian ASIC Vendor, Bitaxe & Repairs",
+    to: "info@d-central.tech",
+    portalUrl: "https://d-central.tech/",
+    subject: "Canadian Mining Partner & ASIC Store Collaboration — LG Digital",
+    body: `Hi D-Central Team,
+
+I'm Lyle Gough, founder of LG Digital (https://lg-digital.ca) — a Canadian-built non-custodial Android trading desk, live CAD/USD kWh ASIC profitability calculator, and ASIC hardware storefront.
+
+We'd love to partner with D-Central Technologies for Canadian home miners and ASIC buyers via:
+- An approved affiliate/referral link inside our Android Miner Hub and https://lg-digital.ca/hashrate-lab
+- A custom LGDIGITAL promo code or wholesale/reseller collaboration for Canadian hardware orders, Bitaxe units, and repairs
+- Cross-promotion in our 1-on-1 ASIC Rig & Pool Blueprint onboarding sessions
+
+Full platform & placement overview: https://lg-digital.ca/partners
+
+Who is the best person on your partnerships team to connect with?
+
+Best regards,
+Lyle Gough
+Founder, LG Digital
+lyle.gough@lg-digital.ca | https://lg-digital.ca/partners`,
+  },
+];
+
+function loadSentMap() {
+  try {
+    return JSON.parse(localStorage.getItem(OUTREACH_STORAGE_KEY) || "{}") || {};
+  } catch {
+    return {};
+  }
+}
+
+function saveSentMap(map) {
+  try {
+    localStorage.setItem(OUTREACH_STORAGE_KEY, JSON.stringify(map));
+  } catch {
+    // Ignore storage limits
+  }
+}
+
+function buildMailtoHref(item) {
+  const params = [];
+  if (item.cc) params.push(`cc=${encodeURIComponent(item.cc)}`);
+  params.push(`subject=${encodeURIComponent(item.subject)}`);
+  params.push(`body=${encodeURIComponent(item.body)}`);
+  return `mailto:${item.to}?${params.join("&")}`;
+}
+
+function renderOutreachLaunchpad() {
+  const grid = document.getElementById("owner-outreach-grid");
+  const progressPill = document.getElementById("outreach-progress-pill");
+  if (!grid) return;
+
+  const sentMap = loadSentMap();
+  const updateProgress = () => {
+    const sentCount = AFFILIATE_OUTREACH_CAMPAIGNS.filter(c => sentMap[c.id]).length;
+    if (progressPill) {
+      progressPill.textContent = `${sentCount} / ${AFFILIATE_OUTREACH_CAMPAIGNS.length} SENT`;
+    }
+  };
+
+  grid.replaceChildren();
+  AFFILIATE_OUTREACH_CAMPAIGNS.forEach(item => {
+    const card = el("div", "glossary-item");
+    card.style.display = "flex";
+    card.style.flexDirection = "column";
+    card.style.gap = "10px";
+
+    const topRow = el("div", "");
+    topRow.style.display = "flex";
+    topRow.style.justifyContent = "space-between";
+    topRow.style.alignItems = "flex-start";
+    topRow.style.gap = "8px";
+
+    const headCopy = el("div", "");
+    headCopy.append(
+      el("strong", "", item.partner),
+      el("p", "", `${item.category} · To: ${item.to}${item.cc ? ` (CC: ${item.cc})` : ""}`),
+    );
+
+    const checkLabel = el("label", "");
+    checkLabel.style.display = "inline-flex";
+    checkLabel.style.alignItems = "center";
+    checkLabel.style.gap = "6px";
+    checkLabel.style.cursor = "pointer";
+    checkLabel.style.fontSize = "12px";
+    checkLabel.style.whiteSpace = "nowrap";
+
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.checked = Boolean(sentMap[item.id]);
+    checkbox.addEventListener("change", () => {
+      sentMap[item.id] = checkbox.checked;
+      saveSentMap(sentMap);
+      updateProgress();
+    });
+    checkLabel.append(checkbox, document.createTextNode("Sent"));
+    topRow.append(headCopy, checkLabel);
+
+    const subjectPreview = el("p", "", `Subject: ${item.subject}`);
+    subjectPreview.style.fontSize = "12.5px";
+    subjectPreview.style.opacity = "0.9";
+
+    const actions = el("div", "legal-actions");
+    actions.style.marginTop = "auto";
+
+    const mailBtn = el("a", "btn btn-gold btn-sm", "Open Email ↗");
+    mailBtn.href = buildMailtoHref(item);
+    mailBtn.addEventListener("click", () => {
+      sentMap[item.id] = true;
+      checkbox.checked = true;
+      saveSentMap(sentMap);
+      updateProgress();
+    });
+
+    const copyBtn = el("button", "btn btn-teal btn-sm", "Copy Email");
+    copyBtn.type = "button";
+    copyBtn.addEventListener("click", async () => {
+      const fullText = `To: ${item.to}${item.cc ? `\nCC: ${item.cc}` : ""}\nSubject: ${item.subject}\n\n${item.body}`;
+      try {
+        await navigator.clipboard.writeText(fullText);
+        copyBtn.textContent = "Copied ✓";
+        setTimeout(() => { copyBtn.textContent = "Copy Email"; }, 2200);
+      } catch {
+        copyBtn.textContent = "Use Open Email";
+      }
+    });
+
+    const portalBtn = el("a", "btn btn-outline btn-sm", "Affiliate Portal ↗");
+    portalBtn.href = item.portalUrl;
+    portalBtn.target = "_blank";
+    portalBtn.rel = "noopener noreferrer";
+
+    actions.append(mailBtn, copyBtn, portalBtn);
+    card.append(topRow, subjectPreview, actions);
+    grid.appendChild(card);
+  });
+
+  updateProgress();
+}
+
 if (document.readyState === "loading") {
   document.addEventListener("DOMContentLoaded", () => {
+    renderOutreachLaunchpad();
     bindEvents();
     initAuthGate();
   });
 } else {
+  renderOutreachLaunchpad();
   bindEvents();
   initAuthGate();
 }

@@ -5823,9 +5823,13 @@ form textarea { min-height: 76px; resize: vertical; }
   flex-direction: column;
   gap: 20px;
 }
+[hidden] {
+  display: none !important;
+}
 .owner-dashboard[hidden],
-.owner-auth-card[hidden] {
-  display: none;
+.owner-auth-card[hidden],
+.owner-auth-form[hidden] {
+  display: none !important;
 }
 .owner-head-row {
   display: flex;
