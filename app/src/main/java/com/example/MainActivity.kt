@@ -755,176 +755,236 @@ fun LgDigitalAppShell(
         containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets.safeDrawing,
         floatingActionButton = {
-            FloatingAiChatFab(
-                isGenerating = advisorState.isGenerating,
-                onClick = { showFloatingAiChat = true }
-            )
+            if (currentDest?.hasRoute(AdvisorRoute::class) != true) {
+                FloatingAiChatFab(
+                    isGenerating = advisorState.isGenerating,
+                    onClick = { showFloatingAiChat = true }
+                )
+            }
         },
         topBar = {
             Surface(
                 color = LgColors.PanelSlate.copy(alpha = 0.95f),
                 tonalElevation = 2.dp
             ) {
+                val topIsLive = tradeState.executionMode == ExecutionMode.LIVE
+                val topEquityLabel = when {
+                    topIsLive && tradeState.isSyncingLiveBalance -> "Live Equity · Syncing..."
+                    topIsLive && tradeState.liveAccountSnapshot?.isConfigured == false -> "Live · Connect Keys"
+                    topIsLive -> "Kraken equity ${Formatters.formatUsd(tradeState.liveEquityUsd)}"
+                    else -> "Paper equity ${Formatters.formatUsd(vaultState.totalPortfolioEquityUsd)}"
+                }
+                val executionModePillText = when {
+                    topIsLive -> "LIVE"
+                    vaultState.account.autopilotRunning -> "BOT ON"
+                    else -> "PAPER"
+                }
+                val executionModePillColor =
+                    if (topIsLive || vaultState.account.autopilotRunning) LgColors.Turquoise else LgColors.Gold
+
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .statusBarsPadding()
                 ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
                     Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(
+                                horizontal = 12.dp,
+                                vertical = if (useRail) 10.dp else 8.dp
+                            ),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        modifier = Modifier.weight(1f)
+                        horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Image(
-                            painter = painterResource(id = R.drawable.lg_digital_emblem),
-                            contentDescription = "LG Digital emblem",
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier
-                                .size(36.dp)
-                                .clip(CircleShape)
-                                .border(1.5.dp, LgColors.Gold.copy(alpha = 0.85f), CircleShape)
-                        )
-                        Column {
-                            Text(
-                                text = "LG DIGITAL",
-                                fontFamily = LgBrandFontFamily,
-                                fontWeight = FontWeight.ExtraBold,
-                                fontSize = 15.sp,
-                                letterSpacing = 1.9.sp,
-                                color = LgColors.GoldBright,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Image(
+                                painter = painterResource(id = R.drawable.lg_digital_emblem),
+                                contentDescription = "LG Digital emblem",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .size(if (useRail) 36.dp else 32.dp)
+                                    .clip(CircleShape)
+                                    .border(1.5.dp, LgColors.Gold.copy(alpha = 0.85f), CircleShape)
                             )
-                            val topIsLive = tradeState.executionMode == ExecutionMode.LIVE
-                            val topEquityLabel = when {
-                                topIsLive && tradeState.isSyncingLiveBalance -> "Live Equity · Syncing..."
-                                topIsLive && tradeState.liveAccountSnapshot?.isConfigured == false -> "Live · Connect Keys"
-                                topIsLive -> "Kraken equity ${Formatters.formatUsd(tradeState.liveEquityUsd)}"
-                                else -> "Paper equity ${Formatters.formatUsd(vaultState.totalPortfolioEquityUsd)}"
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "LG DIGITAL",
+                                    fontFamily = LgBrandFontFamily,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = if (useRail) 15.sp else 14.sp,
+                                    letterSpacing = if (useRail) 1.9.sp else 1.4.sp,
+                                    color = LgColors.GoldBright,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                if (useRail) {
+                                    Text(
+                                        text = topEquityLabel,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = if (topIsLive) LgColors.CyanGlow else LgColors.Turquoise,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.testTag("top_bar_equity_text")
+                                    )
+                                }
                             }
+                        }
+
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            if (useRail) {
+                                StatusPill(
+                                    text = "MEMBERSHIP",
+                                    color = LgColors.GoldBright,
+                                    modifier = Modifier
+                                        .clickable { showMembershipScreen = true }
+                                        .testTag("top_membership_pill")
+                                )
+                                StatusPill(
+                                    text = executionModePillText,
+                                    color = executionModePillColor,
+                                    modifier = Modifier
+                                        .clickable {
+                                            selectedTradeWorkspace = TradeSubWorkspace.ORDER
+                                            navigateToTab(TradeRoute)
+                                        }
+                                        .testTag("top_execution_mode_pill")
+                                )
+                            }
+                            if (isDashboardUnlocked) {
+                                IconButton(
+                                    onClick = { isDashboardUnlocked = false },
+                                    modifier = Modifier.testTag("top_lock_dashboard_button")
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Lock,
+                                        contentDescription = "Lock trading dashboard",
+                                        tint = LgColors.Turquoise
+                                    )
+                                }
+                            }
+
+                            // Top-Right Dropdown List with ALL Tabs in Bold Stylish Font
+                            Box {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(LgColors.ElevatedSlate)
+                                        .border(1.3.dp, LgColors.Gold.copy(alpha = 0.8f), RoundedCornerShape(12.dp))
+                                        .clickable { topTabsExpanded = true }
+                                        .padding(horizontal = 10.dp, vertical = 9.dp)
+                                        .testTag("top_tabs_dropdown_button")
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Menu,
+                                        contentDescription = "All tabs menu",
+                                        tint = LgColors.Turquoise,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Text(
+                                        text = activeTabLabel,
+                                        style = TabLabelTextStyle,
+                                        color = LgColors.Gold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.widthIn(max = 112.dp)
+                                    )
+                                    Icon(
+                                        imageVector = Icons.Filled.KeyboardArrowDown,
+                                        contentDescription = "Expand all tabs dropdown",
+                                        tint = LgColors.Gold,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
+
+                                GroupedTopTabsDropdownMenu(
+                                    expanded = topTabsExpanded,
+                                    onDismissRequest = { topTabsExpanded = false },
+                                    isHomeActive = currentDest?.hasRoute(MarketsRoute::class) == true,
+                                    isTradeActive = currentDest?.hasRoute(TradeRoute::class) == true,
+                                    isNiceHashActive = currentDest?.hasRoute(NiceHashRoute::class) == true,
+                                    isAdvisorActive = currentDest?.hasRoute(AdvisorRoute::class) == true,
+                                    isLabsActive = currentDest?.hasRoute(LabsRoute::class) == true,
+                                    isVaultActive = currentDest?.hasRoute(VaultRoute::class) == true,
+                                    executionMode = tradeState.executionMode,
+                                    selectedTradeWorkspace = selectedTradeWorkspace,
+                                    selectedLabsTool = selectedLabsTool,
+                                    onSelectHome = { navigateToTab(MarketsRoute) },
+                                    onSelectNiceHash = { navigateToTab(NiceHashRoute) },
+                                    onSelectAdvisor = { navigateToTab(AdvisorRoute) },
+                                    onSelectTradeWorkspace = { workspace ->
+                                        selectedTradeWorkspace = workspace
+                                        navigateToTab(TradeRoute)
+                                    },
+                                    onSelectLabsTool = { tool ->
+                                        selectedLabsTool = tool
+                                        navigateToTab(LabsRoute)
+                                    },
+                                    onSelectVault = { navigateToTab(VaultRoute) },
+                                    onOpenExchangeConfig = { showExchangeConfig = true },
+                                    onOpenMembership = { showMembershipScreen = true },
+                                    onOpenWelcome = { showWelcomeOverlay = true },
+                                    onOpenHelp = { showHelpSheet = true }
+                                )
+                            }
+                        }
+                    }
+
+                    if (!useRail) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = 12.dp, end = 12.dp, bottom = 7.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
                             Text(
                                 text = topEquityLabel,
                                 style = MaterialTheme.typography.labelSmall,
                                 color = if (topIsLive) LgColors.CyanGlow else LgColors.Turquoise,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.testTag("top_bar_equity_text")
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(end = 8.dp)
+                                    .testTag("top_bar_equity_text")
                             )
-                        }
-                    }
-
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        StatusPill(
-                            text = "MEMBERSHIP",
-                            color = LgColors.GoldBright,
-                            modifier = Modifier
-                                .clickable { showMembershipScreen = true }
-                                .testTag("top_membership_pill")
-                        )
-                        val isLiveMode = tradeState.executionMode == ExecutionMode.LIVE
-                        StatusPill(
-                            text = when {
-                                isLiveMode -> "LIVE"
-                                vaultState.account.autopilotRunning -> "BOT ON"
-                                else -> "PAPER"
-                            },
-                            color = if (isLiveMode || vaultState.account.autopilotRunning) LgColors.Turquoise else LgColors.Gold,
-                            modifier = Modifier
-                                .clickable {
-                                    selectedTradeWorkspace = TradeSubWorkspace.ORDER
-                                    navigateToTab(TradeRoute)
-                                }
-                                .testTag("top_execution_mode_pill")
-                        )
-                        if (isDashboardUnlocked) {
-                            IconButton(
-                                onClick = { isDashboardUnlocked = false },
-                                modifier = Modifier.testTag("top_lock_dashboard_button")
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Filled.Lock,
-                                    contentDescription = "Lock trading dashboard",
-                                    tint = LgColors.Turquoise
-                                )
-                            }
-                        }
-
-                        // Top-Right Dropdown List with ALL Tabs in Bold Stylish Font
-                        Box {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(LgColors.ElevatedSlate)
-                                    .border(1.3.dp, LgColors.Gold.copy(alpha = 0.8f), RoundedCornerShape(12.dp))
-                                    .clickable { topTabsExpanded = true }
-                                    .padding(horizontal = 12.dp, vertical = 10.dp)
-                                    .testTag("top_tabs_dropdown_button")
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                Icon(
-                                    imageVector = Icons.Filled.Menu,
-                                    contentDescription = "All tabs menu",
-                                    tint = LgColors.Turquoise,
-                                    modifier = Modifier.size(18.dp)
+                                StatusPill(
+                                    text = "MEMBERSHIP",
+                                    color = LgColors.GoldBright,
+                                    modifier = Modifier
+                                        .clickable { showMembershipScreen = true }
+                                        .testTag("top_membership_pill")
                                 )
-                                Text(
-                                    text = activeTabLabel,
-                                    style = TabLabelTextStyle,
-                                    color = LgColors.Gold,
-                                    maxLines = 1
-                                )
-                                Icon(
-                                    imageVector = Icons.Filled.KeyboardArrowDown,
-                                    contentDescription = "Expand all tabs dropdown",
-                                    tint = LgColors.Gold,
-                                    modifier = Modifier.size(18.dp)
+                                StatusPill(
+                                    text = executionModePillText,
+                                    color = executionModePillColor,
+                                    modifier = Modifier
+                                        .clickable {
+                                            selectedTradeWorkspace = TradeSubWorkspace.ORDER
+                                            navigateToTab(TradeRoute)
+                                        }
+                                        .testTag("top_execution_mode_pill")
                                 )
                             }
-
-                            GroupedTopTabsDropdownMenu(
-                                expanded = topTabsExpanded,
-                                onDismissRequest = { topTabsExpanded = false },
-                                isHomeActive = currentDest?.hasRoute(MarketsRoute::class) == true,
-                                isTradeActive = currentDest?.hasRoute(TradeRoute::class) == true,
-                                isNiceHashActive = currentDest?.hasRoute(NiceHashRoute::class) == true,
-                                isAdvisorActive = currentDest?.hasRoute(AdvisorRoute::class) == true,
-                                isLabsActive = currentDest?.hasRoute(LabsRoute::class) == true,
-                                isVaultActive = currentDest?.hasRoute(VaultRoute::class) == true,
-                                executionMode = tradeState.executionMode,
-                                selectedTradeWorkspace = selectedTradeWorkspace,
-                                selectedLabsTool = selectedLabsTool,
-                                onSelectHome = { navigateToTab(MarketsRoute) },
-                                onSelectNiceHash = { navigateToTab(NiceHashRoute) },
-                                onSelectAdvisor = { navigateToTab(AdvisorRoute) },
-                                onSelectTradeWorkspace = { workspace ->
-                                    selectedTradeWorkspace = workspace
-                                    navigateToTab(TradeRoute)
-                                },
-                                onSelectLabsTool = { tool ->
-                                    selectedLabsTool = tool
-                                    navigateToTab(LabsRoute)
-                                },
-                                onSelectVault = { navigateToTab(VaultRoute) },
-                                onOpenExchangeConfig = { showExchangeConfig = true },
-                                onOpenMembership = { showMembershipScreen = true },
-                                onOpenWelcome = { showWelcomeOverlay = true },
-                                onOpenHelp = { showHelpSheet = true }
-                            )
                         }
                     }
-                }
-                HorizontalDivider(color = LgColors.Gold.copy(alpha = 0.45f), thickness = 1.dp)
+
+                    HorizontalDivider(color = LgColors.Gold.copy(alpha = 0.45f), thickness = 1.dp)
                 }
             }
         },

@@ -53,6 +53,7 @@
 -keepclassmembers class com.google.firebase.** { *; }
 -keep class com.google.firebase.ai.** { *; }
 -keep class com.google.firebase.appcheck.** { *; }
+-keep class com.google.android.recaptcha.** { *; }
 
 # ------------------------------------------------------------------------------
 # Jetpack Credential Manager & Google Identity

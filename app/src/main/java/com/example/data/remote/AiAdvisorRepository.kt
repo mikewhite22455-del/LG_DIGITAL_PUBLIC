@@ -8,7 +8,10 @@ import com.google.firebase.ai.type.Content
 import com.google.firebase.ai.type.QuotaExceededException
 import com.google.firebase.ai.type.RequestTimeoutException
 import com.google.firebase.ai.type.ServerException
+import com.google.firebase.ai.type.ThinkingLevel
 import com.google.firebase.ai.type.content
+import com.google.firebase.ai.type.generationConfig
+import com.google.firebase.ai.type.thinkingConfig
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.currentCoroutineContext
@@ -18,10 +21,8 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.withTimeout
 
 private const val TAG = "AiAdvisorRepository"
-// Firebase BoM 34.1.0 predates ThinkingLevel; gemini-3.5-flash-lite defaults to MINIMAL thinking
-// natively for fast interactive streaming without sending legacy Gemini 2.5 thinkingBudget fields.
-private const val PRIMARY_MODEL_NAME = "gemini-3.5-flash-lite"
-private const val FALLBACK_MODEL_NAME = "gemini-4-hydrogen"
+private const val PRIMARY_MODEL_NAME = "gemini-4-hydrogen"
+private const val FALLBACK_MODEL_NAME = "gemini-3.5-flash-lite"
 private const val PRIMARY_TIMEOUT_MS = 25_000L
 private const val FALLBACK_TIMEOUT_MS = 35_000L
 
@@ -97,26 +98,33 @@ class AiAdvisorRepository {
 
     private fun createModel(
         modelName: String,
+        level: ThinkingLevel,
         systemInstruction: Content
     ): GenerativeModel = Firebase.ai.generativeModel(
         modelName = modelName,
+        generationConfig = generationConfig {
+            thinkingConfig = thinkingConfig {
+                thinkingLevel = level
+            }
+        },
         systemInstruction = systemInstruction
     )
 
     private val primaryTradingModel by lazy {
-        createModel(PRIMARY_MODEL_NAME, tradingSystemInstruction)
+        // gemini-4-hydrogen defaults to HIGH and rejects MINIMAL with HTTP 400; LOW minimizes latency safely.
+        createModel(PRIMARY_MODEL_NAME, ThinkingLevel.LOW, tradingSystemInstruction)
     }
 
     private val fallbackTradingModel by lazy {
-        createModel(FALLBACK_MODEL_NAME, tradingSystemInstruction)
+        createModel(FALLBACK_MODEL_NAME, ThinkingLevel.MINIMAL, tradingSystemInstruction)
     }
 
     private val primarySupportModel by lazy {
-        createModel(PRIMARY_MODEL_NAME, niceHashSupportInstruction)
+        createModel(PRIMARY_MODEL_NAME, ThinkingLevel.LOW, niceHashSupportInstruction)
     }
 
     private val fallbackSupportModel by lazy {
-        createModel(FALLBACK_MODEL_NAME, niceHashSupportInstruction)
+        createModel(FALLBACK_MODEL_NAME, ThinkingLevel.MINIMAL, niceHashSupportInstruction)
     }
 
     private fun isTransientAiFailure(e: Exception): Boolean {
