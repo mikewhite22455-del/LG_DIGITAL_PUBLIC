@@ -232,7 +232,14 @@ class AiAdvisorRepository {
             throw e
         } catch (e: Exception) {
             Log.e(TAG, "Firebase AI generation failed", e)
-            throw IllegalStateException(e.localizedMessage ?: "$emptyErrorLabel request failed.", e)
+            val baseMessage = e.localizedMessage ?: "$emptyErrorLabel request failed."
+            val enrichedMessage = if ("app check" in baseMessage.lowercase()) {
+                val diag = com.example.core.diagnoseAppCheckTokenFailure()
+                "$baseMessage [$diag]"
+            } else {
+                baseMessage
+            }
+            throw IllegalStateException(enrichedMessage, e)
         }
 
         if (finalText.isBlank()) {

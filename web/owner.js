@@ -485,6 +485,37 @@ lyle.gough@lg-digital.ca | https://lg-digital.ca/partners`,
   },
 ];
 
+const OUTREACH_SENDER_STORAGE_KEY = "lg_owner_outreach_sender_v1";
+const DEFAULT_APP_EMAIL = "lyle.gough@lg-digital.ca";
+const ZOHO_COMPOSE_URL = "https://mail.zohocloud.ca/zm/#compose";
+
+function loadSenderEmail() {
+  try {
+    const saved = (localStorage.getItem(OUTREACH_SENDER_STORAGE_KEY) || "").trim();
+    return saved || DEFAULT_APP_EMAIL;
+  } catch {
+    return DEFAULT_APP_EMAIL;
+  }
+}
+
+function saveSenderEmail(email) {
+  try {
+    localStorage.setItem(OUTREACH_SENDER_STORAGE_KEY, email.trim() || DEFAULT_APP_EMAIL);
+  } catch {
+    // Ignore storage limits
+  }
+}
+
+function getActiveSenderEmail() {
+  const input = document.getElementById("outreach-sender-email");
+  const val = input ? input.value.trim() : "";
+  return val || loadSenderEmail();
+}
+
+function formatBodyForSender(body, senderEmail) {
+  return body.replaceAll(DEFAULT_APP_EMAIL, senderEmail || DEFAULT_APP_EMAIL);
+}
+
 function loadSentMap() {
   try {
     return JSON.parse(localStorage.getItem(OUTREACH_STORAGE_KEY) || "{}") || {};
@@ -501,19 +532,41 @@ function saveSentMap(map) {
   }
 }
 
-function buildMailtoHref(item) {
+function buildMailtoHref(item, senderEmail) {
   const params = [];
   if (item.cc) params.push(`cc=${encodeURIComponent(item.cc)}`);
   params.push(`subject=${encodeURIComponent(item.subject)}`);
-  params.push(`body=${encodeURIComponent(item.body)}`);
+  params.push(`body=${encodeURIComponent(formatBodyForSender(item.body, senderEmail))}`);
   return `mailto:${item.to}?${params.join("&")}`;
+}
+
+async function copyWithFeedback(button, text, originalLabel) {
+  try {
+    await navigator.clipboard.writeText(text);
+    button.textContent = "Copied ✓";
+    setTimeout(() => { button.textContent = originalLabel; }, 1800);
+  } catch {
+    button.textContent = "Select & Copy";
+    setTimeout(() => { button.textContent = originalLabel; }, 1800);
+  }
 }
 
 function renderOutreachLaunchpad() {
   const grid = document.getElementById("owner-outreach-grid");
   const progressPill = document.getElementById("outreach-progress-pill");
+  const senderInput = document.getElementById("outreach-sender-email");
   if (!grid) return;
 
+  if (senderInput && !senderInput.dataset.bound) {
+    senderInput.value = loadSenderEmail();
+    senderInput.dataset.bound = "1";
+    senderInput.addEventListener("input", () => {
+      saveSenderEmail(senderInput.value);
+      renderOutreachLaunchpad();
+    });
+  }
+
+  const senderEmail = getActiveSenderEmail();
   const sentMap = loadSentMap();
   const updateProgress = () => {
     const sentCount = AFFILIATE_OUTREACH_CAMPAIGNS.filter(c => sentMap[c.id]).length;
@@ -564,11 +617,45 @@ function renderOutreachLaunchpad() {
     subjectPreview.style.fontSize = "12.5px";
     subjectPreview.style.opacity = "0.9";
 
-    const actions = el("div", "legal-actions");
-    actions.style.marginTop = "auto";
+    const copyRow = el("div", "legal-actions");
+    copyRow.style.marginTop = "auto";
 
-    const mailBtn = el("a", "btn btn-gold btn-sm", "Open Email ↗");
-    mailBtn.href = buildMailtoHref(item);
+    const copyToBtn = el("button", "btn btn-teal btn-sm", item.cc ? "Copy To + CC" : "Copy To");
+    copyToBtn.type = "button";
+    copyToBtn.addEventListener("click", () => {
+      const target = item.cc ? `${item.to}, ${item.cc}` : item.to;
+      copyWithFeedback(copyToBtn, target, item.cc ? "Copy To + CC" : "Copy To");
+    });
+
+    const copySubjBtn = el("button", "btn btn-teal btn-sm", "Copy Subject");
+    copySubjBtn.type = "button";
+    copySubjBtn.addEventListener("click", () => {
+      copyWithFeedback(copySubjBtn, item.subject, "Copy Subject");
+    });
+
+    const copyBodyBtn = el("button", "btn btn-gold btn-sm", "Copy Body");
+    copyBodyBtn.type = "button";
+    copyBodyBtn.addEventListener("click", () => {
+      copyWithFeedback(copyBodyBtn, formatBodyForSender(item.body, senderEmail), "Copy Body");
+    });
+
+    copyRow.append(copyToBtn, copySubjBtn, copyBodyBtn);
+
+    const launchRow = el("div", "legal-actions");
+
+    const zohoBtn = el("a", "btn btn-outline btn-sm", "Open Zoho Mail ↗");
+    zohoBtn.href = ZOHO_COMPOSE_URL;
+    zohoBtn.target = "_blank";
+    zohoBtn.rel = "noopener noreferrer";
+    zohoBtn.addEventListener("click", () => {
+      sentMap[item.id] = true;
+      checkbox.checked = true;
+      saveSentMap(sentMap);
+      updateProgress();
+    });
+
+    const mailBtn = el("a", "btn btn-ghost btn-sm", "Mail App ↗");
+    mailBtn.href = buildMailtoHref(item, senderEmail);
     mailBtn.addEventListener("click", () => {
       sentMap[item.id] = true;
       checkbox.checked = true;
@@ -576,26 +663,13 @@ function renderOutreachLaunchpad() {
       updateProgress();
     });
 
-    const copyBtn = el("button", "btn btn-teal btn-sm", "Copy Email");
-    copyBtn.type = "button";
-    copyBtn.addEventListener("click", async () => {
-      const fullText = `To: ${item.to}${item.cc ? `\nCC: ${item.cc}` : ""}\nSubject: ${item.subject}\n\n${item.body}`;
-      try {
-        await navigator.clipboard.writeText(fullText);
-        copyBtn.textContent = "Copied ✓";
-        setTimeout(() => { copyBtn.textContent = "Copy Email"; }, 2200);
-      } catch {
-        copyBtn.textContent = "Use Open Email";
-      }
-    });
-
     const portalBtn = el("a", "btn btn-outline btn-sm", "Affiliate Portal ↗");
     portalBtn.href = item.portalUrl;
     portalBtn.target = "_blank";
     portalBtn.rel = "noopener noreferrer";
 
-    actions.append(mailBtn, copyBtn, portalBtn);
-    card.append(topRow, subjectPreview, actions);
+    launchRow.append(zohoBtn, mailBtn, portalBtn);
+    card.append(topRow, subjectPreview, copyRow, launchRow);
     grid.appendChild(card);
   });
 
