@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.util.Log
 import com.example.BuildConfig
+import com.example.R
 import com.google.firebase.FirebaseApp
 import com.google.firebase.appcheck.FirebaseAppCheck
 import com.google.firebase.appcheck.debug.DebugAppCheckProviderFactory
@@ -17,7 +18,6 @@ private const val TAG = "AppCheckInit"
 private const val DEBUG_TOKEN_EXTRA = "FIREBASE_APPCHECK_DEBUG_TOKEN"
 private const val DEBUG_STORE_PREFIX = "com.google.firebase.appcheck.debug.store."
 private const val DEBUG_SECRET_KEY = "com.google.firebase.appcheck.debug.DEBUG_SECRET"
-private const val RECAPTCHA_SITE_KEY_RES = "recaptcha_site_key"
 
 @Volatile
 var activeAppCheckProviderLabel: String = "uninitialized"
@@ -71,12 +71,8 @@ fun configureAppCheck(context: Context, intent: Intent?) {
             return
         }
 
-        val resId = context.resources.getIdentifier(
-            RECAPTCHA_SITE_KEY_RES,
-            "string",
-            context.packageName
-        )
-        val siteKey = if (resId != 0) context.getString(resId).trim() else ""
+        // Use the linked resource directly rather than assuming an Android package name at runtime.
+        val siteKey = context.getString(R.string.recaptcha_site_key).trim()
         if (siteKey.isNotBlank()) {
             val key = "recaptcha:$siteKey"
             if (installedProviderKey != key) {
