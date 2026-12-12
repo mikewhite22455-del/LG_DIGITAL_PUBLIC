@@ -2,6 +2,8 @@ package com.example.core
 
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.util.Log
 import com.example.BuildConfig
 import com.example.R
@@ -12,9 +14,8 @@ import com.google.firebase.appcheck.AppCheckProviderFactory
 import com.google.firebase.appcheck.AppCheckToken
 import com.google.firebase.appcheck.FirebaseAppCheck
 import com.google.firebase.appcheck.debug.DebugAppCheckProviderFactory
-import com.google.firebase.appcheck.playintegrity.PlayIntegrityAppCheckProviderFactory
 import com.google.firebase.appcheck.recaptcha.RecaptchaAppCheckProviderFactory
-import java.util.concurrent.atomic.AtomicBoolean
+import java.security.MessageDigest
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.CompletableDeferred
@@ -28,10 +29,7 @@ private const val DEBUG_TOKEN_EXTRA = "FIREBASE_APPCHECK_DEBUG_TOKEN"
 private const val DEBUG_STORE_PREFIX = "com.google.firebase.appcheck.debug.store."
 private const val DEBUG_SECRET_KEY = "com.google.firebase.appcheck.debug.DEBUG_SECRET"
 
-/**
- * Soft refresh uses the SDK / memory cache. During a rate-limit cooldown we never call into
- * Firebase App Check again — that was causing ordinary AI retries to deepen "Too many attempts".
- */
+/** Soft refresh uses the SDK cache; never force-refresh unless the backend rejected a token. */
 private const val DEFAULT_TOKEN_TIMEOUT_MS = 12_000L
 private const val DIAGNOSE_COOLDOWN_MS = 60_000L
 private const val RATE_LIMIT_COOLDOWN_MS = 120_000L
@@ -57,14 +55,11 @@ private val tokenMutex = Mutex()
 private val inFlightToken = AtomicReference<CompletableDeferred<AppCheckTokenResult>?>(null)
 private val lastDiagnoseAtMs = AtomicLong(0L)
 private val rateLimitedUntilMs = AtomicLong(0L)
-private val warmStarted = AtomicBoolean(false)
-private val memoryToken = AtomicReference<AppCheckTokenResult?>(null)
 
 /**
- * Thin pass-through wrapper that records the first real attestation failure before Firebase's
- * RetryManager masks later probes as "Too many attempts.".
- *
- * On rate-limit failures it arms a cooldown so callers stop issuing new token RPCs.
+ * Thin pass-through wrapper around Firebase's real AppCheckProviderFactory that records the
+ * exact first token failure BEFORE Firebase's internal RetryManager enters exponential
+ * backoff and masks subsequent probes as "Too many attempts.".
  */
 private class ObservingAppCheckProviderFactory(
     private val delegateFactory: AppCheckProviderFactory
@@ -79,17 +74,10 @@ private class ObservingAppCheckProviderFactory(
                 observeTask(delegate.getLimitedUseToken())
 
             private fun observeTask(task: Task<AppCheckToken>): Task<AppCheckToken> {
-                task.addOnSuccessListener { token ->
+                task.addOnSuccessListener {
                     firstAppCheckFailure = null
                     lastAppCheckFailure = null
                     rateLimitedUntilMs.set(0L)
-                    memoryToken.set(
-                        AppCheckTokenResult(
-                            token = token.token,
-                            expireTimeMillis = token.expireTimeMillis,
-                            fromCache = true
-                        )
-                    )
                 }.addOnFailureListener { err ->
                     val msg = buildErrorSummary(err)
                     lastAppCheckFailure = msg
@@ -117,32 +105,36 @@ private fun buildErrorSummary(err: Throwable): String {
     }
 }
 
-private fun readProviderPreference(context: Context): String {
-    return try {
-        context.getString(R.string.app_check_android_provider).trim().lowercase()
-    } catch (_: Exception) {
-        "play_integrity"
-    }
-}
-
-private fun readRecaptchaSiteKey(context: Context): String {
-    return try {
-        context.getString(R.string.recaptcha_site_key).trim()
-    } catch (_: Exception) {
-        ""
-    }
+@Suppress("DEPRECATION")
+private fun readSigningCertSha1Prefix(context: Context): String {
+    return runCatching {
+        val pm = context.packageManager
+        val sigBytes = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            val info = pm.getPackageInfo(context.packageName, PackageManager.GET_SIGNING_CERTIFICATES)
+            val signingInfo = info.signingInfo
+            val sigs = if (signingInfo?.hasMultipleSigners() == true) {
+                signingInfo.apkContentsSigners
+            } else {
+                signingInfo?.signingCertificateHistory
+            }
+            sigs?.firstOrNull()?.toByteArray()
+        } else {
+            val info = pm.getPackageInfo(context.packageName, PackageManager.GET_SIGNATURES)
+            info.signatures?.firstOrNull()?.toByteArray()
+        } ?: return@runCatching "unknown"
+        val digest = MessageDigest.getInstance("SHA-1").digest(sigBytes)
+        digest.take(4).joinToString("") { "%02X".format(it) }
+    }.getOrDefault("unknown")
 }
 
 /**
- * Configures Firebase App Check before Compose UI / Firebase AI execute.
+ * Configures Firebase App Check before Compose UI, ViewModels, or Firebase AI calls execute.
  *
- * Release builds prefer Play Integrity. Official Firebase docs support sideloaded / off-Play
- * distribution when App Check advanced settings are:
- *   PLAY_RECOGNIZED = Not required, LICENSED = Not required, device integrity = Device integrity,
- * and the release signing SHA-256 is registered. Google Play installation is NOT mandatory.
+ * Release / physical-device builds use reCAPTCHA Enterprise (not Play Integrity) so signed,
+ * sideloaded APKs can attest before Google Play approval. Play Integrity only reliably attests
+ * Play-installed builds and was intentionally removed for the pre-Play sideload path.
  *
- * Set `app_check_android_provider` to `recaptcha` to force reCAPTCHA Enterprise instead.
- * Debug emulator/CI can inject FIREBASE_APPCHECK_DEBUG_TOKEN.
+ * Debug emulator/CI builds can inject FIREBASE_APPCHECK_DEBUG_TOKEN for the debug provider.
  */
 fun configureAppCheck(context: Context, intent: Intent?) {
     try {
@@ -158,6 +150,8 @@ fun configureAppCheck(context: Context, intent: Intent?) {
         }
 
         val appIdTail = app.options.applicationId.takeLast(6)
+        val certPrefix = readSigningCertSha1Prefix(context)
+
         val debugToken = if (BuildConfig.DEBUG) intent?.getStringExtra(DEBUG_TOKEN_EXTRA) else null
         if (BuildConfig.DEBUG && !debugToken.isNullOrEmpty()) {
             val persistenceKey = app.persistenceKey
@@ -165,62 +159,79 @@ fun configureAppCheck(context: Context, intent: Intent?) {
                 "$DEBUG_STORE_PREFIX$persistenceKey",
                 Context.MODE_PRIVATE
             )
-            prefs.edit().putString(DEBUG_SECRET_KEY, debugToken).commit()
-            installFactory("debug:$debugToken", ObservingAppCheckProviderFactory(DebugAppCheckProviderFactory.getInstance()))
-            activeAppCheckProviderLabel = "Debug Token (emulator)"
-            activeAppCheckMeta = "v${BuildConfig.VERSION_NAME} · app=…$appIdTail"
-            warmAppCheckTokenAsync()
-            return
-        }
+            // CRITICAL: MUST use commit() instead of apply() so the secret is written
+            // synchronously before DebugAppCheckProviderFactory reads it.
+            prefs.edit()
+                .putString(DEBUG_SECRET_KEY, debugToken)
+                .commit()
+            Log.d(TAG, "App Check debug secret configured successfully.")
 
-        val preference = readProviderPreference(context)
-        val siteKey = readRecaptchaSiteKey(context)
-        // Default / blank / play_integrity → Play Integrity (sideload-capable with console settings).
-        val useRecaptcha = preference == "recaptcha"
-
-        if (!useRecaptcha) {
-            installFactory(
-                "play_integrity",
-                ObservingAppCheckProviderFactory(PlayIntegrityAppCheckProviderFactory.getInstance())
-            )
-            activeAppCheckProviderLabel = if (BuildConfig.DEBUG) {
-                "Play Integrity (debug-device)"
-            } else {
-                "Play Integrity (release / sideload-capable)"
+            val key = "debug:$debugToken"
+            if (installedProviderKey != key) {
+                firstAppCheckFailure = null
+                lastAppCheckFailure = null
+                rateLimitedUntilMs.set(0L)
+                FirebaseAppCheck.getInstance().installAppCheckProviderFactory(
+                    ObservingAppCheckProviderFactory(DebugAppCheckProviderFactory.getInstance())
+                )
+                installedProviderKey = key
             }
-            activeAppCheckMeta =
-                "v${BuildConfig.VERSION_NAME} · off-Play settings required · app=…$appIdTail"
-            Log.d(TAG, "PlayIntegrityAppCheckProviderFactory installed ($activeAppCheckMeta).")
-            warmAppCheckTokenAsync()
+            activeAppCheckProviderLabel = "Debug Token (emulator)"
+            activeAppCheckMeta = "v${BuildConfig.VERSION_NAME} · app=…$appIdTail · cert=$certPrefix"
+            Log.d(TAG, "DebugAppCheckProviderFactory installed.")
             return
         }
 
+        // Compile-time R.string keeps the key linked through R8/shrinker (see keep.xml).
+        val siteKey = try {
+            context.getString(R.string.recaptcha_site_key).trim()
+        } catch (_: Exception) {
+            ""
+        }
         if (siteKey.isNotBlank()) {
-            installFactory(
-                "recaptcha:$siteKey",
-                ObservingAppCheckProviderFactory(RecaptchaAppCheckProviderFactory.getInstance(siteKey))
-            )
+            val key = "recaptcha:$siteKey"
+            if (installedProviderKey != key) {
+                firstAppCheckFailure = null
+                lastAppCheckFailure = null
+                rateLimitedUntilMs.set(0L)
+                FirebaseAppCheck.getInstance().installAppCheckProviderFactory(
+                    ObservingAppCheckProviderFactory(
+                        RecaptchaAppCheckProviderFactory.getInstance(siteKey)
+                    )
+                )
+                installedProviderKey = key
+            }
             activeAppCheckProviderLabel = if (BuildConfig.DEBUG) {
                 "reCAPTCHA Enterprise (debug-device)"
             } else {
                 "reCAPTCHA Enterprise (release)"
             }
             activeAppCheckMeta =
-                "v${BuildConfig.VERSION_NAME} · key=${siteKey.take(8)}… · app=…$appIdTail"
-            Log.d(TAG, "RecaptchaAppCheckProviderFactory installed ($activeAppCheckMeta).")
-            warmAppCheckTokenAsync()
-        } else if (BuildConfig.DEBUG) {
-            installFactory(
-                "debug:auto",
-                ObservingAppCheckProviderFactory(DebugAppCheckProviderFactory.getInstance())
+                "v${BuildConfig.VERSION_NAME} · key=${siteKey.take(8)}… · app=…$appIdTail · cert=$certPrefix"
+            Log.d(
+                TAG,
+                "RecaptchaAppCheckProviderFactory installed ($activeAppCheckProviderLabel · $activeAppCheckMeta)."
             )
+        } else if (BuildConfig.DEBUG) {
+            Log.w(
+                TAG,
+                "No debug token extra and no recaptcha_site_key found; falling back to DebugAppCheckProviderFactory."
+            )
+            if (installedProviderKey != "debug:auto") {
+                firstAppCheckFailure = null
+                lastAppCheckFailure = null
+                rateLimitedUntilMs.set(0L)
+                FirebaseAppCheck.getInstance().installAppCheckProviderFactory(
+                    ObservingAppCheckProviderFactory(DebugAppCheckProviderFactory.getInstance())
+                )
+                installedProviderKey = "debug:auto"
+            }
             activeAppCheckProviderLabel = "Debug Auto (unregistered)"
-            activeAppCheckMeta = "v${BuildConfig.VERSION_NAME} · app=…$appIdTail"
-            warmAppCheckTokenAsync()
+            activeAppCheckMeta = "v${BuildConfig.VERSION_NAME} · app=…$appIdTail · cert=$certPrefix"
         } else {
-            activeAppCheckProviderLabel = "missing App Check provider config"
-            activeAppCheckMeta = "v${BuildConfig.VERSION_NAME} · app=…$appIdTail"
-            Log.e(TAG, "No Play Integrity / reCAPTCHA provider could be installed.")
+            activeAppCheckProviderLabel = "missing recaptcha_site_key"
+            activeAppCheckMeta = "v${BuildConfig.VERSION_NAME} · app=…$appIdTail · cert=$certPrefix"
+            Log.e(TAG, "recaptcha_site_key string resource not found or blank in package.")
         }
     } catch (e: Exception) {
         activeAppCheckProviderLabel = "init error: ${e.localizedMessage ?: e.javaClass.simpleName}"
@@ -228,64 +239,12 @@ fun configureAppCheck(context: Context, intent: Intent?) {
     }
 }
 
-private fun installFactory(key: String, factory: AppCheckProviderFactory) {
-    if (installedProviderKey == key) return
-    firstAppCheckFailure = null
-    lastAppCheckFailure = null
-    memoryToken.set(null)
-    warmStarted.set(false)
-    FirebaseAppCheck.getInstance().installAppCheckProviderFactory(factory)
-    installedProviderKey = key
-}
-
-private fun warmAppCheckTokenAsync() {
-    if (!warmStarted.compareAndSet(false, true)) return
-    if (rateLimitedUntilMs.get() > System.currentTimeMillis()) {
-        Log.w(TAG, "Skipping App Check warm token — rate-limit cooldown active.")
-        return
-    }
-    try {
-        FirebaseAppCheck.getInstance()
-            .getAppCheckToken(false)
-            .addOnSuccessListener { token ->
-                memoryToken.set(
-                    AppCheckTokenResult(
-                        token = token.token,
-                        expireTimeMillis = token.expireTimeMillis,
-                        fromCache = true
-                    )
-                )
-                Log.d(
-                    TAG,
-                    "App Check warm token ready (provider=$activeAppCheckProviderLabel, expires=${token.expireTimeMillis})."
-                )
-            }
-            .addOnFailureListener { err ->
-                val detail = buildErrorSummary(err)
-                Log.w(TAG, "App Check warm token failed ($activeAppCheckProviderLabel): $detail")
-                if (isRateLimitMessage(detail)) {
-                    rateLimitedUntilMs.set(System.currentTimeMillis() + RATE_LIMIT_COOLDOWN_MS)
-                }
-            }
-    } catch (e: Exception) {
-        Log.w(TAG, "App Check warm token threw", e)
-    }
-}
-
-private fun memoryTokenIfFresh(now: Long = System.currentTimeMillis()): AppCheckTokenResult? {
-    val cached = memoryToken.get() ?: return null
-    if (!cached.isSuccess) return null
-    val fresh = cached.expireTimeMillis == 0L ||
-        cached.expireTimeMillis > now + TOKEN_SKEW_MS
-    return if (fresh) cached.copy(fromCache = true) else null
-}
-
 /**
- * Returns a usable App Check token.
+ * Returns a usable App Check token using the SDK cache whenever possible.
+ * Concurrent callers share a single in-flight request (single-flight) to avoid
+ * reCAPTCHA "Too many attempts" storms.
  *
- * While rate-limited, ordinary requests never call Firebase again — they reuse the in-memory
- * token if still valid, otherwise surface a cooldown error. That stops AI retries from
- * amplifying "Too many attempts".
+ * @param forceRefresh only set true after Firebase backend rejected a previously minted token
  */
 suspend fun ensureAppCheckToken(
     forceRefresh: Boolean = false,
@@ -293,19 +252,20 @@ suspend fun ensureAppCheckToken(
 ): AppCheckTokenResult {
     val now = System.currentTimeMillis()
     val limitedUntil = rateLimitedUntilMs.get()
-    if (limitedUntil > now) {
-        memoryTokenIfFresh(now)?.let { return it }
+    if (limitedUntil > now && forceRefresh) {
         val waitSec = ((limitedUntil - now + 999) / 1000).coerceAtLeast(1)
+        val rootCause = firstAppCheckFailure
+        val msg = if (!rootCause.isNullOrBlank()) {
+            "$rootCause (cooldown ${waitSec}s)"
+        } else {
+            "App Check temporarily rate-limited. Retry in ${waitSec}s."
+        }
         return AppCheckTokenResult(
             token = null,
             expireTimeMillis = 0L,
             fromCache = false,
-            errorMessage = "App Check temporarily rate-limited. Retry in ${waitSec}s."
+            errorMessage = msg
         )
-    }
-
-    if (!forceRefresh) {
-        memoryTokenIfFresh(now)?.let { return it }
     }
 
     inFlightToken.get()?.let { existing ->
@@ -314,23 +274,6 @@ suspend fun ensureAppCheckToken(
     }
 
     return tokenMutex.withLock {
-        // Re-check cooldown + memory under the lock.
-        val lockedNow = System.currentTimeMillis()
-        val lockedUntil = rateLimitedUntilMs.get()
-        if (lockedUntil > lockedNow) {
-            memoryTokenIfFresh(lockedNow)?.let { return@withLock it }
-            val waitSec = ((lockedUntil - lockedNow + 999) / 1000).coerceAtLeast(1)
-            return@withLock AppCheckTokenResult(
-                token = null,
-                expireTimeMillis = 0L,
-                fromCache = false,
-                errorMessage = "App Check temporarily rate-limited. Retry in ${waitSec}s."
-            )
-        }
-        if (!forceRefresh) {
-            memoryTokenIfFresh(lockedNow)?.let { return@withLock it }
-        }
-
         inFlightToken.get()?.let { existing ->
             return@withLock withTimeoutOrNull(timeoutMs) { existing.await() }
                 ?: AppCheckTokenResult(null, 0L, false, "App Check token wait timed out")
@@ -340,9 +283,6 @@ suspend fun ensureAppCheckToken(
         inFlightToken.set(deferred)
         try {
             val result = fetchAppCheckToken(forceRefresh = forceRefresh, timeoutMs = timeoutMs)
-            if (result.isSuccess) {
-                memoryToken.set(result.copy(fromCache = true))
-            }
             deferred.complete(result)
             result
         } catch (e: Exception) {
@@ -370,41 +310,33 @@ private suspend fun fetchAppCheckToken(
             val stillFresh = cached.expireTimeMillis == 0L ||
                 cached.expireTimeMillis > System.currentTimeMillis() + TOKEN_SKEW_MS
             if (stillFresh) return cached.copy(fromCache = true)
-        } else if (isRateLimitMessage(cached.errorMessage)) {
-            rateLimitedUntilMs.set(System.currentTimeMillis() + RATE_LIMIT_COOLDOWN_MS)
-            memoryTokenIfFresh()?.let { return it }
-            return cached
+            // Cached token is within the skew window; do not force-refresh in a storm.
+            return cached.copy(fromCache = true)
         }
+        if (isRateLimitMessage(cached.errorMessage)) {
+            rateLimitedUntilMs.set(System.currentTimeMillis() + RATE_LIMIT_COOLDOWN_MS)
+        }
+        val bestError = firstAppCheckFailure ?: cached.errorMessage
+        return cached.copy(errorMessage = bestError)
     }
 
-    val fresh = requestTokenOnce(forceRefresh = forceRefresh, timeoutMs = timeoutMs)
+    val fresh = requestTokenOnce(forceRefresh = true, timeoutMs = timeoutMs)
     if (!fresh.isSuccess && isRateLimitMessage(fresh.errorMessage)) {
         rateLimitedUntilMs.set(System.currentTimeMillis() + RATE_LIMIT_COOLDOWN_MS)
-        memoryTokenIfFresh()?.let { return it }
     } else if (fresh.isSuccess) {
         rateLimitedUntilMs.set(0L)
     }
-    return fresh
+    return if (!fresh.isSuccess && firstAppCheckFailure != null) {
+        fresh.copy(errorMessage = firstAppCheckFailure)
+    } else {
+        fresh
+    }
 }
 
 private suspend fun requestTokenOnce(
     forceRefresh: Boolean,
     timeoutMs: Long
 ): AppCheckTokenResult {
-    // Final guard: never issue an SDK call while cooldown is active.
-    val limitedUntil = rateLimitedUntilMs.get()
-    val now = System.currentTimeMillis()
-    if (limitedUntil > now) {
-        memoryTokenIfFresh(now)?.let { return it }
-        val waitSec = ((limitedUntil - now + 999) / 1000).coerceAtLeast(1)
-        return AppCheckTokenResult(
-            token = null,
-            expireTimeMillis = 0L,
-            fromCache = false,
-            errorMessage = "App Check temporarily rate-limited. Retry in ${waitSec}s."
-        )
-    }
-
     return withTimeoutOrNull(timeoutMs) {
         val deferred = CompletableDeferred<AppCheckTokenResult>()
         try {
@@ -449,8 +381,9 @@ private suspend fun requestTokenOnce(
 }
 
 /**
- * Surfaces the true underlying attestation failure. Never force-refreshes and never issues a
- * new token RPC while rate-limited.
+ * Surfaces the true underlying App Check attestation failure when a Firebase AI call returns
+ * HTTP 401/403, preferring the captured first-call error before RetryManager masks subsequent
+ * probes behind "Too many attempts.". Never force-refreshes.
  */
 suspend fun diagnoseAppCheckTokenFailure(): String {
     val header = buildString {
@@ -471,13 +404,14 @@ suspend fun diagnoseAppCheckTokenFailure(): String {
     }
 
     val now = System.currentTimeMillis()
-    if (rateLimitedUntilMs.get() > now) {
-        return "$header · rate-limited (cooldown active; no new attestation requested)"
-    }
-
     val last = lastDiagnoseAtMs.get()
     if (now - last < DIAGNOSE_COOLDOWN_MS) {
-        return "$header · diagnosis cooldown active"
+        val limited = rateLimitedUntilMs.get()
+        return if (limited > now) {
+            "$header · rate-limited (cooldown active)"
+        } else {
+            "$header · diagnosis cooldown active"
+        }
     }
     lastDiagnoseAtMs.set(now)
 

@@ -216,11 +216,12 @@ class AiAdvisorRepository {
         // here — that previously produced reCAPTCHA "Too many attempts" storms.
         val appCheck = ensureAppCheckToken(forceRefresh = false)
         if (!appCheck.isSuccess) {
-            val detail = appCheck.errorMessage ?: "App Check token unavailable"
-            val enriched = if (isRateLimitMessage(detail)) {
-                "Firebase App Check temporarily rate-limited. Wait about 2 minutes, then retry. [$detail]"
+            val diag = diagnoseAppCheckTokenFailure()
+            val detail = appCheck.errorMessage ?: diag
+            val enriched = if (isRateLimitMessage(detail) && diag.contains("too many attempts", ignoreCase = true)) {
+                "Firebase App Check temporarily rate-limited. Wait about 2 minutes, then retry. [$diag]"
             } else {
-                "Firebase App Check token is invalid. [$detail]"
+                "Firebase App Check token is invalid. [$diag]"
             }
             throw IllegalStateException(enriched)
         }
