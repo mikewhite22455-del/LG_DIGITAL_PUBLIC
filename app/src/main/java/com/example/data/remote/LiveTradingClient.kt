@@ -512,7 +512,7 @@ class LiveTradingClient {
         val authReq = Request.Builder()
             .url("https://api.ndax.io:8443/AP/AuthenticateUser")
             .header("Content-Type", "application/json")
-            .header("User-Agent", "LGDigital-Android/2.5.5")
+            .header("User-Agent", "LGDigital-Android/${BuildConfig.VERSION_NAME}")
             .post(authBody.toRequestBody(jsonMediaType))
             .build()
 
@@ -587,7 +587,7 @@ class LiveTradingClient {
         }
         val request = Request.Builder()
             .url("https://indexer.dydx.trade/v4/addresses/$address/subaccountNumber/$sub")
-            .header("User-Agent", "LGDigital-Android/2.5.5")
+            .header("User-Agent", "LGDigital-Android/${BuildConfig.VERSION_NAME}")
             .header("Accept", "application/json")
             .get()
             .build()
@@ -1281,7 +1281,7 @@ class LiveTradingClient {
         }
         val request = Request.Builder()
             .url("https://indexer.dydx.trade/v4/addresses/$address/subaccountNumber/$sub")
-            .header("User-Agent", "LGDigital-Android/2.5.5")
+            .header("User-Agent", "LGDigital-Android/${BuildConfig.VERSION_NAME}")
             .header("Accept", "application/json")
             .get()
             .build()
@@ -1861,7 +1861,7 @@ class LiveTradingClient {
         // Resolve live NDAX InstrumentId for the requested coin (prefers CAD pair, falls back to USDC/USDT/USD)
         val instReq = Request.Builder()
             .url("https://api.ndax.io:8443/AP/GetInstruments?OMSId=1")
-            .header("User-Agent", "LGDigital-Android/2.5.5")
+            .header("User-Agent", "LGDigital-Android/${BuildConfig.VERSION_NAME}")
             .get()
             .build()
         var instrumentId = -1
@@ -1922,7 +1922,7 @@ class LiveTradingClient {
             .url("https://api.ndax.io:8443/AP/SendOrder")
             .header("Content-Type", "application/json")
             .header("aptoken", session.token)
-            .header("User-Agent", "LGDigital-Android/2.5.5")
+            .header("User-Agent", "LGDigital-Android/${BuildConfig.VERSION_NAME}")
             .post(orderBody.toRequestBody(jsonMediaType))
             .build()
 

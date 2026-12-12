@@ -4,10 +4,11 @@
     <!-- Fallback Android reCAPTCHA Enterprise key (used only when app_check_android_provider=recaptcha). -->
     <string name="recaptcha_site_key" translatable="false">6LeVgCwuAAAAAAcfkBl6iwC8STAZtZl7fP-ieyeM</string>
     <!--
-      Default: Play Integrity. Official Firebase docs support sideloaded / off-Play installs when
-      App Check advanced settings set PLAY_RECOGNIZED=Not required, LICENSED=Not required, and
-      minimum device integrity=Device integrity, with the release SHA-256 registered.
-      Set to "recaptcha" only if Play Integrity advanced settings cannot be applied yet.
+      Active Android App Check provider:
+      - "recaptcha" (default): matches the registered Fraud Defense / reCAPTCHA Enterprise
+        provider on project gen-lang-client-0651956804 for both sideload and Play builds.
+      - "play_integrity": switch to this after registering Play Integrity + Play App Signing
+        SHA-256 in Firebase Console -> App Check -> Apps.
     -->
-    <string name="app_check_android_provider" translatable="false">play_integrity</string>
+    <string name="app_check_android_provider" translatable="false">recaptcha</string>
 </resources>

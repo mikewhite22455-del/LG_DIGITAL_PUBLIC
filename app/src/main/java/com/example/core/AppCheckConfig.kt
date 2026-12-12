@@ -14,6 +14,7 @@ import com.google.firebase.appcheck.AppCheckProviderFactory
 import com.google.firebase.appcheck.AppCheckToken
 import com.google.firebase.appcheck.FirebaseAppCheck
 import com.google.firebase.appcheck.debug.DebugAppCheckProviderFactory
+import com.google.firebase.appcheck.playintegrity.PlayIntegrityAppCheckProviderFactory
 import com.google.firebase.appcheck.recaptcha.RecaptchaAppCheckProviderFactory
 import java.security.MessageDigest
 import java.util.concurrent.atomic.AtomicLong
@@ -179,6 +180,38 @@ fun configureAppCheck(context: Context, intent: Intent?) {
             activeAppCheckProviderLabel = "Debug Token (emulator)"
             activeAppCheckMeta = "v${BuildConfig.VERSION_NAME} · app=…$appIdTail · cert=$certPrefix"
             Log.d(TAG, "DebugAppCheckProviderFactory installed.")
+            return
+        }
+
+        val configuredProvider = try {
+            context.getString(R.string.app_check_android_provider).trim().lowercase()
+        } catch (_: Exception) {
+            "recaptcha"
+        }
+
+        if (configuredProvider == "play_integrity") {
+            val key = "play_integrity"
+            if (installedProviderKey != key) {
+                firstAppCheckFailure = null
+                lastAppCheckFailure = null
+                rateLimitedUntilMs.set(0L)
+                FirebaseAppCheck.getInstance().installAppCheckProviderFactory(
+                    ObservingAppCheckProviderFactory(
+                        PlayIntegrityAppCheckProviderFactory.getInstance()
+                    )
+                )
+                installedProviderKey = key
+            }
+            activeAppCheckProviderLabel = if (BuildConfig.DEBUG) {
+                "Play Integrity (debug-device)"
+            } else {
+                "Play Integrity (release)"
+            }
+            activeAppCheckMeta = "v${BuildConfig.VERSION_NAME} · app=…$appIdTail · cert=$certPrefix"
+            Log.d(
+                TAG,
+                "PlayIntegrityAppCheckProviderFactory installed ($activeAppCheckProviderLabel · $activeAppCheckMeta)."
+            )
             return
         }
 
