@@ -133,8 +133,8 @@ function buildCoinbaseHeaders(env, method, pathWithQuery, bodyStr = "") {
   const pathOnly = pathWithQuery.split("?")[0];
   const { coinbaseBrokerId } = getBrokerConfig(env);
   const userAgent = coinbaseBrokerId
-    ? `LGDigital-Web/2.5.5 (Broker/${coinbaseBrokerId})`
-    : "LGDigital-Web/2.5.5";
+    ? `LGDigital-Web/2.5.7 (Broker/${coinbaseBrokerId})`
+    : "LGDigital-Web/2.5.7";
 
   if (apiSecret.includes("BEGIN EC PRIVATE KEY") || apiSecret.includes("BEGIN PRIVATE KEY")) {
     const jwt = buildCoinbaseJwt(apiKey, apiSecret, method, pathOnly);
@@ -177,8 +177,8 @@ function buildKuCoinHeaders(env, method, endpoint, bodyStr = "") {
     "Content-Type": "application/json",
     Accept: "application/json",
     "User-Agent": broker.kucoinPartner
-      ? `LGDigital-Web/2.5.5 (Broker/${broker.kucoinPartner})`
-      : "LGDigital-Web/2.5.5",
+      ? `LGDigital-Web/2.5.7 (Broker/${broker.kucoinPartner})`
+      : "LGDigital-Web/2.5.7",
   };
   if (broker.kucoinFullBrokerActive) {
     const partnerPrehash = `${timestamp}${broker.kucoinPartner}${apiKey}`;
@@ -206,8 +206,8 @@ function buildKrakenHeaders(env, path, nonce, postData) {
     "Content-Type": "application/x-www-form-urlencoded; charset=utf-8",
     Accept: "application/json",
     "User-Agent": krakenBrokerId
-      ? `LGDigital-Web/2.5.5 (Broker/${krakenBrokerId})`
-      : "LGDigital-Web/2.5.5",
+      ? `LGDigital-Web/2.5.7 (Broker/${krakenBrokerId})`
+      : "LGDigital-Web/2.5.7",
   };
 }
 

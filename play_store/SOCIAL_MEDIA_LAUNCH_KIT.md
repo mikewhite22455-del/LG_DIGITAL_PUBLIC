@@ -175,7 +175,7 @@ I built LG Digital — a 100% non-custodial Android crypto portfolio desk & univ
 
 Zero custody. Zero seed phrases. Zero on-device mining.
 
-Here is what's inside v2.5.5 🧵👇
+Here is what's inside v2.5.7 🧵👇
 ```
 
 **Tweet 2/4:**
@@ -238,7 +238,7 @@ Step-by-step guide: https://lg-digital.ca/links
 ```text
 Tired of mobile browsers breaking when checking NiceHash Dashboard, Rig Manager, or profitability links?
 
-LG Digital v2.5.5 includes a built-in NiceHash Web Portal (Mobile/Desktop switch), live ping diagnostics for official links, interactive How-To clips, and a universal kWh calculator for any rig.
+LG Digital v2.5.7 includes a built-in NiceHash Web Portal (Mobile/Desktop switch), live ping diagnostics for official links, interactive How-To clips, and a universal kWh calculator for any rig.
 
 https://lg-digital.ca/links
 ```

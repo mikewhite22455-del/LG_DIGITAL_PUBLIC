@@ -673,7 +673,7 @@ function renderPhonePreview() {
     const s21 = MINER_PRODUCTS[0];
     const est = estimateMinerDaily(s21, state.pricesMap, state.kwhRateUsd);
     const card = el("div", "mini-card");
-    card.append(el("div", "mini-label", "RESEARCH → MINER v2.5.5 · CAD / USD"));
+    card.append(el("div", "mini-label", "RESEARCH → MINER v2.5.7 · CAD / USD"));
     card.append(el("div", "mini-big", "ViaBTC · Top Pools · NiceHash"));
     stage.append(card);
 

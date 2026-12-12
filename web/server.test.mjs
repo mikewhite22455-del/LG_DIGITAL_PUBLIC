@@ -392,7 +392,7 @@ test("compliance pages, SEO files, healthz, security headers, and Kraken Pro liv
     assert.equal(health.headers.get("referrer-policy"), "strict-origin-when-cross-origin");
     const healthBody = await health.json();
     assert.equal(healthBody.status, "ok");
-    assert.equal(healthBody.version, "2.5.5");
+    assert.equal(healthBody.version, "2.5.7");
 
     for (const route of ["/privacy", "/terms", "/delete-account", "/how-it-works", "/how-it-works.html", "/links", "/links.html", "/links.js", "/enterprise", "/enterprise.html", "/enterprise.js", "/partners", "/partners.html", "/partners.js", "/tools", "/tools.html", "/tools.js", "/hashrate-lab", "/hashrate-lab.html", "/hashrate-lab.js", "/hashrate-lab.mjs", "/mining-hub-live.mjs", "/nicehash-public.mjs", "/assets/nicehash-logo.svg", "/assets/mining-circuit-circle.jpg", "/assets/lg-turquoise-circuit-background-v1.webp", "/assets/lg-coin.png", "/assets/android/lg_digital_emblem.png", "/assets/android/orbitron.ttf", "/assets/brand-art/command-portrait.webp", "/assets/brand-art/mining-racks.webp", "/owner", "/owner.html", "/owner.js", "/lead-funnel.js", "/analytics.js", "/walkthrough-player.js", "/affiliates.js", "/legal.js", "/robots.txt", "/sitemap.xml"]) {
       const res = await fetch(`${base}${route}`);
@@ -486,7 +486,7 @@ test("compliance pages, SEO files, healthz, security headers, and Kraken Pro liv
     assert.equal(affBody.founderPassUrl, "https://buy.stripe.com/lg-digital-founder-lifetime");
     assert.equal(affBody.playStoreUrl, "https://play.google.com/store/apps/details?id=com.aistudio.lgdigital.kxrmqp");
     assert.equal(affBody.androidApkUrl, "https://github.com/mikewhite22455-del/LG_DIGITAL_PUBLIC/releases/latest");
-    assert.equal(affBody.appVersion, "2.5.5");
+    assert.equal(affBody.appVersion, "2.5.7");
     assert.equal(affBody.walkthroughVideos.length, 9);
     const beginnerVid = affBody.walkthroughVideos.find(v => v.id === "beginner-5-step");
     assert.equal(beginnerVid.url, "https://youtube.com/shorts/beginner5step");

@@ -6339,7 +6339,7 @@ form textarea { min-height: 76px; resize: vertical; }
     .hl-strategy-inputs input { width:100%; box-sizing:border-box; padding:0.65rem; background:#01090E; color:#F2FAFC; border:1px solid #8EAFBA; border-radius:0.35rem; }
     #hl-strategy-result { display:block; color:#C7D5D3; }
 
-/* Android v2.5.5 Download Hub (#download) */
+/* Android v2.5.7 Download Hub (#download) */
 .download-section {
   background: radial-gradient(circle at 18% 20%, rgba(66, 217, 213, 0.1), transparent 52%),
               radial-gradient(circle at 82% 80%, rgba(66, 217, 213, 0.08), transparent 50%);

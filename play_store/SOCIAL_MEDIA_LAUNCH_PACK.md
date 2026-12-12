@@ -1,4 +1,4 @@
-# LG Digital — Social Media Creation & Partner DM Launch Pack (v2.5.5)
+# LG Digital — Social Media Creation & Partner DM Launch Pack (v2.5.7)
 
 Ready-to-paste profile bios, 10 launch posts/captions across **YouTube Shorts, TikTok, Instagram Reels, and X**, plus short DM/LinkedIn messages for landing exchange and crypto company affiliate partnerships.
 

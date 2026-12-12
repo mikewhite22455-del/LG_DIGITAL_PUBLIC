@@ -1,6 +1,6 @@
-# LG Digital — Google Play Store Launch Kit (v2.5.5)
+# LG Digital — Google Play Store Launch Kit (v2.5.7)
 
-Ready-to-paste copy, Play Console form answers, asset specs, and launch checklist for **LG Digital** (`com.aistudio.lgdigital.kxrmqp`, `versionCode 32`, `versionName 2.5.5`).
+Ready-to-paste copy, Play Console form answers, asset specs, and launch checklist for **LG Digital** (`com.aistudio.lgdigital.kxrmqp`, `versionCode 34`, `versionName 2.5.7`).
 
 ---
 
@@ -50,7 +50,7 @@ IMPORTANT DISCLOSURE
 LG Digital is a non-custodial software tool and does not hold, custody, or transmit user funds, perform on-device mining, or provide financial, tax, or investment advice. Cryptocurrency trading and mining involve substantial risk of loss. Always configure exchange API keys with withdrawals disabled.
 ```
 
-### What's New (Release Notes — v2.5.5, 459 / 500 chars)
+### What's New (Release Notes — v2.5.7, 459 / 500 chars)
 ```text
 • Added a 5-Step Beginner's Start-Here Guide (from online banking to signing up on an exchange, how exchanges work, what LG Digital does, and connecting a Trade-Only API key with Withdrawals disabled) with interactive animated video walkthroughs.
 • Added Built-in NiceHash Web Portal (Desktop/Mobile toggle & bookmarks), Live Links & Ping diagnostics, Online Setup & How-To Video Snippets, and live AI Support chat.
@@ -88,7 +88,7 @@ Answer from **actual app behavior**, not aspirational marketing copy.
 | **Financial Info → Other financial info** | **Processed on-device / optionally sent to Firebase AI when the user requests AI portfolio insights** — paper/live holdings, cash, and equity context may be included in AI prompts. Exchange API **secrets** stay in the on-device AES-256-GCM vault and are **never** uploaded to LG Digital servers or Firestore. Declare portfolio/holdings processing if Play Console asks about financial info used for app functionality / personalization. |
 | **App activity / In-app search / Other actions** | AI Advisor prompts the user types are sent to **Firebase AI** (Google) to generate responses. |
 | **Photos / Videos / Camera** | **Not collected** (Optional camera QR scan is processed on-device via ML Kit and discarded) |
-| **Device or other IDs** | App Check / Play Integrity attestation tokens (release) · App functionality / fraud prevention · Handled by Google Play Integrity / Firebase App Check |
+| **Device or other IDs** | App Check / reCAPTCHA Enterprise attestation tokens · App functionality / fraud prevention · Handled by Google reCAPTCHA Enterprise / Firebase App Check |
 | **Third-party Ads / Tracking** | **No** (Zero ad SDKs, zero cross-app tracking, zero data brokering) |
 
 **Sign-in honesty for reviewers:** Only **Google Sign-In** (via Jetpack Credential Manager + Firebase Auth) creates a verified cloud account. **Paper Mode** is a local unverified profile (no cloud identity). Social links are community links only — not sign-in providers.
@@ -153,7 +153,7 @@ Locked until the reviewer enters their own trade-only API keys in Exchange Confi
 ## 7. Final Pre-Launch Engineering Checklist (Outside This Workspace)
 
 1. **Deploy `web/` to `lg-digital.ca`**
-   - Verify `https://lg-digital.ca/privacy`, `https://lg-digital.ca/terms`, `https://lg-digital.ca/delete-account`, `https://lg-digital.ca/tools`, `https://lg-digital.ca/hashrate-lab`, and `https://lg-digital.ca/healthz` all return HTTP `200` (with `"version": "2.5.5"` on `/healthz`).
+   - Verify `https://lg-digital.ca/privacy`, `https://lg-digital.ca/terms`, `https://lg-digital.ca/delete-account`, `https://lg-digital.ca/tools`, `https://lg-digital.ca/hashrate-lab`, and `https://lg-digital.ca/healthz` all return HTTP `200` (with `"version": "2.5.7"` on `/healthz`).
    - Confirm `support@lg-digital.ca` receives mail cleanly.
    - Keep `/api/live/order` and `/api/live/account` gated by `LG_LIVE_API_TOKEN` or owner auth — do not expose funded server keys publicly.
 2. **Export & Sign Release AAB**
