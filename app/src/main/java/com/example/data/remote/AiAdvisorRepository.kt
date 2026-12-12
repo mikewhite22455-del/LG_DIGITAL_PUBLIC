@@ -1,6 +1,10 @@
 package com.example.data.remote
 
 import android.util.Log
+import com.example.core.diagnoseAppCheckTokenFailure
+import com.example.core.ensureAppCheckToken
+import com.example.core.isAppCheckFailureMessage
+import com.example.core.isRateLimitMessage
 import com.google.firebase.Firebase
 import com.google.firebase.ai.GenerativeModel
 import com.google.firebase.ai.ai
@@ -208,6 +212,19 @@ class AiAdvisorRepository {
             return accumulated.toString()
         }
 
+        // Mint/reuse a cached App Check token once before any model call. Never force-refresh
+        // here — that previously produced reCAPTCHA "Too many attempts" storms.
+        val appCheck = ensureAppCheckToken(forceRefresh = false)
+        if (!appCheck.isSuccess) {
+            val detail = appCheck.errorMessage ?: "App Check token unavailable"
+            val enriched = if (isRateLimitMessage(detail)) {
+                "Firebase App Check temporarily rate-limited. Wait about 2 minutes, then retry. [$detail]"
+            } else {
+                "Firebase App Check token is invalid. [$detail]"
+            }
+            throw IllegalStateException(enriched)
+        }
+
         val finalText = try {
             val primary = primaryProvider()
             try {
@@ -219,6 +236,11 @@ class AiAdvisorRepository {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                if (isAppCheckFailureMessage(e.message)) {
+                    // One soft cache re-read only — never forceRefresh — then surface diagnosis.
+                    ensureAppCheckToken(forceRefresh = false)
+                    throw e
+                }
                 if (!isTransientAiFailure(e)) {
                     throw e
                 }
@@ -233,8 +255,8 @@ class AiAdvisorRepository {
         } catch (e: Exception) {
             Log.e(TAG, "Firebase AI generation failed", e)
             val baseMessage = e.localizedMessage ?: "$emptyErrorLabel request failed."
-            val enrichedMessage = if ("app check" in baseMessage.lowercase()) {
-                val diag = com.example.core.diagnoseAppCheckTokenFailure()
+            val enrichedMessage = if (isAppCheckFailureMessage(baseMessage)) {
+                val diag = diagnoseAppCheckTokenFailure()
                 "$baseMessage [$diag]"
             } else {
                 baseMessage

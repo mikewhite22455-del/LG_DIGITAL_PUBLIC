@@ -161,9 +161,16 @@ Locked until the reviewer enters their own trade-only API keys in Exchange Confi
    - Confirm the CI/Play build does **not** inject real exchange API secrets into `.env` / BuildConfig (placeholders only; vault-only at runtime).
 3. **CRITICAL — Add Play App Signing SHA-1 & SHA-256 to Firebase Console**
    - Play Console → **Setup → App signing** → copy **SHA-1** and **SHA-256**.
-   - Firebase project `gen-lang-client-0651956804` → Android app `com.aistudio.lgdigital.kxrmqp` → Add both fingerprints (SHA-1 for Google Sign-In; SHA-256 for App Check / Play Integrity).
-4. **Firebase Auth provider**
+   - Firebase project `gen-lang-client-0651956804` → Android app `com.aistudio.lgdigital.kxrmqp` → Add both fingerprints (SHA-1 for Google Sign-In; SHA-256 reserved for future Play Integrity).
+   - Current upload / sideload release signing certificate (CI production keystore, `CN=LYLE GOUGH`):
+     - SHA-1: `6E:06:89:BE:E7:18:09:8B:BD:C7:1B:2B:1F:85:06:5B:5E:F6:9B:6C`
+     - SHA-256: `72:CC:D0:F0:0B:95:62:B6:96:C5:47:19:C3:05:CE:09:EE:F0:53:CC:05:45:1E:A9:6C:FC:3B:E7:70:96:00:38`
+   - **AI Chat App Check uses reCAPTCHA Enterprise** (not Play Integrity) so signed sideloaded APKs work before Play approval. See `docs/APP_CHECK_RELEASE_BLOCKER.md`.
+4. **Firebase Auth + App Check**
    - Confirm **Google Sign-In** is enabled in Firebase Authentication (already provisioned).
+   - Confirm Android App Check registration uses a **reCAPTCHA Enterprise Android-type** key for `com.aistudio.lgdigital.kxrmqp`, matching `recaptcha_site_key` (`6LeVgCwuAAAAAAcfkBl6iwC8STAZtZl7fP-ieyeM`).
+   - Confirm Web App Check key allowlists `lg-digital.ca` and `www.lg-digital.ca`.
+   - Add `lg-digital.ca` and `www.lg-digital.ca` to Firebase Auth **Authorized domains** if web Google Sign-In is required.
 5. **Internal Testing smoke (Play-installed build)**
    - Google Sign-In
    - Cloud Sync read/write

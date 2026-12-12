@@ -50,6 +50,7 @@ const files = {
   "/owner": ["owner.html", "text/html; charset=utf-8"],
   "/owner.html": ["owner.html", "text/html; charset=utf-8"],
   "/app.js": ["app.js", "text/javascript; charset=utf-8"],
+  "/firebase-app-check.js": ["firebase-app-check.js", "text/javascript; charset=utf-8"],
   "/legal.js": ["legal.js", "text/javascript; charset=utf-8"],
   "/walkthrough-player.js": ["walkthrough-player.js", "text/javascript; charset=utf-8"],
   "/affiliates.js": ["affiliates.js", "text/javascript; charset=utf-8"],
@@ -542,7 +543,7 @@ export function createApp({
     res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
     res.setHeader(
       "Content-Security-Policy",
-      "default-src 'self'; connect-src 'self' https://raw.githubusercontent.com https://www.bankofcanada.ca https://api.coingecko.com https://api.kraken.com https://api.kucoin.com https://api.exchange.coinbase.com https://api.coinbase.com https://api.binance.com https://api.gemini.com https://api.ndax.io:8443 https://indexer.dydx.trade https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; img-src 'self' data:; frame-src https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com; media-src 'self' https:; base-uri 'none'; frame-ancestors 'none'"
+      "default-src 'self'; connect-src 'self' https://raw.githubusercontent.com https://www.bankofcanada.ca https://api.coingecko.com https://api.kraken.com https://api.kucoin.com https://api.exchange.coinbase.com https://api.coinbase.com https://api.binance.com https://api.gemini.com https://api.ndax.io:8443 https://indexer.dydx.trade https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firebaseappcheck.googleapis.com https://www.google.com https://www.gstatic.com; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self' https://www.google.com https://www.gstatic.com; img-src 'self' data:; frame-src https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com https://www.google.com; media-src 'self' https:; base-uri 'none'; frame-ancestors 'none'"
     );
     if (req.method !== "GET" && req.method !== "POST") {
       res.writeHead(405, { Allow: "GET, POST" }).end();
@@ -554,6 +555,14 @@ export function createApp({
     const clientIp = String(req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "unknown").split(",")[0].trim();
 
     if (req.method === "POST") {
+      // Block cross-site state-changing requests when the browser sends Sec-Fetch-Site.
+      // Do not refuse requests that omit the header (non-browser / older clients).
+      const fetchSite = String(req.headers["sec-fetch-site"] || "").toLowerCase();
+      if (fetchSite && fetchSite !== "same-origin" && fetchSite !== "none") {
+        res.writeHead(403, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+        res.end(JSON.stringify({ error: "Cross-site requests are not allowed." }));
+        return;
+      }
       if (path === "/api/leads") {
         try {
           const body = await readJsonBody(req, 8_192);
