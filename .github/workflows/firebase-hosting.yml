@@ -25,16 +25,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
-
-      - name: Test website and prepare public Firebase settings
-        env:
-          FIREBASE_WEB_API_KEY: ${{ vars.FIREBASE_WEB_API_KEY || secrets.FIREBASE_WEB_API_KEY }}
-          FIREBASE_WEB_APP_ID: ${{ vars.FIREBASE_WEB_APP_ID || secrets.FIREBASE_WEB_APP_ID }}
-          FIREBASE_WEB_RECAPTCHA_SITE_KEY: ${{ vars.FIREBASE_WEB_RECAPTCHA_SITE_KEY || secrets.FIREBASE_WEB_RECAPTCHA_SITE_KEY }}
-        run: |
-          node scripts/firebase-web-config.mjs
-          npm --prefix web test
+          node-version: "22"
 
       - name: Require Firebase CI token
         env:
@@ -44,6 +35,19 @@ jobs:
             echo "::error::Missing GitHub Actions secret FIREBASE_TOKEN. Create a CI token with: npx firebase-tools login:ci — then add it as repo secret FIREBASE_TOKEN."
             exit 1
           fi
+
+      - name: Run web checks
+        run: npm --prefix web test
+
+      - name: Build public settings from registered LG Digital Web app
+        env:
+          FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
+          FIREBASE_WEB_APP_ID: "1:1087142581413:web:b78fbac2abbc0420d4e94c"
+          FIREBASE_WEB_RECAPTCHA_SITE_KEY: "6LelIkYuAAAAACCE4GUR7h01f4-qePneExQ0yvzC"
+        run: |
+          set -eo pipefail
+          npx --yes firebase-tools@15.39.0 apps:sdkconfig WEB "$FIREBASE_WEB_APP_ID" \
+            --project gen-lang-client-0651956804 --non-interactive --json | node scripts/firebase-web-config.mjs
 
       - name: Deploy Hosting
         env:
