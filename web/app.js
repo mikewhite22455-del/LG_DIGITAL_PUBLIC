@@ -57,6 +57,7 @@ import {
   generateOrderReference,
   updateCartQuantity,
 } from "./store.mjs";
+import { appCheckHeaders, getAppCheckStatus } from "./firebase-app-check.js";
 
 const $ = id => document.getElementById(id);
 const PAPER_STORAGE_KEY = "lg-digital-paper-account-v1";
@@ -67,6 +68,7 @@ const ALERTS_STORAGE_KEY = "lg-digital-paper-alerts-v1";
 const VOLATILITY_ALERT_STORAGE_KEY = "lg-digital-volatility-alert-v1";
 const STRATEGY_RULES_STORAGE_KEY = "lg-digital-strategy-rules-v1";
 const CART_STORAGE_KEY = "lg-digital-store-cart-v1";
+
 const FIREBASE_PROJECT_ID = "gen-lang-client-0651956804";
 const FIREBASE_DB_ID = "ai-studio-android-lg-094ea793-65d7-4a4f-b1f4-62d68fe697df";
 const PUBLIC_COINGECKO_URL = "https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=bitcoin,ethereum,solana,kaspa,litecoin,dogecoin,cardano,xrp&order=market_cap_desc&per_page=8&page=1&sparkline=true";
@@ -3994,16 +3996,22 @@ async function pushPortfolioToFirestoreRest() {
   };
   if (statusEl) statusEl.textContent = "Pushing snapshot to Firebase Firestore…";
   try {
+    const checkHeaders = await appCheckHeaders(false);
     const res = await fetch(endpoint, {
       method: "PATCH",
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${token}`,
+        ...checkHeaders,
       },
       body: JSON.stringify(body),
     });
     if (!res.ok) throw new Error(`Firestore HTTP ${res.status}`);
-    if (statusEl) statusEl.textContent = `Synced to Firestore at ${new Date().toLocaleTimeString()} · Ready on Android.`;
+    const appCheck = getAppCheckStatus();
+    const appCheckNote = appCheck.configured
+      ? (appCheck.hasToken ? " · App Check OK" : " · App Check pending")
+      : " · App Check optional (web key not configured)";
+    if (statusEl) statusEl.textContent = `Synced to Firestore at ${new Date().toLocaleTimeString()} · Ready on Android${appCheckNote}.`;
     if ($("cloud-sync-badge")) $("cloud-sync-badge").textContent = "SYNCED";
     showToast("Portfolio pushed to Firebase Firestore.");
   } catch (err) {
@@ -4022,8 +4030,12 @@ async function pullPortfolioFromFirestoreRest() {
   const endpoint = `https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJECT_ID}/databases/${FIREBASE_DB_ID}/documents/users/${encodeURIComponent(uid)}/portfolios/paper_main`;
   if (statusEl) statusEl.textContent = "Pulling snapshot from Firebase Firestore…";
   try {
+    const checkHeaders = await appCheckHeaders(false);
     const res = await fetch(endpoint, {
-      headers: { Authorization: `Bearer ${token}` },
+      headers: {
+        Authorization: `Bearer ${token}`,
+        ...checkHeaders,
+      },
     });
     if (!res.ok) throw new Error(`Firestore HTTP ${res.status}`);
     const doc = await res.json();

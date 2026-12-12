@@ -26,3 +26,4 @@ web/.data/
 # Local signing material — never commit
 debug.keystore
 *.jks
+release/*.apk
