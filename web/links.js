@@ -66,17 +66,7 @@ function renderSocialChannels(socialList) {
   const activeOnly = Array.isArray(socialList)
     ? socialList.filter(s => s.affiliateActive && safeHttps(s.url))
     : [];
-  const list = activeOnly.length
-    ? activeOnly
-    : [
-        { name: "YouTube", url: "https://www.youtube.com/" },
-        { name: "TikTok", url: "https://www.tiktok.com/" },
-        { name: "X", url: "https://x.com/" },
-        { name: "Instagram", url: "https://www.instagram.com/" },
-        { name: "Telegram", url: "https://t.me/" },
-      ];
-
-  list.forEach(item => {
+  activeOnly.forEach(item => {
     const a = el("a", "links-social-chip", item.name);
     a.href = safeHttps(item.url, "/");
     a.target = "_blank";
@@ -105,7 +95,6 @@ async function initLinksHub() {
   renderPartnerPills("links-tax-wallets", taxAndWallets, "gold");
   renderPartnerPills("links-canadian-opsec", canadianOpsec, "teal");
   renderPartnerPills("links-mining", mining, "gold");
-  renderSocialChannels(null);
 
   try {
     const res = await fetch("/api/affiliates", { headers: { accept: "application/json" } });

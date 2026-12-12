@@ -5291,6 +5291,9 @@ form textarea { min-height: 76px; resize: vertical; }
   gap: 8px;
   margin-top: 6px;
 }
+.links-social-row:empty {
+  display: none;
+}
 .links-social-chip {
   padding: 6px 12px;
   border-radius: 999px;
