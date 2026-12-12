@@ -36,8 +36,13 @@ fun FirebaseAuth.authStateFlow(): Flow<FirebaseUser?> = callbackFlow {
     awaitClose { removeAuthStateListener(listener) }
 }
 
-private fun resolveDefaultWebClientId(context: Context): String? =
-    runCatching { context.getString(R.string.default_web_client_id).trim().takeIf { it.isNotBlank() } }.getOrNull()
+// This OAuth resource is generated only when a Firebase web client is configured.
+private fun resolveDefaultWebClientId(context: Context): String? {
+    val resources = context.resources
+    val resourcePackage = resources.getResourcePackageName(R.string.app_name)
+    val id = resources.getIdentifier("default_web_client_id", "string", resourcePackage)
+    return if (id == 0) null else context.getString(id).trim().takeIf { it.isNotEmpty() }
+}
 
 private fun isFirebaseAvailable(context: Context): Boolean =
     runCatching { FirebaseApp.getApps(context).isNotEmpty() }.getOrDefault(false)
