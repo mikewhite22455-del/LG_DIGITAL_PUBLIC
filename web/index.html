@@ -8,7 +8,7 @@
   <title>LG DIGITAL | Adaptive Agent &amp; Adaptive Miner</title>
   <link rel="icon" type="image/png" href="/assets/android/lg_digital_emblem.png">
   <link rel="stylesheet" href="/styles.css?v=20261210d">
-  <script type="module" src="/app.js?v=20261210c"></script>
+  <script type="module" src="/app.js?v=20261212a"></script>
   <script type="module" src="/walkthrough-player.js"></script>
   <script type="module" src="/affiliates.js"></script>
   <script type="module" src="/analytics.js"></script>
@@ -1071,6 +1071,29 @@
             </details>
 
             <p id="cloud-sync-status-msg" class="cloud-sync-status" role="status" aria-live="polite"></p>
+          </section>
+
+          <section id="web-ai-chat-panel" class="panel web-ai-chat-panel" aria-label="Web AI Chat with Firebase App Check">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">FIREBASE AI LOGIC · APP CHECK ENFORCED</p>
+                <h3>Web AI Chat</h3>
+              </div>
+              <span id="web-ai-badge" class="venue-pill">APP CHECK</span>
+            </div>
+            <p class="cloud-sync-meta">
+              Uses the official Firebase Web App Check SDK (reCAPTCHA Enterprise) and Firebase AI Logic — the same enforcement path as Android AI Chat. This is a live model response, not Firestore sync.
+            </p>
+            <div id="web-ai-transcript" class="web-ai-transcript" aria-live="polite"></div>
+            <form id="web-ai-form" class="web-ai-form">
+              <label class="sr-only" for="web-ai-input">Ask the LG Digital trading copilot</label>
+              <textarea id="web-ai-input" rows="3" maxlength="4000" placeholder="Ask about portfolio risk, position sizing, or mining desk research…" required></textarea>
+              <div class="web-ai-actions">
+                <button type="submit" id="web-ai-send-btn" class="btn btn-gold btn-sm">Send AI Chat</button>
+                <button type="button" id="web-ai-clear-btn" class="btn btn-ghost btn-sm">Clear</button>
+              </div>
+            </form>
+            <p id="web-ai-status" class="cloud-sync-status" role="status" aria-live="polite"></p>
           </section>
         </div>
 

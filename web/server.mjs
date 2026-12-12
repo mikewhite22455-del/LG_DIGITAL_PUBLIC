@@ -51,6 +51,7 @@ const files = {
   "/owner.html": ["owner.html", "text/html; charset=utf-8"],
   "/app.js": ["app.js", "text/javascript; charset=utf-8"],
   "/firebase-app-check.js": ["firebase-app-check.js", "text/javascript; charset=utf-8"],
+  "/firebase-ai-chat.js": ["firebase-ai-chat.js", "text/javascript; charset=utf-8"],
   "/legal.js": ["legal.js", "text/javascript; charset=utf-8"],
   "/walkthrough-player.js": ["walkthrough-player.js", "text/javascript; charset=utf-8"],
   "/affiliates.js": ["affiliates.js", "text/javascript; charset=utf-8"],
@@ -543,7 +544,7 @@ export function createApp({
     res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
     res.setHeader(
       "Content-Security-Policy",
-      "default-src 'self'; connect-src 'self' https://raw.githubusercontent.com https://www.bankofcanada.ca https://api.coingecko.com https://api.kraken.com https://api.kucoin.com https://api.exchange.coinbase.com https://api.coinbase.com https://api.binance.com https://api.gemini.com https://api.ndax.io:8443 https://indexer.dydx.trade https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firebaseappcheck.googleapis.com https://www.google.com https://www.gstatic.com; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self' https://www.google.com https://www.gstatic.com; img-src 'self' data:; frame-src https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com https://www.google.com; media-src 'self' https:; base-uri 'none'; frame-ancestors 'none'"
+      "default-src 'self'; connect-src 'self' https://raw.githubusercontent.com https://www.bankofcanada.ca https://api.coingecko.com https://api.kraken.com https://api.kucoin.com https://api.exchange.coinbase.com https://api.coinbase.com https://api.binance.com https://api.gemini.com https://api.ndax.io:8443 https://indexer.dydx.trade https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firebaseappcheck.googleapis.com https://content-firebaseappcheck.googleapis.com https://firebasevertexai.googleapis.com https://www.google.com https://www.gstatic.com; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self' https://www.google.com https://www.gstatic.com; img-src 'self' data:; frame-src https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com https://www.google.com; media-src 'self' https:; base-uri 'none'; frame-ancestors 'none'"
     );
     if (req.method !== "GET" && req.method !== "POST") {
       res.writeHead(405, { Allow: "GET, POST" }).end();
@@ -665,7 +666,36 @@ export function createApp({
 
     if (path === "/healthz") {
       res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
-      res.end(JSON.stringify({ status: "ok", version: "2.5.7", domain: "lg-digital.ca" }));
+      res.end(JSON.stringify({ status: "ok", version: "2.5.9", domain: "lg-digital.ca" }));
+      return;
+    }
+    if (path === "/api/firebase-web-config") {
+      // Public Firebase web client config only (same class of values as google-services / firebaseConfig).
+      const scrub = value => {
+        const text = String(value || "").trim();
+        if (!text || /placeholder/i.test(text)) return "";
+        return text;
+      };
+      const apiKey = scrub(env.FIREBASE_WEB_API_KEY) || "AIzaSyAQAySB9a93driXymRBN7STLJ7MgZXqLWk";
+      const appId = scrub(env.FIREBASE_WEB_APP_ID);
+      const recaptchaSiteKey = scrub(env.FIREBASE_WEB_RECAPTCHA_SITE_KEY);
+      const projectId = scrub(env.FIREBASE_WEB_PROJECT_ID) || "gen-lang-client-0651956804";
+      const authDomain = scrub(env.FIREBASE_WEB_AUTH_DOMAIN) || `${projectId}.firebaseapp.com`;
+      const storageBucket = scrub(env.FIREBASE_WEB_STORAGE_BUCKET) || `${projectId}.firebasestorage.app`;
+      const messagingSenderId = scrub(env.FIREBASE_WEB_MESSAGING_SENDER_ID) || "1087142581413";
+      const configured = Boolean(apiKey && appId && recaptchaSiteKey);
+      res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+      res.end(JSON.stringify({
+        apiKey,
+        appId,
+        recaptchaSiteKey,
+        projectId,
+        authDomain,
+        storageBucket,
+        messagingSenderId,
+        configured,
+        appCheckSdk: "firebase-js-official"
+      }));
       return;
     }
     if (path === "/api/owner/auth/status") {
@@ -717,7 +747,7 @@ export function createApp({
         founderPassUrl: getFounderPassLink(env),
         playStoreUrl: getPlayStoreUrl(env),
         androidApkUrl: getAndroidApkUrl(env),
-        appVersion: "2.5.7",
+        appVersion: "2.5.9",
         walkthroughVideos: getWalkthroughVideos(env),
         socialLinks: getSocialLinks(env),
         enterpriseCallUrl: getEnterpriseCallUrl(env),
