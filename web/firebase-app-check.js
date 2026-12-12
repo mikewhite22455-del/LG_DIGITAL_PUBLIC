@@ -68,8 +68,20 @@ function isRateLimitMessage(message) {
     text.includes("too many requests") ||
     text.includes("rate limit") ||
     text.includes("resource exhausted") ||
-    text.includes("quota")
+    /quota|throttl|resource_exhausted|\b429\b/.test(text)
   );
+}
+
+// The SDK may return an already-aged token. Decode expiry only for cache
+// scheduling. Firebase still validates the signature and attestation.
+export function cacheDeadline(token) {
+  try {
+    const payload = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    const { exp } = JSON.parse(atob(payload));
+    return Number.isSafeInteger(exp) ? Math.max(0, exp * 1000 - 60000) : 0;
+  } catch {
+    return 0;
+  }
 }
 
 async function loadOfficialSdk() {
@@ -96,20 +108,20 @@ export async function ensureAppCheckInitialized() {
 
   const cfg = readConfig();
   const { appMod, appCheckMod } = await loadOfficialSdk();
+  if (state.appCheck) return state.appCheck;
   const { initializeApp, getApps } = appMod;
   const { initializeAppCheck, ReCaptchaEnterpriseProvider } = appCheckMod;
 
   const existing = typeof getApps === "function" ? getApps() : [];
-  const firebaseApp = existing.length
-    ? existing[0]
-    : initializeApp({
+  const firebaseApp = existing.find(app => app.options.appId === cfg.appId && app.options.projectId === cfg.projectId)
+    ?? initializeApp({
         apiKey: cfg.apiKey,
         authDomain: cfg.authDomain,
         projectId: cfg.projectId,
         storageBucket: cfg.storageBucket,
         messagingSenderId: cfg.messagingSenderId,
         appId: cfg.appId
-      });
+      }, "lg-web");
 
   state.firebaseApp = firebaseApp;
   state.appCheck = initializeAppCheck(firebaseApp, {
@@ -157,7 +169,7 @@ export async function getAppCheckToken(forceRefresh = false) {
       if (!token) throw new Error("App Check SDK returned an empty token");
       // Official SDK refreshes near half-TTL; keep a local view for UI/status.
       state.token = token;
-      state.expireAtMs = Date.now() + 55 * 60 * 1000;
+      state.expireAtMs = cacheDeadline(token);
       state.error = null;
       state.ready = true;
       state.rateLimitedUntilMs = 0;
@@ -195,7 +207,7 @@ export async function appCheckHeaders(forceRefresh = false) {
 export function getAppCheckStatus() {
   return {
     ready: state.ready,
-    hasToken: Boolean(state.token),
+    hasToken: Boolean(state.token && state.expireAtMs > Date.now()),
     expireAtMs: state.expireAtMs,
     error: state.error,
     hostAllowed: hostAllowed(),

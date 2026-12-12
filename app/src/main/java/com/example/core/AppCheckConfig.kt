@@ -285,7 +285,7 @@ suspend fun ensureAppCheckToken(
 ): AppCheckTokenResult {
     val now = System.currentTimeMillis()
     val limitedUntil = rateLimitedUntilMs.get()
-    if (limitedUntil > now && forceRefresh) {
+    if (limitedUntil > now) {
         val waitSec = ((limitedUntil - now + 999) / 1000).coerceAtLeast(1)
         val rootCause = firstAppCheckFailure
         val msg = if (!rootCause.isNullOrBlank()) {
@@ -307,6 +307,9 @@ suspend fun ensureAppCheckToken(
     }
 
     return tokenMutex.withLock {
+        if (rateLimitedUntilMs.get() > System.currentTimeMillis()) {
+            return@withLock AppCheckTokenResult(null, 0L, false, "App Check temporarily rate-limited. Please retry later.")
+        }
         inFlightToken.get()?.let { existing ->
             return@withLock withTimeoutOrNull(timeoutMs) { existing.await() }
                 ?: AppCheckTokenResult(null, 0L, false, "App Check token wait timed out")

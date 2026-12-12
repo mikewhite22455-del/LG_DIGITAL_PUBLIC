@@ -23,5 +23,8 @@ fun isRateLimitMessage(message: String?): Boolean {
     return "too many attempts" in text ||
         "too many requests" in text ||
         "rate limit" in text ||
-        "resource exhausted" in text
+        "resource exhausted" in text ||
+        "resource_exhausted" in text ||
+        "throttl" in text ||
+        Regex("""\b429\b""").containsMatchIn(text)
 }

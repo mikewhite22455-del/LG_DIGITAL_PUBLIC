@@ -27,3 +27,4 @@ web/.data/
 debug.keystore
 *.jks
 release/*.apk
+/web/firebase-web-config.json

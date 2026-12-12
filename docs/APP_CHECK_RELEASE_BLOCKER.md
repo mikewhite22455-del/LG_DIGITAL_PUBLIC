@@ -70,10 +70,9 @@ Do **not** disable App Check enforcement.
 1. Create/confirm a **Web-type** score-based reCAPTCHA Enterprise key.
 2. Allowlist: `lg-digital.ca`, `www.lg-digital.ca` (never add localhost to the production key).
 3. Firebase → App Check → register the Web app with that key.
-4. Set hosting/runtime env:
-   - `FIREBASE_WEB_APP_ID` = `1:1087142581413:web:…`
-   - `FIREBASE_WEB_RECAPTCHA_SITE_KEY` = Web key
-   - `FIREBASE_WEB_API_KEY` (defaults to project Android/shared browser key)
+4. Hosting reads the registered Web SDK settings through the Firebase CLI using the existing deployment credential. Only public client settings are written to /firebase-web-config.json. Local Node development uses FIREBASE_WEB_API_KEY, FIREBASE_WEB_APP_ID and FIREBASE_WEB_RECAPTCHA_SITE_KEY.
+
+On December 12, LG Digital Web was registered, the Enterprise provider was linked to both production domains, and the documented Android release SHA-256 was added and read back. Production deployment and live AI replies remain unverified.
 
 ### D. OAuth / google-services.json
 
