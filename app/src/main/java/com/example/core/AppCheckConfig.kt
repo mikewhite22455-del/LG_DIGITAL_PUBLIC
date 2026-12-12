@@ -364,19 +364,8 @@ private suspend fun fetchAppCheckToken(
     forceRefresh: Boolean,
     timeoutMs: Long
 ): AppCheckTokenResult {
-    if (!forceRefresh) {
-        val cached = requestTokenOnce(forceRefresh = false, timeoutMs = timeoutMs)
-        if (cached.isSuccess) {
-            val stillFresh = cached.expireTimeMillis == 0L ||
-                cached.expireTimeMillis > System.currentTimeMillis() + TOKEN_SKEW_MS
-            if (stillFresh) return cached.copy(fromCache = true)
-        } else if (isRateLimitMessage(cached.errorMessage)) {
-            rateLimitedUntilMs.set(System.currentTimeMillis() + RATE_LIMIT_COOLDOWN_MS)
-            memoryTokenIfFresh()?.let { return it }
-            return cached
-        }
-    }
-
+    // Firebase already checks its cache on a soft request. Never repeat a
+    // failed exchange inside the same attempt.
     val fresh = requestTokenOnce(forceRefresh = forceRefresh, timeoutMs = timeoutMs)
     if (!fresh.isSuccess && isRateLimitMessage(fresh.errorMessage)) {
         rateLimitedUntilMs.set(System.currentTimeMillis() + RATE_LIMIT_COOLDOWN_MS)

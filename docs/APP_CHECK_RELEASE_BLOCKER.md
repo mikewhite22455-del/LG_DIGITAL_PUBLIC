@@ -70,10 +70,10 @@ Do **not** disable App Check enforcement.
 1. Create/confirm a **Web-type** score-based reCAPTCHA Enterprise key.
 2. Allowlist: `lg-digital.ca`, `www.lg-digital.ca` (never add localhost to the production key).
 3. Firebase → App Check → register the Web app with that key.
-4. Set hosting/runtime env:
+4. Set GitHub Actions repository variables or secrets for Hosting. The deploy job generates a public `/firebase-web-config.json` and stops if inputs are missing or malformed. The local Node server uses the same environment variables at `/api/firebase-web-config`.
    - `FIREBASE_WEB_APP_ID` = `1:1087142581413:web:…`
    - `FIREBASE_WEB_RECAPTCHA_SITE_KEY` = Web key
-   - `FIREBASE_WEB_API_KEY` (defaults to project Android/shared browser key)
+   - `FIREBASE_WEB_API_KEY` (required Web API key for Hosting)
 
 ### D. OAuth / google-services.json
 

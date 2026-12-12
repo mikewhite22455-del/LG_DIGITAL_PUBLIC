@@ -4107,7 +4107,8 @@ function renderWebAiStatus() {
 
 async function loadFirebaseWebConfig() {
   try {
-    const res = await fetch("/api/firebase-web-config", { cache: "no-store" });
+    const hosted = ["lg-digital.ca", "www.lg-digital.ca"].includes(location.hostname);
+    const res = await fetch(hosted ? "/firebase-web-config.json" : "/api/firebase-web-config", { cache: "no-store" });
     if (!res.ok) return;
     const cfg = await res.json();
     if (!cfg || typeof cfg !== "object") return;
@@ -4139,6 +4140,7 @@ async function handleWebAiChatSubmit() {
   appendWebAiMessage("user", prompt, "OPERATOR");
   if (input) input.value = "";
   try {
+    await webConfigReady;
     const result = await sendWebAiChat(prompt, buildWebAiDeskContext());
     appendWebAiMessage("assistant", result.text, `ASSISTANT · ${result.model}`);
     if (statusEl) statusEl.textContent = `AI Chat OK via ${result.model} · App Check enforced.`;
@@ -4774,7 +4776,7 @@ renderMinerCategories();
 renderAllPricing();
 renderPaperDesk();
 bindEvents();
-loadFirebaseWebConfig();
+const webConfigReady = loadFirebaseWebConfig();
 fetchConciergeBookingUrls();
 fetchLiveExchangeStatus().then(() => {
   if (isLiveExchangeMode() && getSelectedLiveVenueInfo().configured) {

@@ -27,6 +27,15 @@ jobs:
         with:
           node-version: "20"
 
+      - name: Test website and prepare public Firebase settings
+        env:
+          FIREBASE_WEB_API_KEY: ${{ vars.FIREBASE_WEB_API_KEY || secrets.FIREBASE_WEB_API_KEY }}
+          FIREBASE_WEB_APP_ID: ${{ vars.FIREBASE_WEB_APP_ID || secrets.FIREBASE_WEB_APP_ID }}
+          FIREBASE_WEB_RECAPTCHA_SITE_KEY: ${{ vars.FIREBASE_WEB_RECAPTCHA_SITE_KEY || secrets.FIREBASE_WEB_RECAPTCHA_SITE_KEY }}
+        run: |
+          node scripts/firebase-web-config.mjs
+          npm --prefix web test
+
       - name: Require Firebase CI token
         env:
           FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}

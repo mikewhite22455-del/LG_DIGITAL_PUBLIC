@@ -24,3 +24,13 @@ assert.equal(isWebAiConfigured(), false);
 assert.equal(getWebAiStatus().configured, false);
 
 console.log("firebase-app-check.test.mjs OK");
+
+import { test } from "node:test";
+import { cacheDeadline } from "./firebase-app-check.js";
+
+test("cache expires a minute before actual JWT expiry, including aged tokens", () => {
+  const jwt = exp => "header." + Buffer.from(JSON.stringify({ exp })).toString("base64url") + ".sig";
+  assert.equal(cacheDeadline(jwt(1234)), 1174000);
+  assert.equal(cacheDeadline(jwt("malformed")), 0);
+  assert.equal(cacheDeadline("opaque"), 0);
+});

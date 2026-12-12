@@ -18,6 +18,9 @@ class AppCheckConfigTest {
     @Test
     fun `detects rate limit phrases including too many attempts`() {
         assertTrue(isRateLimitMessage("Too many attempts."))
+        assertTrue(isRateLimitMessage("HTTP 429"))
+        assertTrue(isRateLimitMessage("RESOURCE_EXHAUSTED"))
+        assertTrue(isRateLimitMessage("Requests throttled"))
         assertTrue(isRateLimitMessage("Provider=reCAPTCHA Enterprise (release) · Too many attempts."))
         assertTrue(isRateLimitMessage("RESOURCE_EXHAUSTED: rate limit"))
         assertTrue(isRateLimitMessage("too many requests"))
