@@ -1,14 +1,15 @@
 /**
- * LG Digital — Web Firebase App Check (reCAPTCHA Enterprise)
+ * LG Digital — Web Firebase App Check via the official Firebase JS SDK
+ * (initializeAppCheck + ReCaptchaEnterpriseProvider).
  *
  * Domains that must be allowlisted on the Web reCAPTCHA Enterprise key:
  *   - lg-digital.ca
  *   - www.lg-digital.ca
  *   - localhost (local desk only — never on the production key)
  *
- * Provide runtime config before calls:
+ * Provide runtime config before calls (public client config):
  *   window.__LG_FIREBASE_APPCHECK__ = {
- *     apiKey, authDomain, projectId, appId, recaptchaSiteKey
+ *     apiKey, authDomain, projectId, appId, recaptchaSiteKey, storageBucket, messagingSenderId
  *   }
  *
  * Use a Web-type score-based reCAPTCHA Enterprise key (not the Android key).
@@ -21,8 +22,8 @@ export const APP_CHECK_ALLOWED_HOSTS = Object.freeze([
   "127.0.0.1"
 ]);
 
+const FIREBASE_JS_VERSION = "12.6.0";
 const RATE_LIMIT_COOLDOWN_MS = 120_000;
-const TOKEN_SKEW_MS = 60_000;
 
 const allowedHostSet = new Set(APP_CHECK_ALLOWED_HOSTS);
 
@@ -32,7 +33,10 @@ const state = {
   expireAtMs: 0,
   error: null,
   inFlight: null,
-  rateLimitedUntilMs: 0
+  rateLimitedUntilMs: 0,
+  appCheck: null,
+  firebaseApp: null,
+  sdkPromise: null
 };
 
 function readConfig() {
@@ -42,6 +46,8 @@ function readConfig() {
     authDomain: String(cfg.authDomain || `${APP_CHECK_PROJECT_ID}.firebaseapp.com`).trim(),
     projectId: String(cfg.projectId || APP_CHECK_PROJECT_ID).trim(),
     appId: String(cfg.appId || "").trim(),
+    storageBucket: String(cfg.storageBucket || `${APP_CHECK_PROJECT_ID}.firebasestorage.app`).trim(),
+    messagingSenderId: String(cfg.messagingSenderId || "1087142581413").trim(),
     recaptchaSiteKey: String(cfg.recaptchaSiteKey || cfg.siteKey || "").trim()
   };
 }
@@ -66,67 +72,71 @@ function isRateLimitMessage(message) {
   );
 }
 
-async function exchangeRecaptchaToken(cfg, recaptchaToken) {
-  const url =
-    `https://firebaseappcheck.googleapis.com/v1/projects/${encodeURIComponent(cfg.projectId)}` +
-    `/apps/${encodeURIComponent(cfg.appId)}:exchangeRecaptchaEnterpriseToken?key=${encodeURIComponent(cfg.apiKey)}`;
-  const response = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ recaptchaEnterpriseToken: recaptchaToken })
-  });
-  const body = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    const message = body.error?.message || `App Check exchange HTTP ${response.status}`;
-    throw new Error(message);
-  }
-  const token = body.token || body.appCheckToken || null;
-  let ttlSec = 3600;
-  if (typeof body.ttl === "string" && body.ttl.endsWith("s")) {
-    ttlSec = Number(body.ttl.slice(0, -1)) || 3600;
-  } else if (typeof body.ttl === "number") {
-    ttlSec = body.ttl;
-  }
-  if (!token) throw new Error("App Check exchange returned an empty token");
-  return {
-    token,
-    expireAtMs: Date.now() + Math.max(60, ttlSec) * 1000 - TOKEN_SKEW_MS
-  };
-}
-
-async function mintRecaptchaEnterpriseToken(siteKey) {
-  const grecaptcha = typeof window !== "undefined" ? window.grecaptcha : null;
-  await new Promise((resolve, reject) => {
-    if (grecaptcha?.enterprise?.ready) {
-      grecaptcha.enterprise.ready(resolve);
-      return;
-    }
-    if (grecaptcha?.ready) {
-      grecaptcha.ready(resolve);
-      return;
-    }
-    reject(new Error("reCAPTCHA Enterprise script not loaded"));
-  });
-
-  if (grecaptcha?.enterprise?.execute) {
-    return grecaptcha.enterprise.execute(siteKey, { action: "lg_digital_web" });
-  }
-  if (grecaptcha?.execute) {
-    return grecaptcha.execute(siteKey, { action: "lg_digital_web" });
-  }
-  throw new Error("reCAPTCHA execute() unavailable");
+async function loadOfficialSdk() {
+  if (state.sdkPromise) return state.sdkPromise;
+  state.sdkPromise = (async () => {
+    const appMod = await import(
+      `https://www.gstatic.com/firebasejs/${FIREBASE_JS_VERSION}/firebase-app.js`
+    );
+    const appCheckMod = await import(
+      `https://www.gstatic.com/firebasejs/${FIREBASE_JS_VERSION}/firebase-app-check.js`
+    );
+    return { appMod, appCheckMod };
+  })();
+  return state.sdkPromise;
 }
 
 /**
- * Cache-first App Check token with single-flight + rate-limit cooldown.
- * Never stampede reCAPTCHA assessments on concurrent desk sync calls.
+ * Initializes the official Firebase App Check SDK once.
+ * Returns the AppCheck instance, or null when config/host is incomplete.
+ */
+export async function ensureAppCheckInitialized() {
+  if (state.appCheck) return state.appCheck;
+  if (!isAppCheckConfigured()) return null;
+
+  const cfg = readConfig();
+  const { appMod, appCheckMod } = await loadOfficialSdk();
+  const { initializeApp, getApps } = appMod;
+  const { initializeAppCheck, ReCaptchaEnterpriseProvider } = appCheckMod;
+
+  const existing = typeof getApps === "function" ? getApps() : [];
+  const firebaseApp = existing.length
+    ? existing[0]
+    : initializeApp({
+        apiKey: cfg.apiKey,
+        authDomain: cfg.authDomain,
+        projectId: cfg.projectId,
+        storageBucket: cfg.storageBucket,
+        messagingSenderId: cfg.messagingSenderId,
+        appId: cfg.appId
+      });
+
+  state.firebaseApp = firebaseApp;
+  state.appCheck = initializeAppCheck(firebaseApp, {
+    provider: new ReCaptchaEnterpriseProvider(cfg.recaptchaSiteKey),
+    isTokenAutoRefreshEnabled: true
+  });
+  return state.appCheck;
+}
+
+/** Expose the initialized Firebase app for Firebase AI / Firestore SDK callers. */
+export function getFirebaseAppOrNull() {
+  return state.firebaseApp;
+}
+
+/**
+ * Cache-first App Check token via the official SDK getToken().
+ * During rate-limit cooldown, never requests a new token — returns the last
+ * good token when still fresh, otherwise throws a cooldown error.
  */
 export async function getAppCheckToken(forceRefresh = false) {
-  const cfg = readConfig();
   if (!isAppCheckConfigured()) return null;
 
   const now = Date.now();
   if (state.rateLimitedUntilMs > now) {
+    if (!forceRefresh && state.token && state.expireAtMs > now) {
+      return state.token;
+    }
     const waitSec = Math.ceil((state.rateLimitedUntilMs - now) / 1000);
     throw new Error(`App Check temporarily rate-limited. Retry in ${waitSec}s.`);
   }
@@ -138,10 +148,16 @@ export async function getAppCheckToken(forceRefresh = false) {
 
   state.inFlight = (async () => {
     try {
-      const recaptchaToken = await mintRecaptchaEnterpriseToken(cfg.recaptchaSiteKey);
-      const exchanged = await exchangeRecaptchaToken(cfg, recaptchaToken);
-      state.token = exchanged.token;
-      state.expireAtMs = exchanged.expireAtMs;
+      const appCheck = await ensureAppCheckInitialized();
+      if (!appCheck) return null;
+      const { appCheckMod } = await loadOfficialSdk();
+      const { getToken } = appCheckMod;
+      const result = await getToken(appCheck, Boolean(forceRefresh));
+      const token = result?.token || null;
+      if (!token) throw new Error("App Check SDK returned an empty token");
+      // Official SDK refreshes near half-TTL; keep a local view for UI/status.
+      state.token = token;
+      state.expireAtMs = Date.now() + 55 * 60 * 1000;
       state.error = null;
       state.ready = true;
       state.rateLimitedUntilMs = 0;
@@ -152,6 +168,9 @@ export async function getAppCheckToken(forceRefresh = false) {
       state.ready = false;
       if (isRateLimitMessage(message)) {
         state.rateLimitedUntilMs = Date.now() + RATE_LIMIT_COOLDOWN_MS;
+        if (state.token && state.expireAtMs > Date.now()) {
+          return state.token;
+        }
       }
       throw err;
     } finally {
@@ -181,7 +200,8 @@ export function getAppCheckStatus() {
     error: state.error,
     hostAllowed: hostAllowed(),
     configured: isAppCheckConfigured(),
-    rateLimitedUntilMs: state.rateLimitedUntilMs
+    rateLimitedUntilMs: state.rateLimitedUntilMs,
+    sdk: "firebase-js-official"
   };
 }
 
@@ -193,4 +213,7 @@ export function __resetAppCheckStateForTests() {
   state.error = null;
   state.inFlight = null;
   state.rateLimitedUntilMs = 0;
+  state.appCheck = null;
+  state.firebaseApp = null;
+  state.sdkPromise = null;
 }

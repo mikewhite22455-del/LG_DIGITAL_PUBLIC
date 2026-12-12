@@ -57,7 +57,13 @@ import {
   generateOrderReference,
   updateCartQuantity,
 } from "./store.mjs";
-import { appCheckHeaders, getAppCheckStatus } from "./firebase-app-check.js";
+import {
+  appCheckHeaders,
+  ensureAppCheckInitialized,
+  getAppCheckStatus,
+  isAppCheckConfigured
+} from "./firebase-app-check.js";
+import { getWebAiStatus, sendWebAiChat } from "./firebase-ai-chat.js";
 
 const $ = id => document.getElementById(id);
 const PAPER_STORAGE_KEY = "lg-digital-paper-account-v1";
@@ -4059,6 +4065,101 @@ async function pullPortfolioFromFirestoreRest() {
   }
 }
 
+function appendWebAiMessage(role, text, meta = "") {
+  const transcript = $("web-ai-transcript");
+  if (!transcript) return;
+  const bubble = el("div", `web-ai-msg ${role}`);
+  if (meta) bubble.append(el("span", "web-ai-meta", meta));
+  bubble.append(document.createTextNode(text));
+  transcript.append(bubble);
+  transcript.scrollTop = transcript.scrollHeight;
+}
+
+function buildWebAiDeskContext() {
+  const account = state.account || initialAccount();
+  const coins = getActiveCoins().slice(0, 6).map(c => `${c.symbol}: $${Number(c.price || 0).toFixed(2)}`);
+  return [
+    `Execution mode: ${state.simulationMode}`,
+    `Paper cash USD: ${Number(account.cash || 0).toFixed(2)}`,
+    `Open holdings: ${Object.keys(account.holdings || {}).length}`,
+    `Recent orders: ${(account.orders || []).length}`,
+    `Markets: ${coins.join(" · ") || "unavailable"}`
+  ].join("\n");
+}
+
+function renderWebAiStatus() {
+  const status = getWebAiStatus();
+  const badge = $("web-ai-badge");
+  const statusEl = $("web-ai-status");
+  if (badge) {
+    badge.textContent = status.configured
+      ? (status.appCheck.hasToken ? "APP CHECK READY" : "APP CHECK CONFIGURED")
+      : "CONFIG NEEDED";
+    badge.classList.toggle("live", Boolean(status.configured));
+    badge.classList.toggle("error", !status.configured);
+  }
+  if (statusEl && !statusEl.dataset.locked) {
+    statusEl.textContent = status.configured
+      ? "Official Firebase App Check SDK ready — send a prompt to verify live AI Chat."
+      : "Set FIREBASE_WEB_APP_ID + FIREBASE_WEB_RECAPTCHA_SITE_KEY (Web-type key) so App Check can mint tokens.";
+  }
+}
+
+async function loadFirebaseWebConfig() {
+  try {
+    const res = await fetch("/api/firebase-web-config", { cache: "no-store" });
+    if (!res.ok) return;
+    const cfg = await res.json();
+    if (!cfg || typeof cfg !== "object") return;
+    window.__LG_FIREBASE_APPCHECK__ = {
+      ...(window.__LG_FIREBASE_APPCHECK__ || {}),
+      ...cfg
+    };
+    if (isAppCheckConfigured()) {
+      await ensureAppCheckInitialized().catch(() => null);
+    }
+  } catch (_) {
+    // Optional until Web App Check env is provisioned.
+  } finally {
+    renderWebAiStatus();
+  }
+}
+
+async function handleWebAiChatSubmit() {
+  const input = $("web-ai-input");
+  const statusEl = $("web-ai-status");
+  const sendBtn = $("web-ai-send-btn");
+  const prompt = input?.value.trim() || "";
+  if (!prompt) return;
+  if (statusEl) {
+    statusEl.dataset.locked = "1";
+    statusEl.textContent = "Requesting App Check token and Firebase AI response…";
+  }
+  if (sendBtn) sendBtn.disabled = true;
+  appendWebAiMessage("user", prompt, "OPERATOR");
+  if (input) input.value = "";
+  try {
+    const result = await sendWebAiChat(prompt, buildWebAiDeskContext());
+    appendWebAiMessage("assistant", result.text, `ASSISTANT · ${result.model}`);
+    if (statusEl) statusEl.textContent = `AI Chat OK via ${result.model} · App Check enforced.`;
+    const badge = $("web-ai-badge");
+    if (badge) {
+      badge.textContent = "AI OK";
+      badge.classList.add("live");
+      badge.classList.remove("error");
+    }
+    showToast("Web AI Chat returned a live model response.");
+  } catch (err) {
+    const message = err && err.message ? err.message : String(err);
+    appendWebAiMessage("error", message, "ERROR");
+    if (statusEl) statusEl.textContent = `AI Chat failed: ${message}`;
+  } finally {
+    if (sendBtn) sendBtn.disabled = false;
+    if (statusEl) delete statusEl.dataset.locked;
+    renderWebAiStatus();
+  }
+}
+
 /* ---------- Event Binding ---------- */
 function renderAllPricing() {
   renderTicker();
@@ -4072,6 +4173,7 @@ function renderAllPricing() {
   renderCorrelationHeatmap();
   renderDcaSimulator();
   renderCloudSyncPanel();
+  renderWebAiStatus();
   if (!$("checkout-modal")?.hidden && $("payment-rail")?.value === "crypto") {
     renderCryptoPaymentPanel();
   }
@@ -4636,6 +4738,16 @@ function bindEvents() {
   $("cloud-rest-push-btn")?.addEventListener("click", pushPortfolioToFirestoreRest);
   $("cloud-rest-pull-btn")?.addEventListener("click", pullPortfolioFromFirestoreRest);
 
+  $("web-ai-form")?.addEventListener("submit", async event => {
+    event.preventDefault();
+    await handleWebAiChatSubmit();
+  });
+  $("web-ai-clear-btn")?.addEventListener("click", () => {
+    const transcript = $("web-ai-transcript");
+    if (transcript) transcript.replaceChildren();
+    if ($("web-ai-status")) $("web-ai-status").textContent = "Transcript cleared.";
+  });
+
   document.addEventListener("keydown", event => {
     if (event.key === "Escape") {
       closeCartDrawer();
@@ -4662,6 +4774,7 @@ renderMinerCategories();
 renderAllPricing();
 renderPaperDesk();
 bindEvents();
+loadFirebaseWebConfig();
 fetchConciergeBookingUrls();
 fetchLiveExchangeStatus().then(() => {
   if (isLiveExchangeMode() && getSelectedLiveVenueInfo().configured) {

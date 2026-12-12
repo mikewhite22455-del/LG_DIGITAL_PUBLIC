@@ -15,7 +15,12 @@ permissions:
 jobs:
   build-release:
     name: Build Signed Release APK & AAB
-    if: github.ref == 'refs/heads/main'
+    # Production-signed artifacts for main and same-repo PRs / manual dispatch.
+    # Do not merge or deploy from this job — it only builds and uploads artifacts.
+    if: >
+      github.event_name == 'workflow_dispatch' ||
+      github.ref == 'refs/heads/main' ||
+      (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
 
     steps:
@@ -322,7 +327,10 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
   compile-check:
-    if: github.ref != 'refs/heads/main'
+    # Fallback compile for forks / cases where production secrets are unavailable.
+    if: >
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

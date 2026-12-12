@@ -2,56 +2,84 @@
 
 Firebase project: `gen-lang-client-0651956804`  
 Android package: `com.aistudio.lgdigital.kxrmqp`  
-Observed error: `Firebase App Check token is invalid. [Provider=reCAPTCHA Enterprise (release) · Too many attempts.]`
+Version target: `2.5.9` / `versionCode 36`
 
-## Root cause
+Observed historical error: `Firebase App Check token is invalid. [Provider=reCAPTCHA Enterprise (release) · Too many attempts.]`
 
-1. **Why Android reports reCAPTCHA Enterprise instead of Play Integrity**  
-   Commit `b5d529b` intentionally replaced `PlayIntegrityAppCheckProviderFactory` with `RecaptchaAppCheckProviderFactory` so **signed, sideloaded APKs** can attest **before Google Play approval**. Play Integrity does not reliably attest sideloaded builds. The provider label in the error is therefore expected for the pre-Play path and must stay reCAPTCHA Enterprise until a Play-installed channel is the only distribution method.
+## Play Integrity + sideloaded distribution (verified against Firebase docs)
 
-2. **Why tokens fail with “Too many attempts”**  
-   AI failure handling called `getAppCheckToken(true)` (force refresh) on every App Check rejection. That bypasses the SDK cache, burns reCAPTCHA assessments, and trips App Check’s client rate limit. The bracketed `Too many attempts` text was often produced by the **diagnostic probe itself**, amplifying the outage.
+Google Play installation is **not** mandatory. Official Firebase App Check docs state that the Play Integrity provider supports apps published on Google Play, **outside Google Play, or both**.
 
-3. **Console / key risks (must verify in Firebase + Google Cloud)**  
-   - Android App Check must be registered with **reCAPTCHA Enterprise** using an **Android-type score-based key** bound to package `com.aistudio.lgdigital.kxrmqp`.  
-   - A web-only key (or wrong package name) yields invalid tokens even when the client provider label looks correct.  
-   - Web App Check for `lg-digital.ca` / `www.lg-digital.ca` needs a **separate Web-type** reCAPTCHA Enterprise key with those exact domains allowlisted.
+For sideloaded / off-Play APKs, set App Check → Android app → **Advanced settings** to:
+
+| Setting | Value for exclusively outside Google Play |
+|---------|-------------------------------------------|
+| PLAY_RECOGNIZED | **Not required** |
+| LICENSED | **Not required** |
+| Minimum device integrity | **Device integrity** |
+
+Also required:
+
+1. Register the production signing **SHA-256** (`72:CC:D0:F0:…:00:38`, CN=LYLE GOUGH) on the Android App Check / Play Integrity registration.
+2. Link the Play Integrity API Cloud project to this Firebase project (Play Console → App integrity → Play Integrity API).
+
+Release builds now default to `PlayIntegrityAppCheckProviderFactory` via `app_check_android_provider=play_integrity`. Set that string to `recaptcha` only as an emergency fallback.
+
+Source: https://firebase.google.com/docs/app-check/android/play-integrity-provider
+
+## Root cause of the “Too many attempts” storm
+
+1. AI failure handling historically called `getAppCheckToken(true)` on every App Check rejection, bypassing cache and burning assessments.
+2. Rate-limit cooldown previously blocked only force-refresh paths; ordinary soft fetches still hit the network and deepened the limit.
+3. Diagnosis probes could amplify the outage.
 
 ## Code fixes in this branch
 
-- Single-flight App Check token fetch with cache-first behavior (`ensureAppCheckToken`).
-- Startup warm token (`forceRefresh=false`) after provider install.
-- Diagnosis cooldown; **never** force-refresh during diagnosis.
-- 120s cooldown after rate-limit signals.
-- AI chat awaits a cached token before calling Firebase AI; App Check failures are non-retry storms.
+### Android
+
+- Default provider: **Play Integrity** (sideload-capable with console advanced settings).
+- `ensureAppCheckToken`: while `rateLimitedUntilMs` is active, **never** calls Firebase App Check again — reuses in-memory last-good token or returns a cooldown error.
+- Single-flight + cache-first warm token; diagnosis never force-refreshes.
+- Keep rules preserve `default_web_client_id` and other Firebase strings under resource shrinking.
+- Version bumped to **2.5.9 / 36**.
+
+### Web
+
+- Replaced custom `exchangeRecaptchaEnterpriseToken` logic with the **official** Firebase JS SDK (`initializeAppCheck` + `ReCaptchaEnterpriseProvider` + `getToken`).
+- Added **Web AI Chat** panel that calls Firebase AI Logic after App Check init (not Firestore sync).
+- Public config endpoint: `GET /api/firebase-web-config` (reads `FIREBASE_WEB_*` env).
 
 ## Required Firebase Console / Google Cloud steps (manual)
 
 Do **not** disable App Check enforcement.
 
-### A. Android (sideload + Play)
+### A. Android Play Integrity (preferred for sideload + Play)
 
-1. Google Cloud → **Fraud Defense / reCAPTCHA Enterprise** (project `gen-lang-client-0651956804`).
-2. Ensure an **Android** score-based key exists for package `com.aistudio.lgdigital.kxrmqp`.
-3. Copy that key into Firebase → **App Check** → Android app registration (reCAPTCHA Enterprise provider).
-4. Confirm `app/src/main/res/values/firebase_applet_config.xml` `recaptcha_site_key` matches that Android key.
-5. Add signing SHA-1 / SHA-256 for Google Sign-In (and future Play Integrity) from:
-   - Upload / debug project keystore used for sideload builds
-   - Play App Signing certificate (after Play enrollment)
-6. Keep **Firebase AI Logic** App Check enforcement **ON**. Monitor metrics for spiked 401/403s after shipping.
+1. Firebase → App Check → Android app → register **Play Integrity** with production SHA-256.
+2. Advanced settings: PLAY_RECOGNIZED / LICENSED **Not required**; device integrity = **Device integrity**.
+3. Play Console → link Play Integrity API to `gen-lang-client-0651956804`.
 
-### B. Web domains (`lg-digital.ca`, `www.lg-digital.ca`)
+### B. Android reCAPTCHA Enterprise (fallback / verify registration)
 
-1. Create a **Web** score-based reCAPTCHA Enterprise key.
-2. Allowlist domains: `lg-digital.ca`, `www.lg-digital.ca` (and `localhost` for local desk testing only).
+1. Google Cloud → Fraud Defense / reCAPTCHA Enterprise.
+2. Confirm key `6LeVgCwuAAAAAAcfkBl6iwC8STAZtZl7fP-ieyeM` is an **Android-type** score-based key bound to `com.aistudio.lgdigital.kxrmqp` (not a Web key).
+3. Keep it registered for emergency `app_check_android_provider=recaptcha` builds.
+
+### C. Web App Check + AI Chat
+
+1. Create/confirm a **Web-type** score-based reCAPTCHA Enterprise key.
+2. Allowlist: `lg-digital.ca`, `www.lg-digital.ca` (never add localhost to the production key).
 3. Firebase → App Check → register the Web app with that key.
-4. Set `window.__LG_FIREBASE_APPCHECK__` (see `web/firebase-app-check.js`) or Hosting env equivalents before enabling enforcement on web Firestore traffic.
+4. Set hosting/runtime env:
+   - `FIREBASE_WEB_APP_ID` = `1:1087142581413:web:…`
+   - `FIREBASE_WEB_RECAPTCHA_SITE_KEY` = Web key
+   - `FIREBASE_WEB_API_KEY` (defaults to project Android/shared browser key)
 
-### C. After quota storms
+### D. OAuth / google-services.json
 
-If “Too many attempts” persists project-wide, wait for the App Check / reCAPTCHA cooldown window, confirm no CI job is force-refreshing tokens, then retest with a single AI chat send.
+`app/google-services.json` is gitignored. CI injects the official file from `GOOGLE_SERVICES_JSON_BASE64` / `GOOGLE_SERVICES_JSON`. That file must include a real type-3 web OAuth client (no `placeholder` client id) so `default_web_client_id` is generated. Resource shrinking now keeps that string.
 
-## Verified project facts (from CI-signed APK + live API probes)
+## Verified project facts
 
 | Item | Value |
 |------|-------|
@@ -59,30 +87,29 @@ If “Too many attempts” persists project-wide, wait for the App Check / reCAP
 | Project number | `1087142581413` |
 | Android `mobilesdk_app_id` | `1:1087142581413:android:e94fc18dace75b3cd4e94c` |
 | Package | `com.aistudio.lgdigital.kxrmqp` |
-| Packaged reCAPTCHA site key | `6LeVgCwuAAAAAAcfkBl6iwC8STAZtZl7fP-ieyeM` |
+| Packaged Android reCAPTCHA site key | `6LeVgCwuAAAAAAcfkBl6iwC8STAZtZl7fP-ieyeM` |
 | Production signing DN | `CN=LYLE GOUGH, OU=LGDIGITAL, O=lg-digital, L=niagara falls, ST=ontario, C=ca` |
 | Production SHA-1 | `6E:06:89:BE:E7:18:09:8B:BD:C7:1B:2B:1F:85:06:5B:5E:F6:9B:6C` |
 | Production SHA-256 | `72:CC:D0:F0:0B:95:62:B6:96:C5:47:19:C3:05:CE:09:EE:F0:53:CC:05:45:1E:A9:6C:FC:3B:E7:70:96:00:38` |
 
-Live probe (no App Check header) against Firebase AI:
+Live probe (no App Check header) against Firebase AI still returns:
 
 ```text
 401 UNAUTHENTICATED — "Firebase App Check token is invalid."
 ```
 
-This confirms **App Check enforcement is ON** for Firebase AI and must stay on.
-
-Auth `authorizedDomains` currently include Firebase Hosting / AI Studio Cloud Run hosts but **not** `lg-digital.ca` / `www.lg-digital.ca`. Add those if web Google Sign-In is required (desk REST sync with pasted Android ID tokens does not need them).
+Enforcement remains ON.
 
 ## Verification checklist
 
-- [x] Backend rejects AI calls without App Check (enforcement preserved).
-- [x] Android unit tests for App Check message helpers pass.
-- [x] Web App Check host allowlist + module tests pass.
-- [ ] Android release build shows provider `reCAPTCHA Enterprise (release)` (expected for sideload).
-- [ ] First AI chat returns a real Gemini response (not App Check error).
-- [ ] Rapid retry after one failure does **not** immediately show `Too many attempts`.
-- [ ] Web desk Firestore sync (if App Check enforced) includes `X-Firebase-AppCheck` via `web/firebase-app-check.js`.
+- [x] Play Integrity officially supports off-Play / sideload with advanced settings.
+- [x] Soft token fetches cannot network-call during rate-limit cooldown.
+- [x] Web uses official Firebase App Check SDK (no custom exchange).
+- [x] Web AI Chat UI + Firebase AI client path added (separate from Firestore sync).
+- [x] Version 2.5.9 / 36; PR same-repo signed CI enabled (LYLE GOUGH key via secrets).
+- [ ] Firebase login: confirm Android reCAPTCHA key type/package registration.
+- [ ] Firebase login: download official `google-services.json` (real OAuth client) for local builds.
+- [ ] Console: Play Integrity advanced settings applied for sideload.
+- [ ] Android device: first AI chat returns a real Gemini response.
+- [ ] Web desk: Web AI Chat returns a real Gemini response with App Check configured.
 - [ ] Trading, mining, branding, and account isolation unchanged.
-- [ ] Console: Android reCAPTCHA Enterprise key is **Android-type** for `com.aistudio.lgdigital.kxrmqp`.
-- [ ] Console: Web reCAPTCHA Enterprise key allowlists `lg-digital.ca` + `www.lg-digital.ca`.
