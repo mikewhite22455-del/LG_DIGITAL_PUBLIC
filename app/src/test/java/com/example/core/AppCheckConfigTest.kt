@@ -21,6 +21,7 @@ class AppCheckConfigTest {
         assertTrue(isRateLimitMessage("Provider=reCAPTCHA Enterprise (release) · Too many attempts."))
         assertTrue(isRateLimitMessage("RESOURCE_EXHAUSTED: rate limit"))
         assertTrue(isRateLimitMessage("too many requests"))
+        assertTrue(isRateLimitMessage("App Check temporarily rate-limited. Retry in 90s."))
         assertFalse(isRateLimitMessage("Firebase App Check token is invalid."))
         assertFalse(isRateLimitMessage(null))
     }

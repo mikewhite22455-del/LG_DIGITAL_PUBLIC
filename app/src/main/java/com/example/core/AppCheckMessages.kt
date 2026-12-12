@@ -23,5 +23,6 @@ fun isRateLimitMessage(message: String?): Boolean {
     return "too many attempts" in text ||
         "too many requests" in text ||
         "rate limit" in text ||
+        "rate-limited" in text ||
         "resource exhausted" in text
 }

@@ -16,7 +16,13 @@ import com.google.firebase.appcheck.recaptcha.RecaptchaAppCheckProviderFactory
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
@@ -50,7 +56,8 @@ private var lastAppCheckFailure: String? = null
 private var installedProviderKey: String? = null
 
 private val tokenMutex = Mutex()
-private val inFlightToken = AtomicReference<CompletableDeferred<AppCheckTokenResult>?>(null)
+private val appCheckTokenScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+private val inFlightToken = AtomicReference<Deferred<AppCheckTokenResult>?>(null)
 private val lastDiagnoseAtMs = AtomicLong(0L)
 private val rateLimitedUntilMs = AtomicLong(0L)
 private val warmStarted = AtomicBoolean(false)
@@ -242,10 +249,29 @@ private fun warmAppCheckTokenAsync() {
     }
 }
 
+private fun rateLimitedResult(now: Long = System.currentTimeMillis()): AppCheckTokenResult? {
+    val limitedUntil = rateLimitedUntilMs.get()
+    if (limitedUntil <= now) return null
+    val waitSec = ((limitedUntil - now + 999) / 1000).coerceAtLeast(1)
+    return AppCheckTokenResult(
+        token = null,
+        expireTimeMillis = 0L,
+        fromCache = false,
+        errorMessage = "App Check temporarily rate-limited. Retry in ${waitSec}s."
+    )
+}
+
+private fun isFreshToken(expireTimeMillis: Long, now: Long = System.currentTimeMillis()): Boolean {
+    return expireTimeMillis == 0L || expireTimeMillis > now + TOKEN_SKEW_MS
+}
+
 /**
  * Returns a usable App Check token using the SDK cache whenever possible.
  * Concurrent callers share a single in-flight request (single-flight) to avoid
  * reCAPTCHA "Too many attempts" storms.
+ *
+ * The rate-limit cooldown applies to every caller, including cache-first chat
+ * and diagnosis. No new provider request starts until that cooldown ends.
  *
  * @param forceRefresh only set true after Firebase backend rejected a previously minted token
  */
@@ -253,47 +279,77 @@ suspend fun ensureAppCheckToken(
     forceRefresh: Boolean = false,
     timeoutMs: Long = DEFAULT_TOKEN_TIMEOUT_MS
 ): AppCheckTokenResult {
-    val now = System.currentTimeMillis()
-    val limitedUntil = rateLimitedUntilMs.get()
-    if (limitedUntil > now && forceRefresh) {
-        val waitSec = ((limitedUntil - now + 999) / 1000).coerceAtLeast(1)
-        return AppCheckTokenResult(
+    inFlightToken.get()?.let { return awaitShared(it, timeoutMs) }
+
+    // Chat and diagnosis always pass forceRefresh=false. Honor the cooldown
+    // before any new getAppCheckToken. A cache miss still reaches the provider.
+    rateLimitedResult()?.let { return it }
+
+    val shared = tokenMutex.withLock {
+        val existing = inFlightToken.get()
+        if (existing != null) return@withLock existing
+        if (rateLimitedResult() != null) return@withLock null
+        startSharedTokenFetch(forceRefresh = forceRefresh, timeoutMs = timeoutMs)
+    }
+    if (shared == null) {
+        return rateLimitedResult() ?: AppCheckTokenResult(
             token = null,
             expireTimeMillis = 0L,
             fromCache = false,
-            errorMessage = "App Check temporarily rate-limited. Retry in ${waitSec}s."
+            errorMessage = "App Check temporarily rate-limited."
         )
     }
+    return awaitShared(shared, timeoutMs)
+}
 
-    inFlightToken.get()?.let { existing ->
-        return withTimeoutOrNull(timeoutMs) { existing.await() }
-            ?: AppCheckTokenResult(null, 0L, false, "App Check token wait timed out")
-    }
-
-    return tokenMutex.withLock {
-        inFlightToken.get()?.let { existing ->
-            return@withLock withTimeoutOrNull(timeoutMs) { existing.await() }
-                ?: AppCheckTokenResult(null, 0L, false, "App Check token wait timed out")
-        }
-
-        val deferred = CompletableDeferred<AppCheckTokenResult>()
-        inFlightToken.set(deferred)
+/**
+ * Token exchange outlives the caller. Leaving AI Chat cancels the waiter and
+ * must not publish that cancellation as an App Check failure for other waiters.
+ */
+private fun startSharedTokenFetch(
+    forceRefresh: Boolean,
+    timeoutMs: Long
+): Deferred<AppCheckTokenResult> {
+    val created = appCheckTokenScope.async {
         try {
-            val result = fetchAppCheckToken(forceRefresh = forceRefresh, timeoutMs = timeoutMs)
-            deferred.complete(result)
-            result
+            fetchAppCheckToken(forceRefresh = forceRefresh, timeoutMs = timeoutMs)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
-            val failure = AppCheckTokenResult(
+            AppCheckTokenResult(
                 token = null,
                 expireTimeMillis = 0L,
                 fromCache = false,
                 errorMessage = e.localizedMessage ?: e.javaClass.simpleName
             )
-            deferred.complete(failure)
-            failure
-        } finally {
-            inFlightToken.compareAndSet(deferred, null)
         }
+    }
+    inFlightToken.set(created)
+    created.invokeOnCompletion {
+        inFlightToken.compareAndSet(created, null)
+    }
+    return created
+}
+
+private suspend fun awaitShared(
+    existing: Deferred<AppCheckTokenResult>,
+    timeoutMs: Long
+): AppCheckTokenResult {
+    // The shared fetch already times out at timeoutMs, but it starts on another
+    // dispatcher. Wait slightly longer so this caller observes that result
+    // instead of racing a second timeout. Timing out does not cancel the fetch.
+    try {
+        return withTimeoutOrNull(timeoutMs + 1_000L) { existing.await() }
+            ?: AppCheckTokenResult(null, 0L, false, "App Check token wait timed out")
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        return AppCheckTokenResult(
+            token = null,
+            expireTimeMillis = 0L,
+            fromCache = false,
+            errorMessage = e.localizedMessage ?: e.javaClass.simpleName
+        )
     }
 }
 
@@ -301,24 +357,41 @@ private suspend fun fetchAppCheckToken(
     forceRefresh: Boolean,
     timeoutMs: Long
 ): AppCheckTokenResult {
+    rateLimitedResult()?.let { return it }
+
     if (!forceRefresh) {
         val cached = requestTokenOnce(forceRefresh = false, timeoutMs = timeoutMs)
         if (cached.isSuccess) {
-            val stillFresh = cached.expireTimeMillis == 0L ||
-                cached.expireTimeMillis > System.currentTimeMillis() + TOKEN_SKEW_MS
-            if (stillFresh) return cached.copy(fromCache = true)
-        } else if (isRateLimitMessage(cached.errorMessage)) {
-            rateLimitedUntilMs.set(System.currentTimeMillis() + RATE_LIMIT_COOLDOWN_MS)
+            if (isFreshToken(cached.expireTimeMillis)) return cached.copy(fromCache = true)
+            // SDK returned a token inside the skew window. A second call with the
+            // same forceRefresh=false flag would hand that token back unchanged.
+        } else {
+            if (isRateLimitMessage(cached.errorMessage)) {
+                rateLimitedUntilMs.set(System.currentTimeMillis() + RATE_LIMIT_COOLDOWN_MS)
+            }
+            // Timeouts and other errors must not start another getAppCheckToken.
+            // withTimeoutOrNull does not cancel the Firebase Task still in flight.
             return cached
         }
     }
 
-    val fresh = requestTokenOnce(forceRefresh = forceRefresh, timeoutMs = timeoutMs)
-    if (!fresh.isSuccess && isRateLimitMessage(fresh.errorMessage)) {
-        rateLimitedUntilMs.set(System.currentTimeMillis() + RATE_LIMIT_COOLDOWN_MS)
-    } else if (fresh.isSuccess) {
-        rateLimitedUntilMs.set(0L)
+    rateLimitedResult()?.let { return it }
+
+    val fresh = requestTokenOnce(forceRefresh = true, timeoutMs = timeoutMs)
+    if (!fresh.isSuccess) {
+        if (isRateLimitMessage(fresh.errorMessage)) {
+            rateLimitedUntilMs.set(System.currentTimeMillis() + RATE_LIMIT_COOLDOWN_MS)
+        }
+        return fresh
     }
+    if (!isFreshToken(fresh.expireTimeMillis)) {
+        return fresh.copy(
+            token = null,
+            fromCache = false,
+            errorMessage = "App Check token expires within ${TOKEN_SKEW_MS / 1000}s"
+        )
+    }
+    rateLimitedUntilMs.set(0L)
     return fresh
 }
 
@@ -350,6 +423,8 @@ private suspend fun requestTokenOnce(
                         )
                     )
                 }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             deferred.complete(
                 AppCheckTokenResult(

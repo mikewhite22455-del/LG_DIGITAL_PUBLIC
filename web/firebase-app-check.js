@@ -12,6 +12,7 @@
  *   }
  *
  * Use a Web-type score-based reCAPTCHA Enterprise key (not the Android key).
+ * enterprise.js is injected on the first mint — no page loads it up front.
  */
 export const APP_CHECK_PROJECT_ID = "gen-lang-client-0651956804";
 export const APP_CHECK_ALLOWED_HOSTS = Object.freeze([
@@ -34,6 +35,8 @@ const state = {
   inFlight: null,
   rateLimitedUntilMs: 0
 };
+
+let recaptchaScriptPromise = null;
 
 function readConfig() {
   const cfg = (typeof window !== "undefined" && window.__LG_FIREBASE_APPCHECK__) || {};
@@ -94,8 +97,46 @@ async function exchangeRecaptchaToken(cfg, recaptchaToken) {
   };
 }
 
+function recaptchaApiCanMint(api) {
+  return Boolean(api?.enterprise?.execute || api?.execute || api?.enterprise?.ready || api?.ready);
+}
+
+function ensureRecaptchaEnterpriseScript(siteKey) {
+  const readyApi = typeof window !== "undefined" ? window.grecaptcha : null;
+  if (recaptchaApiCanMint(readyApi)) return Promise.resolve(readyApi);
+  if (typeof document === "undefined") {
+    return Promise.reject(new Error("reCAPTCHA Enterprise script not loaded"));
+  }
+  if (!recaptchaScriptPromise) {
+    recaptchaScriptPromise = new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src =
+        "https://www.google.com/recaptcha/enterprise.js?render=" + encodeURIComponent(siteKey);
+      script.async = true;
+      script.onload = () => {
+        const api = window.grecaptcha;
+        if (recaptchaApiCanMint(api)) {
+          resolve(api);
+          return;
+        }
+        script.remove();
+        recaptchaScriptPromise = null;
+        reject(new Error("reCAPTCHA Enterprise script not loaded"));
+      };
+      script.onerror = () => {
+        script.remove();
+        recaptchaScriptPromise = null;
+        reject(new Error("reCAPTCHA Enterprise script failed to load"));
+      };
+      (document.head || document.documentElement).appendChild(script);
+    });
+  }
+  return recaptchaScriptPromise;
+}
+
 async function mintRecaptchaEnterpriseToken(siteKey) {
-  const grecaptcha = typeof window !== "undefined" ? window.grecaptcha : null;
+  const loaded = await ensureRecaptchaEnterpriseScript(siteKey);
+  const grecaptcha = (typeof window !== "undefined" && window.grecaptcha) || loaded;
   await new Promise((resolve, reject) => {
     if (grecaptcha?.enterprise?.ready) {
       grecaptcha.enterprise.ready(resolve);
@@ -108,11 +149,12 @@ async function mintRecaptchaEnterpriseToken(siteKey) {
     reject(new Error("reCAPTCHA Enterprise script not loaded"));
   });
 
-  if (grecaptcha?.enterprise?.execute) {
-    return grecaptcha.enterprise.execute(siteKey, { action: "lg_digital_web" });
+  const api = (typeof window !== "undefined" && window.grecaptcha) || grecaptcha;
+  if (api?.enterprise?.execute) {
+    return api.enterprise.execute(siteKey, { action: "lg_digital_web" });
   }
-  if (grecaptcha?.execute) {
-    return grecaptcha.execute(siteKey, { action: "lg_digital_web" });
+  if (api?.execute) {
+    return api.execute(siteKey, { action: "lg_digital_web" });
   }
   throw new Error("reCAPTCHA execute() unavailable");
 }
@@ -193,4 +235,5 @@ export function __resetAppCheckStateForTests() {
   state.error = null;
   state.inFlight = null;
   state.rateLimitedUntilMs = 0;
+  recaptchaScriptPromise = null;
 }
