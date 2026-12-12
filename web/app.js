@@ -4087,7 +4087,9 @@ function buildWebAiDeskContext() {
   ].join("\n");
 }
 
+let webConfigLoaded = false;
 function renderWebAiStatus() {
+  if (!webConfigLoaded || $("web-ai-status")?.dataset.locked || $("web-ai-status")?.dataset.complete) return;
   const status = getWebAiStatus();
   const badge = $("web-ai-badge");
   const statusEl = $("web-ai-status");
@@ -4101,7 +4103,7 @@ function renderWebAiStatus() {
   if (statusEl && !statusEl.dataset.locked) {
     statusEl.textContent = status.configured
       ? "Official Firebase App Check SDK ready — send a prompt to verify live AI Chat."
-      : "Set FIREBASE_WEB_APP_ID + FIREBASE_WEB_RECAPTCHA_SITE_KEY (Web-type key) so App Check can mint tokens.";
+      : "Chat configuration is unavailable. Reload the page to try again.";
   }
 }
 
@@ -4120,8 +4122,9 @@ async function loadFirebaseWebConfig() {
       await ensureAppCheckInitialized().catch(() => null);
     }
   } catch (_) {
-    // Optional until Web App Check env is provisioned.
+    // Report an unavailable configuration below.
   } finally {
+    webConfigLoaded = true;
     renderWebAiStatus();
   }
 }
@@ -4131,7 +4134,7 @@ async function handleWebAiChatSubmit() {
   const statusEl = $("web-ai-status");
   const sendBtn = $("web-ai-send-btn");
   const prompt = input?.value.trim() || "";
-  if (!prompt) return;
+  if (!prompt || sendBtn?.disabled) return;
   if (statusEl) {
     statusEl.dataset.locked = "1";
     statusEl.textContent = "Requesting App Check token and Firebase AI response…";
@@ -4154,11 +4157,19 @@ async function handleWebAiChatSubmit() {
   } catch (err) {
     const message = err && err.message ? err.message : String(err);
     appendWebAiMessage("error", message, "ERROR");
+    const badge = $("web-ai-badge");
+    if (badge) {
+      badge.textContent = "CHAT ERROR";
+      badge.classList.remove("live");
+      badge.classList.add("error");
+    }
     if (statusEl) statusEl.textContent = `AI Chat failed: ${message}`;
   } finally {
     if (sendBtn) sendBtn.disabled = false;
-    if (statusEl) delete statusEl.dataset.locked;
-    renderWebAiStatus();
+    if (statusEl) {
+      delete statusEl.dataset.locked;
+      statusEl.dataset.complete = "1";
+    }
   }
 }
 
@@ -4747,7 +4758,10 @@ function bindEvents() {
   $("web-ai-clear-btn")?.addEventListener("click", () => {
     const transcript = $("web-ai-transcript");
     if (transcript) transcript.replaceChildren();
-    if ($("web-ai-status")) $("web-ai-status").textContent = "Transcript cleared.";
+    if ($("web-ai-status")) {
+      delete $("web-ai-status").dataset.complete;
+      renderWebAiStatus();
+    }
   });
 
   document.addEventListener("keydown", event => {
