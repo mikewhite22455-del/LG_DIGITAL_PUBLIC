@@ -1702,7 +1702,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 eventType = if (enabled) "AUTOPILOT_START" else "AUTOPILOT_PAUSE",
                 symbol = _tradeState.value.symbol,
                 summary = if (enabled) {
-                    "Adaptive Autopilot & Optimizer Scanner armed in $modeLabel — continues running when app is closed."
+                    "Adaptive Autopilot & Optimizer Scanner armed in $modeLabel — background monitoring depends on Android runtime limits."
                 } else {
                     "Adaptive Autopilot & Optimizer Scanner paused by operator."
                 }
@@ -1719,8 +1719,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 )
                 _tradeState.update {
                     it.copy(
-                        backgroundAutopilotEnabled = true,
-                        statusBanner = "Adaptive Autopilot & Optimizer ARMED in $modeLabel — runs continuously even when app is closed."
+                        backgroundAutopilotEnabled = com.example.core.AutopilotForegroundService.isBackgroundEnabledPref(ctx),
+                        statusBanner = "Adaptive Autopilot & Optimizer ARMED in $modeLabel — check background monitoring status."
                     )
                 }
                 // Trigger immediately instead of waiting 60s for the background ticker
@@ -1758,10 +1758,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 repository.logMemory(
                     "BG_AUTOPILOT_ON",
                     _tradeState.value.symbol,
-                    "Enabled Background Autopilot foreground service (screen-off monitoring & auto-trading active)."
+                    "Requested background monitoring. Android may limit runtime."
                 )
                 _tradeState.update {
-                    it.copy(statusBanner = "Background Autopilot ACTIVE — persistent notification running for screen-off stops, take-profits & auto-trades.")
+                    it.copy(statusBanner = "Background monitoring requested. Check service status and open orders.")
                 }
             } else {
                 com.example.core.AutopilotForegroundService.stop(ctx)
@@ -3483,7 +3483,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
         viewModelScope.launch {
             com.example.core.AutopilotForegroundService.statusText.collect { status ->
-                _tradeState.update { it.copy(backgroundServiceStatus = status) }
+                _tradeState.update {
+                    it.copy(
+                        backgroundServiceStatus = status,
+                        backgroundAutopilotEnabled = com.example.core.AutopilotForegroundService.isBackgroundEnabledPref(ctx)
+                    )
+                }
             }
         }
         com.example.core.AlertNotificationManager.ensureChannel(ctx)

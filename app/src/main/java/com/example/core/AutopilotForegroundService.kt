@@ -59,6 +59,14 @@ class AutopilotForegroundService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        // Recheck on delivery, including queued scans and sticky process recreation.
+        if (intent?.action != ACTION_PAUSE && intent?.action != ACTION_STOP &&
+            !isBackgroundEnabledPref(applicationContext)
+        ) {
+            stopSelfSafely()
+            _statusText.value = "Background monitoring off. Review orders before enabling it again."
+            return START_NOT_STICKY
+        }
         when (intent?.action) {
             ACTION_PAUSE -> {
                 setAutopilotArmedPref(applicationContext, false)
@@ -119,8 +127,7 @@ class AutopilotForegroundService : Service() {
                 }
             )
         }.onFailure {
-            stopSelfSafely()
-            _statusText.value = "Android could not start background monitoring. Check your orders."
+            suspendBackgroundMonitoring()
             return START_NOT_STICKY
         }
         _isRunning.value = true
@@ -735,8 +742,14 @@ class AutopilotForegroundService : Service() {
 
     override fun onTimeout(startId: Int, fgsType: Int) {
         // Android gives dataSync services only a few seconds to stop.
+        suspendBackgroundMonitoring()
+    }
+
+    private fun suspendBackgroundMonitoring() {
+        // apply() updates readers immediately without blocking Android's timeout deadline.
+        disableBackgroundMonitoring(applicationContext)
         stopSelfSafely()
-        _statusText.value = "Android paused background monitoring. Review positions and open orders."
+        _statusText.value = BACKGROUND_WARNING
     }
 
     override fun onDestroy() {
@@ -840,7 +853,16 @@ class AutopilotForegroundService : Service() {
             }
         }
 
+        private const val BACKGROUND_WARNING =
+            "Android stopped background monitoring. Review orders and re-enable background monitoring manually."
+
+        private fun disableBackgroundMonitoring(context: Context) {
+            context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .edit().putBoolean(KEY_BG_ENABLED, false).apply()
+        }
+
         fun start(context: Context, executionMode: ExecutionMode, route: LiveExecutionRoute, profileName: String) {
+            if (!isBackgroundEnabledPref(context)) return
             ensureChannel(context)
             val intent = Intent(context, AutopilotForegroundService::class.java).apply {
                 action = ACTION_START
@@ -853,6 +875,11 @@ class AutopilotForegroundService : Service() {
                     context.startForegroundService(intent)
                 } else {
                     context.startService(intent)
+                }
+            }.onFailure {
+                if (!_isRunning.value) {
+                    disableBackgroundMonitoring(context)
+                    _statusText.value = BACKGROUND_WARNING
                 }
             }
         }
