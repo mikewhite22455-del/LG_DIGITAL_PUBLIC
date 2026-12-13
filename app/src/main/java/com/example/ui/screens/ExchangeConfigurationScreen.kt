@@ -887,7 +887,7 @@ fun ExchangeConfigurationScreen(
                         ExchangeCredentialCard(
                             title = "COINBASE ADVANCED API",
                             venueName = "Coinbase",
-                            subtitle = "Supports Legacy HMAC-SHA256 Secret or CDP Bearer JWT Token",
+                            subtitle = "For account sync: use your Coinbase CDP ECDSA key with View permission only.",
                             isConfigured = credentials.hasCoinbase,
                             maskedPreview = EncryptedExchangeCredentialStore.maskSecret(credentials.coinbaseApiKey),
                             liveStatus = coinbaseStatus,
@@ -912,7 +912,7 @@ fun ExchangeConfigurationScreen(
                             SecretCredentialField(
                                 value = coinbaseSecret,
                                 onValueChange = { coinbaseSecret = it },
-                                label = "Coinbase API Secret or CDP JWT",
+                                label = "Coinbase ECDSA private key (PEM)",
                                 testTag = "coinbase_api_secret_input",
                                 allowPemNewlines = true
                             )

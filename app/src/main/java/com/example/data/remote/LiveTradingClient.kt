@@ -15,6 +15,8 @@ import com.example.domain.models.LiveExecutionRoute
 import com.example.domain.models.LiveOrderReceipt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okhttp3.Call
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -49,7 +51,8 @@ import com.example.core.KrakenBuyGuard
  */
 class LiveTradingClient(
     private val marketJournal: KrakenMarketJournal? = null,
-    private val ndaxSocketFactory: WebSocket.Factory? = null
+    private val ndaxSocketFactory: WebSocket.Factory? = null,
+    private val coinbaseCalls: Call.Factory? = null
 ) {
     private fun journal() = checkNotNull(marketJournal) { "Kraken market journal unavailable." }
 
@@ -98,12 +101,20 @@ class LiveTradingClient(
      * Release/Play builds use the on-device vault only.
      * Debug builds may fall back to BuildConfig placeholders for local engineering.
      */
-    private fun resolveSecret(stored: String, fallback: String): String {
-        val s = com.example.data.local.EncryptedExchangeCredentialStore.sanitizeHeaderCredential(stored)
+    private fun resolveSecret(stored: String, fallback: String, allowPemNewlines: Boolean = false): String {
+        val s = com.example.data.local.EncryptedExchangeCredentialStore.sanitizeHeaderCredential(stored, allowPemNewlines)
         if (s.isNotBlank()) return s
         if (!BuildConfig.DEBUG) return ""
-        val f = com.example.data.local.EncryptedExchangeCredentialStore.sanitizeHeaderCredential(fallback)
+        val f = com.example.data.local.EncryptedExchangeCredentialStore.sanitizeHeaderCredential(fallback, allowPemNewlines)
         return if (isRealSecret(f)) f else ""
+    }
+
+    internal fun isReadOnlyRoute(route: LiveExecutionRoute, stored: EncryptedExchangeCredentials): Boolean {
+        if (route.isReadOnly) return true
+        if (route != LiveExecutionRoute.COINBASE_DIRECT) return false
+        val keyName = resolveSecret(stored.coinbaseApiKey, BuildConfig.COINBASE_API_KEY)
+        val secret = resolveSecret(stored.coinbaseApiSecret, BuildConfig.COINBASE_API_SECRET, allowPemNewlines = true)
+        return secret.startsWith("eyJ") || CoinbaseCdpJwt.needsCdpEcdsa(keyName, secret)
     }
 
     private fun redactCredentialError(err: Throwable): String {
@@ -125,7 +136,7 @@ class LiveTradingClient(
         val krakenReady = resolveSecret(stored.krakenApiKey, BuildConfig.KRAKEN_API_KEY).isNotBlank() &&
             resolveSecret(stored.krakenApiSecret, BuildConfig.KRAKEN_API_SECRET).isNotBlank()
         val coinbaseReady = resolveSecret(stored.coinbaseApiKey, BuildConfig.COINBASE_API_KEY).isNotBlank() &&
-            resolveSecret(stored.coinbaseApiSecret, BuildConfig.COINBASE_API_SECRET).isNotBlank()
+            resolveSecret(stored.coinbaseApiSecret, BuildConfig.COINBASE_API_SECRET, allowPemNewlines = true).isNotBlank()
         val kucoinReady = resolveSecret(stored.kucoinApiKey, BuildConfig.KUCOIN_API_KEY).isNotBlank() &&
             resolveSecret(stored.kucoinApiSecret, BuildConfig.KUCOIN_API_SECRET).isNotBlank() &&
             resolveSecret(stored.kucoinPassphrase, BuildConfig.KUCOIN_API_PASSPHRASE).isNotBlank()
@@ -253,7 +264,7 @@ class LiveTradingClient(
             "kraken" -> resolveSecret(stored.krakenApiKey, BuildConfig.KRAKEN_API_KEY).isNotBlank() &&
                 resolveSecret(stored.krakenApiSecret, BuildConfig.KRAKEN_API_SECRET).isNotBlank()
             "coinbase" -> resolveSecret(stored.coinbaseApiKey, BuildConfig.COINBASE_API_KEY).isNotBlank() &&
-                resolveSecret(stored.coinbaseApiSecret, BuildConfig.COINBASE_API_SECRET).isNotBlank()
+                resolveSecret(stored.coinbaseApiSecret, BuildConfig.COINBASE_API_SECRET, allowPemNewlines = true).isNotBlank()
             "kucoin" -> resolveSecret(stored.kucoinApiKey, BuildConfig.KUCOIN_API_KEY).isNotBlank() &&
                 resolveSecret(stored.kucoinApiSecret, BuildConfig.KUCOIN_API_SECRET).isNotBlank() &&
                 resolveSecret(stored.kucoinPassphrase, BuildConfig.KUCOIN_API_PASSPHRASE).isNotBlank()
@@ -346,38 +357,64 @@ class LiveTradingClient(
 
     private fun testCoinbaseConnection(stored: EncryptedExchangeCredentials): String {
         val apiKey = resolveSecret(stored.coinbaseApiKey, BuildConfig.COINBASE_API_KEY)
-        val apiSecret = resolveSecret(stored.coinbaseApiSecret, BuildConfig.COINBASE_API_SECRET)
-        require(apiKey.isNotBlank() && apiSecret.isNotBlank()) { "Enter Coinbase API Key & Secret/Token first." }
+        val apiSecret = resolveSecret(stored.coinbaseApiSecret, BuildConfig.COINBASE_API_SECRET, allowPemNewlines = true)
+        require(apiKey.isNotBlank() && apiSecret.isNotBlank()) {
+            "Enter the Coinbase API Key Name and ECDSA private key first."
+        }
+        coinbaseAccountPage(apiKey, apiSecret, limit = 25)
+        return "Coinbase balance access verified · no order placed"
+    }
 
-        val path = "/api/v3/brokerage/accounts"
-        val reqBuilder = Request.Builder()
-            .url("https://api.coinbase.com$path?limit=25")
+    private data class CoinbaseAccountPage(val accounts: JSONArray, val nextCursor: String?)
+
+    private fun coinbaseAccountPage(
+        apiKey: String,
+        secret: String,
+        limit: Int,
+        cursor: String? = null
+    ): CoinbaseAccountPage {
+        val path = CoinbaseCdpJwt.ACCOUNT_PATH
+        val url = "https://api.coinbase.com$path".toHttpUrl().newBuilder()
+            .addQueryParameter("limit", limit.toString())
+            .apply { cursor?.let { addQueryParameter("cursor", it) } }
+            .build()
+        val request = Request.Builder()
+            .url(url)
             .header("User-Agent", "LGDigital-Android/${BuildConfig.VERSION_NAME}")
             .header("Accept", "application/json")
             .get()
 
-        if (apiSecret.startsWith("eyJ")) {
-            reqBuilder.header("Authorization", "Bearer $apiSecret")
-        } else {
-            val ts = (System.currentTimeMillis() / 1000L).toString()
-            val sig = hmacSha256Hex(ts + "GET" + path, apiSecret)
-            reqBuilder
-                .header("CB-ACCESS-KEY", apiKey)
-                .header("CB-ACCESS-SIGN", sig)
-                .header("CB-ACCESS-TIMESTAMP", ts)
+        when {
+            secret.startsWith("eyJ") -> request.header("Authorization", "Bearer ${CoinbaseCdpJwt.readExistingBearer(secret)}")
+            CoinbaseCdpJwt.needsCdpEcdsa(apiKey, secret) ->
+                request.header("Authorization", "Bearer ${CoinbaseCdpJwt.accountToken(apiKey, secret)}")
+            else -> {
+                // Preserve older imports; modern Coinbase App keys use the request-bound JWT above.
+                val ts = (System.currentTimeMillis() / 1000L).toString()
+                request.header("CB-ACCESS-KEY", apiKey)
+                    .header("CB-ACCESS-SIGN", hmacSha256Hex(ts + "GET" + path, secret))
+                    .header("CB-ACCESS-TIMESTAMP", ts)
+            }
         }
 
-        client.newCall(reqBuilder.build()).execute().use { resp ->
-            val raw = resp.body?.string().orEmpty()
-            val json = runCatching { JSONObject(raw) }.getOrNull()
-            if (!resp.isSuccessful) {
-                val msg = json?.optString("message")?.ifBlank { json.optString("error_details") } ?: "HTTP ${resp.code}"
-                throw IllegalStateException("Coinbase auth failed: $msg")
+        try {
+            (coinbaseCalls ?: client).newCall(request.build()).execute().use { resp ->
+                when (resp.code) {
+                    401, 403 -> error("Coinbase denied account access. Check ECDSA key, View permission, portfolio and IP allowlist.")
+                    429 -> error("Coinbase is rate-limiting account reads. Wait before retrying.")
+                }
+                check(resp.isSuccessful) { "Coinbase account read returned HTTP ${resp.code}." }
+                val json = runCatching { JSONObject(resp.body?.string().orEmpty()) }.getOrNull()
+                    ?: error("Coinbase did not return a valid brokerage response.")
+                val accounts = json.optJSONArray("accounts") ?: error("Coinbase did not return a brokerage account list.")
+                val next = if (json.optBoolean("has_next", false)) {
+                    json.optString("cursor").takeIf { it.isNotBlank() && it.length <= 8192 }
+                        ?: error("Coinbase did not identify the next account page.")
+                } else null
+                return CoinbaseAccountPage(accounts, next)
             }
-            val accounts = json?.optJSONArray("accounts")
-                ?: error("Coinbase did not return a brokerage account list.")
-            val count = accounts.length()
-            return "Coinbase Verified · $count brokerage accounts connected"
+        } catch (_: java.io.IOException) {
+            error("Could not reach Coinbase to read brokerage accounts. Check your connection.")
         }
     }
 
@@ -879,7 +916,7 @@ class LiveTradingClient(
         usdToCadRate: Double
     ): LiveAccountSnapshot {
         val apiKey = resolveSecret(stored.coinbaseApiKey, BuildConfig.COINBASE_API_KEY)
-        val apiSecret = resolveSecret(stored.coinbaseApiSecret, BuildConfig.COINBASE_API_SECRET)
+        val apiSecret = resolveSecret(stored.coinbaseApiSecret, BuildConfig.COINBASE_API_SECRET, allowPemNewlines = true)
         if (apiKey.isBlank() || apiSecret.isBlank()) {
             return LiveAccountSnapshot(
                 route = LiveExecutionRoute.COINBASE_DIRECT,
@@ -889,53 +926,43 @@ class LiveTradingClient(
             )
         }
 
-        val path = "/api/v3/brokerage/accounts"
-        val reqBuilder = Request.Builder()
-            .url("https://api.coinbase.com$path?limit=250")
-            .header("User-Agent", "LGDigital-Android/${BuildConfig.VERSION_NAME}")
-            .header("Accept", "application/json")
-            .get()
-
-        if (apiSecret.startsWith("eyJ")) {
-            reqBuilder.header("Authorization", "Bearer $apiSecret")
-        } else {
-            val ts = (System.currentTimeMillis() / 1000L).toString()
-            val sig = hmacSha256Hex(ts + "GET" + path, apiSecret)
-            reqBuilder
-                .header("CB-ACCESS-KEY", apiKey)
-                .header("CB-ACCESS-SIGN", sig)
-                .header("CB-ACCESS-TIMESTAMP", ts)
-        }
-
-        client.newCall(reqBuilder.build()).execute().use { resp ->
-            val raw = resp.body?.string().orEmpty()
-            val json = runCatching { JSONObject(raw) }.getOrNull()
-            if (!resp.isSuccessful) {
-                val msg = json?.optString("message")?.ifBlank { json.optString("error_details") } ?: "HTTP ${resp.code}"
-                throw IllegalStateException("Coinbase balance error: $msg")
-            }
-            val accounts = json?.optJSONArray("accounts") ?: JSONArray()
-            val availMap = mutableMapOf<String, Double>()
-            val totalMap = mutableMapOf<String, Double>()
-            for (i in 0 until accounts.length()) {
-                val item = accounts.optJSONObject(i) ?: continue
-                val currency = normalizeExchangeAsset(item.optString("currency"))
-                if (currency.isBlank()) continue
-                val avail = item.optJSONObject("available_balance")?.optString("value")?.toDoubleOrNull() ?: 0.0
-                val hold = item.optJSONObject("hold")?.optString("value")?.toDoubleOrNull() ?: 0.0
-                if (avail > 0.0 || hold > 0.0) {
-                    availMap[currency] = (availMap[currency] ?: 0.0) + avail
-                    totalMap[currency] = (totalMap[currency] ?: 0.0) + avail + hold
+        val availMap = mutableMapOf<String, Double>()
+        val totalMap = mutableMapOf<String, Double>()
+        val seenCursors = mutableSetOf<String>()
+        val seenAccounts = mutableSetOf<String>()
+        var cursor: String? = null
+        do {
+            val page = coinbaseAccountPage(apiKey, apiSecret, limit = 250, cursor = cursor)
+            for (i in 0 until page.accounts.length()) {
+                val account = page.accounts.optJSONObject(i) ?: error("Coinbase returned an invalid account row.")
+                account.optString("uuid").takeIf(String::isNotBlank)?.let {
+                    check(seenAccounts.add(it)) { "Coinbase returned a duplicate account row." }
+                }
+                val currency = normalizeExchangeAsset(account.optString("currency"))
+                val available = account.optJSONObject("available_balance")?.optString("value")?.toDoubleOrNull()
+                val hold = if (account.isNull("hold")) 0.0
+                    else account.optJSONObject("hold")?.optString("value")?.toDoubleOrNull()
+                check(currency.isNotBlank() && available != null && available.isFinite() && available >= 0 &&
+                    hold != null && hold.isFinite() && hold >= 0) { "Coinbase returned an invalid brokerage balance." }
+                if (available > 0.0 || hold > 0.0) {
+                    availMap[currency] = (availMap[currency] ?: 0.0) + available
+                    totalMap[currency] = (totalMap[currency] ?: 0.0) + available + hold
                 }
             }
-            return buildLiveSnapshotFromBalances(
-                route = LiveExecutionRoute.COINBASE_DIRECT,
-                availableByAsset = availMap,
-                totalByAsset = totalMap,
-                spotPricesUsd = spotPricesUsd,
-                usdToCadRate = usdToCadRate
-            )
-        }
+            cursor = page.nextCursor
+            if (cursor != null) {
+                check(seenCursors.size < 19 && seenCursors.add(cursor)) {
+                    "Could not read all Coinbase account pages; no partial balance was published."
+                }
+            }
+        } while (cursor != null)
+        return buildLiveSnapshotFromBalances(
+            route = LiveExecutionRoute.COINBASE_DIRECT,
+            availableByAsset = availMap,
+            totalByAsset = totalMap,
+            spotPricesUsd = spotPricesUsd,
+            usdToCadRate = usdToCadRate
+        )
     }
 
     private fun fetchKuCoinLiveBalance(
@@ -1601,9 +1628,12 @@ class LiveTradingClient(
         exactBaseQuantity: Double? = null
     ): LiveOrderReceipt {
         val apiKey = resolveSecret(stored.coinbaseApiKey, BuildConfig.COINBASE_API_KEY)
-        val apiSecret = resolveSecret(stored.coinbaseApiSecret, BuildConfig.COINBASE_API_SECRET)
+        val apiSecret = resolveSecret(stored.coinbaseApiSecret, BuildConfig.COINBASE_API_SECRET, allowPemNewlines = true)
         require(apiKey.isNotBlank() && apiSecret.isNotBlank()) {
             "Coinbase API keys not set. Open Exchange Configuration to save them securely."
+        }
+        check(!isReadOnlyRoute(LiveExecutionRoute.COINBASE_DIRECT, stored)) {
+            "Coinbase CDP keys support balance reads only in LG Digital. No order was sent."
         }
 
         val path = "/api/v3/brokerage/orders"
@@ -1629,18 +1659,14 @@ class LiveTradingClient(
             .header("Accept", "application/json")
             .post(bodyJson.toRequestBody(jsonMediaType))
 
-        if (apiSecret.startsWith("eyJ")) {
-            reqBuilder.header("Authorization", "Bearer $apiSecret")
-        } else {
-            val ts = (System.currentTimeMillis() / 1000L).toString()
-            val sig = hmacSha256Hex(ts + "POST" + path + bodyJson, apiSecret)
-            reqBuilder
-                .header("CB-ACCESS-KEY", apiKey)
-                .header("CB-ACCESS-SIGN", sig)
-                .header("CB-ACCESS-TIMESTAMP", ts)
-        }
+        val ts = (System.currentTimeMillis() / 1000L).toString()
+        val sig = hmacSha256Hex(ts + "POST" + path + bodyJson, apiSecret)
+        reqBuilder
+            .header("CB-ACCESS-KEY", apiKey)
+            .header("CB-ACCESS-SIGN", sig)
+            .header("CB-ACCESS-TIMESTAMP", ts)
 
-        client.newCall(reqBuilder.build()).execute().use { resp ->
+        (coinbaseCalls ?: client).newCall(reqBuilder.build()).execute().use { resp ->
             val raw = resp.body?.string().orEmpty()
             val json = runCatching { JSONObject(raw) }.getOrNull()
             if (!resp.isSuccessful || json?.optBoolean("success", true) == false) {

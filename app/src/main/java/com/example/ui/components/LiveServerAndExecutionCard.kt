@@ -64,9 +64,11 @@ fun LiveServerAndExecutionCard(
     modifier: Modifier = Modifier
 ) {
     val isLive = state.executionMode == ExecutionMode.LIVE
-    val ndaxReadOnly = state.liveExecutionRoute == LiveExecutionRoute.NDAX_DIRECT
+    val paperAccountRead = !isLive && state.liveExecutionRoute in setOf(
+        LiveExecutionRoute.NDAX_DIRECT, LiveExecutionRoute.COINBASE_DIRECT
+    )
     val routeReadOnly = state.liveExecutionRoute.isReadOnly
-    val liveSnap = state.liveAccountSnapshot
+    val liveSnap = state.liveAccountSnapshot?.takeIf { it.route == state.liveExecutionRoute }
     val fiat = state.baseCurrency
     val fx = state.usdToCadRate
 
@@ -142,8 +144,8 @@ fun LiveServerAndExecutionCard(
             }
         }
 
-        // Ndax balances can be refreshed without arming Live.
-        if (isLive || ndaxReadOnly) {
+        // These account reads can be verified without arming Live.
+        if (isLive || paperAccountRead) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -160,18 +162,18 @@ fun LiveServerAndExecutionCard(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = if (ndaxReadOnly) "NDAX ACCOUNT BALANCE" else "LIVE ${state.liveExecutionRoute.shortBadge} BALANCE",
+                            text = if (paperAccountRead) "${state.liveExecutionRoute.shortBadge} ACCOUNT BALANCE (READ ONLY)" else "LIVE ${state.liveExecutionRoute.shortBadge} BALANCE",
                             style = MaterialTheme.typography.labelSmall,
                             color = LgColors.Turquoise,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
                             text = when {
-                                state.isSyncingLiveBalance -> "Syncing live account balances..."
+                                state.isSyncingLiveBalance -> "Syncing exchange account balances..."
                                 liveSnap?.isConfigured == false -> liveSnap.statusMessage
                                 state.liveBalanceError != null -> state.liveBalanceError
                                 liveSnap?.isSynced == true -> liveSnap.statusMessage
-                                else -> "Tap refresh to sync live balance"
+                                else -> "Tap refresh to sync the exchange balance"
                             },
                             style = MaterialTheme.typography.labelSmall,
                             color = if (state.liveBalanceError != null || liveSnap?.isConfigured == false) LgColors.GoldBright else LgColors.InkSecondary
@@ -191,7 +193,7 @@ fun LiveServerAndExecutionCard(
                         } else {
                             Icon(
                                 imageVector = Icons.Filled.Refresh,
-                                contentDescription = "Sync live exchange balance",
+                                contentDescription = "Sync exchange account balance",
                                 tint = LgColors.Turquoise
                             )
                         }
@@ -202,14 +204,14 @@ fun LiveServerAndExecutionCard(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     MetricTile(
-                        label = if (ndaxReadOnly) "Account Value" else "Live Portfolio",
-                        value = if (ndaxReadOnly && liveSnap?.isSynced != true) "—" else Formatters.formatFiat(state.liveEquityUsd, fiat, fx),
+                        label = if (paperAccountRead) "Account Value" else "Live Portfolio",
+                        value = if (paperAccountRead && liveSnap?.isSynced != true) "—" else Formatters.formatFiat(liveSnap?.totalEquityUsd ?: 0.0, fiat, fx),
                         valueColor = LgColors.CyanGlow,
                         modifier = Modifier.weight(1f)
                     )
                     MetricTile(
-                        label = if (ndaxReadOnly) "Available Balance" else "Live Trading Budget",
-                        value = if (ndaxReadOnly && liveSnap?.isSynced != true) "—" else Formatters.formatFiat(state.liveAvailableCashUsd, fiat, fx),
+                        label = if (paperAccountRead) "Available Balance" else "Live Trading Budget",
+                        value = if (paperAccountRead && liveSnap?.isSynced != true) "—" else Formatters.formatFiat(liveSnap?.availableCashUsd ?: 0.0, fiat, fx),
                         valueColor = LgColors.GoldBright,
                         modifier = Modifier.weight(1f)
                     )

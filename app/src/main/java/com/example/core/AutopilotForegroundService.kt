@@ -175,7 +175,8 @@ class AutopilotForegroundService : Service() {
                         return@runCatching
                     }
 
-                    if (isLive && route.isReadOnly) {
+                    val creds = credStore.getCredentials()
+                    if (isLive && liveClient.isReadOnlyRoute(route, creds)) {
                         val message = "${route.shortBadge} is read-only. No live orders sent."
                         _statusText.value = message
                         updateNotification("READ ONLY", profileName, message)
@@ -210,7 +211,6 @@ class AutopilotForegroundService : Service() {
                         LiveExecutionRoute.NDAX_DIRECT -> ConnectedExchange.NDAX
                         LiveExecutionRoute.DYDX_DIRECT -> ConnectedExchange.DYDX
                     }
-                    val creds = credStore.getCredentials()
                     val entryPrices = AutopilotConfigStore.loadEntryPrices(applicationContext)
 
                     data class ManagedHolding(val symbol: String, val quantity: Double, val avgEntryPrice: Double)
@@ -656,9 +656,7 @@ class AutopilotForegroundService : Service() {
                     val scanTag = if (scannedMarketsCount > 0) {
                         " · Scanner: $scannedMarketsCount mkts${topScannedSymbol?.let { " (Top $it)" }.orEmpty()}"
                     } else ""
-                    val detail = when {
-                        exitNotice != null -> exitNotice.orEmpty()
-                        exitOnly -> "Exit-only · CAD exchange rate unavailable; new buys paused."
+                    val detail = backgroundProtectiveExitStatus(exitOnly, actionsTaken, exitNotice) ?: when {
                         entryBlock != null -> "Buy skipped. $entryBlock"
                         drawdownLocked -> "Drawdown lock · $openCount slots used; new buys paused.$scanTag"
                         manualEntriesHalted -> "Exit-Only · $openCount slots used; new buys paused.$scanTag"

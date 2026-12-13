@@ -1484,14 +1484,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setExecutionMode(mode: ExecutionMode) {
         val route = _tradeState.value.liveExecutionRoute
-        if (mode == ExecutionMode.LIVE && route.isReadOnly) {
-            _tradeState.update { it.copy(statusBanner = "${route.shortBadge} is read-only. Live trading not enabled.") }
+        val creds = _exchangeConfigState.value.credentials
+        if (mode == ExecutionMode.LIVE && liveTradingClient.isReadOnlyRoute(route, creds)) {
+            _tradeState.update { it.copy(statusBanner = "${route.shortBadge} is read-only with these credentials. Live trading not enabled.") }
             return
         }
         val ctx = getApplication<Application>().applicationContext
         // Persist permanently so LIVE mode never reverts to PAPER when the app closes or restarts.
         AutopilotConfigStore.saveExecutionMode(ctx, mode)
-        val creds = _exchangeConfigState.value.credentials
         val connectors = liveTradingClient.getConnectorStatuses(creds)
         _tradeState.update { st ->
             val routeSnapshot = st.liveAccountSnapshot?.takeIf { it.route == st.liveExecutionRoute }
@@ -1544,7 +1544,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun selectLiveExecutionRoute(route: LiveExecutionRoute) {
-        if (route.isReadOnly && _tradeState.value.executionMode == ExecutionMode.LIVE) {
+        val creds = _exchangeConfigState.value.credentials
+        if (_tradeState.value.executionMode == ExecutionMode.LIVE && liveTradingClient.isReadOnlyRoute(route, creds)) {
             _tradeState.update {
                 it.copy(statusBanner = "Switch to Paper Mode before selecting ${route.shortBadge} read-only sync.")
             }
@@ -1552,7 +1553,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
         val ctx = getApplication<Application>().applicationContext
         AutopilotConfigStore.saveLiveExecutionRoute(ctx, route)
-        val creds = _exchangeConfigState.value.credentials
         val connectors = liveTradingClient.getConnectorStatuses(creds)
         val isLive = _tradeState.value.executionMode == ExecutionMode.LIVE
         _tradeState.update { st ->
@@ -1566,7 +1566,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         route = route,
                         isConfigured = connectors.firstOrNull { it.route == route }?.isConfigured == true,
                         isSynced = false,
-                        statusMessage = if (isLive) "Syncing ${route.shortBadge} live balance..." else "Ready to sync on Live switch"
+                        statusMessage = when {
+                            isLive -> "Syncing ${route.shortBadge} live balance..."
+                            route == LiveExecutionRoute.COINBASE_DIRECT || route == LiveExecutionRoute.NDAX_DIRECT ->
+                                "Refresh to read ${route.shortBadge} account balances."
+                            else -> "Ready to sync on Live switch"
+                        }
                     )
                 },
                 isSyncingLiveBalance = isLive,
@@ -2570,7 +2575,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 val fx = tradeSnap.usdToCadRate
                 val isLive = tradeSnap.executionMode == ExecutionMode.LIVE
 
-                if (isLive && initialRoute.isReadOnly) {
+                if (isLive && liveTradingClient.isReadOnlyRoute(initialRoute, credentialStore.getCredentials())) {
                     val msg = "${initialRoute.shortBadge} is read-only. No live orders sent."
                     _tradeState.update { it.copy(statusBanner = msg) }
                     refreshAutopilotTelemetrySnapshot(lastSummaryOverride = msg)
