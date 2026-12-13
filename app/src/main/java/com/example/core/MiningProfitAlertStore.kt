@@ -23,7 +23,7 @@ object MiningProfitAlertStore {
                 val o = arr.optJSONObject(i) ?: return@mapNotNull null
                 MiningProfitAlertRule(
                     id = o.optString("id").ifBlank { "mpa_$i" },
-                    profileId = o.optString("profileId"),
+                    profileId = com.example.domain.engine.MinerHardwareCatalog.canonicalId(o.optString("profileId")),
                     venue = o.optString("venue").ifBlank { "BEST" },
                     minNetUsdPerDay = o.optDouble("minNetUsdPerDay", 0.0),
                     enabled = o.optBoolean("enabled", true),

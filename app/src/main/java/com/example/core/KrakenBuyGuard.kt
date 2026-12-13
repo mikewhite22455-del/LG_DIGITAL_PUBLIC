@@ -6,6 +6,12 @@ internal object KrakenBuyGuard {
     fun quote(pair: String) = listOf("USDT", "USDC", "USD", "CAD", "EUR")
         .firstOrNull { pair.uppercase().endsWith(it) }
 
+    fun requireUsdPricePair(pair: String) {
+        require(quote(pair) == "USD") {
+            "USD trigger or limit cannot be submitted on $pair. Verify the quote currency."
+        }
+    }
+
     fun funded(balance: Double, held: Double, quantity: Double, ask: Double): Boolean =
         balance.isFinite() && held.isFinite() && held >= 0 &&
             quantity.isFinite() && quantity > 0 && ask.isFinite() && ask > 0 &&

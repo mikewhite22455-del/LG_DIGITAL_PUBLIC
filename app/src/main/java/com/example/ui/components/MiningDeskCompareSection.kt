@@ -53,7 +53,7 @@ fun MiningDeskCompareSection(
 
     CyberFrameCard(title = "NICEHASH × VIABTC MINER DESK") {
         Text(
-            text = "Live public marketplace paying vs ViaBTC pool unit output for ASIC / GPU / CPU profiles (incl. Antminer Z15 Pro). Gross → fees → electricity → net in USD & CAD. Read-only worker demo unless optional VMDS keys are saved on-device. Never buys hashpower or switches pools.",
+            text = "Estimated daily returns based on rated speed, public quotes, assumed fees and electricity. Actual payouts require account records. Read-only worker demo unless optional VMDS keys are saved on-device. Never buys hashpower or switches pools.",
             style = MaterialTheme.typography.bodyMedium,
             color = LgColors.InkSecondary
         )
@@ -129,7 +129,12 @@ fun MiningDeskCompareSection(
         }
 
         desk.compare?.let { result ->
-            CompareResultCard(result)
+            if (marketQuotesFresh(result.comparedAtMs) &&
+                com.example.domain.engine.PoolProfitCompareEngine.matchesInputs(result, desk.selectedProfileId, kwh.toDouble())) {
+                CompareResultCard(result)
+            } else {
+                Text("Quotes expired or inputs changed. Refresh the comparison.", color = LgColors.AmberWarn)
+            }
         }
 
         WorkersCard(desk.workers)
@@ -214,7 +219,7 @@ private fun CompareResultCard(result: PoolProfitCompareResult) {
             )
         result.betterVenue?.let {
             Text(
-                "Higher net today: $it (Δ \$${("%.2f").format(result.netDeltaUsdPerDay)} USD/day)",
+                "Higher estimated daily net for these inputs · $it (Δ \$${("%.2f").format(result.netDeltaUsdPerDay)} USD/day)",
                 color = LgColors.Turquoise,
                 fontWeight = FontWeight.Bold,
                 style = MaterialTheme.typography.bodyMedium

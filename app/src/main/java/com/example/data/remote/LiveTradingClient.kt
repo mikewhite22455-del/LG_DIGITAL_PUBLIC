@@ -6,6 +6,7 @@ import com.example.data.local.EncryptedExchangeCredentials
 import com.example.domain.models.ConnectedExchange
 import com.example.domain.models.LiveAccountSnapshot
 import com.example.domain.engine.ExecutionChecks
+import com.example.domain.engine.KrakenStopChecks
 import com.example.domain.models.LiveAssetHolding
 import com.example.domain.models.LiveConnectorStatus
 import com.example.domain.models.LiveExecutionRoute
@@ -630,15 +631,14 @@ class LiveTradingClient {
         usdToCadRate: Double
     ): Result<LiveAccountSnapshot> = withContext(Dispatchers.IO) {
         runCatching {
-            val safeFx = if (usdToCadRate.isFinite() && usdToCadRate > 0.1) usdToCadRate else 1.38
             when (route) {
-                LiveExecutionRoute.KRAKEN_DIRECT -> fetchKrakenLiveBalance(stored, spotPricesUsd, safeFx)
-                LiveExecutionRoute.COINBASE_DIRECT -> fetchCoinbaseLiveBalance(stored, spotPricesUsd, safeFx)
-                LiveExecutionRoute.KUCOIN_DIRECT -> fetchKuCoinLiveBalance(stored, spotPricesUsd, safeFx)
-                LiveExecutionRoute.BITSTAMP_DIRECT -> fetchBitstampLiveBalance(stored, spotPricesUsd, safeFx)
-                LiveExecutionRoute.BINANCE_DIRECT -> fetchBinanceLiveBalance(stored, spotPricesUsd, safeFx)
-                LiveExecutionRoute.GEMINI_DIRECT -> fetchGeminiLiveBalance(stored, spotPricesUsd, safeFx)
-                LiveExecutionRoute.NDAX_DIRECT -> fetchNdaxLiveBalance(stored, spotPricesUsd, safeFx)
+                LiveExecutionRoute.KRAKEN_DIRECT -> fetchKrakenLiveBalance(stored, spotPricesUsd, usdToCadRate)
+                LiveExecutionRoute.COINBASE_DIRECT -> fetchCoinbaseLiveBalance(stored, spotPricesUsd, usdToCadRate)
+                LiveExecutionRoute.KUCOIN_DIRECT -> fetchKuCoinLiveBalance(stored, spotPricesUsd, usdToCadRate)
+                LiveExecutionRoute.BITSTAMP_DIRECT -> fetchBitstampLiveBalance(stored, spotPricesUsd, usdToCadRate)
+                LiveExecutionRoute.BINANCE_DIRECT -> fetchBinanceLiveBalance(stored, spotPricesUsd, usdToCadRate)
+                LiveExecutionRoute.GEMINI_DIRECT -> fetchGeminiLiveBalance(stored, spotPricesUsd, usdToCadRate)
+                LiveExecutionRoute.NDAX_DIRECT -> fetchNdaxLiveBalance(stored, spotPricesUsd, usdToCadRate)
                 LiveExecutionRoute.DYDX_DIRECT -> fetchDydxLiveBalance(stored, spotPricesUsd)
             }
         }
@@ -724,7 +724,7 @@ class LiveTradingClient {
         }.getOrDefault(0.0)
     }
 
-    private fun buildLiveSnapshotFromBalances(
+    internal fun buildLiveSnapshotFromBalances(
         route: LiveExecutionRoute,
         availableByAsset: Map<String, Double>,
         totalByAsset: Map<String, Double>,
@@ -735,7 +735,7 @@ class LiveTradingClient {
         val stableSymbols = setOf("USD", "USDT", "USDC", "PYUSD", "DAI", "TUSD", "USDG", "USDD", "RLUSD")
         val fiatFxToUsd = mapOf(
             "USD" to 1.0,
-            "CAD" to (1.0 / usdToCadRate),
+            "CAD" to ExecutionChecks.quoteDivisor("CAD", usdToCadRate)?.let { 1.0 / it },
             "EUR" to 1.08,
             "GBP" to 1.27,
             "AUD" to 0.65,
@@ -781,7 +781,7 @@ class LiveTradingClient {
                     totalCashUsd += totalQty
                 }
                 asset in fiatFxToUsd -> {
-                    val rate = fiatFxToUsd[asset] ?: 1.0
+                    val rate = checkNotNull(fiatFxToUsd[asset]) { "Refresh FX before valuing the $asset balance." }
                     availableCashUsd += availQty * rate
                     totalCashUsd += totalQty * rate
                 }
@@ -1363,7 +1363,8 @@ class LiveTradingClient {
         priceUsd: Double,
         strategyId: String,
         stored: EncryptedExchangeCredentials = EncryptedExchangeCredentials(),
-        exactBaseQuantity: Double? = null
+        exactBaseQuantity: Double? = null,
+        requiresUsdStop: Boolean = false
     ): Result<LiveOrderReceipt> = withContext(Dispatchers.IO) {
         runCatching {
             val cleanSymbol = symbol.trim().uppercase(Locale.US)
@@ -1374,6 +1375,7 @@ class LiveTradingClient {
             when (route) {
                 LiveExecutionRoute.KRAKEN_DIRECT -> placeKrakenSpotOrder(
                     verifyFill = strategyId.startsWith("adaptive_"),
+                    requiresUsdStop = requiresUsdStop,
                     symbol = cleanSymbol,
                     isBuy = isBuy,
                     notionalUsd = notionalUsd,
@@ -1577,6 +1579,7 @@ class LiveTradingClient {
 
     private suspend fun placeKrakenSpotOrder(
         verifyFill: Boolean,
+        requiresUsdStop: Boolean,
         symbol: String,
         isBuy: Boolean,
         notionalUsd: Double,
@@ -1592,6 +1595,7 @@ class LiveTradingClient {
 
         val path = "/0/private/AddOrder"
         val pair = KrakenPairRegistry.resolvePair(symbol)
+        if (isBuy && requiresUsdStop) KrakenBuyGuard.requireUsdPricePair(pair)
         val side = if (isBuy) "buy" else "sell"
         val volume = baseVolume(notionalUsd, priceUsd, scale = 8, exactBaseQuantity = if (!isBuy) exactBaseQuantity else null)
         if (isBuy) {
@@ -2111,6 +2115,7 @@ class LiveTradingClient {
 
             val path = "/0/private/AddOrder"
             val pair = KrakenPairRegistry.resolvePair(cleanSymbol)
+            if (orderType != com.example.domain.engine.OrderTicketType.MARKET) KrakenBuyGuard.requireUsdPricePair(pair)
             val side = if (isBuy) "buy" else "sell"
             val volume = baseVolume(notionalUsd, refPrice, scale = 8)
             val nonce = nextKrakenNonce()
@@ -2201,6 +2206,7 @@ class LiveTradingClient {
 
             val path = "/0/private/AddOrder"
             val pair = KrakenPairRegistry.resolvePair(cleanSymbol)
+            KrakenBuyGuard.requireUsdPricePair(pair)
             val notionalUsd = quantity * stopPriceUsd
             val volume = baseVolume(notionalUsd, stopPriceUsd, scale = 8, exactBaseQuantity = quantity)
             val nonce = nextKrakenNonce()
@@ -2261,7 +2267,7 @@ class LiveTradingClient {
         runCatching {
             val apiKey = resolveSecret(stored.krakenApiKey, BuildConfig.KRAKEN_API_KEY)
             val apiSecret = resolveSecret(stored.krakenApiSecret, BuildConfig.KRAKEN_API_SECRET)
-            if (apiKey.isBlank() || apiSecret.isBlank()) return@runCatching emptyList()
+            require(apiKey.isNotBlank() && apiSecret.isNotBlank()) { "Kraken order verification unavailable." }
 
             val path = "/0/private/OpenOrders"
             val nonce = nextKrakenNonce()
@@ -2286,26 +2292,27 @@ class LiveTradingClient {
                 if (!resp.isSuccessful) {
                     throw IllegalStateException("Kraken OpenOrders HTTP ${resp.code}")
                 }
-                val openObj = json?.optJSONObject("result")?.optJSONObject("open") ?: error("Missing Kraken open orders")
+                check(errors != null && errors.length() == 0) { "Kraken order verification incomplete." }
+                val openObj = requireNotNull(json).getJSONObject("result").getJSONObject("open")
                 val out = mutableListOf<com.example.domain.engine.OpenOrderItem>()
                 val keys = openObj.keys()
                 while (keys.hasNext()) {
                     val txid = keys.next()
-                    val item = openObj.optJSONObject(txid) ?: continue
-                    val descr = item.optJSONObject("descr") ?: JSONObject()
+                    val item = openObj.getJSONObject(txid)
+                    val descr = item.getJSONObject("descr")
                     val pair = descr.getString("pair").uppercase(Locale.US)
                     val sym = normalizeKrakenPairToSymbol(pair)
-                    val isBuy = descr.optString("type", "buy").equals("buy", ignoreCase = true)
+                    val side = descr.getString("type").lowercase(Locale.US)
+                    check(side == "buy" || side == "sell")
+                    val isBuy = side == "buy"
                     val rawOrdType = descr.optString("ordertype", "limit").lowercase(Locale.US)
                     val ordType = when {
-                        rawOrdType.contains("stop-loss") -> com.example.domain.engine.OrderTicketType.STOP_LIMIT
+                        rawOrdType == "stop-loss" || rawOrdType == "stop-loss-limit" -> com.example.domain.engine.OrderTicketType.STOP_LIMIT
                         rawOrdType.contains("take-profit") -> com.example.domain.engine.OrderTicketType.TAKE_PROFIT
                         rawOrdType == "market" -> com.example.domain.engine.OrderTicketType.MARKET
                         else -> com.example.domain.engine.OrderTicketType.LIMIT
                     }
-                    val vol = item.optString("vol", "0").toDoubleOrNull() ?: 0.0
-                    val volExec = item.optString("vol_exec", "0").toDoubleOrNull() ?: 0.0
-                    val remainingVol = (vol - volExec).coerceAtLeast(0.0)
+                    val remainingVol = KrakenStopChecks.remainingVolume(item)
                     val p1 = descr.optString("price", "0").toDoubleOrNull() ?: 0.0
                     val p2 = descr.optString("price2", "0").toDoubleOrNull() ?: 0.0
                     val (limitPx, stopPx) = when (ordType) {
@@ -2377,9 +2384,7 @@ class LiveTradingClient {
                 if (!resp.isSuccessful) {
                     throw IllegalStateException("Kraken Cancel HTTP ${resp.code}")
                 }
-                val cancellation = json?.optJSONObject("result")
-                check(cancellation != null && cancellation.optInt("count", 0) == 1 &&
-                    !cancellation.optBoolean("pending", false)) { "Kraken cancellation unconfirmed." }
+                check(KrakenStopChecks.cancellationConfirmed(json)) { "Kraken cancellation unconfirmed." }
                 "Cancelled Kraken order $cleanId"
             }
         }

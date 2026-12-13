@@ -19,7 +19,7 @@ data class ProvenancedValue(
 ) {
     fun isStale(nowMs: Long = System.currentTimeMillis()): Boolean =
         quality == MiningDataQuality.STALE ||
-            (fetchedAtMs > 0L && ttlMs > 0L && nowMs - fetchedAtMs > ttlMs)
+            fetchedAtMs <= 0 || nowMs < fetchedAtMs || ttlMs <= 0 || nowMs - fetchedAtMs > ttlMs
 
     companion object {
         const val DEFAULT_TTL_MS = 120_000L
@@ -42,7 +42,7 @@ data class ProvenancedValue(
             if (fetchedAtMs <= 0L) {
                 return estimate(0L, "No fetch timestamp — treat as estimate")
             }
-            if (nowMs - fetchedAtMs > ttlMs) {
+            if (nowMs < fetchedAtMs || ttlMs <= 0 || nowMs - fetchedAtMs > ttlMs) {
                 return stale(fetchedAtMs)
             }
             return if (isRecordedPayoutOrLiveWorker) {

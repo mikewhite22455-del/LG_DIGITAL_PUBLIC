@@ -378,6 +378,19 @@ object AutopilotConfigStore {
 }
 
 object AdaptiveAutopilotEngine {
+    fun validHistory(candles: List<Candle>, timeframe: ChartTimeframe, asOfSec: Long?, minimum: Int): Boolean {
+        if (candles.size < minimum || candles.isEmpty()) return false
+        if (asOfSec != null) {
+            val latest = candles.last().timestampSec
+            if (latest <= 0L || latest > asOfSec || asOfSec - latest >= timeframe.krakenInterval * 120L) return false
+        }
+        return candles.all { c ->
+            c.open.isFinite() && c.close.isFinite() && c.low.isFinite() && c.high.isFinite() &&
+                c.low > 0 && c.low <= minOf(c.open, c.close) && c.high >= maxOf(c.open, c.close) &&
+                c.volume.isFinite() && c.volume >= 0
+        } && (1 until candles.size).all { candles[it].timestampSec > candles[it - 1].timestampSec }
+    }
+
 
     /**
      * Evaluates ALL 11 quant strategies simultaneously on a coin's OHLC candles to produce:
@@ -401,21 +414,13 @@ object AdaptiveAutopilotEngine {
         spreadBps: Double = 0.0
     ): AutopilotEvaluatedAsset? {
         // Only online scans supply a clock. Accept the forming or last completed bar.
-        if (asOfSec != null) {
-            val latest = candles.lastOrNull()?.timestampSec ?: return null
-            if (latest <= 0L || latest > asOfSec || asOfSec - latest >= timeframe.krakenInterval * 120L) return null
-        }
+        if (!validHistory(candles, timeframe, asOfSec, 40)) return null
         // Model half the bid/ask spread on each leg, in addition to order slippage.
         val friction = slippageBps + spreadBps / 2.0
-        if (candles.size < 40 || !spreadBps.isFinite() || spreadBps < 0 ||
+        if (!spreadBps.isFinite() || spreadBps < 0 ||
             feeBps + friction >= 10_000.0 || !priceUsd.isFinite() || priceUsd <= 0.0 ||
             !change24hPct.isFinite() || !volume24hUsd.isFinite() || volume24hUsd < 0 ||
-            !feeBps.isFinite() || feeBps < 0 || !slippageBps.isFinite() || slippageBps < 0 ||
-            candles.any { c ->
-                !c.open.isFinite() || !c.close.isFinite() || !c.low.isFinite() || !c.high.isFinite() ||
-                    c.low <= 0 || c.low > minOf(c.open, c.close) || c.high < maxOf(c.open, c.close) ||
-                    !c.volume.isFinite() || c.volume < 0
-            } || (1 until candles.size).any { candles[it].timestampSec <= candles[it - 1].timestampSec }
+            !feeBps.isFinite() || feeBps < 0 || !slippageBps.isFinite() || slippageBps < 0
         ) return null
         val closes = candles.map { it.close }
         val lastClose = closes.lastOrNull()?.takeIf { it > 0.0 } ?: priceUsd
@@ -496,7 +501,8 @@ object AdaptiveAutopilotEngine {
             symbol = symbol.uppercase(Locale.US),
             exchangeName = exchangeName,
             pairLabel = pairLabel,
-            priceUsd = lastClose,
+            // Indicators are relative to the candle series. Order sizing needs the converted venue mark.
+            priceUsd = priceUsd,
             change24hPct = change24hPct,
             volume24hUsd = volume24hUsd,
             recommendedStrategy = bestStrat,

@@ -1327,7 +1327,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     logs.size - ids.size + pending.size - linked.size)
                 val snapshot = liveTradingClient.fetchLiveAccountBalance(
                     route = LiveExecutionRoute.KRAKEN_DIRECT, stored = creds,
-                    spotPricesUsd = buildSpotPriceMap(), usdToCadRate = state.usdToCadRate
+                    spotPricesUsd = buildSpotPriceMap(), usdToCadRate = apiClient.optimizerFxRate()
                 ).getOrNull()
                 val orders = liveTradingClient.fetchKrakenOpenOrders(creds).getOrNull()
                 val coverage = if (snapshot?.isSynced == true && orders != null) {
@@ -1363,7 +1363,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 route = route,
                 stored = creds,
                 spotPricesUsd = priceMap,
-                usdToCadRate = currentState.usdToCadRate
+                usdToCadRate = apiClient.optimizerFxRate()
             )
             result.fold(
                 onSuccess = { snapshot ->
@@ -2251,7 +2251,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val qty = activeHeldQtyMap(tradeSnap)[clean] ?: 0.0
             val price = currentPriceFor(clean)
                 ?: apiClient.fetchKrakenLiveTicker(clean).getOrNull()?.priceUsd
-                ?: _vaultState.value.holdings.firstOrNull { it.symbol.equals(clean, ignoreCase = true) }?.avgEntryPrice
+                ?: (if (isLive) null else _vaultState.value.holdings.firstOrNull { it.symbol.equals(clean, ignoreCase = true) }?.avgEntryPrice)
                 ?: 0.0
             val orderUsd = qty * price
             if (qty <= 0.0 || price <= 0.0 || orderUsd < 1.0) {
@@ -2721,6 +2721,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                                 fiat = fiat,
                                 fx = fx,
                                 priceUsd = px,
+                                partialExit = isPartial,
                                 customReason = pos.protectionReason ?: action
                             )
                             exitAttempted.add(sym)
@@ -3075,7 +3076,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private suspend fun passesAutopilotHtf(enabled: Boolean, opp: AdaptiveOpportunity): Boolean {
         if (!enabled || opp.signalAction == SignalAction.HOLD) return true
         val h4 = apiClient.fetchCandles(opp.symbol, ChartTimeframe.H4).getOrNull() ?: return opp.signalAction != SignalAction.BUY
-        if (h4.size < 30) return opp.signalAction != SignalAction.BUY
+        if (!AdaptiveAutopilotEngine.validHistory(h4, ChartTimeframe.H4, System.currentTimeMillis() / 1000L, 30))
+            return opp.signalAction != SignalAction.BUY
         val htfSig = TechnicalEngine.evaluateStrategy(h4, StrategyType.TREND_CROSS)
         if (htfSig.action != SignalAction.HOLD && htfSig.action != opp.signalAction) {
             repository.logMemory(
@@ -3097,6 +3099,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         fx: Double,
         priceUsd: Double,
         customReason: String? = null,
+        partialExit: Boolean = false,
         onFill: (com.example.domain.models.LiveOrderReceipt) -> Unit = {}
     ): String {
         val strategyId = "adaptive_${opp.recommendedStrategy.id}"
@@ -3132,15 +3135,20 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     _tradeState.value.liveExecutionRoute != tradeSnap.liveExecutionRoute)) {
                 return "Sell skipped. Execution mode or route changed."
             }
+            var releasedStop = false
             // Cancel any tracked Kraken resting stop-loss before selling so exchange funds are unlocked.
             if (!isBuy && tradeSnap.liveExecutionRoute == LiveExecutionRoute.KRAKEN_DIRECT) {
                 val stopOrders = AutopilotConfigStore.loadNativeStopOrderIds(ctx)
                 val existingStopTxid = stopOrders[symUpper]
+                com.example.domain.engine.KrakenStopChecks.exitBlock(symUpper, orderUsd, priceUsd,
+                    tradeSnap.liveAccountSnapshot, System.currentTimeMillis(), existingStopTxid, partialExit)
+                    ?.let { return "SELL skipped. $it" }
                 if (!existingStopTxid.isNullOrBlank()) {
                     if (liveTradingClient.cancelKrakenOrder(existingStopTxid, creds).isFailure) {
                         AutopilotConfigStore.setManualEntriesHalted(ctx, true)
                         return "SELL paused for $symUpper. Verify the existing Kraken stop order."
                     }
+                    releasedStop = true
                     stopOrders.remove(symUpper)
                     AutopilotConfigStore.saveNativeStopOrderIds(ctx, stopOrders)
                 }
@@ -3148,6 +3156,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             if ((isBuy && AutopilotConfigStore.isManualEntriesHalted(ctx)) ||
                     _tradeState.value.executionMode != ExecutionMode.LIVE ||
                     _tradeState.value.liveExecutionRoute != tradeSnap.liveExecutionRoute) {
+                if (releasedStop) AutopilotConfigStore.setManualEntriesHalted(ctx, true)
                 return if (isBuy) "BUY paused because execution settings changed."
                     else "SELL skipped. Execution settings changed. Verify the Kraken stop immediately."
             }
@@ -3159,7 +3168,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 notionalUsd = orderUsd,
                 priceUsd = priceUsd,
                 strategyId = strategyId,
-                stored = creds
+                stored = creds,
+                requiresUsdStop = tradeSnap.autopilotConfig.exchangeNativeStopLoss
             ).fold(
                 onSuccess = { receipt ->
                     onFill(receipt)
@@ -3219,7 +3229,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         repository.logMemory("KRAKEN_UNCONFIRMED", symUpper, "Verify order · ID ${err.id.orEmpty()}")
                         refreshLiveAccountBalance(silent = true)
                     }
-                    val errTxt = "LIVE Autopilot ${if (isBuy) "BUY" else "SELL"} note: ${err.message ?: "Rejected"}"
+                    if (releasedStop) {
+                        AutopilotConfigStore.setManualEntriesHalted(ctx, true)
+                        repository.logMemory("EXIT_FAILED", symUpper, "Stop canceled. Verify balance and protection immediately.")
+                    }
+                    val warning = if (releasedStop) " · STOP CANCELED · verify protection immediately" else ""
+                    val errTxt = "LIVE Autopilot ${if (isBuy) "BUY" else "SELL"} note: ${err.message ?: "Rejected"}$warning"
                     repository.logMemory("LIVE_AUTOPILOT_ERR", opp.symbol, errTxt)
                     errTxt
                 }
@@ -4100,7 +4115,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     route = LiveExecutionRoute.KRAKEN_DIRECT,
                     stored = creds,
                     spotPricesUsd = spotPriceMap,
-                    usdToCadRate = _tradeState.value.usdToCadRate
+                    usdToCadRate = apiClient.optimizerFxRate()
                 ).getOrElse { err ->
                     _labsState.update {
                         it.copy(
@@ -4409,40 +4424,51 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    private var miningCompareGeneration = 0L
+
     fun selectMiningProfile(profileId: String) {
-        _labsState.update { it.copy(miningDesk = it.miningDesk.copy(selectedProfileId = profileId)) }
+        val id = com.example.domain.engine.MinerHardwareCatalog.canonicalId(profileId)
+        if (id == _labsState.value.miningDesk.selectedProfileId) return
+        miningCompareGeneration++
+        _labsState.update { it.copy(miningDesk = it.miningDesk.copy(
+            selectedProfileId = id, comparing = false, compare = null, error = null)) }
     }
 
     fun refreshMiningDeskCompare(kwhUsd: Double) {
         viewModelScope.launch {
+            val generation = ++miningCompareGeneration
             val profileId = _labsState.value.miningDesk.selectedProfileId
-            val profile = com.example.domain.engine.MinerHardwareCatalog.byId(profileId)
-                ?: com.example.domain.engine.MinerHardwareCatalog.ALL.first()
+            val profile = com.example.domain.engine.MinerHardwareCatalog.ALL.singleOrNull { it.id == profileId }
+                ?: return@launch
+            val requestedAt = System.currentTimeMillis()
             _labsState.update {
-                it.copy(
-                    miningDesk = it.miningDesk.copy(
-                        comparing = true,
-                        error = null,
-                        alerts = com.example.core.MiningProfitAlertStore.load(getApplication())
-                    )
-                )
+                it.copy(miningDesk = it.miningDesk.copy(comparing = true, compare = null, error = null,
+                    alerts = com.example.core.MiningProfitAlertStore.load(getApplication())))
             }
             val nhDeferred = async { niceHashOptimizerClient.fetchPayingQuotes() }
             val viaDeferred = async { viaBtcPublicClient.fetchCoinQuotes() }
+            val fxDeferred = async { apiClient.fetchUsdToCadRate() }
+            val btcDeferred = async { apiClient.fetchMarketTickers() }
             val nhQuotes = nhDeferred.await().getOrDefault(emptyMap())
             val viaQuotes = viaDeferred.await().getOrDefault(emptyList())
-            val tickers = (_marketsState.value.tickersState as? UiState.Success)?.data.orEmpty()
-            val btcUsd = tickers.firstOrNull { it.symbol.equals("BTC", ignoreCase = true) }?.priceUsd ?: 95_000.0
-            val result = com.example.domain.engine.PoolProfitCompareEngine.compare(
-                profile = profile,
-                niceHash = nhQuotes[profile.niceHashAlgorithm.uppercase()],
-                viaBtc = profile.viaBtcCoin?.let { coin -> viaQuotes.firstOrNull { it.coin.equals(coin, ignoreCase = true) } },
-                btcUsd = btcUsd,
-                kwhRateUsd = kwhUsd,
-                usdToCad = _tradeState.value.usdToCadRate
-            )
+            val fx = fxDeferred.await().getOrNull()
+            val btcUsd = btcDeferred.await().getOrNull()?.singleOrNull {
+                it.symbol.equals("BTC", ignoreCase = true)
+            }?.priceUsd
+            if (generation != miningCompareGeneration || _labsState.value.miningDesk.selectedProfileId != profileId)
+                return@launch
+            val result = if (btcUsd != null && fx != null &&
+                com.example.domain.engine.MiningProfitMath.isFreshQuote(requestedAt, System.currentTimeMillis())) {
+                com.example.domain.engine.PoolProfitCompareEngine.compare(
+                    profile = profile,
+                    niceHash = nhQuotes[profile.niceHashAlgorithm.uppercase()],
+                    viaBtc = viaQuotes.singleOrNull { it.coin.equals(profile.viaBtcCoin, true) },
+                    btcUsd = btcUsd, kwhRateUsd = kwhUsd, usdToCad = fx, nowMs = requestedAt
+                ).takeIf { it.niceHash.available || it.viaBtc != null }
+            } else null
             _labsState.update {
-                it.copy(miningDesk = it.miningDesk.copy(comparing = false, compare = result))
+                it.copy(miningDesk = it.miningDesk.copy(comparing = false, compare = result,
+                    error = if (result == null) "Comparison unavailable. Refresh BTC, FX and compatible pool quotes." else null))
             }
         }
     }

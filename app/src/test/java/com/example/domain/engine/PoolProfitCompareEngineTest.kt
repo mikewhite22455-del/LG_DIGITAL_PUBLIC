@@ -62,7 +62,7 @@ class PoolProfitCompareEngineTest {
             niceHash = PoolProfitCompareEngine.NiceHashPayingQuote("SHA256", 4.75e-11),
             viaBtc = null,
             btcUsd = 1.0,
-            kwhRateUsd = 0.50
+            kwhRateUsd = 0.50, nowMs = 1000L
         )
         val rule = MiningProfitAlertRule(
             id = "t1",
@@ -83,7 +83,7 @@ class PoolProfitCompareEngineTest {
             niceHash = PoolProfitCompareEngine.NiceHashPayingQuote("SHA256", 1e-20),
             viaBtc = null,
             btcUsd = 1.0,
-            kwhRateUsd = 1.0
+            kwhRateUsd = 1.0, nowMs = 1000L
         )
         val rule = MiningProfitAlertRule(
             id = "t2",

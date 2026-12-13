@@ -185,7 +185,7 @@ data class MarketplaceOptimizerUi(
 )
 
 data class MiningDeskUi(
-    val selectedProfileId: String = "antminer_z15_pro",
+    val selectedProfileId: String = com.example.domain.engine.MinerHardwareCatalog.DEFAULT_ID,
     val comparing: Boolean = false,
     val compare: com.example.domain.models.PoolProfitCompareResult? = null,
     val workers: List<com.example.domain.models.MiningWorkerSnapshot> = emptyList(),

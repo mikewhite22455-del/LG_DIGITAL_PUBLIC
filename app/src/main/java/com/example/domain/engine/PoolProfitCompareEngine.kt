@@ -38,6 +38,18 @@ object PoolProfitCompareEngine {
         val coinPriceUsd: Double
     )
 
+    private fun sameAlgorithm(expected: String, reported: String): Boolean {
+        val key = reported.trim().uppercase().replace("-", "").replace(" ", "")
+        return when (expected.uppercase()) {
+            "SHA256" -> key == "SHA256" || key == "SHA256D"
+            "EQUIHASH" -> key == "EQUIHASH" || key == "EQUIHASH200,9"
+            else -> key.isNotBlank() && key == expected.uppercase()
+        }
+    }
+
+    fun matchesInputs(result: PoolProfitCompareResult, profileId: String, kwh: Double): Boolean =
+        result.profile.id == MinerHardwareCatalog.canonicalId(profileId) && kwh == result.kwhRateUsd
+
     fun compare(
         profile: MinerHardwareProfile,
         niceHash: NiceHashPayingQuote?,
@@ -54,7 +66,7 @@ object PoolProfitCompareEngine {
         val fx = usdToCad.takeIf { it.isFinite() && it > 0.0 } ?: DEFAULT_USD_TO_CAD
 
         val valid = safeBtcUsd > 0 && kwhRateUsd.isFinite() && kwhRateUsd >= 0 &&
-            profile.wattage >= 0 && usdToCad.isFinite() && usdToCad > 0
+            profile.wattage > 0 && usdToCad in 0.8..2.5
         val nhSide = if (valid && niceHash != null && niceHash.algorithm.equals(profile.niceHashAlgorithm, true) &&
             niceHashFeeRate in 0.0..0.5 && niceHash.paying.isFinite() && niceHash.paying > 0.0) {
             val native = hashrateToNativeUnits(profile.hashrateValue, profile.hashrateUnit)
@@ -81,6 +93,7 @@ object PoolProfitCompareEngine {
         }
 
         val viaSide = if (valid && viaBtc != null && viaBtc.coin.equals(profile.viaBtcCoin, true) &&
+            sameAlgorithm(profile.niceHashAlgorithm, viaBtc.miningAlgorithm) &&
             viaBtcFeeRate in 0.0..0.5 && viaBtc.unitOutputUsd.isFinite() && viaBtc.unitOutputUsd > 0) {
             val units = hashrateInPoolUnit(profile.hashrateValue, profile.hashrateUnit, viaBtc.hashUnit)
             val grossUsd = viaBtc.unitOutputUsd * units
@@ -130,7 +143,8 @@ object PoolProfitCompareEngine {
         cooldownMs: Long = 30L * 60L * 1000L
     ): Pair<Boolean, String> {
         if (!rule.enabled) return false to ""
-        if (rule.profileId != compare.profile.id) return false to ""
+        if (MinerHardwareCatalog.canonicalId(rule.profileId) != compare.profile.id) return false to ""
+        if (!MiningProfitMath.isFreshQuote(compare.comparedAtMs, nowMs)) return false to ""
         if (!rule.minNetUsdPerDay.isFinite()) return false to ""
         val nh = compare.niceHash.takeIf { it.available }?.netUsdPerDay
         val net = when (rule.venue.uppercase()) {
@@ -178,14 +192,14 @@ object PoolProfitCompareEngine {
         val native = hashrateToNativeUnits(value, deviceUnit)
         if (native <= 0.0) return 0.0
         return when (normalizeUnit(poolUnit)) {
-            "H", "H/S" -> native
-            "KH", "KH/S" -> native / 1e3
-            "MH", "MH/S" -> native / 1e6
-            "GH", "GH/S" -> native / 1e9
-            "TH", "TH/S" -> native / 1e12
-            "PH", "PH/S" -> native / 1e15
-            "SOL", "SOL/S" -> native
-            "KSOL", "KSOL/S" -> native / 1e3
+            "H" -> native
+            "KH" -> native / 1e3
+            "MH" -> native / 1e6
+            "GH" -> native / 1e9
+            "TH" -> native / 1e12
+            "PH" -> native / 1e15
+            "SOL" -> native
+            "KSOL" -> native / 1e3
             "MSOL" -> native / 1e6
             else -> 0.0
         }
@@ -220,8 +234,7 @@ object PoolProfitCompareEngine {
     private fun normalizeUnit(unit: String): String =
         unit.trim().uppercase()
             .replace(" ", "")
-            .replace("/S", "")
-            .replace("PERSECOND", "")
+            .let { if (it.endsWith("/S")) it.dropLast(2) else it.removeSuffix("PERSECOND") }
 
     private object FormatUsd {
         fun format(v: Double): String = "%.2f".format(v)

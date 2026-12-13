@@ -230,7 +230,7 @@ class AutopilotForegroundService : Service() {
                             route = route,
                             stored = creds,
                             spotPricesUsd = seedPrices,
-                            usdToCadRate = 1.38
+                            usdToCadRate = apiClient.optimizerFxRate()
                         ).getOrNull()?.takeIf { it.isSynced }
                         if (liveSnap == null || liveSnap.route != route) {
                             _statusText.value = "Live sync unavailable. Check exchange positions."
@@ -335,6 +335,7 @@ class AutopilotForegroundService : Service() {
                     val peaks = AutopilotConfigStore.loadPeakPrices(applicationContext)
                     val tpTrimmed = AutopilotConfigStore.loadTpTrimmedSymbols(applicationContext)
                     val cooldowns = AutopilotConfigStore.loadCooldowns(applicationContext)
+                    var exitNotice: String? = null
                     var actionsTaken = 0
 
                     val remainingHeld = managedHoldings.toMutableList()
@@ -361,17 +362,35 @@ class AutopilotForegroundService : Service() {
                                 val reason = pos.protectionReason ?: "Background $act"
                                 val resOk = if (isLive) {
                                     if (route == LiveExecutionRoute.KRAKEN_DIRECT) {
+                                        if (AutopilotConfigStore.loadExecutionMode(applicationContext) != currentMode ||
+                                            AutopilotConfigStore.loadLiveExecutionRoute(applicationContext) != route) {
+                                            exitNotice = "$sym · Execution changed. Verify the Kraken position."
+                                            return@forEach
+                                        }
                                         val stopIds = AutopilotConfigStore.loadNativeStopOrderIds(applicationContext)
                                         val stopTxid = stopIds[sym]
+                                        val blocked = com.example.domain.engine.KrakenStopChecks.exitBlock(
+                                            sym, sellUsd, px, syncedBook, System.currentTimeMillis(), stopTxid, isPartial)
+                                        if (blocked != null) {
+                                            exitNotice = "$sym · $blocked"
+                                            return@forEach
+                                        }
                                         if (!stopTxid.isNullOrBlank()) {
                                             if (liveClient.cancelKrakenOrder(stopTxid, creds).isFailure) {
                                                 AutopilotConfigStore.setManualEntriesHalted(applicationContext, true)
+                                                exitNotice = "$sym · Stop cancellation unconfirmed. Check Kraken."
                                                 repo.logMemory("STOP_CANCEL_FAILED", sym, "Verify Kraken stop before selling.")
                                                 return@forEach
                                             }
                                             stopIds.remove(sym)
                                             AutopilotConfigStore.saveNativeStopOrderIds(applicationContext, stopIds)
                                         }
+                                    }
+                                    if (AutopilotConfigStore.loadExecutionMode(applicationContext) != currentMode ||
+                                        AutopilotConfigStore.loadLiveExecutionRoute(applicationContext) != route) {
+                                        AutopilotConfigStore.setManualEntriesHalted(applicationContext, true)
+                                        exitNotice = "$sym · Execution changed. Verify stop coverage immediately."
+                                        return@forEach
                                     }
                                     liveClient.executeLiveOrder(
                                         route = route,
@@ -397,6 +416,7 @@ class AutopilotForegroundService : Service() {
                                         if (err is com.example.domain.engine.UnconfirmedOrder) {
                                             repo.logMemory("KRAKEN_UNCONFIRMED", sym, "Verify order · ID ${err.id.orEmpty()}")
                                         }
+                                        exitNotice = "$sym · Exit failed. Verify balance and stop immediately."
                                         repo.logMemory("EXIT_FAILED", sym, "Verify balance and stop immediately.")
                                     }.isSuccess
                                 } else {
@@ -452,7 +472,7 @@ class AutopilotForegroundService : Service() {
                     val scan = apiClient.scanEntireExchangeMarket(liveExchange, scanFx).getOrNull()
                     val scannedMarketsCount = scan?.totalMarketsScanned ?: 0
                     val topScannedSymbol = scan?.candidates?.firstOrNull()?.symbol?.uppercase(Locale.US)
-                    if ((!isLive || actionsTaken == 0) && !drawdownLocked && !manualEntriesHalted && openCount < cfg.maxConcurrentCoins && liveCashUsd >= 10.0) {
+                    if (exitNotice == null && (!isLive || actionsTaken == 0) && !drawdownLocked && !manualEntriesHalted && openCount < cfg.maxConcurrentCoins && liveCashUsd >= 10.0) {
                         val topCand = scan?.candidates?.take(12).orEmpty()
                         for (tk in topCand) {
                             val sym = tk.symbol.uppercase(Locale.US)
@@ -478,7 +498,8 @@ class AutopilotForegroundService : Service() {
                             if (eval.consensusAction == SignalAction.BUY && eval.opportunity.profitScore >= 64.0) {
                                 if (acct.htfConfirmation) {
                                     val h4 = apiClient.fetchCandles(sym, ChartTimeframe.H4).getOrNull() ?: continue
-                                    if (h4.size < 30 || TechnicalEngine.evaluateStrategy(h4,
+                                    if (!AdaptiveAutopilotEngine.validHistory(h4, ChartTimeframe.H4, System.currentTimeMillis() / 1000L, 30) ||
+                                        TechnicalEngine.evaluateStrategy(h4,
                                             com.example.domain.models.StrategyType.TREND_CROSS).action == SignalAction.SELL) continue
                                 }
                                 if (cfg.maxSpreadBps > 0) {
@@ -528,7 +549,8 @@ class AutopilotForegroundService : Service() {
                                             notionalUsd = orderUsd,
                                             priceUsd = px,
                                             strategyId = strategyId,
-                                            stored = creds
+                                            stored = creds,
+                                            requiresUsdStop = cfg.exchangeNativeStopLoss
                                         ).onSuccess { receipt ->
                                             entryMark = receipt.fillPriceUsd ?: px
                                             repo.recordLiveAutopilotFill(
@@ -622,6 +644,7 @@ class AutopilotForegroundService : Service() {
                         " · Scanner: $scannedMarketsCount mkts${topScannedSymbol?.let { " (Top $it)" }.orEmpty()}"
                     } else ""
                     val detail = when {
+                        exitNotice != null -> exitNotice.orEmpty()
                         entryBlock != null -> "Buy skipped. $entryBlock"
                         drawdownLocked -> "Drawdown lock · $openCount slots used; new buys paused.$scanTag"
                         manualEntriesHalted -> "Exit-Only · $openCount slots used; new buys paused.$scanTag"

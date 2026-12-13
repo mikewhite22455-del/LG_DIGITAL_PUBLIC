@@ -6,13 +6,17 @@ import com.example.domain.models.MinerHardwareProfile
 /** Public manufacturer-rated profiles used by the Miner desk compare tool. */
 object MinerHardwareCatalog {
 
+    const val DEFAULT_ID = "antminer-z15-pro"
+
+    fun canonicalId(id: String) = if (id == "antminer_z15_pro") DEFAULT_ID else id
+
     val ALL: List<MinerHardwareProfile> = listOf(
         MinerHardwareProfile(
-            id = "antminer-z15-pro",
+            id = DEFAULT_ID,
             name = "Antminer Z15 Pro",
             brand = "Bitmain",
             hardwareClass = MinerHardwareClass.ASIC,
-            algorithmLabel = "Equihash 192,7",
+            algorithmLabel = "Equihash (ZEC)",
             niceHashAlgorithm = "EQUIHASH",
             viaBtcCoin = "ZEC",
             hashrateValue = 840.0,
@@ -85,7 +89,7 @@ object MinerHardwareCatalog {
     )
 
     fun byId(id: String): MinerHardwareProfile =
-        ALL.firstOrNull { it.id == id } ?: ALL.first()
+        ALL.firstOrNull { it.id == canonicalId(id) } ?: ALL.first()
 
     fun asicFirst(): List<MinerHardwareProfile> =
         ALL.sortedBy { if (it.hardwareClass == MinerHardwareClass.ASIC) 0 else 1 }

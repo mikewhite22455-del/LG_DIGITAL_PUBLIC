@@ -21,13 +21,9 @@ internal object EntryBudget {
         if (!asset.quantity.isFinite() || asset.quantity < 0 ||
             !asset.priceUsd.isFinite() || asset.priceUsd <= 0) return@filter true
         if (asset.quantity * asset.priceUsd < 10.0) return@filter false
-        orders.none { stop ->
-            stop.symbol.equals(asset.symbol, true) && stop.isLive && !stop.isBuy &&
-                stop.status.equals("open", true) && stop.orderType == OrderTicketType.STOP_LIMIT &&
-                stop.stopPriceUsd.isFinite() && stop.stopPriceUsd > 0 &&
-                stop.quantity.isFinite() && stop.quantity >= asset.quantity * 0.995 &&
-                stop.quantity <= asset.quantity * 1.000001
-        }
+        val stop = KrakenStopChecks.openSellStops(asset.symbol, orders).singleOrNull()
+        stop == null || !KrakenStopChecks.validStop(stop) ||
+            stop.quantity < asset.quantity * 0.995 || stop.quantity > asset.quantity * 1.000001
     }.map { it.symbol }
 
     fun coverageReport(holdings: List<com.example.domain.models.LiveAssetHolding>,
@@ -35,15 +31,12 @@ internal object EntryBudget {
         val assets = holdings.filter { it.quantity > 0.0 }.sortedByDescending { it.valueUsd }
         if (assets.isEmpty()) return "No spot holdings returned."
         return (listOf("Spot stop coverage · open sell stops only") + assets.map { asset ->
-            val stops = orders.filter {
-                it.isLive && !it.isBuy && it.orderType == OrderTicketType.STOP_LIMIT &&
-                    it.status.equals("open", true) && it.symbol.equals(asset.symbol, true) &&
-                    it.quantity.isFinite() && it.quantity > 0 && it.stopPriceUsd.isFinite() && it.stopPriceUsd > 0
-            }
+            val stops = KrakenStopChecks.openSellStops(asset.symbol, orders)
             val prefix = asset.symbol + " · "
             when {
                 stops.isEmpty() -> prefix + "No open stop found"
                 stops.size > 1 -> prefix + "Review ${stops.size} sell stops"
+                !KrakenStopChecks.validStop(stops.single()) -> prefix + "Invalid stop details"
                 else -> {
                     val stop = stops.single()
                     val pct = stop.quantity / asset.quantity * 100.0
