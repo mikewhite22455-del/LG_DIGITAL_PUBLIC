@@ -50,10 +50,13 @@ object PoolProfitCompareEngine {
         nowMs: Long = System.currentTimeMillis()
     ): PoolProfitCompareResult {
         val powerUsd = powerCostUsdPerDay(profile.wattage, kwhRateUsd)
-        val safeBtcUsd = btcUsd.takeIf { it.isFinite() && it > 0.0 } ?: 1.0
+        val safeBtcUsd = btcUsd.takeIf { it.isFinite() && it > 0.0 } ?: 0.0
         val fx = usdToCad.takeIf { it.isFinite() && it > 0.0 } ?: DEFAULT_USD_TO_CAD
 
-        val nhSide = if (niceHash != null && niceHash.paying.isFinite() && niceHash.paying > 0.0) {
+        val valid = safeBtcUsd > 0 && kwhRateUsd.isFinite() && kwhRateUsd >= 0 &&
+            profile.wattage >= 0 && usdToCad.isFinite() && usdToCad > 0
+        val nhSide = if (valid && niceHash != null && niceHash.algorithm.equals(profile.niceHashAlgorithm, true) &&
+            niceHashFeeRate in 0.0..0.5 && niceHash.paying.isFinite() && niceHash.paying > 0.0) {
             val native = hashrateToNativeUnits(profile.hashrateValue, profile.hashrateUnit)
             val grossBtc = niceHash.paying * native / 1e8
             side(
@@ -77,7 +80,8 @@ object PoolProfitCompareEngine {
             )
         }
 
-        val viaSide = if (viaBtc != null && profile.viaBtcCoin != null) {
+        val viaSide = if (valid && viaBtc != null && viaBtc.coin.equals(profile.viaBtcCoin, true) &&
+            viaBtcFeeRate in 0.0..0.5 && viaBtc.unitOutputUsd.isFinite() && viaBtc.unitOutputUsd > 0) {
             val units = hashrateInPoolUnit(profile.hashrateValue, profile.hashrateUnit, viaBtc.hashUnit)
             val grossUsd = viaBtc.unitOutputUsd * units
             val grossBtc = if (safeBtcUsd > 0.0) grossUsd / safeBtcUsd else 0.0
@@ -94,21 +98,22 @@ object PoolProfitCompareEngine {
             null
         }
 
+        val comparable = nhSide.available && viaSide?.available == true
         val better = when {
-            viaSide == null -> "NiceHash"
+            !comparable -> null
             nhSide.netUsdPerDay > viaSide.netUsdPerDay -> "NiceHash"
             viaSide.netUsdPerDay > nhSide.netUsdPerDay -> "ViaBTC"
             else -> null
         }
         val delta = when {
-            viaSide == null -> 0.0
+            !comparable -> 0.0
             else -> abs(nhSide.netUsdPerDay - viaSide.netUsdPerDay)
         }
 
         return PoolProfitCompareResult(
             profile = profile,
             niceHash = nhSide,
-            viaBtc = viaSide,
+            viaBtc = viaSide?.takeIf { it.available },
             betterVenue = better,
             netDeltaUsdPerDay = delta,
             kwhRateUsd = kwhRateUsd,
@@ -126,10 +131,13 @@ object PoolProfitCompareEngine {
     ): Pair<Boolean, String> {
         if (!rule.enabled) return false to ""
         if (rule.profileId != compare.profile.id) return false to ""
+        if (!rule.minNetUsdPerDay.isFinite()) return false to ""
+        val nh = compare.niceHash.takeIf { it.available }?.netUsdPerDay
         val net = when (rule.venue.uppercase()) {
             "VIABTC" -> compare.viaBtc?.netUsdPerDay
-            "BEST" -> listOfNotNull(compare.niceHash.netUsdPerDay, compare.viaBtc?.netUsdPerDay).maxOrNull()
-            else -> compare.niceHash.netUsdPerDay
+            "BEST" -> if (nh != null && compare.viaBtc != null) maxOf(nh, compare.viaBtc.netUsdPerDay) else null
+            "NICEHASH" -> nh
+            else -> null
         } ?: return false to ""
         if (net >= rule.minNetUsdPerDay) return false to ""
         if (rule.lastTriggeredAtMs > 0L && nowMs - rule.lastTriggeredAtMs < cooldownMs) {
@@ -161,11 +169,12 @@ object PoolProfitCompareEngine {
             "SOL" -> v
             "KSOL" -> v * 1e3
             "MSOL" -> v * 1e6
-            else -> v
+            else -> 0.0
         }
     }
 
     fun hashrateInPoolUnit(value: Double, deviceUnit: String, poolUnit: String): Double {
+        if (normalizeUnit(deviceUnit).endsWith("SOL") != normalizeUnit(poolUnit).endsWith("SOL")) return 0.0
         val native = hashrateToNativeUnits(value, deviceUnit)
         if (native <= 0.0) return 0.0
         return when (normalizeUnit(poolUnit)) {
@@ -177,7 +186,8 @@ object PoolProfitCompareEngine {
             "PH", "PH/S" -> native / 1e15
             "SOL", "SOL/S" -> native
             "KSOL", "KSOL/S" -> native / 1e3
-            else -> native
+            "MSOL" -> native / 1e6
+            else -> 0.0
         }
     }
 

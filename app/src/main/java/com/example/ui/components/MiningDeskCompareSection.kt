@@ -204,10 +204,11 @@ private fun CompareResultCard(result: PoolProfitCompareResult) {
             style = MaterialTheme.typography.labelSmall,
             color = LgColors.InkMuted
         )
-        SideBlock(result.niceHash, result.usdToCad)
+        if (result.niceHash.available) SideBlock(result.niceHash, result.usdToCad)
+        else Text("NiceHash estimate unavailable", color = LgColors.InkMuted)
         result.viaBtc?.let { SideBlock(it, result.usdToCad) }
             ?: Text(
-                "ViaBTC: no public unit output for this algorithm — NiceHash-only estimate.",
+                "ViaBTC estimate unavailable",
                 style = MaterialTheme.typography.labelSmall,
                 color = LgColors.InkMuted
             )

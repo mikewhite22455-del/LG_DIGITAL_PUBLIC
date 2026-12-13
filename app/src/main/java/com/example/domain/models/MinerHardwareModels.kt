@@ -36,7 +36,10 @@ data class PoolSideEstimate(
     val netUsdPerDay: Double,
     val netCadPerDay: Double,
     val detail: String
-)
+) {
+    val available: Boolean get() = grossBtcPerDay.isFinite() && grossBtcPerDay > 0 &&
+        netUsdPerDay.isFinite() && netCadPerDay.isFinite()
+}
 
 data class PoolProfitCompareResult(
     val profile: MinerHardwareProfile,

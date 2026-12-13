@@ -41,7 +41,7 @@ class ViaBtcPublicClient {
                             PoolProfitCompareEngine.ViaBtcCoinQuote(
                                 coin = coin,
                                 miningAlgorithm = row.optString("mining_algorithm"),
-                                hashUnit = row.optString("hash_unit").ifBlank { "TH/s" },
+                                hashUnit = row.optString("hash_unit"),
                                 unitOutputCoin = num(row.opt("unit_output")),
                                 unitOutputUsd = num(row.opt("unit_output_currency")),
                                 coinPriceUsd = num(row.opt("coin_price"))

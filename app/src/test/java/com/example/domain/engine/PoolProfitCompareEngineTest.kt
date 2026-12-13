@@ -100,4 +100,27 @@ class PoolProfitCompareEngineTest {
         )
         assertFalse(fired)
     }
+
+    @Test fun noFalseWinnerOrMissingQuoteAlert() {
+        val profile = MinerHardwareCatalog.byId("antminer-z15-pro")
+        val rule = MiningProfitAlertRule(id="z", profileId=profile.id, venue="NiceHash", minNetUsdPerDay=100.0)
+        for (q in listOf(null, PoolProfitCompareEngine.NiceHashPayingQuote("SHA256", 1.0))) {
+            val r = PoolProfitCompareEngine.compare(profile,q,null,45000.0)
+            assertFalse(r.niceHash.available)
+            assertEquals(null,r.betterVenue)
+            assertFalse(PoolProfitCompareEngine.evaluateAlert(rule,r).first)
+        }
+        val q = PoolProfitCompareEngine.NiceHashPayingQuote("EQUIHASH", 0.01)
+        val single = PoolProfitCompareEngine.compare(profile,q,null,45000.0)
+        assertTrue(single.niceHash.available)
+        assertEquals(null,single.betterVenue)
+        assertFalse(PoolProfitCompareEngine.compare(profile,q,null,Double.NaN).niceHash.available)
+    }
+
+    @Test fun equihashUnits() {
+        assertEquals(0.84,PoolProfitCompareEngine.hashrateInPoolUnit(840.0,"kSol/s","MSol/s"),1e-9)
+        for (unit in listOf("TH/s","unknown")) {
+            assertEquals(0.0,PoolProfitCompareEngine.hashrateInPoolUnit(840.0,"kSol/s",unit),0.0)
+        }
+    }
 }
