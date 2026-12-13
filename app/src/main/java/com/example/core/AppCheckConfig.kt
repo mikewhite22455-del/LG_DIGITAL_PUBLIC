@@ -219,12 +219,8 @@ fun configureAppCheck(context: Context, intent: Intent?) {
             return
         }
 
-        // Compile-time R.string keeps the key linked through R8/shrinker (see keep.xml).
-        val siteKey = try {
-            context.getString(R.string.recaptcha_site_key).trim()
-        } catch (_: Exception) {
-            ""
-        }
+        // Use the linked resource directly rather than assuming an Android package name at runtime.
+        val siteKey = context.getString(R.string.recaptcha_site_key).trim()
         if (siteKey.isNotBlank()) {
             val key = "recaptcha:$siteKey"
             if (installedProviderKey != key) {
