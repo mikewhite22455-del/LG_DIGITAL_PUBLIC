@@ -161,6 +161,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private fun observeEncryptedCredentials() {
         viewModelScope.launch {
             credentialStore.credentialsFlow.collect { creds ->
+                auditGeneration++
+                _tradeState.update { it.copy(krakenAudit = "", krakenChecking = false) }
                 _exchangeConfigState.update { it.copy(credentials = creds) }
                 _tradeState.update { it.copy(liveConnectors = liveTradingClient.getConnectorStatuses(creds)) }
                 _labsState.update { it.copy(homeMine = it.homeMine.copy(hasNiceHashApiKeys = creds.hasNiceHash)) }
@@ -1298,6 +1300,30 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun pullHistoricalBacktestData() {
         val state = _tradeState.value
         loadTradeContext(state.symbol, state.timeframe, state.strategy)
+    }
+
+    private var auditGeneration = 0L
+    fun reconcileKraken() {
+        val state = _tradeState.value
+        if (state.executionMode != ExecutionMode.LIVE || state.liveExecutionRoute != LiveExecutionRoute.KRAKEN_DIRECT ||
+            state.krakenChecking) return
+        val generation = ++auditGeneration
+        _tradeState.update { it.copy(krakenChecking = true, krakenAudit = "Checking saved order IDs…") }
+        viewModelScope.launch {
+            val report = try {
+                val creds = credentialStore.getCredentials()
+                val logs = db.appDao().autopilotAuditLogs().filter { it.isLiveAutopilotRecord() }
+                val ids = logs.mapNotNull { com.example.domain.engine.KrakenAudit.orderId(it.reason) }
+                liveTradingClient.auditKrakenOrders(creds, ids.toSet(), logs.size - ids.size)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                "Order verification incomplete. Check connection and retry."
+            }
+            if (generation == auditGeneration) _tradeState.update {
+                it.copy(krakenChecking = false, krakenAudit = report)
+            }
+        }
     }
 
     fun refreshLiveAccountBalance(silent: Boolean = false) {

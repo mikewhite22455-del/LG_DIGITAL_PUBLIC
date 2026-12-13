@@ -169,6 +169,9 @@ interface AppDao {
     @Query("DELETE FROM paper_holdings")
     suspend fun clearHoldings()
 
+    @Query("SELECT * FROM trade_log WHERE strategyId LIKE 'adaptive_%' OR strategyId LIKE 'live_adaptive_%' ORDER BY timestampMs, id")
+    suspend fun autopilotAuditLogs(): List<TradeLogEntity>
+
     @Query("SELECT * FROM trade_log ORDER BY timestampMs DESC LIMIT 100")
     fun observeTradeLog(): Flow<List<TradeLogEntity>>
 

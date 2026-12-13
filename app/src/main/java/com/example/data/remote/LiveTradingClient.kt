@@ -1470,6 +1470,51 @@ class LiveTradingClient {
         KrakenBuyGuard.restricted(accountTag(resolveSecret(stored.krakenApiKey, BuildConfig.KRAKEN_API_KEY)),
             symbol, System.currentTimeMillis())
 
+    suspend fun auditKrakenOrders(stored: EncryptedExchangeCredentials, ids: Set<String>, skipped: Int): String =
+        withContext(Dispatchers.IO) {
+            val key = resolveSecret(stored.krakenApiKey, BuildConfig.KRAKEN_API_KEY)
+            val secret = resolveSecret(stored.krakenApiSecret, BuildConfig.KRAKEN_API_SECRET)
+            if (key.isBlank() || secret.isBlank()) return@withContext "Connect Kraken to check orders."
+            if (ids.isEmpty()) return@withContext "No saved Kraken Autopilot order IDs. P&L unavailable."
+            val rows = mutableListOf<com.example.domain.engine.AuditOrder>()
+            val path = "/0/private/QueryOrders"
+            for ((index, batch) in ids.chunked(50).withIndex()) {
+                if (index > 0) kotlinx.coroutines.delay(3500L)
+                val nonce = nextKrakenNonce()
+                val body = "nonce=$nonce&txid=" + urlEnc(batch.joinToString(","))
+                val request = Request.Builder().url("https://api.kraken.com$path")
+                    .header("API-Key", key)
+                    .header("API-Sign", signKrakenRequest(path, nonce, body, secret))
+                    .post(body.toRequestBody(formMediaType)).build()
+                client.newCall(request).execute().use { response ->
+                    check(response.isSuccessful)
+                    val json = JSONObject(response.body?.string().orEmpty())
+                    val errors = json.getJSONArray("error")
+                    if (errors.length() > 0) {
+                        return@withContext if (errors.toString().contains("Permission", true))
+                            "Kraken denied order history access. Check open and closed order query permissions."
+                        else "Kraken could not verify order history. P&L unavailable."
+                    }
+                    val orders = json.getJSONObject("result")
+                    for (id in batch) {
+                        val order = orders.optJSONObject(id) ?: continue
+                        val desc = order.getJSONObject("descr")
+                        val side = desc.getString("type")
+                        val pair = desc.getString("pair")
+                        require(side in setOf("buy","sell") && pair.isNotBlank())
+                        val qty = order.getString("vol_exec").toBigDecimal()
+                        val cost = order.getString("cost").toBigDecimal()
+                        val fee = order.getString("fee").toBigDecimal()
+                        require(qty.signum() >= 0 && fee.signum() >= 0 && cost.signum() == qty.signum())
+                        val time = order.optDouble("closetm", 0.0).takeIf { it > 0 } ?: order.getDouble("opentm")
+                        rows += com.example.domain.engine.AuditOrder(id, pair, side, order.getString("status"),
+                            (time * 1000000).toLong(), qty, cost, fee)
+                    }
+                }
+            }
+            com.example.domain.engine.KrakenAudit.summarize(ids, rows, skipped)
+        }
+
     private fun checkKrakenBuy(pair: String, volume: String, key: String, secret: String) {
         val quote = requireNotNull(KrakenBuyGuard.quote(pair)) { "Unsupported quote for $pair. Buy skipped." }
         fun resultOf(request: Request): JSONObject = client.newCall(request).execute().use { response ->

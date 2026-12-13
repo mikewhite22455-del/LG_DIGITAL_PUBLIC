@@ -102,6 +102,8 @@ data class TradeUiState(
     val isSyncingLiveBalance: Boolean = false,
     val liveBalanceError: String? = null,
     val autopilotConfig: com.example.domain.engine.AutopilotAdvancedConfig = com.example.domain.engine.AutopilotAdvancedConfig(),
+    val krakenAudit: String = "",
+    val krakenChecking: Boolean = false,
     val autopilotTelemetry: com.example.domain.engine.AutopilotTelemetrySummary = com.example.domain.engine.AutopilotTelemetrySummary(),
     val backgroundAutopilotEnabled: Boolean = false,
     val backgroundServiceRunning: Boolean = false,

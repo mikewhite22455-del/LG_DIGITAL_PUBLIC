@@ -74,6 +74,10 @@ fun AutopilotAdvancedControlsSection(
     onTriggerCycleNow: () -> Unit,
     onClosePositionNow: (String) -> Unit,
     onInspectCoin: (String) -> Unit,
+    showKrakenAudit: Boolean = false,
+    auditText: String = "",
+    auditBusy: Boolean = false,
+    onReconcileKraken: () -> Unit = {},
     backgroundAutopilotEnabled: Boolean = false,
     backgroundServiceRunning: Boolean = false,
     backgroundServiceStatus: String = "Standby — enable for screen-off stops & auto-trading.",
@@ -185,6 +189,13 @@ fun AutopilotAdvancedControlsSection(
                     valueColor = LgColors.Gold,
                     modifier = Modifier.weight(1f)
                 )
+            }
+
+            if (showKrakenAudit) {
+                Button(onClick = onReconcileKraken, enabled = !auditBusy, modifier = Modifier.fillMaxWidth()) {
+                    Text(if (auditBusy) "Checking Kraken…" else "Check Kraken orders (read only)")
+                }
+                if (auditText.isNotBlank()) Text(auditText, color = LgColors.CyanGlow)
             }
 
             if (telemetry.drawdownLockActive || telemetry.manualEntriesHalted) {

@@ -1257,6 +1257,7 @@ fun LgDigitalAppShell(
                             onRefreshLiveBalance = { viewModel.refreshLiveAccountBalance(silent = false) },
                             onOpenExchangeConfig = { showExchangeConfig = true },
                             onUpdateAutopilotConfig = viewModel::updateAutopilotConfig,
+                            onReconcileKraken = viewModel::reconcileKraken,
                             onTriggerAutopilotCycleNow = viewModel::triggerAutopilotCycleNow,
                             onExecuteAdaptiveOpportunityNow = viewModel::executeAdaptiveOpportunityNow,
                             onCloseAutopilotPositionNow = viewModel::closeAutopilotPositionNow,

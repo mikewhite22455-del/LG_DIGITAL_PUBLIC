@@ -128,6 +128,7 @@ fun TradeScreen(
     onRefreshLiveBalance: () -> Unit = {},
     onOpenExchangeConfig: () -> Unit = {},
     onUpdateAutopilotConfig: (com.example.domain.engine.AutopilotAdvancedConfig) -> Unit = {},
+    onReconcileKraken: () -> Unit = {},
     onTriggerAutopilotCycleNow: () -> Unit = {},
     onExecuteAdaptiveOpportunityNow: (AdaptiveOpportunity) -> Unit = {},
     onCloseAutopilotPositionNow: (String) -> Unit = {},
@@ -360,6 +361,7 @@ fun TradeScreen(
                         onScanExchangeMarket = onScanExchangeMarket,
                         onApplyAdaptiveOpportunity = onApplyAdaptiveOpportunity,
                         onUpdateAutopilotConfig = onUpdateAutopilotConfig,
+                        onReconcileKraken = onReconcileKraken,
                         onTriggerAutopilotCycleNow = onTriggerAutopilotCycleNow,
                         onExecuteAdaptiveOpportunityNow = onExecuteAdaptiveOpportunityNow,
                         onCloseAutopilotPositionNow = onCloseAutopilotPositionNow,
@@ -405,6 +407,7 @@ fun TradeScreen(
                         onScanExchangeMarket = onScanExchangeMarket,
                         onApplyAdaptiveOpportunity = onApplyAdaptiveOpportunity,
                         onUpdateAutopilotConfig = onUpdateAutopilotConfig,
+                        onReconcileKraken = onReconcileKraken,
                         onTriggerAutopilotCycleNow = onTriggerAutopilotCycleNow,
                         onExecuteAdaptiveOpportunityNow = onExecuteAdaptiveOpportunityNow,
                         onCloseAutopilotPositionNow = onCloseAutopilotPositionNow,
@@ -829,6 +832,7 @@ private fun AdaptiveTraderCard(
     onScanExchangeMarket: () -> Unit,
     onApplyAdaptiveOpportunity: (AdaptiveOpportunity) -> Unit,
     onUpdateAutopilotConfig: (com.example.domain.engine.AutopilotAdvancedConfig) -> Unit,
+    onReconcileKraken: () -> Unit = {},
     onTriggerAutopilotCycleNow: () -> Unit,
     onExecuteAdaptiveOpportunityNow: (AdaptiveOpportunity) -> Unit,
     onCloseAutopilotPositionNow: (String) -> Unit,
@@ -1142,6 +1146,11 @@ private fun AdaptiveTraderCard(
         // 4b. Adaptive Autopilot v2 Telemetry, Managed Positions & Protection Tuning
         com.example.ui.components.AutopilotAdvancedControlsSection(
             config = tradeState.autopilotConfig,
+            showKrakenAudit = tradeState.executionMode == ExecutionMode.LIVE &&
+                tradeState.liveExecutionRoute == LiveExecutionRoute.KRAKEN_DIRECT,
+            auditText = tradeState.krakenAudit,
+            auditBusy = tradeState.krakenChecking,
+            onReconcileKraken = onReconcileKraken,
             telemetry = tradeState.autopilotTelemetry,
             fiat = fiat,
             fx = fx,
