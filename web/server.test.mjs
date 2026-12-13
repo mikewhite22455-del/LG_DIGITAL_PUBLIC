@@ -485,7 +485,7 @@ test("compliance pages, SEO files, healthz, security headers, and Kraken Pro liv
     assert.equal(asicCall.affiliateActive, false);
     assert.equal(affBody.founderPassUrl, "https://buy.stripe.com/lg-digital-founder-lifetime");
     assert.equal(affBody.playStoreUrl, "https://play.google.com/store/apps/details?id=com.aistudio.lgdigital.kxrmqp");
-    assert.equal(affBody.androidApkUrl, "https://github.com/mikewhite22455-del/LG_DIGITAL_PUBLIC/actions/runs/49140178807/artifacts/16687408017");
+    assert.equal(affBody.androidApkUrl, "https://github.com/mikewhite22455-del/LG_DIGITAL_PUBLIC/releases/download/v2.5.17/LG-Digital-2.5.17.apk");
     assert.equal(affBody.appVersion, "2.5.17");
     const homepage = await (await fetch(base)).text();
     const apkLink = homepage.match(/id="download-apk-btn"\s+href="([^"]+)"/);
