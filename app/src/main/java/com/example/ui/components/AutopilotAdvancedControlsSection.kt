@@ -388,16 +388,16 @@ fun AutopilotAdvancedControlsSection(
                     )
                     Text(
                         text = if (isBatteryUnrestricted) {
-                            "Android will not sleep LIVE Autopilot or Optimizer Scanner."
+                            "Android can still stop background scans. Check open orders regularly."
                         } else {
-                            "Opens App Info → Battery → Unrestricted for 24/7 LIVE scanning."
+                            "Opens App Info → Battery → Unrestricted. Background time limits still apply."
                         },
                         style = MaterialTheme.typography.labelSmall,
                         color = LgColors.InkMuted
                     )
                 }
                 StatusPill(
-                    text = if (isBatteryUnrestricted) "24/7 OK" else "SETTINGS",
+                    text = if (isBatteryUnrestricted) "UNRESTRICTED" else "SETTINGS",
                     color = if (isBatteryUnrestricted) LgColors.Turquoise else LgColors.GoldBright
                 )
             }

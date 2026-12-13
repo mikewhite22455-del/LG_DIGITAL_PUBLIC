@@ -46,7 +46,7 @@ import java.util.Locale
 import kotlin.math.max
 
 /**
- * Play-compliant dataSync Foreground Service that keeps Adaptive Autopilot v2
+ * User-visible dataSync Foreground Service that keeps Adaptive Autopilot v2
  * scanning markets, checking Hard Stop-Loss / Dynamic Trailing Stop / Take-Profit locks,
  * evaluating paper limit/stop orders, and executing buys & sells even while the app
  * is backgrounded or the screen is off.
@@ -105,7 +105,7 @@ class AutopilotForegroundService : Service() {
         val initialNotif = buildNotification(
             modeLabel = if (isLive) "LIVE ($routeName)" else "PAPER",
             profileName = profileName,
-            detail = "Autopilot & Optimizer Scanner active — stays running when app is closed."
+            detail = "Background scan starting. Android may limit runtime."
         )
         runCatching {
             ServiceCompat.startForeground(
@@ -118,6 +118,10 @@ class AutopilotForegroundService : Service() {
                     0
                 }
             )
+        }.onFailure {
+            stopSelfSafely()
+            _statusText.value = "Android could not start background monitoring. Check your orders."
+            return START_NOT_STICKY
         }
         _isRunning.value = true
         _statusText.value = "Autopilot & Optimizer Scanner active ($profileName · ${if (isLive) "LIVE" else "PAPER"})"
@@ -727,6 +731,12 @@ class AutopilotForegroundService : Service() {
         _statusText.value = "Background Autopilot stopped."
         runCatching { ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE) }
         stopSelf()
+    }
+
+    override fun onTimeout(startId: Int, fgsType: Int) {
+        // Android gives dataSync services only a few seconds to stop.
+        stopSelfSafely()
+        _statusText.value = "Android paused background monitoring. Review positions and open orders."
     }
 
     override fun onDestroy() {
