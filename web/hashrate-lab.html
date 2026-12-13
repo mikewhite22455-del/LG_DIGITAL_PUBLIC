@@ -436,7 +436,7 @@
             <a href="#hl-asics" class="btn btn-ghost btn-sm">47 Top ASICs &amp; Fleet</a>
             <a href="#hl-pool-compare" class="btn btn-ghost btn-sm">NiceHash vs ViaBTC</a>
             <a href="#hl-howto" class="btn btn-ghost btn-sm">Buyer Lab</a>
-            <a href="#hl-optimizer" class="btn btn-ghost btn-sm">Top-10 Optimizer</a>
+            <a href="#hl-optimizer" class="btn btn-ghost btn-sm">Market quotes</a>
             <a href="#hl-order" class="btn btn-ghost btn-sm">Order Sim</a>
             <a href="#hl-profit" class="btn btn-ghost btn-sm">Real P&amp;L</a>
           </div>
@@ -515,7 +515,7 @@
         <div class="panel-heading">
           <div>
             <p class="eyebrow" style="color:var(--teal)">02 · INTERACTIVE NICEHASH VIRTUAL MINING STUDIO</p>
-            <h2 id="hl-virtual-heading" class="nh-font">Scan Live Packages &amp; Watch Real-Time Payout Progress (<span data-curr-label>CAD</span>)</h2>
+            <h2 id="hl-virtual-heading" class="nh-font">Market quotes and separate rental simulation (<span data-curr-label>CAD</span>)</h2>
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center">
             <button type="button" class="hl-chip active" data-vm-mode="rentals">Hashpower Rentals</button>
@@ -524,7 +524,7 @@
           </div>
         </div>
         <p class="tool-note">
-          Pick any live NiceHash rental or EasyMining package below, set your budget in <strong data-curr-label>CAD</strong>, run the real-time virtual payout line chart, or click <strong>Buy on NiceHash →</strong> to open that exact package directly on NiceHash.
+          Rental listings show rates only. Solo BTC estimates use stated odds and fee-adjusted rewards. The chart uses a separate sample rental and never displays actual payouts.
         </p>
 
         <div class="tool-grid" style="margin-top:1rem">
@@ -539,7 +539,7 @@
           <div class="tool-result-card">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap">
               <div>
-                <p class="eyebrow" style="margin:0;color:var(--teal)">VIRTUAL MINING LIVE DASHBOARD</p>
+                <p class="eyebrow" style="margin:0;color:var(--teal)">STANDALONE SAMPLE SIMULATION</p>
                 <strong id="hl-vm-selected-title" class="nh-font" style="font-size:1.05rem">SHA256AsicBoost · BTC</strong>
               </div>
               <span id="hl-vm-state-pill" class="venue-pill">Ready</span>
@@ -547,11 +547,11 @@
 
             <div class="hl-kpi-row" style="grid-template-columns:repeat(3,minmax(0,1fr));margin:0.75rem 0">
               <div class="hl-kpi">
-                <small>Accrued Payout</small>
+                <small>Simulated pool revenue</small>
                 <strong id="hl-vm-payout" class="profit-pos">$0.00</strong>
               </div>
               <div class="hl-kpi">
-                <small>Hash Spend + 3%</small>
+                <small>Spend + 3% + creation fee</small>
                 <strong id="hl-vm-spend">$0.00</strong>
               </div>
               <div class="hl-kpi">
@@ -567,11 +567,11 @@
             <div class="hl-progress-bar"><div id="hl-vm-progress" class="hl-progress-fill" style="width:0%"></div></div>
 
             <div class="hl-chart-frame" style="margin-top:0.75rem">
-              <svg id="hl-vm-chart" viewBox="0 0 600 185" role="img" aria-label="Real-time virtual mining payout vs spend chart"></svg>
+              <svg id="hl-vm-chart" viewBox="0 0 600 185" role="img" aria-label="Sample rental revenue and spend"></svg>
             </div>
             <div class="hl-legend">
-              <span><i class="hl-dot" style="background:#42D9D5"></i>Real-time payout (<span data-curr-label>CAD</span>)</span>
-              <span><i class="hl-dot" style="background:#EDC56A"></i>Cumulative spend + 3% fee (<span data-curr-label>CAD</span>)</span>
+              <span><i class="hl-dot" style="background:#42D9D5"></i>Sample payout (<span data-curr-label>CAD</span>)</span>
+              <span><i class="hl-dot" style="background:#EDC56A"></i>Simulated spend with fees (<span data-curr-label>CAD</span>)</span>
             </div>
 
             <label class="tool-field" style="margin-top:0.75rem">
@@ -581,7 +581,7 @@
             </label>
 
             <div style="display:flex;flex-wrap:wrap;gap:0.5rem;margin-top:0.75rem">
-              <button type="button" id="hl-vm-toggle" class="btn btn-teal btn-sm">▶ Start Live Session</button>
+              <button type="button" id="hl-vm-toggle" class="btn btn-teal btn-sm">▶ Start simulation</button>
               <button type="button" id="hl-vm-ff" class="btn btn-outline btn-sm">+1h Fast-Forward</button>
               <button type="button" id="hl-vm-reset" class="btn btn-ghost btn-sm">Reset</button>
               <a
@@ -591,7 +591,7 @@
                 rel="noopener noreferrer"
                 class="hl-nh-btn"
                 style="padding:0.45rem 0.85rem;font-size:0.78rem;margin-left:auto"
-              ><img src="/assets/nicehash-mark-yellow.svg" alt="" width="15" height="15"><span>Buy This Option on NiceHash →</span></a>
+              ><img src="/assets/nicehash-mark-yellow.svg" alt="" width="15" height="15"><span>Visit NiceHash Marketplace →</span></a>
             </div>
           </div>
         </div>
@@ -1061,7 +1061,7 @@
         <div class="panel-heading">
           <div>
             <p class="eyebrow" style="color:var(--gold-bright)">12 · NICEHASH MINING PROFIT OPTIMIZER · LIVE API v2 SCAN</p>
-            <h2 id="hl-optimizer-heading" class="nh-font">Top 10 Profit-Optimized NiceHash Deals</h2>
+            <h2 id="hl-optimizer-heading" class="nh-font">NiceHash market quotes by algorithm</h2>
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center">
             <a
@@ -1089,14 +1089,12 @@
         <p class="tool-note">
           Scans NiceHash public APIs
           (<a href="https://www.nicehash.com/software-developers" target="_blank" rel="noopener noreferrer">software-developers</a>)
-          and ranks seller payouts. Buyer rows show illustrative net amounts in <strong data-curr-label>CAD</strong>, not recommendations.
-          They use the order spend, pool fee, and withdrawal/other fee inputs in the Profit Reality Check below.
-          Standard BTC orders include the <a href="https://www.nicehash.com/support/hash-power-marketplace/general-help/what-is-the-service-fee-for-buyers" target="_blank" rel="noopener noreferrer">published NiceHash buyer fees</a>. Pool payouts are samples; confirm actual fees and prices before any order.
+          and lists up to ten markets alphabetically. Seller rates and network speeds alone cannot establish net earnings. Buyer quotes require independent pool revenue and fees before profitability can be estimated.
         </p>
         <p id="hl-optimizer-status" class="tool-note tool-note-tight">Tap Scan All to analyze live NiceHash algorithms.</p>
         <div class="hl-opt-tabs" role="tablist" aria-label="Optimizer side">
-          <button type="button" class="btn btn-teal btn-sm hl-opt-tab active" data-opt-tab="seller">Seller Top 10 · mine &amp; get paid</button>
-          <button type="button" class="btn btn-outline btn-sm hl-opt-tab" data-opt-tab="buyer">Buyer · sample net after fees</button>
+          <button type="button" class="btn btn-teal btn-sm hl-opt-tab active" data-opt-tab="seller">Seller rates</button>
+          <button type="button" class="btn btn-outline btn-sm hl-opt-tab" data-opt-tab="buyer">Buyer quotes</button>
         </div>
         <ol id="hl-optimizer-list" class="hl-opt-list" aria-live="polite"></ol>
       </section>

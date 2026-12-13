@@ -9,20 +9,6 @@ export const NICEHASH_PUBLIC = {
   stats24h: "https://api2.nicehash.com/main/api/v2/public/stats/global/24h/",
 };
 
-/** Known buyer-side sample pool revenue (BTC / unitHint / day) for edge scoring */
-export const BUYER_POOL_HINTS = {
-  SHA256ASICBOOST: { ticker: "BTC", unitHint: "PH", poolRevenue: 0.000445 },
-  SHA256: { ticker: "BTC", unitHint: "PH", poolRevenue: 0.000445 },
-  SCRYPT: { ticker: "LTC/DOGE", unitHint: "GH", poolRevenue: 0.002 },
-  KAWPOW: { ticker: "RVN", unitHint: "MH", poolRevenue: 0.000041 },
-  RANDOMX: { ticker: "XMR", unitHint: "MH", poolRevenue: 0.000101 },
-  KHEAVYHASH: { ticker: "KAS", unitHint: "TH", poolRevenue: 0.000171 },
-  DAGGERHASHIMOTO: { ticker: "ETC", unitHint: "MH", poolRevenue: 0.000055 },
-  AUTOLYKOS: { ticker: "ERG", unitHint: "MH", poolRevenue: 0.000048 },
-  OCTOPUS: { ticker: "CFX", unitHint: "MH", poolRevenue: 0.000036 },
-  ZELHASH: { ticker: "FLUX", unitHint: "Sol", poolRevenue: 0.000029 },
-};
-
 const UNIT_SCALE = {
   H: 1,
   KH: 1e3,
@@ -31,7 +17,7 @@ const UNIT_SCALE = {
   TH: 1e12,
   PH: 1e15,
   EH: 1e18,
-  SOL: 1,
+  SOL: 1, KSOL: 1e3, MSOL: 1e6, GSOL: 1e9,
 };
 
 export function normalizePaying(raw) {
@@ -48,7 +34,7 @@ export function normalizeUnit(unit) {
   return String(unit || "")
     .trim()
     .toUpperCase()
-    .replace("/S", "");
+    .replace(/\/S$/, "");
 }
 
 /** Convert BTC/fromUnit/day → BTC/toUnit/day. null when units incompatible. */
@@ -56,12 +42,13 @@ export function convertRate(rate, fromUnit, toUnit) {
   const src = normalizeUnit(fromUnit);
   const dst = normalizeUnit(toUnit);
   if (!src || !dst) return null;
-  if (src === dst) return rate;
+  if (!Number.isFinite(rate) || rate < 0) return null;
   const srcScale = UNIT_SCALE[src];
   const dstScale = UNIT_SCALE[dst];
   if (srcScale == null || dstScale == null) return null;
-  if ((src === "SOL") !== (dst === "SOL")) return null;
-  return rate * (dstScale / srcScale);
+  if (src.endsWith("SOL") !== dst.endsWith("SOL")) return null;
+  const converted = rate * (dstScale / srcScale);
+  return Number.isFinite(converted) ? converted : null;
 }
 
 /** SMA paying (sat / base-hash / day) × marketFactor → BTC / display unit / day. */
@@ -73,78 +60,44 @@ export function liveMarketPriceBtc(paying, marketFactor) {
   return Number.isFinite(price) && price > 0 ? price : null;
 }
 
-/**
- * Score seller-side opportunities: higher paying + meaningful available speed wins.
- * profitScore is 0–100 style for UI parity with LG Digital Exchange Profit Optimizer.
- */
+// Keep market information separate from independently costed estimates.
 export function scoreSellerOpportunity(algo) {
-  const paying = normalizePaying(algo.paying);
-  const speed = normalizeSpeed(algo.speed);
-  const logSpeed = Math.log10(Math.max(speed, 1));
-  const raw = paying * 1e12 * (1 + logSpeed / 10);
   return {
-    ...algo,
-    side: "seller",
-    paying,
-    speed,
-    profitScore: raw,
+    algorithm: algo.algorithm, title: algo.title || algo.algorithm, side: "seller",
+    paying: normalizePaying(algo.paying), speed: normalizeSpeed(algo.speed),
+    profitScore: null, worthIt: false,
   };
 }
 
-/**
- * Score buyer-side opportunities using live marketplace price (not buy/info min_price floor)
- * vs sample pool revenue hints, with unit conversion between hint and order speed_text.
- */
 export function scoreBuyerOpportunity(buyRow, meta = {}) {
-  const minPrice = normalizePaying(buyRow.min_price);
-  const algoKey = String(meta.algorithm || buyRow.name || "")
-    .toUpperCase()
-    .replace(/\s+/g, "");
-  const hint =
-    BUYER_POOL_HINTS[algoKey] ||
-    BUYER_POOL_HINTS[String(buyRow.name || "").toUpperCase().replace(/\s+/g, "")] ||
-    null;
-  const unit =
-    meta.marketUnit ||
-    buyRow.speed_text ||
-    hint?.unitHint ||
-    null;
-
-  let livePrice = null;
-  if (meta.marketPrice != null) {
-    const mp = Number(meta.marketPrice);
-    livePrice = Number.isFinite(mp) && mp > 0 ? mp : null;
-  }
-
-  const poolRevenue =
-    hint != null ? convertRate(hint.poolRevenue, hint.unitHint, unit) : null;
-
-  const edgePct =
-    poolRevenue != null && livePrice != null && livePrice > 0
-      ? ((poolRevenue - livePrice) / livePrice) * 100
-      : null;
-
-  const availability = normalizeSpeed(buyRow.max_limit);
-  const edgeScore = edgePct == null ? 0 : Math.max(edgePct, -50) + 50;
-  const liqBoost = Math.log10(Math.max(availability, 1)) * 2;
+  const unit = normalizeUnit(buyRow.speed_text || meta.marketUnit);
+  const price = convertRate(meta.marketPrice, meta.marketUnit, unit);
   return {
-    algorithm: meta.algorithm || buyRow.name,
-    title: buyRow.name,
-    ticker: hint?.ticker || "—",
-    unit: unit || "—",
-    minPrice,
-    marketPrice: livePrice,
+    algorithm: meta.algorithm || buyRow.name, title: buyRow.name,
+    unit, minPrice: normalizePaying(buyRow.min_price),
+    marketPrice: price > 0 ? price : null,
     maxPrice: normalizePaying(buyRow.max_price),
     minAmount: normalizePaying(buyRow.min_amount),
     minLimit: normalizePaying(buyRow.min_limit),
-    maxLimit: availability,
-    poolRevenue,
-    edgePct,
-    side: "buyer",
-    profitScore: edgeScore * 10 + liqBoost,
-    buyerRevenueBasis: poolRevenue != null && livePrice != null ? "normalized-sample" : null,
-    worthIt: false, // A sample payout is never a buy recommendation.
+    maxLimit: normalizeSpeed(buyRow.max_limit),
+    poolRevenue: null, edgePct: null, side: "buyer", profitScore: null,
+    buyerRevenueBasis: null, worthIt: false,
   };
+}
+
+function marketRows(items, limit) {
+  return items.filter(row => {
+    if (typeof row.algorithm !== "string" || !row.algorithm.trim()) return false;
+    if (row.side === "seller") return row.paying > 0 && row.speed >= 0;
+    if (!Object.hasOwn(UNIT_SCALE, row.unit) || row.minPrice <= 0 || row.maxLimit < 0 ||
+        (row.maxPrice !== 0 && row.maxPrice < row.minPrice)) return false;
+    const code = row.algorithm.trim().toUpperCase();
+    if (["EQUIHASH", "EQUIHASH125_4", "ZHASH"].includes(code)) return row.unit.endsWith("SOL");
+    if (["SHA256", "SHA256ASICBOOST", "SCRYPT", "KAWPOW", "RANDOMX", "KHEAVYHASH"].includes(code))
+      return !row.unit.endsWith("SOL");
+    return true;
+  }).sort((a,b) => a.algorithm.localeCompare(b.algorithm))
+    .slice(0, Math.max(0, limit)).map((row, i) => ({...row, rank: i + 1}));
 }
 
 export function rankTopOpportunities(items, limit = 10) {
@@ -152,7 +105,7 @@ export function rankTopOpportunities(items, limit = 10) {
   for (const item of items) {
     let score;
     try {
-      score = Number(item?.profitScore);
+      score = item?.profitScore;
     } catch {
       continue;
     }
@@ -179,7 +132,7 @@ export function buildSellerLeaderboard(simpleMultiPayload, limit = 10) {
       speed: row.speed,
     }),
   );
-  return rankTopOpportunities(scored, limit);
+  return marketRows(scored, limit);
 }
 
 export function buildBuyerLeaderboard(
@@ -210,14 +163,14 @@ export function buildBuyerLeaderboard(
     const paying = payingByAlgo.get(algorithm) || 0;
     const marketPrice = liveMarketPriceBtc(paying, marketFactor);
     const marketUnit =
-      row.speed_text || meta.displayMarketFactor || meta.displayPriceFactor || null;
+      meta.displayMarketFactor || meta.displayPriceFactor || null;
     return scoreBuyerOpportunity(row, {
       algorithm,
       marketPrice,
       marketUnit,
     });
   });
-  return rankTopOpportunities(scored, limit);
+  return marketRows(scored, limit);
 }
 
 export async function fetchNiceHashJson(fetchFn, url) {
@@ -231,9 +184,10 @@ export async function fetchNiceHashJson(fetchFn, url) {
 }
 
 /**
- * Scan NiceHash public endpoints and return top-10 seller + buyer profit-optimized deals.
+ * Public listings, in algorithm order. No net earnings are implied.
  */
 export async function scanNiceHashProfitOptimizer(fetchFn = fetch, { limit = 10 } = {}) {
+  const scannedAt = new Date().toISOString();
   const [simple, buyInfo, algorithms, stats] = await Promise.all([
     fetchNiceHashJson(fetchFn, NICEHASH_PUBLIC.simpleMultiAlgo),
     fetchNiceHashJson(fetchFn, NICEHASH_PUBLIC.buyInfo),
@@ -241,6 +195,8 @@ export async function scanNiceHashProfitOptimizer(fetchFn = fetch, { limit = 10 
     fetchNiceHashJson(fetchFn, NICEHASH_PUBLIC.statsCurrent).catch(() => null),
   ]);
 
+  if (![simple,buyInfo,algorithms].every(feed => Array.isArray(feed?.miningAlgorithms)))
+    throw new Error("Invalid NiceHash market feed");
   const sellerTop = buildSellerLeaderboard(simple, limit);
   const buyerTop = buildBuyerLeaderboard(buyInfo, algorithms, simple, limit);
 
@@ -264,7 +220,7 @@ export async function scanNiceHashProfitOptimizer(fetchFn = fetch, { limit = 10 
   return {
     source: "nicehash-public",
     docs: "https://www.nicehash.com/software-developers",
-    scannedAt: new Date().toISOString(),
+    scannedAt, basis: "quotes-only",
     marketsScanned: {
       sellerAlgorithms: (simple?.miningAlgorithms || []).length,
       buyerAlgorithms: (buyInfo?.miningAlgorithms || []).length,

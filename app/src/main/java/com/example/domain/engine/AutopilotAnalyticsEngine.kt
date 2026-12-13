@@ -33,6 +33,7 @@ data class AutopilotPerformanceReport(
     val totalTrades: Int = 0,
     val autopilotTrades: Int = 0,
     val closedSellTrades: Int = 0,
+    val unmatchedSales: Int = 0,
     val winningSells: Int = 0,
     val losingSells: Int = 0,
     val winRatePct: Double = 0.0,
@@ -52,22 +53,55 @@ data class AutopilotPerformanceReport(
 
 object AutopilotAnalyticsEngine {
 
+    fun paperOnly(t: TradeLogEntity) = !t.isLiveAutopilotRecord() &&
+        !t.strategyId.startsWith("live_", true) && !t.strategyId.startsWith("LIVE")
+
+    // The ledger expenses the entire buy fee immediately. Allocate it by quantity for
+    // win/loss statistics only. The account curve must never subtract the fee twice.
+    private fun matchedSales(log: List<TradeLogEntity>, holdings: List<PaperHoldingEntity>): List<TradeLogEntity> {
+        val result = mutableListOf<TradeLogEntity>()
+        for ((symbol, trades) in log.groupBy { it.symbol.uppercase(Locale.US) }) {
+            val end = holdings.filter { it.symbol.equals(symbol, true) }.sumOf { it.quantity }
+            val opening = end - trades.sumOf { if (it.side.equals("BUY", true)) it.quantity else -it.quantity }
+            val tolerance = Math.ulp(maxOf(end, trades.maxOf { it.quantity })) * (trades.size + 1)
+            if (!opening.isFinite() || opening < -tolerance) continue
+            var qty = if (opening > tolerance) opening else 0.0
+            var known = qty == 0.0
+            var fees = 0.0
+            for (trade in trades) {
+                val units = trade.quantity
+                if (!units.isFinite() || units <= 0 || !trade.pnlUsd.isFinite()) break
+                if (trade.side.equals("BUY", true)) {
+                    qty += units
+                    fees -= trade.pnlUsd
+                } else if (trade.side.equals("SELL", true)) {
+                    if (qty <= 0 || units > qty + tolerance) break
+                    val closed = qty - units <= tolerance
+                    val allocated = if (closed) fees else fees * (units / qty)
+                    if (known) result += trade.copy(pnlUsd = trade.pnlUsd - allocated)
+                    qty = if (closed) 0.0 else qty - units
+                    fees = if (closed) 0.0 else fees - allocated
+                    if (closed) known = true
+                } else break
+            }
+        }
+        return result
+    }
+
     fun computeReport(
         tradeLog: List<TradeLogEntity>,
         holdings: List<PaperHoldingEntity>,
         tickers: List<MarketTicker>,
         cashUsd: Double
     ): AutopilotPerformanceReport {
-        val chronological = tradeLog.filterNot {
-            it.isLiveAutopilotRecord() || it.strategyId.startsWith("live_", true) || it.strategyId.startsWith("LIVE")
-        }.sortedWith(compareBy<TradeLogEntity> { it.timestampMs }.thenBy { it.id })
+        val chronological = tradeLog.filter(::paperOnly).sortedWith(compareBy<TradeLogEntity> { it.timestampMs }.thenBy { it.id })
         val startingEquityUsd = cashUsd + holdings.sumOf { it.quantity * it.avgEntryPrice } -
             chronological.sumOf { it.pnlUsd }
         val priceBySym = tickers
             .filter { it.priceUsd.isFinite() && it.priceUsd > 0.0 }
             .associate { it.symbol.uppercase(Locale.US) to it.priceUsd }
 
-        val sells = chronological.filter { it.side.equals("SELL", ignoreCase = true) }
+        val sells = matchedSales(chronological, holdings)
         val wins = sells.filter { it.pnlUsd > 0.0 }
         val losses = sells.filter { it.pnlUsd < 0.0 }
 
@@ -114,7 +148,7 @@ object AutopilotAnalyticsEngine {
         val strategyRows = chronological
             .groupBy { normalizeStrategyKey(it.strategyId) }
             .map { (key, list) ->
-                val stratSells = list.filter { it.side.equals("SELL", ignoreCase = true) }
+                val stratSells = sells.filter { normalizeStrategyKey(it.strategyId) == key }
                 val stratWins = stratSells.count { it.pnlUsd > 0.0 }
                 val wr = if (stratSells.isNotEmpty()) (stratWins.toDouble() / stratSells.size.toDouble()) * 100.0 else 0.0
                 StrategyLeaderboardRow(
@@ -156,6 +190,7 @@ object AutopilotAnalyticsEngine {
             totalTrades = chronological.size,
             autopilotTrades = chronological.count { it.strategyId.startsWith("adaptive_") },
             closedSellTrades = sells.size,
+            unmatchedSales = chronological.count { it.side.equals("SELL", true) } - sells.size,
             winningSells = wins.size,
             losingSells = losses.size,
             winRatePct = winRate,

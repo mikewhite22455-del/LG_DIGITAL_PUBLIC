@@ -195,6 +195,7 @@ data class MiningDeskUi(
 )
 
 data class VirtualPackageScannerUi(
+    val requestedAtMs: Long = 0L,
     val mode: com.example.domain.engine.VirtualPackageScannerMath.Mode =
         com.example.domain.engine.VirtualPackageScannerMath.Mode.EASYMINING_PACKAGES,
     val scanning: Boolean = false,

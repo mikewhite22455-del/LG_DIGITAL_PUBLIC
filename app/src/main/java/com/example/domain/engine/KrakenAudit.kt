@@ -18,7 +18,15 @@ internal object KrakenAudit {
     private fun BigDecimal.money() = setScale(2, RoundingMode.HALF_UP).toPlainString()
 
     fun summarize(expected: Set<String>, rows: List<AuditOrder>, skipped: Int): String {
-        val orders = rows.filter { it.id in expected }.distinctBy { it.id }.sortedBy { it.time }
+        val matched = rows.filter { it.id in expected }
+        if (matched.groupBy { it.id }.values.any { it.distinct().size > 1 })
+            return "P&L unavailable · conflicting records for the same Kraken order"
+        val orders = matched.distinctBy { it.id }.sortedBy { it.time }
+        if (orders.any {
+            it.side !in setOf("buy","sell") || it.pair.isBlank() || it.volume.signum() < 0 ||
+                it.cost.signum() != it.volume.signum() || it.fee.signum() < 0 ||
+                (it.volume.signum() == 0 && (it.fee.signum() != 0 || it.status == "closed"))
+        }) return "P&L unavailable · invalid execution data"
         val missing = expected.size - orders.size
         val waitingStops = orders.count { it.restingStop && it.status == "open" && it.volume.signum() == 0 }
         val pending = orders.count { it.status !in setOf("closed","canceled","expired") } - waitingStops
@@ -40,7 +48,7 @@ internal object KrakenAudit {
             var buys = BigDecimal.ZERO
             var sells = BigDecimal.ZERO
             var fees = BigDecimal.ZERO
-            var valid = group.groupBy { it.time }.values.none { sameTime ->
+            var valid = group.all { it.time > 0 } && group.groupBy { it.time }.values.none { sameTime ->
                 sameTime.map { it.side }.distinct().size > 1
             }
             for (o in group) {
@@ -62,7 +70,7 @@ internal object KrakenAudit {
             feeTotals[currency] = (feeTotals[currency] ?: BigDecimal.ZERO) + fees
             lines += "$pair ($currency) · bought ${buys.money()} · sold ${sells.money()} · fees ${fees.money()}" +
                 if (!valid) " · missing entry cost or ambiguous fill order"
-                else if (sells.signum() > 0) " · matched realized ${pnl.money()}" else ""
+                else if (missing == 0 && skipped == 0 && pending == 0 && sells.signum() > 0) " · matched realized ${pnl.money()}" else ""
             if (!valid) complete = false
             if (sells.signum() > 0) totals[currency] = (totals[currency] ?: BigDecimal.ZERO) + pnl
         }

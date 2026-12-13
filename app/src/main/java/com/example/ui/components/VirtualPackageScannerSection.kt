@@ -26,7 +26,6 @@ import androidx.compose.ui.unit.sp
 import com.example.domain.engine.NiceHashProfitLabEngine
 import com.example.domain.engine.VirtualPackageScannerMath
 import com.example.domain.engine.VirtualPackageScannerMath.RankedOffer
-import com.example.domain.models.BaseFiatCurrency
 import com.example.ui.theme.DmMonoFontFamily
 import com.example.ui.theme.LgColors
 import com.example.ui.theme.NiceHashColors
@@ -39,9 +38,6 @@ fun VirtualPackageScannerSection(
     state: VirtualPackageScannerUi,
     onSelectMode: (VirtualPackageScannerMath.Mode) -> Unit,
     onScan: () -> Unit,
-    selectedFiat: BaseFiatCurrency = BaseFiatCurrency.CAD,
-    btcPriceUsd: Double = 95_000.0,
-    usdToCadRate: Double = 1.38
 ) {
     NiceHashBrandedCard {
         Row(
@@ -52,7 +48,7 @@ fun VirtualPackageScannerSection(
             NiceHashWordmark(
                 markSize = 28.dp,
                 fontSize = 17.sp,
-                subtitle = "TOP 10 PROFIT OPTIMIZER (${selectedFiat.code})"
+                subtitle = "VIRTUAL MINING · BTC"
             )
             StatusPill(
                 text = if (state.mode == VirtualPackageScannerMath.Mode.EASYMINING_PACKAGES) "EASYMINING" else "HASHPOWER",
@@ -61,7 +57,7 @@ fun VirtualPackageScannerSection(
         }
 
         Text(
-            text = "Compare mining opportunities in ${selectedFiat.code}. Rental rankings require verified pool revenue and complete fees; EasyMining is a separate chance-based estimate.",
+            text = "Solo BTC estimates use stated odds and fee-adjusted rewards. Actual payouts vary. Team shares and other currencies are excluded.",
             fontFamily = NiceHashFontFamily,
             fontSize = 12.sp,
             color = NiceHashColors.InkSecondary
@@ -121,14 +117,14 @@ fun VirtualPackageScannerSection(
             Text("No verified rental opportunities available. Pool revenue feed required.", color = LgColors.AmberWarn)
         }
 
-        state.offers.forEach { offer ->
-            OfferRow(
-                offer = offer,
-                mode = state.mode,
-                selectedFiat = selectedFiat,
-                btcPriceUsd = btcPriceUsd,
-                usdToCadRate = usdToCadRate
-            )
+        if (state.offers.isNotEmpty() && !marketQuotesFresh(state.requestedAtMs)) {
+            Text("Expired estimates. Refresh packages.", color = LgColors.AmberWarn)
+        } else {
+            if (!state.scanning && state.error == null && state.requestedAtMs > 0 &&
+                state.mode == VirtualPackageScannerMath.Mode.EASYMINING_PACKAGES && state.offers.isEmpty()) {
+                Text("No comparable solo BTC packages.", color = LgColors.AmberWarn)
+            }
+            state.offers.forEach { offer -> OfferRow(offer, state.mode) }
         }
 
         NiceHashBrandedLinkButton(
@@ -153,15 +149,8 @@ fun VirtualPackageScannerSection(
 private fun OfferRow(
     offer: RankedOffer,
     mode: VirtualPackageScannerMath.Mode,
-    selectedFiat: BaseFiatCurrency,
-    btcPriceUsd: Double,
-    usdToCadRate: Double
 ) {
     val coinSym = NiceHashProfitLabEngine.inferCoinTickerForAlgorithm(offer.algorithm)
-    val costFiat = NiceHashProfitLabEngine.btcToFiat(offer.costBtc, btcPriceUsd, selectedFiat, usdToCadRate)
-    val evFiat = offer.expectedRevenueBtc?.let {
-        NiceHashProfitLabEngine.btcToFiat(it, btcPriceUsd, selectedFiat, usdToCadRate)
-    }
     val directUrl = if (mode == VirtualPackageScannerMath.Mode.EASYMINING_PACKAGES) {
         niceHashVirtualPackageBuyUrl(
             packageId = null,
@@ -216,13 +205,13 @@ private fun OfferRow(
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             MetricTile(
-                "Cost (${selectedFiat.code})",
-                NiceHashProfitLabEngine.formatFiatAmount(costFiat, selectedFiat),
+                "Cost (BTC)",
+                String.format(Locale.US, "%.8f", offer.costBtc),
                 modifier = Modifier.weight(1f)
             )
             MetricTile(
-                "EV (${selectedFiat.code})",
-                evFiat?.let { NiceHashProfitLabEngine.formatFiatAmount(it, selectedFiat) } ?: "—",
+                "Est. EV (BTC)",
+                offer.expectedRevenueBtc?.let { String.format(Locale.US, "%.8f", it) } ?: "—",
                 modifier = Modifier.weight(1f)
             )
             MetricTile(

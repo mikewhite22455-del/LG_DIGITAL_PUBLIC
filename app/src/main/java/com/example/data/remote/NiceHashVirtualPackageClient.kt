@@ -4,10 +4,7 @@ import com.example.domain.engine.VirtualPackageScannerMath
 import com.example.domain.engine.VirtualPackageScannerMath.EasyMiningOffer
 import com.example.domain.engine.VirtualPackageScannerMath.Mode
 import com.example.domain.engine.VirtualPackageScannerMath.RankedOffer
-import com.example.domain.engine.VirtualPackageScannerMath.RentalOffer
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -15,12 +12,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.TimeUnit
 
-/**
- * Public NiceHash feeds for dual-mode virtual mining scanner.
- * Rentals: buy/info + simplemultialgo + algorithms.
- * EasyMining: solo/package + solo/shared/order.
- * Read-only — never creates orders or tickets.
- */
+/** Read-only solo package estimates. Shared ticket payout fractions are unverified. */
 class NiceHashVirtualPackageClient {
 
     private val client = OkHttpClient.Builder()
@@ -38,100 +30,25 @@ class NiceHashVirtualPackageClient {
         }
     }
 
-    private suspend fun fetchRentals(): List<RentalOffer> = coroutineScope {
-        val buyD = async { fetchJson(URL_BUY) }
-        val simpleD = async { fetchJson(URL_SIMPLE) }
-        val algoD = async { fetchJson(URL_ALGORITHMS) }
-        val buy = buyD.await()
-        val simple = simpleD.await()
-        val algos = algoD.await()
+    private fun fetchEasyMining() = parseSoloOffers(fetchJsonArrayOrWrapped(URL_SOLO))
 
-        val titleMeta = mutableMapOf<String, JSONObject>()
-        val payingByAlgo = mutableMapOf<String, Double>()
-        algos.optJSONArray("miningAlgorithms")?.let { arr ->
-            for (i in 0 until arr.length()) {
-                val row = arr.optJSONObject(i) ?: continue
-                titleMeta[row.optString("title")] = row
-            }
-        }
-        simple.optJSONArray("miningAlgorithms")?.let { arr ->
-            for (i in 0 until arr.length()) {
-                val row = arr.optJSONObject(i) ?: continue
-                payingByAlgo[row.optString("algorithm").uppercase()] = num(row.opt("paying"))
-            }
-        }
-
-        val out = mutableListOf<RentalOffer>()
-        buy.optJSONArray("miningAlgorithms")?.let { arr ->
-            for (i in 0 until arr.length()) {
-                val row = arr.optJSONObject(i) ?: continue
-                val title = row.optString("name")
-                val meta = titleMeta[title]
-                val algorithm = meta?.optString("algorithm")?.ifBlank { null }
-                    ?: title.uppercase().replace(" ", "")
-                val marketFactor = num(meta?.opt("marketFactor") ?: meta?.opt("priceFactor"))
-                val paying = payingByAlgo[algorithm.uppercase()] ?: 0.0
-                val livePrice = if (paying > 0.0 && marketFactor > 0.0) paying * marketFactor / 1e8 else num(row.opt("min_price"))
-                val unit = row.optString("speed_text").ifBlank {
-                    meta?.optString("displayMarketFactor").orEmpty()
-                }.ifBlank { "—" }
-                out += RentalOffer(
-                    algorithm = algorithm,
-                    title = title.ifBlank { algorithm },
-                    unit = unit,
-                    marketPriceBtcPerUnitDay = livePrice,
-                    poolRevenueHintBtcPerUnitDay = null,
-                    maxLimit = num(row.opt("max_limit")),
-                    minAmountBtc = num(row.opt("min_amount"))
-                )
-            }
-        }
-        out
-    }
-
-    private fun fetchEasyMining(): List<EasyMiningOffer> {
-        val solo = fetchJsonArrayOrWrapped(URL_SOLO)
-        val sharedRoot = fetchJson(URL_SHARED)
-        val shared = sharedRoot.optJSONArray("list") ?: JSONArray()
-        val out = mutableListOf<EasyMiningOffer>()
+    internal fun parseSoloOffers(solo: JSONArray): List<EasyMiningOffer> = buildList {
         for (i in 0 until solo.length()) {
             val row = solo.optJSONObject(i) ?: continue
-            out += parseSolo(row, "solo")
-        }
-        for (i in 0 until shared.length()) {
-            val row = shared.optJSONObject(i) ?: continue
-            val ticket = row.optJSONObject("currencyAlgoTicket") ?: row
-            out += parseSolo(ticket, "team")
-        }
-        return out
-    }
-
-    private fun parseSolo(row: JSONObject, kind: String): EasyMiningOffer {
-        val ca = row.optJSONObject("currencyAlgo") ?: JSONObject()
-        return EasyMiningOffer(
-            id = row.optString("id").ifBlank { "${kind}-${row.optString("name")}" },
-            name = row.optString("name").ifBlank { kind },
-            kind = kind,
-            algorithm = ca.optString("miningAlgorithm").ifBlank { "UNKNOWN" },
-            currency = ca.optString("currency").ifBlank { "BTC" },
-            priceBtc = num(row.opt("price")),
-            probabilityDenominator = num(row.opt("probability")).takeIf { it > 0 } ?: 1.0,
-            blockRewardCoin = num(ca.opt("blockRewardWithNhFee")).takeIf { it > 0 }
-                ?: num(ca.opt("blockReward")),
-            durationSec = row.optInt("duration", 3600),
-            available = row.optBoolean("available", true) && row.optString("status") != "D"
-        )
-    }
-
-    private fun fetchJson(url: String): JSONObject {
-        val req = Request.Builder()
-            .url(url)
-            .header("Accept", "application/json")
-            .header("User-Agent", "LG-Digital-VirtualPackageScanner/1.0")
-            .build()
-        client.newCall(req).execute().use { resp ->
-            if (!resp.isSuccessful) throw IllegalStateException("NiceHash HTTP ${resp.code} for $url")
-            return JSONObject(resp.body?.string().orEmpty())
+            val ca = row.optJSONObject("currencyAlgo") ?: continue
+            val algorithm = (ca.opt("miningAlgorithm") as? String)?.trim() ?: continue
+            val currency = (ca.opt("currency") as? String)?.trim() ?: continue
+            if (row.opt("available") != true || row.optString("status") != "A") continue
+            val duration = row.optDouble("duration", Double.NaN)
+            if (duration !in 1.0..Int.MAX_VALUE.toDouble() || duration % 1 != 0.0) continue
+            add(EasyMiningOffer(
+                id = row.optString("id"), name = row.optString("name").ifBlank { algorithm },
+                kind = "solo", algorithm = algorithm, currency = currency,
+                priceBtc = row.optDouble("price", Double.NaN),
+                probabilityDenominator = row.optDouble("probability", Double.NaN),
+                blockRewardCoin = ca.optDouble("blockRewardWithNhFee", Double.NaN),
+                durationSec = duration.toInt(), available = true
+            ))
         }
     }
 
@@ -146,22 +63,12 @@ class NiceHashVirtualPackageClient {
             val body = resp.body?.string().orEmpty().trim()
             return when {
                 body.startsWith("[") -> JSONArray(body)
-                else -> JSONObject(body).optJSONArray("list") ?: JSONArray()
+                else -> JSONObject(body).getJSONArray("list")
             }
         }
     }
 
-    private fun num(value: Any?): Double = when (value) {
-        null, JSONObject.NULL -> 0.0
-        is Number -> value.toDouble().takeIf { it.isFinite() } ?: 0.0
-        else -> value.toString().toDoubleOrNull()?.takeIf { it.isFinite() } ?: 0.0
-    }
-
     companion object {
-        private const val URL_BUY = "https://api2.nicehash.com/main/public/buy/info"
-        private const val URL_SIMPLE = "https://api2.nicehash.com/main/public/simplemultialgo/info"
-        private const val URL_ALGORITHMS = "https://api2.nicehash.com/main/public/mining/algorithms"
         private const val URL_SOLO = "https://api2.nicehash.com/main/api/v2/public/solo/package"
-        private const val URL_SHARED = "https://api2.nicehash.com/main/api/v2/public/solo/shared/order"
     }
 }

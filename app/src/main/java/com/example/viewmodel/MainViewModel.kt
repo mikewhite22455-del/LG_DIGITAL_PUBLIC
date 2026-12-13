@@ -922,7 +922,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
 
                 val realizedTrades24h = core.tradeLog
-                    .filter { it.timestampMs >= cutoff24hMs && it.side.equals("SELL", ignoreCase = true) }
+                    .filter { it.timestampMs in cutoff24hMs..nowMs && com.example.domain.engine.AutopilotAnalyticsEngine.paperOnly(it) }
                     .sumOf { it.pnlUsd }
                 val realizedArb24h = marketArb.arbTrades
                     .filter { it.timestampMs >= cutoff24hMs }
@@ -1324,7 +1324,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 )
                 val pending = db.appDao().unconfirmedOrderEvents()
                 val linked = pending.mapNotNull { com.example.domain.engine.KrakenAudit.orderId(it) }
-                val audit = liveTradingClient.auditKrakenOrders(creds, ids.toSet() + stops + linked,
+                val audit = if (unresolved.isNotEmpty()) {
+                    "P&L unavailable · verify unresolved Kraken orders and run the check again."
+                } else liveTradingClient.auditKrakenOrders(creds, ids.toSet() + stops + linked,
                     logs.size - ids.size + pending.size - linked.size)
                 val snapshot = liveTradingClient.fetchLiveAccountBalance(
                     route = LiveExecutionRoute.KRAKEN_DIRECT, stored = creds,
@@ -4492,6 +4494,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _labsState.update { it.copy(miningDesk = it.miningDesk.copy(alerts = updated)) }
     }
 
+    private var packageGeneration = 0L
+
     fun selectVirtualPackageMode(mode: com.example.domain.engine.VirtualPackageScannerMath.Mode) {
         _labsState.update {
             it.copy(virtualPackageScanner = it.virtualPackageScanner.copy(mode = mode))
@@ -4500,20 +4504,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun scanVirtualPackages() {
+        val generation = ++packageGeneration
+        val mode = _labsState.value.virtualPackageScanner.mode
+        val started = System.currentTimeMillis()
+        _labsState.update { it.copy(virtualPackageScanner = VirtualPackageScannerUi(
+            mode = mode, scanning = true, requestedAtMs = started)) }
         viewModelScope.launch {
-            val mode = _labsState.value.virtualPackageScanner.mode
-            _labsState.update {
-                it.copy(virtualPackageScanner = it.virtualPackageScanner.copy(scanning = true, error = null))
-            }
-            val res = virtualPackageClient.scan(mode, limit = 10)
+            val result = virtualPackageClient.scan(mode, limit = 10)
+            if (generation != packageGeneration || _labsState.value.virtualPackageScanner.mode != mode) return@launch
+            val fresh = com.example.domain.engine.MiningProfitMath.isFreshQuote(started, System.currentTimeMillis())
             _labsState.update { prev ->
-                prev.copy(
-                    virtualPackageScanner = prev.virtualPackageScanner.copy(
-                        scanning = false,
-                        offers = res.getOrNull() ?: prev.virtualPackageScanner.offers,
-                        error = res.exceptionOrNull()?.localizedMessage
-                    )
-                )
+                prev.copy(virtualPackageScanner = prev.virtualPackageScanner.copy(
+                    scanning = false,
+                    offers = if (fresh) result.getOrNull().orEmpty().filter { it.mode == mode } else emptyList(),
+                    error = if (!fresh) "Quote expired. Refresh packages." else result.exceptionOrNull()?.localizedMessage
+                ))
             }
         }
     }

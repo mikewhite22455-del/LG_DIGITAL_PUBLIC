@@ -549,15 +549,10 @@ fun LabsScreen(
                                 }
 
                                 item {
-                                    val btcPrice = tickers.firstOrNull { it.symbol.equals("BTC", ignoreCase = true) }?.priceUsd
-                                        ?.takeIf { it > 1_000.0 } ?: 95_000.0
                                     VirtualPackageScannerSection(
                                         state = state.virtualPackageScanner,
                                         onSelectMode = onSelectVirtualPackageMode,
-                                        onScan = onScanVirtualPackages,
-                                        selectedFiat = minerFiat,
-                                        btcPriceUsd = btcPrice,
-                                        usdToCadRate = tradeState.usdToCadRate
+                                        onScan = onScanVirtualPackages
                                     )
                                 }
                             }

@@ -511,59 +511,18 @@ function renderOptimizerList() {
     list.innerHTML = "";
     return;
   }
-  const rows =
-    optimizerTab === "buyer"
-      ? [...(optimizerPayload.buyerTop10 || [])].sort((a, b) => String(a.title || a.algorithm).localeCompare(String(b.title || b.algorithm)))
-      : optimizerPayload.sellerTop10 || [];
-  if (!rows.length) {
-    list.innerHTML = `<li class="tool-note">No ranked opportunities in this scan.</li>`;
-    return;
-  }
-  list.innerHTML = rows
-    .map((row, idx) => {
-      const buy = buyLinkHtml(row.algorithm, optimizerTab === "buyer" ? "Buy on NiceHash" : "Open NiceHash");
-      const sym = inferTickerFromAlgo(row.algorithm, row.ticker);
-      if (optimizerTab === "buyer") {
-        const sample = row.buyerRevenueBasis === "normalized-sample"
-          ? estimateBuyerFees({
-              marketPrice: row.marketPrice,
-              poolRevenue: row.poolRevenue,
-              orderSpent: fiatToBtc(numberInput("hl-profit-spent")),
-              poolFeeRate: numberInput("hl-profit-poolfee"),
-              otherFees: fiatToBtc(numberInput("hl-profit-other")),
-            })
-          : null;
-        const details = sample
-          ? `Sample net <strong>${fmtBtcAsFiat(sample.profit, { signed: true })}</strong> (${sample.netPct.toFixed(1)}%) · service ${fmtBtcAsFiat(sample.buyerFee)} · create ${fmtBtcAsFiat(ORDER_CREATE_FEE)} · pool ${fmtBtcAsFiat(sample.poolFee)} · withdrawal/other ${fmtFiat(numberInput("hl-profit-other"))}`
-          : "Net unavailable: requires comparable market and pool inputs plus fees.";
-        return `<li class="hl-opt-item">
-          <div class="hl-coin-cell">
-            ${coinBadgeHtml(sym)}
-            <div>
-              <div><strong class="nh-font">${escHtml(row.title || row.algorithm || "")}</strong> · ${escHtml(row.ticker || sym)}</div>
-              <div class="hl-opt-meta">${details}</div>
-            </div>
-          </div>
-          <div class="hl-opt-actions"><span class="venue-pill">No buy signal</span></div>
-        </li>`;
-      }
-      const payingFiat = Number.isFinite(row.paying) ? fmtBtcAsFiat(row.paying) : "—";
-      return `<li class="hl-opt-item ${idx === 0 ? "top" : ""}">
-        <div class="hl-coin-cell">
-          <span class="rank">#${row.rank}</span>
-          ${coinBadgeHtml(sym)}
-          <div>
-            <div><strong class="nh-font">${row.title || row.algorithm}</strong> · ${sym}</div>
-            <div class="hl-opt-meta">Paying <strong>${payingFiat}</strong>/unit/d (${fmtBtc(row.paying, 8)} BTC) · speed ${Number(row.speed).toExponential(2)}${row.rigs != null ? ` · ${row.rigs} rigs` : ""}${row.orders != null ? ` · ${row.orders} orders` : ""}</div>
-          </div>
-        </div>
-        <div class="hl-opt-actions">
-          <div class="hl-opt-score"><strong>${row.profitScore}</strong><span>score</span></div>
-          ${buy}
-        </div>
-      </li>`;
-    })
-    .join("");
+  const buyer = optimizerTab === "buyer";
+  const rows = buyer ? optimizerPayload.buyerTop10 : optimizerPayload.sellerTop10;
+  list.innerHTML = rows.map(row => {
+    const description = buyer
+      ? `Minimum bid ${row.minPrice} BTC/${row.unit}/day · ${row.marketPrice > 0 ? "Reference rate " + row.marketPrice + " BTC/" + row.unit + "/day" : "Reference rate unavailable"}`
+      : `Raw provider rate ${row.paying} · network speed ${row.speed}`;
+    return `<li class="hl-opt-item">
+      <div class="hl-coin-cell"><div>
+        <strong class="nh-font">${escHtml(row.title || row.algorithm)}</strong>
+        <div class="hl-opt-meta">${escHtml(description)}</div>
+      </div></div><span class="venue-pill">Quote only</span></li>`;
+  }).join("") || '<li class="tool-note">No comparable market quotes.</li>';
 }
 
 function renderMiningStrategy() {
@@ -811,6 +770,8 @@ async function scanNiceHashOptimizer() {
   const btn = $("hl-scan-all");
   if (scanning) return;
   scanning = true;
+  optimizerPayload = null;
+  renderOptimizerList();
   if (btn) {
     btn.disabled = true;
     btn.textContent = "Scanning...";
@@ -820,24 +781,25 @@ async function scanNiceHashOptimizer() {
     let body;
     try {
       body = await readMiningFeed("/api/nicehash/optimizer", {
-        valid: data => Array.isArray(data?.sellerTop10),
+        valid: data => data?.basis === "quotes-only" && Array.isArray(data.sellerTop10) && Array.isArray(data.buyerTop10),
       });
-      // Older endpoints do not attest to a comparable price basis for buyer rows.
-      if (body.buyerTop10?.length && !body.buyerTop10.some(row => row.buyerRevenueBasis === "normalized-sample")) {
-        try {
-          const publicScan = await scanNiceHashProfitOptimizer(source.fetch);
-          if (publicScan.buyerTop10?.length) body.buyerTop10 = publicScan.buyerTop10;
-        } catch { /* Keep sellers and withhold unverified net estimates. */ }
-      }
     } catch {
       body = await scanNiceHashProfitOptimizer(source.fetch);
     }
-    optimizerPayload = body;
+
     const scanned = body.marketsScanned || {};
     const quoteAt = source.observedAt ?? Date.parse(body.scannedAt);
+    if (snapshotStatus(quoteAt, Date.now(), 120000) !== "Recent") throw new Error("Expired quotes");
+    optimizerPayload = body;
+    window.setTimeout(() => {
+      if (optimizerPayload !== body) return;
+      optimizerPayload = null;
+      renderOptimizerList();
+      setText("hl-optimizer-status", "Market quotes expired. Refresh the scan.");
+    }, Math.max(0, quoteAt + 120001 - Date.now()));
     setText(
       "hl-optimizer-status",
-      `${snapshotStatus(quoteAt, Date.now())} market snapshot · ${scanned.sellerAlgorithms || 0} seller algos · ${scanned.buyerAlgorithms || 0} buyer markets · ${new Date(quoteAt).toLocaleTimeString()} · Showing ${state.currency}`,
+      `${snapshotStatus(quoteAt, Date.now())} market snapshot · ${scanned.sellerAlgorithms || 0} seller algos · ${scanned.buyerAlgorithms || 0} buyer markets · ${new Date(quoteAt).toLocaleTimeString()} · Quotes only`,
     );
     renderOptimizerList();
   } catch {
@@ -926,21 +888,6 @@ function saveFleet() {
   }
 }
 
-function activeVmOffer() {
-  if (vmState.offers.length) {
-    return vmState.offers[Math.min(vmState.selectedIdx, vmState.offers.length - 1)];
-  }
-  return {
-    mode: vmState.mode,
-    title: "SHA256AsicBoost · BTC",
-    algorithm: "SHA256AsicBoost",
-    detail: "Live marketplace benchmark",
-    costBtc: 0.000412,
-    expectedEdgePct: 4.6,
-    profitScore: 54.6,
-  };
-}
-
 function vmBuyUrl(offer) {
   if (offer?.mode === "easymining") return NH_EASYMINING_URL;
   return nicehashBuyUrl(offer?.algorithm || "SHA256AsicBoost");
@@ -950,7 +897,7 @@ function renderVirtualPackagesList() {
   const list = $("hl-vm-list");
   if (!list) return;
   if (!vmState.offers.length) {
-    list.innerHTML = `<li class="tool-note">Scanning NiceHash ${vmState.mode === "easymining" ? "EasyMining packages" : "Hashpower rentals"}…</li>`;
+    list.innerHTML = `<li class="tool-note">No current offers to display.</li>`;
     return;
   }
   list.innerHTML = vmState.offers
@@ -960,9 +907,9 @@ function renderVirtualPackagesList() {
       const active = idx === vmState.selectedIdx;
       const edgeText =
         offer.expectedEdgePct == null
-          ? `Score ${offer.profitScore}`
+          ? "Net unavailable"
           : `${offer.expectedEdgePct >= 0 ? "+" : ""}${Number(offer.expectedEdgePct).toFixed(1)}% est. edge`;
-      const costText = Number(offer.costBtc) > 0 ? fmtBtcAsFiat(Number(offer.costBtc)) : "Market";
+      const costText = Number(offer.costBtc) > 0 ? `${offer.costBtc} BTC` : "Quote only";
       return `<li class="hl-opt-item ${active ? "top" : ""}" style="cursor:pointer" data-vm-select="${idx}">
         <div class="hl-coin-cell">
           <span class="rank">#${offer.rank || idx + 1}</span>
@@ -983,14 +930,17 @@ function renderVirtualPackagesList() {
 }
 
 function stepVirtualSession(deltaHours) {
-  const offer = activeVmOffer();
+  // A standalone educational example. Never derive a payout from a quote or solo odds.
   const nextH = Math.min(vmState.targetHours, vmState.elapsedHours + deltaHours);
-  const edgePct = Number.isFinite(offer.expectedEdgePct) ? Math.max(-18, Math.min(18, offer.expectedEdgePct)) : 3.2;
-  const progress = nextH / vmState.targetHours;
-  const spend = vmState.budgetFiat * progress * (1 + BUYER_FEE_RATE);
-  // Deterministic subtle pool-luck oscillation around expected payout curve
-  const luckWave = 1 + Math.sin(nextH * 1.45 + vmState.selectedIdx) * 0.025;
-  const payout = vmState.budgetFiat * progress * (1 + edgePct / 100) * luckWave;
+  const sample = COINS[0];
+  const model = estimateBuyerFees({
+    marketPrice: sample.marketPrice, poolRevenue: sample.poolRevenue,
+    orderSpent: fiatToBtc(vmState.budgetFiat * nextH / vmState.targetHours),
+    poolFeeRate: 0.01, otherFees: 0,
+  });
+  if (!model) return;
+  const spend = btcToFiat(model.totalCost);
+  const payout = btcToFiat(model.poolPayoutBtc - model.poolFee);
   vmState.elapsedHours = nextH;
   vmState.points.push({ h: nextH, payout, spend });
   if (vmState.points.length > 48) vmState.points = vmState.points.slice(-48);
@@ -1016,16 +966,8 @@ function resetVirtualSession() {
 }
 
 function renderVirtualSession() {
-  const offer = activeVmOffer();
-  setText("hl-vm-selected-title", `${offer.title || offer.algorithm} (${vmState.mode === "easymining" ? "EasyMining" : "Hashpower Rental"})`);
-  setText("hl-vm-budget-label", `${fmtFiat(vmState.budgetFiat)} · ${vmState.targetHours}h simulated window`);
-  const buyLink = $("hl-vm-buy-link");
-  if (buyLink) {
-    buyLink.href = vmBuyUrl(offer);
-    const span = buyLink.querySelector("span");
-    if (span) span.textContent = `Buy ${offer.mode === "easymining" ? "EasyMining Pack" : inferTickerFromAlgo(offer.algorithm)} on NiceHash →`;
-  }
-
+  setText("hl-vm-selected-title", `Sample ${COINS[0].ticker} rental · 1% pool fee · no withdrawal fees`);
+  setText("hl-vm-budget-label", `${fmtFiat(vmState.budgetFiat)} · ${vmState.targetHours}h example · ${fmtFiat(btcToFiat(1))}/BTC assumed`);
   const last = vmState.points[vmState.points.length - 1] || { h: 0, payout: 0, spend: 0 };
   const net = last.payout - last.spend;
   const roi = last.spend > 0 ? (net / last.spend) * 100 : 0;
@@ -1093,36 +1035,36 @@ function renderVirtualSession() {
   `;
 }
 
+let packageGeneration = 0;
 async function fetchVirtualPackages(mode = vmState.mode) {
+  const generation = ++packageGeneration;
   const source = withMiningSnapshots(browserPublicGet);
   vmState.mode = mode;
-  setText("hl-vm-status", `Scanning NiceHash ${mode === "easymining" ? "EasyMining" : "Rentals"}…`);
+  vmState.offers = [];
+  vmState.selectedIdx = 0;
+  renderVirtualPackagesList();
+  setText("hl-vm-status", "Scanning NiceHash…");
   try {
     const body = await readMiningFeed(`/api/mining/virtual-packages?mode=${encodeURIComponent(mode)}`, {
       fallback: () => scanVirtualPackages(mode, { fetchImpl: source.fetch }),
-      valid: data => Array.isArray(data?.offers),
+      valid: data => data?.mode === mode && data.basis === "quotes-and-solo-ev" && Array.isArray(data.offers),
     });
-    if (mode !== vmState.mode) return;
-    vmState.offers = Array.isArray(body.offers) ? body.offers : [];
-    vmState.selectedIdx = 0;
-    setText("hl-vm-status", `${vmState.offers.length} ${source.observedAt ? "snapshot" : "live"} ${mode === "easymining" ? "EasyMining packs" : "rental markets"}${snapshotSuffix(source)}`);
+    if (generation !== packageGeneration) return;
+    const stamp = source.observedAt ?? body.scannedAtMs;
+    if (snapshotStatus(stamp, Date.now(), 120000) !== "Recent") throw new Error("Expired packages");
+    vmState.offers = body.offers.filter(row => row.mode === mode);
+    setText("hl-vm-status", `${vmState.offers.length} ${mode === "easymining" ? "solo BTC estimates" : "rental quotes · no verified pool revenue"}${snapshotSuffix(source)}`);
+    window.setTimeout(() => {
+      if (generation !== packageGeneration) return;
+      vmState.offers = [];
+      renderVirtualPackagesList();
+      setText("hl-vm-status", "Expired. Refresh packages.");
+    }, Math.max(0, stamp + 120001 - Date.now()));
   } catch {
-    if (mode !== vmState.mode) return;
-    // Keep interactive sample rows without implying the feed is live.
-    vmState.offers = COINS.map((c, idx) => ({
-      rank: idx + 1,
-      mode,
-      title: `${c.algorithm} · ${c.ticker}`,
-      algorithm: c.algorithm,
-      detail: `~${c.available} ${c.unit} available`,
-      costBtc: c.marketPrice,
-      expectedEdgePct: ((c.poolRevenue - c.marketPrice) / c.marketPrice) * 100,
-      profitScore: 55 - idx * 3,
-    }));
-    vmState.selectedIdx = 0;
-    setText("hl-vm-status", "Sample data only · live NiceHash offers unavailable");
+    if (generation !== packageGeneration) return;
+    vmState.offers = [];
+    setText("hl-vm-status", "Fresh NiceHash offers unavailable.");
   }
-  resetVirtualSession();
   renderVirtualPackagesList();
 }
 
@@ -1747,7 +1689,6 @@ function bindV254Features() {
     const item = e.target.closest("[data-vm-select]");
     if (!item) return;
     vmState.selectedIdx = Number(item.getAttribute("data-vm-select")) || 0;
-    resetVirtualSession();
     renderVirtualPackagesList();
   });
   $("hl-vm-budget")?.addEventListener("input", () => {
@@ -1869,6 +1810,7 @@ function bindV254Features() {
   });
 
   // Initial live scans
+  resetVirtualSession();
   fetchVirtualPackages("rentals");
   fetchMovers();
   fetchAsics();

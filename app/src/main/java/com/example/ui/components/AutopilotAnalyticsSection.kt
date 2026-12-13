@@ -58,8 +58,11 @@ fun AutopilotAnalyticsSection(
     ) {
         // 1. Performance Overview & Equity Curve
         CyberFrameCard(title = "PAPER PORTFOLIO · ${fiat.code}") {
-            Text("Recent paper trades only. Includes simulated buy and sell fees. Win rate counts sales.",
+            Text("Recent paper fills only. Win rate includes both fees for sales with known entry costs.",
                 color = LgColors.InkPrimary)
+            if (report.unmatchedSales > 0) {
+                Text("${report.unmatchedSales} sales excluded from win and loss statistics because entry history is incomplete.", color = LgColors.Gold)
+            }
             if (report.unpriced.isNotEmpty()) {
                 Text("No current quote for " + report.unpriced.joinToString() + ". Equity chart unavailable.",
                     color = LgColors.Gold)
@@ -86,7 +89,7 @@ fun AutopilotAnalyticsSection(
                     )
                 }
                 StatusPill(
-                    text = if (report.profitFactor.isInfinite()) "No losses" else "PF ${"%.2f".format(Locale.US, report.profitFactor)}",
+                    text = if (report.closedSellTrades == 0) "PF unavailable" else if (report.profitFactor.isInfinite()) "No losses" else "PF ${"%.2f".format(Locale.US, report.profitFactor)}",
                     color = if (report.profitFactor >= 1.2) LgColors.Turquoise else LgColors.Gold
                 )
             }
@@ -101,7 +104,7 @@ fun AutopilotAnalyticsSection(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 MetricTile(
                     label = "Win Rate",
-                    value = "${"%.1f".format(Locale.US, report.winRatePct)}%",
+                    value = if (report.closedSellTrades > 0) "${"%.1f".format(Locale.US, report.winRatePct)}%" else "—",
                     valueColor = if (report.winRatePct >= 50.0) LgColors.Turquoise else LgColors.Gold,
                     modifier = Modifier.weight(1f)
                 )
@@ -160,6 +163,7 @@ fun AutopilotAnalyticsSection(
 
         // 2. Per-Strategy Leaderboard
         CyberFrameCard(title = "STRATEGY LEADERBOARD") {
+            Text("P&L groups each fill by its executing strategy. Win rates group matched sales by exit strategy.", color = LgColors.InkPrimary)
             if (report.strategyLeaderboard.isEmpty()) {
                 Text(
                     text = "No completed trades yet. Run Autopilot, place a Limit/Market order, or execute a Rebalance to populate strategy attribution.",
@@ -203,7 +207,7 @@ fun AutopilotAnalyticsSection(
                                     color = if (idx == 0) LgColors.GoldBright else LgColors.InkPrimary
                                 )
                                 Text(
-                                    text = "${row.totalTrades} fills · Win ${"%.0f".format(Locale.US, row.winRatePct)}% · Vol ${Formatters.formatFiat(row.totalVolumeUsd, fiat, fx)}",
+                                    text = "${row.totalTrades} fills · Win ${if (row.sellTrades > 0) "%.0f%%".format(Locale.US, row.winRatePct) else "—"} · Vol ${Formatters.formatFiat(row.totalVolumeUsd, fiat, fx)}",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = LgColors.InkMuted
                                 )

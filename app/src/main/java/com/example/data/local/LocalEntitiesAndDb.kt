@@ -145,6 +145,120 @@ data class PayoutRuleEntity(
 
 @Dao
 interface AppDao {
+    @androidx.room.Transaction
+    suspend fun applyPaperBuy(
+        symbol: String,
+        notionalUsd: Double,
+        priceUsd: Double,
+        strategyId: String,
+        reason: String
+    ): String {
+        require(notionalUsd.isFinite() && notionalUsd >= 10.0) { "Minimum paper order is $10.00." }
+        require(priceUsd.isFinite() && priceUsd > 0.0) { "Live price unavailable for $symbol." }
+
+        val acct = (getAccount() ?: PaperAccountEntity()).rolledToToday()
+        require(acct.usdBalance.isFinite() && acct.dailyNotionalUsedUsd.isFinite())
+        if (acct.usdBalance < notionalUsd) {
+            throw IllegalStateException("Insufficient paper USD balance (${"%.2f".format(acct.usdBalance)}).")
+        }
+        val feeUsd = notionalUsd * 0.001
+        val netSpend = notionalUsd - feeUsd
+        val qtyBought = netSpend / priceUsd
+
+        val sym = symbol.uppercase()
+        val existing = getHolding(sym)
+        val newQty = (existing?.quantity ?: 0.0) + qtyBought
+        val newAvg = if (existing == null || existing.quantity <= 0.0) {
+            priceUsd
+        } else {
+            ((existing.quantity * existing.avgEntryPrice) + netSpend) / newQty
+        }
+
+        require(qtyBought.isFinite() && qtyBought > 0 && newQty.isFinite() &&
+            newQty > (existing?.quantity ?: 0.0) && newAvg.isFinite() && newAvg > 0)
+        require((acct.dailyNotionalUsedUsd + notionalUsd).isFinite())
+        upsertHolding(PaperHoldingEntity(sym, newQty, newAvg, System.currentTimeMillis()))
+        val newCash = (acct.usdBalance - notionalUsd).coerceAtLeast(0.0)
+        upsertAccount(
+            acct.copy(
+                usdBalance = newCash,
+                dailyNotionalUsedUsd = acct.dailyNotionalUsedUsd + notionalUsd
+            )
+        )
+        insertTradeLog(
+            TradeLogEntity(
+                symbol = sym,
+                side = "BUY",
+                quantity = qtyBought,
+                priceUsd = priceUsd,
+                notionalUsd = notionalUsd,
+                pnlUsd = -feeUsd,
+                strategyId = strategyId,
+                reason = reason
+            )
+        )
+        return "Paper BUY filled: ${"%.5f".format(qtyBought)} $sym @ $${"%.2f".format(priceUsd)}"
+    }
+
+    @androidx.room.Transaction
+    suspend fun applyPaperSell(
+        symbol: String,
+        notionalUsd: Double,
+        priceUsd: Double,
+        strategyId: String,
+        reason: String
+    ): String {
+        require(notionalUsd.isFinite() && notionalUsd >= 10.0) { "Minimum paper exit is $10.00." }
+        require(priceUsd.isFinite() && priceUsd > 0.0) { "Live price unavailable for $symbol." }
+
+        val sym = symbol.uppercase()
+        val holding = getHolding(sym)
+            ?: throw IllegalStateException("No open paper $sym position to sell.")
+        require(holding.quantity.isFinite() && holding.quantity > 0 &&
+            holding.avgEntryPrice.isFinite() && holding.avgEntryPrice > 0)
+        val maxNotional = holding.quantity * priceUsd
+        require(maxNotional.isFinite() && maxNotional > 0)
+        val actualNotional = minOf(notionalUsd, maxNotional)
+        val qtySold = if (actualNotional == maxNotional) holding.quantity else actualNotional / priceUsd
+        val feeUsd = actualNotional * 0.001
+        val proceedsUsd = (actualNotional - feeUsd).coerceAtLeast(0.0)
+        val costBasis = qtySold * holding.avgEntryPrice
+        val realizedPnl = proceedsUsd - costBasis
+
+        val remQty = holding.quantity - qtySold
+        require(realizedPnl.isFinite() && remQty >= 0 && remQty < holding.quantity)
+        // A partial exit must not silently write off an unsold balance.
+        if (remQty == 0.0) {
+            deleteHolding(sym)
+        } else {
+            upsertHolding(holding.copy(quantity = remQty, updatedAtMs = System.currentTimeMillis()))
+        }
+
+        val acct = (getAccount() ?: PaperAccountEntity()).rolledToToday()
+        val newCash = acct.usdBalance + proceedsUsd
+        require(newCash.isFinite() && (acct.dailyNotionalUsedUsd + actualNotional).isFinite())
+        upsertAccount(
+            acct.copy(
+                usdBalance = newCash,
+                peakEquityUsd = max(acct.peakEquityUsd, newCash),
+                dailyNotionalUsedUsd = acct.dailyNotionalUsedUsd + actualNotional
+            )
+        )
+        insertTradeLog(
+            TradeLogEntity(
+                symbol = sym,
+                side = "SELL",
+                quantity = qtySold,
+                priceUsd = priceUsd,
+                notionalUsd = actualNotional,
+                pnlUsd = realizedPnl,
+                strategyId = strategyId,
+                reason = reason
+            )
+        )
+        return "Paper SELL filled: ${"%.5f".format(qtySold)} $sym (PnL ${if (realizedPnl >= 0) "+" else ""}$${"%.2f".format(realizedPnl)})"
+    }
+
     @Query("SELECT * FROM paper_account WHERE id = 1")
     fun observeAccount(): Flow<PaperAccountEntity?>
 
@@ -172,7 +286,7 @@ interface AppDao {
     @Query("SELECT * FROM trade_log WHERE strategyId LIKE 'adaptive_%' OR strategyId LIKE 'live_adaptive_%' ORDER BY timestampMs, id")
     suspend fun autopilotAuditLogs(): List<TradeLogEntity>
 
-    @Query("SELECT * FROM trade_log ORDER BY timestampMs DESC LIMIT 100")
+    @Query("SELECT * FROM trade_log ORDER BY timestampMs DESC, id DESC LIMIT 100")
     fun observeTradeLog(): Flow<List<TradeLogEntity>>
 
     @Query("SELECT * FROM trade_log WHERE symbol = :symbol ORDER BY timestampMs ASC, id ASC")
@@ -404,7 +518,7 @@ class TradingRepository(private val dao: AppDao) {
         reason: String,
         exchangeOrderId: String = ""
     ) {
-        if (notionalUsd < 1.0 || priceUsd <= 0.0) return
+        if (!notionalUsd.isFinite() || notionalUsd < 1.0 || !priceUsd.isFinite() || priceUsd <= 0.0) return
         val qty = notionalUsd / priceUsd
         dao.insertTradeLog(
             TradeLogEntity(
@@ -452,47 +566,7 @@ class TradingRepository(private val dao: AppDao) {
         strategyId: String,
         reason: String
     ): Result<String> = runCatching {
-        require(notionalUsd.isFinite() && notionalUsd >= 10.0) { "Minimum paper order is $10.00." }
-        require(priceUsd.isFinite() && priceUsd > 0.0) { "Live price unavailable for $symbol." }
-
-        val acct = (dao.getAccount() ?: PaperAccountEntity()).rolledToToday()
-        if (acct.usdBalance < notionalUsd) {
-            throw IllegalStateException("Insufficient paper USD balance (${"%.2f".format(acct.usdBalance)}).")
-        }
-        val feeUsd = notionalUsd * 0.001
-        val netSpend = notionalUsd - feeUsd
-        val qtyBought = netSpend / priceUsd
-
-        val sym = symbol.uppercase()
-        val existing = dao.getHolding(sym)
-        val newQty = (existing?.quantity ?: 0.0) + qtyBought
-        val newAvg = if (existing == null || existing.quantity <= 0.0) {
-            priceUsd
-        } else {
-            ((existing.quantity * existing.avgEntryPrice) + netSpend) / newQty
-        }
-
-        dao.upsertHolding(PaperHoldingEntity(sym, newQty, newAvg, System.currentTimeMillis()))
-        val newCash = (acct.usdBalance - notionalUsd).coerceAtLeast(0.0)
-        dao.upsertAccount(
-            acct.copy(
-                usdBalance = newCash,
-                dailyNotionalUsedUsd = acct.dailyNotionalUsedUsd + notionalUsd
-            )
-        )
-        dao.insertTradeLog(
-            TradeLogEntity(
-                symbol = sym,
-                side = "BUY",
-                quantity = qtyBought,
-                priceUsd = priceUsd,
-                notionalUsd = notionalUsd,
-                pnlUsd = -feeUsd,
-                strategyId = strategyId,
-                reason = reason
-            )
-        )
-        "Paper BUY filled: ${"%.5f".format(qtyBought)} $sym @ $${"%.2f".format(priceUsd)}"
+        dao.applyPaperBuy(symbol, notionalUsd, priceUsd, strategyId, reason)
     }
 
     suspend fun executePaperSell(
@@ -502,49 +576,7 @@ class TradingRepository(private val dao: AppDao) {
         strategyId: String,
         reason: String
     ): Result<String> = runCatching {
-        require(notionalUsd.isFinite() && notionalUsd >= 10.0) { "Minimum paper exit is $10.00." }
-        require(priceUsd.isFinite() && priceUsd > 0.0) { "Live price unavailable for $symbol." }
-
-        val sym = symbol.uppercase()
-        val holding = dao.getHolding(sym)
-            ?: throw IllegalStateException("No open paper $sym position to sell.")
-        val maxNotional = holding.quantity * priceUsd
-        val actualNotional = minOf(notionalUsd, maxNotional)
-        val qtySold = actualNotional / priceUsd
-        val feeUsd = actualNotional * 0.001
-        val proceedsUsd = (actualNotional - feeUsd).coerceAtLeast(0.0)
-        val costBasis = qtySold * holding.avgEntryPrice
-        val realizedPnl = proceedsUsd - costBasis
-
-        val remQty = holding.quantity - qtySold
-        if (remQty <= 1e-8 || (remQty * priceUsd) < 0.50) {
-            dao.deleteHolding(sym)
-        } else {
-            dao.upsertHolding(holding.copy(quantity = remQty, updatedAtMs = System.currentTimeMillis()))
-        }
-
-        val acct = (dao.getAccount() ?: PaperAccountEntity()).rolledToToday()
-        val newCash = acct.usdBalance + proceedsUsd
-        dao.upsertAccount(
-            acct.copy(
-                usdBalance = newCash,
-                peakEquityUsd = max(acct.peakEquityUsd, newCash),
-                dailyNotionalUsedUsd = acct.dailyNotionalUsedUsd + actualNotional
-            )
-        )
-        dao.insertTradeLog(
-            TradeLogEntity(
-                symbol = sym,
-                side = "SELL",
-                quantity = qtySold,
-                priceUsd = priceUsd,
-                notionalUsd = actualNotional,
-                pnlUsd = realizedPnl,
-                strategyId = strategyId,
-                reason = reason
-            )
-        )
-        "Paper SELL filled: ${"%.5f".format(qtySold)} $sym (PnL ${if (realizedPnl >= 0) "+" else ""}$${"%.2f".format(realizedPnl)})"
+        dao.applyPaperSell(symbol, notionalUsd, priceUsd, strategyId, reason)
     }
 
     suspend fun executePaperArbitrage(opp: ArbitrageOpportunity): Result<String> = runCatching {

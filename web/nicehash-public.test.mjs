@@ -11,7 +11,7 @@ import {
   scoreSellerOpportunity,
 } from "./nicehash-public.mjs";
 
-test("seller scoring prefers higher paying with meaningful speed", () => {
+test("speed cannot convert a raw rate to profit", () => {
   const a = scoreSellerOpportunity({
     algorithm: "A",
     title: "A",
@@ -24,11 +24,13 @@ test("seller scoring prefers higher paying with meaningful speed", () => {
     paying: 0.00001,
     speed: 1000,
   });
-  assert.ok(a.profitScore > b.profitScore);
+  assert.equal(a.profitScore, null);
+  assert.equal(b.profitScore, null);
+  const board = buildSellerLeaderboard({miningAlgorithms:[{...b,speed:1e30},a]});
+  assert.deepEqual(board.map(x=>x.algorithm), ["A","B"]);
 });
 
-test("buyer scoring uses live market price and unit conversion", () => {
-  // pool 0.002 BTC/GH/day → 2.0 BTC/TH/day; live 1.0 BTC/TH/day → +100%
+test("buyer rates exclude sample revenue and profit", () => {
   const row = scoreBuyerOpportunity(
     {
       name: "Scrypt",
@@ -44,9 +46,9 @@ test("buyer scoring uses live market price and unit conversion", () => {
   assert.equal(row.side, "buyer");
   assert.equal(row.marketPrice, 1.0);
   assert.equal(row.minPrice, 0.0001);
-  assert.equal(row.poolRevenue, 2.0);
-  assert.equal(row.edgePct, 100);
-  assert.equal(row.buyerRevenueBasis, "normalized-sample");
+  assert.equal(row.poolRevenue, null);
+  assert.equal(row.edgePct, null);
+  assert.equal(row.buyerRevenueBasis, null);
   assert.equal(row.worthIt, false);
 });
 
@@ -86,7 +88,7 @@ test("leaderboards return at most 10 ranked rows", () => {
   const top = buildSellerLeaderboard(simple, 10);
   assert.equal(top.length, 10);
   assert.equal(top[0].rank, 1);
-  assert.ok(top[0].profitScore >= top[9].profitScore);
+  assert.ok(top.every(row => row.profitScore === null && !row.worthIt));
 
   const buy = {
     miningAlgorithms: [
@@ -210,4 +212,18 @@ test("scanNiceHashProfitOptimizer aggregates mocked public endpoints", async () 
   assert.ok(result.buyerTop10.length >= 1);
   assert.ok(result.buyerTop10[0].marketPrice != null);
   assert.equal(result.marketsScanned.sellerAlgorithms, 2);
+});
+
+test("buyer quotes require matched dimensions and reject malformed units", () => {
+  const buyer = {name:"Equihash",min_price:0.001,speed_text:"MSol/s"};
+  assert.equal(scoreBuyerOpportunity(buyer,{marketPrice:0.001,marketUnit:"kSol/s"}).marketPrice,1);
+  assert.equal(scoreBuyerOpportunity(buyer,{marketPrice:0.001,marketUnit:"GH"}).marketPrice,null);
+  assert.equal(convertRate(1,"fake","fake"),null);
+  assert.equal(convertRate(1,"TH/s/s","TH"),null);
+  assert.equal(buildBuyerLeaderboard({miningAlgorithms:[{...buyer,speed_text:"TH"}]},{}).length,0);
+  assert.deepEqual(rankTopOpportunities([{profitScore:null}]),[]);
+});
+
+test("market scans reject missing schemas",async () => {
+  await assert.rejects(scanNiceHashProfitOptimizer(async () => Response.json({})), /Invalid NiceHash/);
 });

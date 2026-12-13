@@ -81,7 +81,8 @@ test("Hashrate Lab shows pool data without FX, then recomputes comparison after 
     textContent = "";
     innerHTML = "";
   }
-  const ids = ["hl-movers-body", "hl-movers-refresh", "hl-pc-profile", "hl-pc-run",
+  const ids = ["hl-optimizer-list", "hl-optimizer-status", "hl-scan-all",
+    "hl-vm-status", "hl-vm-list", "hl-vm-refresh", "hl-movers-body", "hl-movers-refresh", "hl-pc-profile", "hl-pc-run",
     "hl-pc-nh", "hl-pc-via", "hl-pc-winner", "hl-pc-delta", "hl-btc-fiat-ref",
     "hl-left-coin", "hl-right-coin", "hl-order-coin", "hl-chart-coin", "hl-units",
     "hl-price-mul", "hl-limit", "hl-amount", "hl-profit-spent", "hl-profit-payout",
@@ -95,6 +96,14 @@ test("Hashrate Lab shows pool data without FX, then recomputes comparison after 
   });
   t.mock.method(globalThis, "fetch", async raw => {
     const url = String(raw);
+    if (url === "/api/nicehash/optimizer") return Response.json({
+      basis:"quotes-only",scannedAt:new Date(observed).toISOString(),
+      sellerTop10:[{algorithm:"EQUIHASH",paying:0.002,speed:7000,profitScore:999}],buyerTop10:[],
+    });
+    if (url.startsWith("/api/mining/virtual-packages")) return Response.json({
+      basis:"quotes-and-solo-ev",mode:"rentals",scannedAtMs:observed,
+      offers:[{mode:"rentals",algorithm:"SHA256",title:"Sample listing",detail:"Minimum bid"}],
+    });
     if (url.startsWith("/api/")) return new Response("<html>Static hosting</html>", { status: 404 });
     if (url === BTC_USD_URL) return hasFx
       ? Response.json({ bitcoin: { usd: 95000, last_updated_at: Math.floor(Date.now() / 1000) } })
@@ -112,13 +121,27 @@ test("Hashrate Lab shows pool data without FX, then recomputes comparison after 
   });
   t.after(() => { delete globalThis.document; delete globalThis.window; });
   globalThis.document = document;
-  globalThis.window = { setInterval: () => 0 };
+  let observed = Date.now();
+  const timers = [];
+  globalThis.window = { setInterval: () => 0, setTimeout: fn => timers.push(fn) };
   let hasFx = false;
   const element = id => elements.get(id);
   const text = id => element(id).textContent;
   const settle = () => new Promise(resolve => setImmediate(resolve));
   await import("./hashrate-lab.js");
   await settle();
+  assert.match(element("hl-optimizer-list").innerHTML, /Quote only/);
+  assert.doesNotMatch(element("hl-optimizer-list").innerHTML, /999|profit score/i);
+  assert.match(element("hl-vm-list").innerHTML, /Net unavailable/);
+  for (const fn of timers) fn();
+  assert.equal(element("hl-optimizer-list").innerHTML,"");
+  assert.doesNotMatch(element("hl-vm-list").innerHTML,/Sample listing/);
+  observed -= 121000;
+  element("hl-scan-all").dispatchEvent(new Event("click"));
+  element("hl-vm-refresh").dispatchEvent(new Event("click"));
+  await settle();
+  assert.equal(element("hl-optimizer-list").innerHTML,"");
+  assert.doesNotMatch(element("hl-vm-list").innerHTML,/Sample listing/);
   assert.match(element("hl-movers-body").innerHTML, /POOL FEED/);
   assert.match(element("hl-movers-body").innerHTML, /exchange rate unavailable/);
   assert.match(text("hl-pc-delta"), /exchange rate unavailable/);

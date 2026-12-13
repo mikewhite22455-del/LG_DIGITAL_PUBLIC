@@ -126,4 +126,22 @@ class OptimizerBoundaryTest {
         assertTrue(ExecutionChecks.allowsSpread(120, 120.0))
         assertTrue(ExecutionChecks.allowsSpread(0, null))
     }
+
+    @Test fun closedTradesReconcileToEquityAcrossSplitLengthsAndStrategies() {
+        for (n in 40..57) {
+            val data = List(n) { i ->
+                val price = 105 + 7 * sin(i * 0.47) + i * 0.05
+                Candle(1700000000L + i * 3600L, price, price + 1, price - 1, price, 200.0)
+            }
+            for (strategy in StrategyType.entries) {
+                val r = TechnicalEngine.runBacktest("TEST", data, strategy, ChartTimeframe.H1, 25.0, 20.0)
+                // At most 12 exits for these short series, so no fills should be truncated.
+                assertEquals("$strategy at $n", r.totalTrades, r.recentTrades.size)
+                val growth = r.recentTrades.fold(1.0) { acc, trade -> acc * (1 + trade.returnPct / 100) }
+                assertEquals(growth, 1 + r.totalReturnPct / 100, 1e-9)
+                assertEquals(growth, (1 + r.trainReturnPct / 100) * (1 + r.validationReturnPct / 100), 1e-9)
+                assertEquals(growth, r.equityCurve.last() / r.equityCurve.first(), 1e-9)
+            }
+        }
+    }
 }
