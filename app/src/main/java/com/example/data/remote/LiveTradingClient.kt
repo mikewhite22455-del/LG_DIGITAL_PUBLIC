@@ -2195,8 +2195,15 @@ class LiveTradingClient {
     }
 
     /**
-     * Fetches active open orders from Kraken Pro via `POST /0/private/OpenOrders`.
+     * Read-only entry check. Never submits, modifies or cancels orders.
      */
+    suspend fun krakenEntryBlock(stored: EncryptedExchangeCredentials, snap: LiveAccountSnapshot): String? {
+        val orders = fetchKrakenOpenOrders(stored).getOrNull() ?: return "Unable to verify Kraken stops"
+        if (orders.any { it.isBuy }) return "An open Kraken buy order already exists"
+        val gaps = com.example.domain.engine.EntryBudget.uncovered(snap.holdings, orders)
+        return if (gaps.isEmpty()) null else "Verify stop coverage or prices for " + gaps.joinToString()
+    }
+
     suspend fun fetchKrakenOpenOrders(
         stored: EncryptedExchangeCredentials
     ): Result<List<com.example.domain.engine.OpenOrderItem>> = withContext(Dispatchers.IO) {
@@ -2228,14 +2235,14 @@ class LiveTradingClient {
                 if (!resp.isSuccessful) {
                     throw IllegalStateException("Kraken OpenOrders HTTP ${resp.code}")
                 }
-                val openObj = json?.optJSONObject("result")?.optJSONObject("open") ?: return@use emptyList()
+                val openObj = json?.optJSONObject("result")?.optJSONObject("open") ?: error("Missing Kraken open orders")
                 val out = mutableListOf<com.example.domain.engine.OpenOrderItem>()
                 val keys = openObj.keys()
                 while (keys.hasNext()) {
                     val txid = keys.next()
                     val item = openObj.optJSONObject(txid) ?: continue
                     val descr = item.optJSONObject("descr") ?: JSONObject()
-                    val pair = descr.optString("pair", "BTCUSD").uppercase(Locale.US)
+                    val pair = descr.getString("pair").uppercase(Locale.US)
                     val sym = normalizeKrakenPairToSymbol(pair)
                     val isBuy = descr.optString("type", "buy").equals("buy", ignoreCase = true)
                     val rawOrdType = descr.optString("ordertype", "limit").lowercase(Locale.US)
@@ -2261,14 +2268,14 @@ class LiveTradingClient {
                         com.example.domain.engine.OpenOrderItem(
                             id = txid,
                             symbol = sym,
-                            pairLabel = "$sym/USD",
+                            pairLabel = pair,
+                            status = item.optString("status", "unknown").uppercase(Locale.US),
                             isBuy = isBuy,
                             orderType = ordType,
                             notionalUsd = notional,
                             quantity = remainingVol,
                             limitPriceUsd = limitPx,
                             stopPriceUsd = stopPx,
-                            status = item.optString("status", "open").uppercase(Locale.US),
                             isLive = true,
                             exchangeName = "Kraken",
                             createdAtMs = if (openTmSec > 0.0) (openTmSec * 1000.0).toLong() else System.currentTimeMillis()
