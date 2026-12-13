@@ -27,6 +27,7 @@ import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
 import com.example.core.CoinAssets
 import com.example.core.KrakenPairRegistry
+import com.example.core.KrakenBuyGuard
 
 /**
  * Direct signed spot trading API client for Android Command:
@@ -1462,6 +1463,36 @@ class LiveTradingClient {
         return formatted
     }
 
+    private fun accountTag(key: String) = java.security.MessageDigest.getInstance("SHA-256")
+        .digest(key.toByteArray()).joinToString("") { "%02x".format(it) }
+
+    fun restrictedBuy(stored: EncryptedExchangeCredentials, symbol: String) =
+        KrakenBuyGuard.restricted(accountTag(resolveSecret(stored.krakenApiKey, BuildConfig.KRAKEN_API_KEY)),
+            symbol, System.currentTimeMillis())
+
+    private fun checkKrakenBuy(pair: String, volume: String, key: String, secret: String) {
+        val quote = requireNotNull(KrakenBuyGuard.quote(pair)) { "Unsupported quote for $pair. Buy skipped." }
+        fun resultOf(request: Request): JSONObject = client.newCall(request).execute().use { response ->
+            check(response.isSuccessful) { "Could not verify $pair buying power." }
+            val json = JSONObject(response.body?.string().orEmpty())
+            check(json.getJSONArray("error").length() == 0) { "Kraken could not verify $pair buying power." }
+            json.getJSONObject("result")
+        }
+        val ticker = resultOf(Request.Builder()
+            .url("https://api.kraken.com/0/public/Ticker?pair=" + urlEnc(pair)).build())
+        check(ticker.length() == 1)
+        val ask = ticker.getJSONObject(ticker.keys().next()).getJSONArray("a").getDouble(0)
+        val path = "/0/private/BalanceEx"
+        val nonce = nextKrakenNonce()
+        val body = "nonce=$nonce"
+        val balances = resultOf(Request.Builder().url("https://api.kraken.com$path")
+            .header("API-Key", key).header("API-Sign", signKrakenRequest(path, nonce, body, secret))
+            .post(body.toRequestBody(formMediaType)).build())
+        val row = balances.optJSONObject("Z$quote") ?: balances.optJSONObject(quote)
+        check(row != null && KrakenBuyGuard.funded(row.getDouble("balance"), row.getDouble("hold_trade"),
+            volume.toDouble(), ask)) { "Buy skipped for $pair. Check free $quote after holds and 5% reserve." }
+    }
+
     private fun placeKrakenSpotOrder(
         symbol: String,
         isBuy: Boolean,
@@ -1480,6 +1511,10 @@ class LiveTradingClient {
         val pair = KrakenPairRegistry.resolvePair(symbol)
         val side = if (isBuy) "buy" else "sell"
         val volume = baseVolume(notionalUsd, priceUsd, scale = 8, exactBaseQuantity = if (!isBuy) exactBaseQuantity else null)
+        if (isBuy) {
+            check(!restrictedBuy(stored, symbol)) { "Kraken restricted $symbol. Buy skipped." }
+            checkKrakenBuy(pair, volume, apiKey, apiSecret)
+        }
         val nonce = nextKrakenNonce()
         val userRefParam = com.example.core.ExchangeBrokerConfig.krakenNumericUserRef
             ?.let { "&userref=$it" }
@@ -1500,13 +1535,15 @@ class LiveTradingClient {
             val json = runCatching { JSONObject(body) }.getOrNull()
             val errors = json?.optJSONArray("error")
             if (errors != null && errors.length() > 0) {
+                if (isBuy) KrakenBuyGuard.record(accountTag(apiKey), symbol, errors.optString(0), System.currentTimeMillis())
                 throw IllegalStateException("Kraken Pro error: ${errors.optString(0)}")
             }
             if (!resp.isSuccessful) {
                 throw IllegalStateException("Kraken Pro HTTP ${resp.code}")
             }
             val result = json?.optJSONObject("result")
-            val txid = result?.optJSONArray("txid")?.optString(0)?.ifBlank { "KRAKEN-OK" } ?: "KRAKEN-OK"
+            val txid = result?.optJSONArray("txid")?.optString(0).orEmpty()
+            check(txid.isNotBlank() && txid != "null") { "Missing Kraken order ID. Check orders before retrying." }
             val descr = result?.optJSONObject("descr")?.optString("order").orEmpty().ifBlank { "Kraken Pro market $side submitted" }
             return LiveOrderReceipt(
                 route = LiveExecutionRoute.KRAKEN_DIRECT,

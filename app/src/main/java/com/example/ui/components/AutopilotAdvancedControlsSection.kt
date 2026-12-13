@@ -453,7 +453,7 @@ fun AutopilotAdvancedControlsSection(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "AUTOPILOT MANAGED POSITIONS (${telemetry.managedPositions.size}/${config.maxConcurrentCoins})",
+                        text = "POSITIONS ${telemetry.managedPositions.size} · SLOTS ${telemetry.managedPositions.count { it.marketValueUsd >= 10.0 }}/${config.maxConcurrentCoins} (US$10+)",
                         style = MaterialTheme.typography.labelMedium,
                         color = LgColors.GoldBright
                     )

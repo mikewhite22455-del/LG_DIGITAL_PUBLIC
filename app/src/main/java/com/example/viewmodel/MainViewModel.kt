@@ -2715,9 +2715,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 val stillHeld = (remainingHeldSymbols - soldBySignal).toMutableSet()
 
                 // 4. SMART PROFIT ROTATION: if slots full, rotate weakest laggard into a far stronger BUY breakout
+                val krakenCreds = if (isLive && tradeSnap.liveExecutionRoute == LiveExecutionRoute.KRAKEN_DIRECT)
+                    credentialStore.getCredentials() else null
                 val eligibleBuyCandidates = opps
                     .filter { opp ->
                         if (entriesBlocked) return@filter false
+                        if (krakenCreds != null && liveTradingClient.restrictedBuy(krakenCreds, opp.symbol)) return@filter false
                         val sym = opp.symbol.uppercase()
                         val lastActionAt = cooldowns[sym] ?: 0L
                         val onCooldown = cooldownMs > 0L && (nowMs - lastActionAt) < cooldownMs

@@ -203,7 +203,7 @@ class AutopilotForegroundService : Service() {
 
                     data class ManagedHolding(val symbol: String, val quantity: Double, val avgEntryPrice: Double)
 
-                    var liveCashUsd = acct.usdBalance
+                    var liveCashUsd = if (isLive) 0.0 else acct.usdBalance
                     var drawdownLocked = false
                     val manualEntriesHalted = AutopilotConfigStore.isManualEntriesHalted(applicationContext)
                     // Live mode must protect the synced exchange book, not the paper vault.
@@ -417,7 +417,7 @@ class AutopilotForegroundService : Service() {
                     }
 
                     // 3. Continuous Optimizer Scanner + Opportunistic BUY into open live/paper slots
-                    val openCount = remainingHeld.count {
+                    var openCount = remainingHeld.count {
                         (it.quantity * (priceBySym[it.symbol] ?: it.avgEntryPrice)) >= 10.0
                     }
                     val scan = apiClient.scanEntireExchangeMarket(liveExchange, 1.38).getOrNull()
@@ -428,6 +428,7 @@ class AutopilotForegroundService : Service() {
                         for (tk in topCand) {
                             val sym = tk.symbol.uppercase(Locale.US)
                             if (sym in heldSymbols) continue
+                            if (isLive && route == LiveExecutionRoute.KRAKEN_DIRECT && liveClient.restrictedBuy(creds, sym)) continue
                             val lastCd = cooldowns[sym] ?: 0L
                             if (cfg.cooldownMinutes > 0 && (System.currentTimeMillis() - lastCd) < cfg.cooldownMinutes * 60_000L) continue
                             val candles = apiClient.fetchCandles(sym, ChartTimeframe.H1).getOrNull()?.takeIf { it.size >= 30 } ?: continue
@@ -519,6 +520,7 @@ class AutopilotForegroundService : Service() {
                                         peaks[sym] = px
                                         entryPrices[sym] = px
                                         heldSymbols.add(sym)
+                                        openCount++
                                         cooldowns[sym] = System.currentTimeMillis()
                                         AlertNotificationManager.postAlertNotification(
                                             context = applicationContext,
@@ -549,10 +551,10 @@ class AutopilotForegroundService : Service() {
                         " · Scanner: $scannedMarketsCount mkts${topScannedSymbol?.let { " (Top $it)" }.orEmpty()}"
                     } else ""
                     val detail = when {
-                        drawdownLocked -> "Drawdown lock · ${heldSymbols.size} position(s) protected; new buys paused.$scanTag"
-                        manualEntriesHalted -> "Exit-Only · ${heldSymbols.size} position(s) protected; new buys paused.$scanTag"
-                        actionsTaken > 0 -> "Executed $actionsTaken BG order(s) · Watching ${heldSymbols.size} pos · TSL -${"%.1f".format(Locale.US, cfg.trailingStopPct)}%$scanTag"
-                        else -> "Active · ${heldSymbols.size}/${cfg.maxConcurrentCoins} pos protected$scanTag"
+                        drawdownLocked -> "Drawdown lock · $openCount slots used; new buys paused.$scanTag"
+                        manualEntriesHalted -> "Exit-Only · $openCount slots used; new buys paused.$scanTag"
+                        actionsTaken > 0 -> "Executed $actionsTaken BG order(s) · $openCount slots used · TSL -${"%.1f".format(Locale.US, cfg.trailingStopPct)}%$scanTag"
+                        else -> "Active · $openCount/${cfg.maxConcurrentCoins} slots (US$10+)$scanTag"
                     }
                     _statusText.value = detail
                     updateNotification(if (isLive) "LIVE (${route.shortBadge})" else "PAPER", profileName, detail)
