@@ -172,7 +172,7 @@ class AutopilotForegroundService : Service() {
                     }
 
                     // Avoid colliding with the in-app live autopilot cycle.
-                    if (AutopilotConfigStore.isCycleLocked(applicationContext)) {
+                    if (AutopilotConfigStore.isCycleLocked()) {
                         updateNotification(
                             if (isLive) "LIVE (${route.shortBadge})" else "PAPER",
                             profileName,
@@ -180,7 +180,7 @@ class AutopilotForegroundService : Service() {
                         )
                         return@runCatching
                     }
-                    if (!AutopilotConfigStore.tryAcquireCycleLock(applicationContext, "bg_service", ttlMs = 100_000L)) {
+                    if (!AutopilotConfigStore.tryAcquireCycleLock("bg_service")) {
                         return@runCatching
                     }
 
@@ -556,7 +556,7 @@ class AutopilotForegroundService : Service() {
                     AutopilotConfigStore.saveEntryPrices(applicationContext, entryPrices)
                     AutopilotConfigStore.saveTpTrimmedSymbols(applicationContext, tpTrimmed)
                     AutopilotConfigStore.saveCooldowns(applicationContext, cooldowns)
-                    AutopilotConfigStore.releaseCycleLock(applicationContext, "bg_service")
+                    AutopilotConfigStore.releaseCycleLock("bg_service")
 
                     if (scannedMarketsCount > 0) {
                         _lastScanMarketsCount.value = scannedMarketsCount
@@ -581,7 +581,7 @@ class AutopilotForegroundService : Service() {
                         runCatching { HomeMineWatchdog.runHealthCheck(applicationContext) }
                     }
                 }.onFailure {
-                    AutopilotConfigStore.releaseCycleLock(applicationContext, "bg_service")
+                    AutopilotConfigStore.releaseCycleLock("bg_service")
                 }
 
                 delay(60_000L)

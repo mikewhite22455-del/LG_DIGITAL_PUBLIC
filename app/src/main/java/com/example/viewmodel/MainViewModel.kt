@@ -2378,11 +2378,32 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         return markPx
     }
 
+    fun reconcileKraken() {
+        if (_tradeState.value.krakenChecking) return
+        viewModelScope.launch {
+            _tradeState.update { it.copy(krakenChecking = true) }
+            val summary = runCatching {
+                val creds = credentialStore.getCredentials()
+                val liveLogs = repository.getLiveAutopilotAuditLogs()
+                val ids = linkedSetOf<String>()
+                var skipped = 0
+                liveLogs.forEach { row ->
+                    val id = com.example.domain.engine.KrakenAudit.orderId(row.reason)
+                    if (id != null) ids += id else skipped++
+                }
+                liveTradingClient.auditKrakenOrders(creds, ids, skipped)
+            }.getOrElse { err ->
+                "Kraken audit failed: ${err.message ?: "Unable to verify order history."}"
+            }
+            _tradeState.update { it.copy(krakenAudit = summary, krakenChecking = false) }
+        }
+    }
+
     private fun runAutopilotCycle(forceFreshScan: Boolean = false, bypassArmedCheck: Boolean = false) {
         viewModelScope.launch {
             if (autopilotCycleInFlight) return@launch
             val ctx = getApplication<Application>().applicationContext
-            if (!AutopilotConfigStore.tryAcquireCycleLock(ctx, autopilotCycleLockOwner)) {
+            if (!AutopilotConfigStore.tryAcquireCycleLock(autopilotCycleLockOwner)) {
                 return@launch
             }
             autopilotCycleInFlight = true
@@ -2900,10 +2921,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 syncHomeScreenWidgets((_marketsState.value.tickersState as? UiState.Success)?.data.orEmpty())
             } finally {
                 autopilotCycleInFlight = false
-                AutopilotConfigStore.releaseCycleLock(
-                    getApplication<Application>().applicationContext,
-                    autopilotCycleLockOwner
-                )
+                AutopilotConfigStore.releaseCycleLock(autopilotCycleLockOwner)
                 _tradeState.update {
                     it.copy(autopilotTelemetry = it.autopilotTelemetry.copy(isCycleRunning = false))
                 }

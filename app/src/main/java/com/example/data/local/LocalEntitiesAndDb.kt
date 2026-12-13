@@ -389,6 +389,10 @@ class TradingRepository(private val dao: AppDao) {
         )
     }
 
+    /** Returns persisted live autopilot trade log rows for exchange order reconciliation. */
+    suspend fun getLiveAutopilotAuditLogs(): List<TradeLogEntity> =
+        dao.autopilotAuditLogs().filter { it.isLiveAutopilotRecord() }
+
     /** Weighted average live entry from recorded adaptive/LIVE buys still relevant to an open qty. */
     suspend fun estimateLiveAvgEntry(symbol: String): Double? {
         val sym = symbol.uppercase()
