@@ -131,10 +131,7 @@ private fun readSigningCertSha1Prefix(context: Context): String {
 /**
  * Configures Firebase App Check before Compose UI, ViewModels, or Firebase AI calls execute.
  *
- * Release / physical-device builds use reCAPTCHA Enterprise (not Play Integrity) so signed,
- * sideloaded APKs can attest before Google Play approval. Play Integrity only reliably attests
- * Play-installed builds and was intentionally removed for the pre-Play sideload path.
- *
+ * Select the attestation provider once by installation source, never by token failure.
  * Debug emulator/CI builds can inject FIREBASE_APPCHECK_DEBUG_TOKEN for the debug provider.
  */
 fun configureAppCheck(context: Context, intent: Intent?) {
@@ -183,13 +180,20 @@ fun configureAppCheck(context: Context, intent: Intent?) {
             return
         }
 
-        val configuredProvider = try {
-            context.getString(R.string.app_check_android_provider).trim().lowercase()
-        } catch (_: Exception) {
-            "recaptcha"
+        val installer = try {
+            if (Build.VERSION.SDK_INT >= 30) {
+                context.packageManager.getInstallSourceInfo(context.packageName).installingPackageName
+            } else {
+                @Suppress("DEPRECATION")
+                context.packageManager.getInstallerPackageName(context.packageName)
+            }
+        } catch (_: PackageManager.NameNotFoundException) {
+            null
+        } catch (_: SecurityException) {
+            null
         }
 
-        if (configuredProvider == "play_integrity") {
+        if (usesPlayIntegrity(installer)) {
             val key = "play_integrity"
             if (installedProviderKey != key) {
                 firstAppCheckFailure = null

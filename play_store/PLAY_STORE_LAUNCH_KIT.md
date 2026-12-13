@@ -168,7 +168,7 @@ Locked until the reviewer enters their own trade-only API keys in Exchange Confi
    - **AI Chat App Check defaults to Play Integrity.** Sideloaded APKs work when App Check advanced settings set PLAY_RECOGNIZED / LICENSED to **Not required** and device integrity to **Device integrity**. See `docs/APP_CHECK_RELEASE_BLOCKER.md`.
 4. **Firebase Auth + App Check**
    - Confirm **Google Sign-In** is enabled in Firebase Authentication (already provisioned).
-   - Confirm Play Integrity App Check registration includes the production SHA-256 above; keep Android reCAPTCHA key `6LeVgCwuAAAAAAcfkBl6iwC8STAZtZl7fP-ieyeM` as fallback (`app_check_android_provider=recaptcha`).
+   - Verify Play Integrity for Google Play installs and package-restricted Android reCAPTCHA Enterprise for direct installs. Test each distribution separately.
    - Confirm Web App Check key allowlists `lg-digital.ca` and `www.lg-digital.ca`.
    - Add `lg-digital.ca` and `www.lg-digital.ca` to Firebase Auth **Authorized domains** if web Google Sign-In is required.
 5. **Internal Testing smoke (Play-installed build)**

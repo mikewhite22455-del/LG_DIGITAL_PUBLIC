@@ -28,3 +28,5 @@ fun isRateLimitMessage(message: String?): Boolean {
         "throttl" in text ||
         Regex("""\b429\b""").containsMatchIn(text)
 }
+
+internal fun usesPlayIntegrity(installer: String?): Boolean = installer == "com.android.vending"

@@ -5,6 +5,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AppCheckConfigTest {
+    @Test
+    fun `only Play installs select Play Integrity`() {
+        assertTrue(usesPlayIntegrity("com.android.vending"))
+        assertFalse(usesPlayIntegrity(null))
+        assertFalse(usesPlayIntegrity("com.sec.android.app.myfiles"))
+        assertFalse(usesPlayIntegrity("com.android.packageinstaller"))
+    }
+
 
     @Test
     fun `detects app check failure phrases`() {

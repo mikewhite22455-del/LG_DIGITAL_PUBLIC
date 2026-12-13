@@ -23,7 +23,7 @@ Also required:
 1. Register the production signing **SHA-256** (`72:CC:D0:F0:…:00:38`, CN=LYLE GOUGH) on the Android App Check / Play Integrity registration.
 2. Link the Play Integrity API Cloud project to this Firebase project (Play Console → App integrity → Play Integrity API).
 
-Release builds now default to `PlayIntegrityAppCheckProviderFactory` via `app_check_android_provider=play_integrity`. Set that string to `recaptcha` only as an emergency fallback.
+Verify Play Integrity for Google Play installs and package-restricted Android reCAPTCHA Enterprise for direct installs. Test each distribution separately.
 
 Source: https://firebase.google.com/docs/app-check/android/play-integrity-provider
 
@@ -62,8 +62,8 @@ Do **not** disable App Check enforcement.
 ### B. Android reCAPTCHA Enterprise (fallback / verify registration)
 
 1. Google Cloud → Fraud Defense / reCAPTCHA Enterprise.
-2. Confirm key `6LeVgCwuAAAAAAcfkBl6iwC8STAZtZl7fP-ieyeM` is an **Android-type** score-based key bound to `com.aistudio.lgdigital.kxrmqp` (not a Web key).
-3. Keep it registered for emergency `app_check_android_provider=recaptcha` builds.
+2. Confirm key `6LflIkYuAAAAAK-DTgma6lVp8ajZ4yiMxSttaYXx` is an **Android-type** score-based key bound to `com.aistudio.lgdigital.kxrmqp` (not a Web key).
+3. Verify Play Integrity for Google Play installs and package-restricted Android reCAPTCHA Enterprise for direct installs. Test each distribution separately.
 
 ### C. Web App Check + AI Chat
 
@@ -86,7 +86,7 @@ On December 12, LG Digital Web was registered, the Enterprise provider was linke
 | Project number | `1087142581413` |
 | Android `mobilesdk_app_id` | `1:1087142581413:android:e94fc18dace75b3cd4e94c` |
 | Package | `com.aistudio.lgdigital.kxrmqp` |
-| Packaged Android reCAPTCHA site key | `6LeVgCwuAAAAAAcfkBl6iwC8STAZtZl7fP-ieyeM` |
+| Packaged Android reCAPTCHA site key | `6LflIkYuAAAAAK-DTgma6lVp8ajZ4yiMxSttaYXx` |
 | Production signing DN | `CN=LYLE GOUGH, OU=LGDIGITAL, O=lg-digital, L=niagara falls, ST=ontario, C=ca` |
 | Production SHA-1 | `6E:06:89:BE:E7:18:09:8B:BD:C7:1B:2B:1F:85:06:5B:5E:F6:9B:6C` |
 | Production SHA-256 | `72:CC:D0:F0:0B:95:62:B6:96:C5:47:19:C3:05:CE:09:EE:F0:53:CC:05:45:1E:A9:6C:FC:3B:E7:70:96:00:38` |
