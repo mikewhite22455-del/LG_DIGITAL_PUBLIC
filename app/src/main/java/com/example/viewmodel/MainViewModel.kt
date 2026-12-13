@@ -4140,6 +4140,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
 
                 check(freshSnap.totalEquityUsd.isFinite() && freshSnap.totalEquityUsd > 0 &&
+                    freshSnap.unpricedFiat.isEmpty() &&
                     freshSnap.holdings.all { it.quantity == 0.0 || it.priceUsd.isFinite() && it.priceUsd > 0 }) {
                     "Incomplete Kraken valuation. No rebalance submitted."
                 }

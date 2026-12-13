@@ -6,6 +6,9 @@ import org.json.JSONObject
 
 /** Checks to run before releasing any protection or counting a resting order. */
 internal object KrakenStopChecks {
+    const val PARTIAL_STOP_DEFER_NOTICE =
+        "Partial sale deferred to preserve the tracked Kraken stop. Verify coverage."
+
     fun openSellStops(symbol: String, orders: List<OpenOrderItem>) = orders.filter {
         it.isLive && !it.isBuy && it.orderType == OrderTicketType.STOP_LIMIT &&
             it.status.equals("open", true) && it.symbol.equals(symbol, true)
@@ -27,7 +30,7 @@ internal object KrakenStopChecks {
         if (!held.isFinite() || held <= 0 || !qty.isFinite() || qty <= 0 || qty > held * 1.00000001)
             return "Verify the Kraken quantity."
         if (!trackedId.isNullOrBlank() && (partial || qty < held * 0.99999999))
-            return "Partial sale deferred to preserve the tracked Kraken stop. Verify coverage."
+            return PARTIAL_STOP_DEFER_NOTICE
         return null
     }
 

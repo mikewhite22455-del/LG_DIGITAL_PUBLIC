@@ -64,10 +64,12 @@ object AutopilotAnalyticsEngine {
             val end = holdings.filter { it.symbol.equals(symbol, true) }.sumOf { it.quantity }
             val opening = end - trades.sumOf { if (it.side.equals("BUY", true)) it.quantity else -it.quantity }
             val tolerance = Math.ulp(maxOf(end, trades.maxOf { it.quantity })) * (trades.size + 1)
-            if (!opening.isFinite() || opening < -tolerance) continue
+            if (!opening.isFinite()) continue
+            var dustDeficit = if (opening < -tolerance) -opening else 0.0
             var qty = if (opening > tolerance) opening else 0.0
             var known = qty == 0.0
             var fees = 0.0
+            val matched = mutableListOf<TradeLogEntity>()
             for (trade in trades) {
                 val units = trade.quantity
                 if (!units.isFinite() || units <= 0 || !trade.pnlUsd.isFinite()) break
@@ -76,14 +78,22 @@ object AutopilotAnalyticsEngine {
                     fees -= trade.pnlUsd
                 } else if (trade.side.equals("SELL", true)) {
                     if (qty <= 0 || units > qty + tolerance) break
-                    val closed = qty - units <= tolerance
+                    val rem = qty - units
+                    val dustClosed = dustDeficit > tolerance &&
+                        rem > tolerance &&
+                        rem <= dustDeficit + tolerance &&
+                        (rem <= 1e-8 + tolerance ||
+                            (trade.priceUsd.isFinite() && trade.priceUsd > 0.0 && rem * trade.priceUsd < 0.50 + 1e-6))
+                    val closed = rem <= tolerance || dustClosed
+                    if (dustClosed) dustDeficit = (dustDeficit - rem).coerceAtLeast(0.0)
                     val allocated = if (closed) fees else fees * (units / qty)
-                    if (known) result += trade.copy(pnlUsd = trade.pnlUsd - allocated)
-                    qty = if (closed) 0.0 else qty - units
+                    if (known) matched += trade.copy(pnlUsd = trade.pnlUsd - allocated)
+                    qty = if (closed) 0.0 else rem
                     fees = if (closed) 0.0 else fees - allocated
                     if (closed) known = true
                 } else break
             }
+            if (dustDeficit <= tolerance) result += matched
         }
         return result
     }

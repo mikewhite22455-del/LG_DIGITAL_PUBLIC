@@ -390,7 +390,8 @@ data class LiveAccountSnapshot(
     val syncedAtMs: Long = 0L,
     val isConfigured: Boolean = false,
     val isSynced: Boolean = false,
-    val statusMessage: String = ""
+    val statusMessage: String = "",
+    val unpricedFiat: Set<String> = emptySet()
 )
 
 data class ExchangeMarketTicker(

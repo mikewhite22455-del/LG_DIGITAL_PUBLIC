@@ -21,10 +21,24 @@ class BalanceFxTest {
         assertEquals(132.0, balance(140.0, 1.25).totalEquityUsd, 1e-9)
     }
 
-    @Test fun missingOrInvalidFxOnlyBlocksBalancesThatNeedIt() {
+    @Test fun missingOrInvalidFxOnlySkipsUnpricedFiatAndPreservesHoldings() {
         for (fx in listOf(0.0, Double.NaN, Double.POSITIVE_INFINITY, 0.01, 9.0)) {
-            assertTrue(runCatching { balance(140.0, fx) }.exceptionOrNull() is IllegalStateException)
-            assertEquals(20.0, balance(0.0, fx).totalEquityUsd, 0.0)
+            val withCad = LiveTradingClient().buildLiveSnapshotFromBalances(
+                route = LiveExecutionRoute.KRAKEN_DIRECT,
+                availableByAsset = mapOf("USD" to 20.0, "CAD" to 70.0, "BTC" to 0.5),
+                totalByAsset = mapOf("USD" to 20.0, "CAD" to 140.0, "BTC" to 0.5),
+                spotPricesUsd = mapOf("BTC" to 100.0),
+                usdToCadRate = fx
+            )
+            assertTrue(withCad.isSynced)
+            assertEquals(20.0, withCad.availableCashUsd, 0.0)
+            assertEquals(70.0, withCad.totalEquityUsd, 0.0)
+            assertEquals(setOf("CAD"), withCad.unpricedFiat)
+            assertEquals(listOf("BTC"), withCad.holdings.map { it.symbol })
+
+            val withoutCad = balance(0.0, fx)
+            assertEquals(20.0, withoutCad.totalEquityUsd, 0.0)
+            assertTrue(withoutCad.unpricedFiat.isEmpty())
         }
     }
 }

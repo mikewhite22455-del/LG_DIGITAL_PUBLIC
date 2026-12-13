@@ -240,7 +240,8 @@ class AutopilotForegroundService : Service() {
                             liveCashUsd = liveSnap.availableCashUsd
                             syncedBook = liveSnap
                             liveEquityUsd = liveSnap.totalEquityUsd
-                            val hasUnpricedHolding = liveSnap.holdings.any { it.quantity > 1e-8 && it.priceUsd <= 0.0 } &&
+                            val hasUnpricedHolding = (liveSnap.holdings.any { it.quantity > 1e-8 && it.priceUsd <= 0.0 } ||
+                                liveSnap.unpricedFiat.isNotEmpty()) &&
                                 liveSnap.totalEquityUsd <= liveSnap.availableCashUsd + liveSnap.holdings.sumOf { it.valueUsd } + 1.0
                             val liveEq = liveSnap.totalEquityUsd
                             if (liveEq > 0.0 && !hasUnpricedHolding) {
@@ -336,6 +337,7 @@ class AutopilotForegroundService : Service() {
                     val tpTrimmed = AutopilotConfigStore.loadTpTrimmedSymbols(applicationContext)
                     val cooldowns = AutopilotConfigStore.loadCooldowns(applicationContext)
                     var exitNotice: String? = null
+                    var deferredExitNotice: String? = null
                     var actionsTaken = 0
 
                     val remainingHeld = managedHoldings.toMutableList()
@@ -361,6 +363,7 @@ class AutopilotForegroundService : Service() {
                                 val strategyId = "adaptive_bg_$act"
                                 val reason = pos.protectionReason ?: "Background $act"
                                 val resOk = if (isLive) {
+                                    var releasedStop = false
                                     if (route == LiveExecutionRoute.KRAKEN_DIRECT) {
                                         if (AutopilotConfigStore.loadExecutionMode(applicationContext) != currentMode ||
                                             AutopilotConfigStore.loadLiveExecutionRoute(applicationContext) != route) {
@@ -372,7 +375,11 @@ class AutopilotForegroundService : Service() {
                                         val blocked = liveClient.pendingExitBlock(sym) ?: com.example.domain.engine.KrakenStopChecks.exitBlock(
                                             sym, sellUsd, px, syncedBook, System.currentTimeMillis(), stopTxid, isPartial)
                                         if (blocked != null) {
-                                            exitNotice = "$sym · $blocked"
+                                            if (isPartial && blocked == com.example.domain.engine.KrakenStopChecks.PARTIAL_STOP_DEFER_NOTICE) {
+                                                deferredExitNotice = "$sym · $blocked"
+                                            } else {
+                                                exitNotice = "$sym · $blocked"
+                                            }
                                             return@forEach
                                         }
                                         if (!stopTxid.isNullOrBlank()) {
@@ -382,14 +389,45 @@ class AutopilotForegroundService : Service() {
                                                 repo.logMemory("STOP_CANCEL_FAILED", sym, "Verify Kraken stop before selling.")
                                                 return@forEach
                                             }
+                                            releasedStop = true
                                             stopIds.remove(sym)
                                             AutopilotConfigStore.saveNativeStopOrderIds(applicationContext, stopIds)
                                         }
                                     }
                                     if (AutopilotConfigStore.loadExecutionMode(applicationContext) != currentMode ||
                                         AutopilotConfigStore.loadLiveExecutionRoute(applicationContext) != route) {
-                                        AutopilotConfigStore.setManualEntriesHalted(applicationContext, true)
-                                        exitNotice = "$sym · Execution changed. Verify stop coverage immediately."
+                                        if (releasedStop) {
+                                            val restorePx = minOf(pos.hardStopPrice, px * (1.0 - (cfg.hardStopLossPct / 100.0)))
+                                            val restoreQty = h.quantity * 0.996
+                                            val restored = if (restorePx.isFinite() && restorePx > 0.0 && restoreQty.isFinite() && restoreQty > 0.0) {
+                                                liveClient.placeKrakenNativeStopLossOrder(
+                                                    symbol = sym,
+                                                    quantity = restoreQty,
+                                                    stopPriceUsd = restorePx,
+                                                    stored = creds
+                                                ).onSuccess { slReceipt ->
+                                                    val refreshedStops = AutopilotConfigStore.loadNativeStopOrderIds(applicationContext)
+                                                    refreshedStops[sym] = slReceipt.exchangeOrderId
+                                                    AutopilotConfigStore.saveNativeStopOrderIds(applicationContext, refreshedStops)
+                                                    repo.logMemory(
+                                                        "NATIVE_STOP_ARMED",
+                                                        sym,
+                                                        "Restored Kraken resting stop-loss ${slReceipt.exchangeOrderId} @ ${Formatters.formatUsd(restorePx)} after execution change."
+                                                    )
+                                                }.isSuccess
+                                            } else {
+                                                false
+                                            }
+                                            if (restored) {
+                                                exitNotice = "$sym · Execution changed; Kraken stop restored."
+                                                return@forEach
+                                            }
+                                            AutopilotConfigStore.setManualEntriesHalted(applicationContext, true)
+                                            exitNotice = "$sym · Execution changed. Verify stop coverage immediately."
+                                            repo.logMemory("STOP_UNCONFIRMED", sym, "Execution changed after stop cancel; restore failed. Verify Kraken stop.")
+                                            return@forEach
+                                        }
+                                        exitNotice = "$sym · Execution changed. Verify the ${route.shortBadge} position."
                                         return@forEach
                                     }
                                     liveClient.executeLiveOrder(
@@ -649,6 +687,7 @@ class AutopilotForegroundService : Service() {
                         drawdownLocked -> "Drawdown lock · $openCount slots used; new buys paused.$scanTag"
                         manualEntriesHalted -> "Exit-Only · $openCount slots used; new buys paused.$scanTag"
                         actionsTaken > 0 -> "Executed $actionsTaken BG order(s) · $openCount slots used · TSL -${"%.1f".format(Locale.US, cfg.trailingStopPct)}%$scanTag"
+                        deferredExitNotice != null -> deferredExitNotice.orEmpty()
                         else -> "Active · $openCount/${cfg.maxConcurrentCoins} slots (US$10+)$scanTag"
                     }
                     _statusText.value = detail

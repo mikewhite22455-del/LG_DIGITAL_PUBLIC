@@ -40,6 +40,22 @@ class FeeAttributionTest {
         assertEquals(0.01,open.avgWinUsd,1e-12)
     }
 
+    @Test fun legacyDustWriteOffPreservesWinRateForSymbol() {
+        val dustBuy = buy.copy(id=1, quantity=1.004, priceUsd=100.0, notionalUsd=100.5, pnlUsd=-0.10)
+        val dustSale = sale.copy(id=2, quantity=1.000, priceUsd=100.0, notionalUsd=100.0, pnlUsd=0.50)
+        val nextBuy = buy.copy(id=3, timestampMs=2, quantity=2.0, priceUsd=100.0, notionalUsd=200.0, pnlUsd=-0.20)
+        val nextSale = sale.copy(id=4, timestampMs=3, quantity=2.0, priceUsd=110.0, notionalUsd=220.0, pnlUsd=20.0)
+        val r = report(dustBuy, dustSale, nextBuy, nextSale)
+        assertEquals(0, r.unmatchedSales)
+        assertEquals(2, r.closedSellTrades)
+        assertEquals(2, r.winningSells)
+        assertEquals(100.0, r.winRatePct, 1e-9)
+
+        val unexplained = report(buy.copy(id=1, quantity=10.0, priceUsd=100.0), sale.copy(id=2, quantity=5.0, priceUsd=100.0))
+        assertEquals(1, unexplained.unmatchedSales)
+        assertEquals(0, unexplained.closedSellTrades)
+    }
+
     @Test fun conflictingKrakenRecordsAndIncompleteHistorySuppressProfit() {
         val a = AuditOrder("A","BTCUSD","buy","closed",1,1.toBigDecimal(),100.toBigDecimal(),1.toBigDecimal())
         val b = a.copy(id="B",side="sell",time=2,cost=120.toBigDecimal())

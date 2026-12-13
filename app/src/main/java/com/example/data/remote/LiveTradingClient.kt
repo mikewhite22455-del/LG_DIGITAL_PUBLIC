@@ -778,6 +778,7 @@ class LiveTradingClient(private val marketJournal: KrakenMarketJournal? = null) 
         var availableCashUsd = 0.0
         var totalCashUsd = 0.0
         val holdings = mutableListOf<LiveAssetHolding>()
+        val unpricedFiat = mutableSetOf<String>()
         var hasUnpricedHolding = false
 
         for (asset in allAssets) {
@@ -791,9 +792,14 @@ class LiveTradingClient(private val marketJournal: KrakenMarketJournal? = null) 
                     totalCashUsd += totalQty
                 }
                 asset in fiatFxToUsd -> {
-                    val rate = checkNotNull(fiatFxToUsd[asset]) { "Refresh FX before valuing the $asset balance." }
-                    availableCashUsd += availQty * rate
-                    totalCashUsd += totalQty * rate
+                    val rate = fiatFxToUsd[asset]
+                    if (rate != null) {
+                        availableCashUsd += availQty * rate
+                        totalCashUsd += totalQty * rate
+                    } else {
+                        hasUnpricedHolding = true
+                        unpricedFiat += asset
+                    }
                 }
                 else -> {
                     val px = resolvedPrices[asset] ?: resolvedPrices[asset.uppercase(Locale.US)] ?: 0.0
@@ -821,6 +827,7 @@ class LiveTradingClient(private val marketJournal: KrakenMarketJournal? = null) 
         }
         val effectiveHoldingsValueUsd = (totalEquityUsd - totalCashUsd).coerceAtLeast(computedHoldingsValueUsd)
 
+        val fxSuffix = if (unpricedFiat.isNotEmpty()) " · FX needed for ${unpricedFiat.sorted().joinToString()}" else ""
         return LiveAccountSnapshot(
             route = route,
             totalEquityUsd = totalEquityUsd,
@@ -830,7 +837,8 @@ class LiveTradingClient(private val marketJournal: KrakenMarketJournal? = null) 
             syncedAtMs = System.currentTimeMillis(),
             isConfigured = true,
             isSynced = true,
-            statusMessage = "Synced live from ${route.shortBadge} (${sortedHoldings.size} spot assets)"
+            statusMessage = "Synced live from ${route.shortBadge} (${sortedHoldings.size} spot assets$fxSuffix)",
+            unpricedFiat = unpricedFiat
         )
     }
 
