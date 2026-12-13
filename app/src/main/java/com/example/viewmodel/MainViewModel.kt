@@ -27,6 +27,7 @@ import com.example.domain.engine.AdaptiveAutopilotEngine
 import com.example.domain.engine.ArbitrageEngine
 import com.example.domain.engine.AutopilotAdvancedConfig
 import com.example.domain.engine.AutopilotConfigStore
+import com.example.domain.engine.ExecutionChecks
 import com.example.domain.engine.AutopilotManagedPosition
 import com.example.domain.engine.PortfolioRebalancerEngine
 import com.example.domain.engine.RebalanceActionType
@@ -1314,7 +1315,23 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 val creds = credentialStore.getCredentials()
                 val logs = repository.getLiveAutopilotAuditLogs()
                 val ids = logs.mapNotNull { com.example.domain.engine.KrakenAudit.orderId(it.reason) }
-                liveTradingClient.auditKrakenOrders(creds, ids.toSet(), logs.size - ids.size)
+                val ctx = getApplication<Application>().applicationContext
+                val stops = com.example.domain.engine.KrakenAudit.stopIds(
+                    repository.recordedStopEvents(), AutopilotConfigStore.loadNativeStopOrderIds(ctx).values
+                )
+                val pending = db.appDao().unconfirmedOrderEvents()
+                val linked = pending.mapNotNull { com.example.domain.engine.KrakenAudit.orderId(it) }
+                val audit = liveTradingClient.auditKrakenOrders(creds, ids.toSet() + stops + linked,
+                    logs.size - ids.size + pending.size - linked.size)
+                val snapshot = liveTradingClient.fetchLiveAccountBalance(
+                    route = LiveExecutionRoute.KRAKEN_DIRECT, stored = creds,
+                    spotPricesUsd = buildSpotPriceMap(), usdToCadRate = state.usdToCadRate
+                ).getOrNull()
+                val orders = liveTradingClient.fetchKrakenOpenOrders(creds).getOrNull()
+                val coverage = if (snapshot?.isSynced == true && orders != null) {
+                    com.example.domain.engine.EntryBudget.coverageReport(snapshot.holdings, orders)
+                } else "Stop coverage unavailable. Check Kraken balances and open orders."
+                "Checked ${java.util.Date()}\n$coverage\n\n$audit"
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (_: Exception) {
@@ -1561,11 +1578,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun submitPaperOrder(isBuy: Boolean, notionalUsd: Double) {
         viewModelScope.launch {
+            val owner = "submitPaperOrder"
+            if (!AutopilotConfigStore.tryAcquireCycleLock(owner)) {
+                _tradeState.update { it.copy(statusBanner = "Order cycle busy. No order submitted.") }
+                return@launch
+            }
+            try {
             val state = _tradeState.value
             val price = currentPriceFor(state.symbol)
                 ?: cachedCandles.lastOrNull()?.close
                 ?: 0.0
 
+            if (state.isSubmittingLiveOrder || _labsState.value.rebalanceInProgress) {
+                _tradeState.update { it.copy(statusBanner = "Another order cycle is running. No order sent.") }
+                return@launch
+            }
             if (state.executionMode == ExecutionMode.LIVE) {
                 val acct = _vaultState.value.account
                 val profile = RiskProfile.entries.firstOrNull { it.label == acct.riskProfile } ?: RiskProfile.MEDIUM
@@ -1640,6 +1667,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
             _tradeState.update {
                 it.copy(statusBanner = res.fold(onSuccess = { msg -> msg }, onFailure = { err -> err.message }))
+            }
+            } finally {
+                AutopilotConfigStore.releaseCycleLock(owner)
             }
         }
     }
@@ -1748,14 +1778,20 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             return
         }
         viewModelScope.launch {
+            val owner = "submitAdvancedOrder"
+            if (!AutopilotConfigStore.tryAcquireCycleLock(owner)) {
+                _tradeState.update { it.copy(statusBanner = "Order cycle busy. No order submitted.") }
+                return@launch
+            }
+            try {
             val state = _tradeState.value
             val sym = state.symbol.trim().uppercase()
             val marketPx = currentPriceFor(sym) ?: cachedCandles.lastOrNull()?.close ?: 0.0
-            if (notionalUsd < 10.0) {
+            if (!notionalUsd.isFinite() || notionalUsd < 10.0) {
                 _tradeState.update { it.copy(statusBanner = "Minimum order notional is $10.00.") }
                 return@launch
             }
-            if (limitPriceUsd <= 0.0) {
+            if (!limitPriceUsd.isFinite() || !stopPriceUsd.isFinite() || limitPriceUsd <= 0.0) {
                 _tradeState.update { it.copy(statusBanner = "Enter a valid Limit price above $0.") }
                 return@launch
             }
@@ -1765,6 +1801,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 else -> 0.0
             }
 
+            if (state.isSubmittingLiveOrder || _labsState.value.rebalanceInProgress) {
+                _tradeState.update { it.copy(statusBanner = "Another order cycle is running. No order sent.") }
+                return@launch
+            }
             if (state.executionMode == ExecutionMode.LIVE) {
                 val acct = _vaultState.value.account
                 val profile = RiskProfile.entries.firstOrNull { it.label == acct.riskProfile } ?: RiskProfile.MEDIUM
@@ -1854,6 +1894,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             )
             val currentTickers = (_marketsState.value.tickersState as? UiState.Success)?.data.orEmpty()
             evaluatePaperOpenOrdersSilently(currentTickers)
+            } finally {
+                AutopilotConfigStore.releaseCycleLock(owner)
+            }
         }
     }
 
@@ -1920,6 +1963,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun evaluatePaperOpenOrdersSilently(tickers: List<MarketTicker>) {
         viewModelScope.launch {
+            if (_tradeState.value.executionMode != ExecutionMode.PAPER) return@launch
+            val owner = "paper_resting"
+            if (!AutopilotConfigStore.tryAcquireCycleLock(owner)) return@launch
+            try {
             val ctx = getApplication<Application>().applicationContext
             val paperOrders = com.example.domain.engine.PaperOpenOrderStore.loadOrders(ctx)
             if (paperOrders.isEmpty()) return@launch
@@ -1932,8 +1979,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             var filledCount = 0
             var lastFilledMsg: String? = null
 
-            for (ord in paperOrders) {
-                val livePx = priceMap[ord.symbol.uppercase()] ?: 0.0
+            var triggered = false
+            for (original in paperOrders) {
+                val livePx = priceMap[original.symbol.uppercase()] ?: 0.0
+                val ord = com.example.domain.engine.OpenOrdersEngine.updateTrigger(original, livePx)
+                if (ord != original) triggered = true
                 if (livePx > 0.0 && com.example.domain.engine.OpenOrdersEngine.shouldPaperOrderTrigger(ord, livePx)) {
                     val res = if (ord.isBuy) {
                         repository.executePaperBuy(
@@ -1963,7 +2013,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
             }
 
-            if (filledCount > 0) {
+            if (triggered || filledCount > 0) {
                 com.example.domain.engine.PaperOpenOrderStore.saveOrders(ctx, remaining)
                 val liveOnly = _tradeState.value.openOrders.filter { it.isLive }
                 _tradeState.update {
@@ -1973,6 +2023,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     )
                 }
                 refreshAutopilotTelemetrySnapshot()
+            }
+            } finally {
+                AutopilotConfigStore.releaseCycleLock(owner)
             }
         }
     }
@@ -2156,6 +2209,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun closeAutopilotPositionNow(symbol: String) {
         val clean = symbol.trim().uppercase()
         viewModelScope.launch {
+            val owner = "closeAutopilotPositionNow"
+            if (!AutopilotConfigStore.tryAcquireCycleLock(owner)) {
+                _tradeState.update { it.copy(statusBanner = "Order cycle busy. No order submitted.") }
+                return@launch
+            }
+            try {
             val tradeSnap = _tradeState.value
             val isLive = tradeSnap.executionMode == ExecutionMode.LIVE
             val qty = activeHeldQtyMap(tradeSnap)[clean] ?: 0.0
@@ -2195,22 +2254,25 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 customReason = "1-Tap Managed Position Close"
             )
             val ctx = getApplication<Application>().applicationContext
-            val peaks = AutopilotConfigStore.loadPeakPrices(ctx)
-            val tpTrimmed = AutopilotConfigStore.loadTpTrimmedSymbols(ctx)
-            val cooldowns = AutopilotConfigStore.loadCooldowns(ctx)
-            peaks.remove(clean)
-            tpTrimmed.remove(clean)
-            cooldowns[clean] = System.currentTimeMillis()
-            AutopilotConfigStore.savePeakPrices(ctx, peaks)
-            AutopilotConfigStore.saveTpTrimmedSymbols(ctx, tpTrimmed)
-            AutopilotConfigStore.saveCooldowns(ctx, cooldowns)
             if (msg.startsWith("Adaptive SELL") || msg.startsWith("LIVE Adaptive SELL")) {
+                val peaks = AutopilotConfigStore.loadPeakPrices(ctx)
+                val tpTrimmed = AutopilotConfigStore.loadTpTrimmedSymbols(ctx)
+                val cooldowns = AutopilotConfigStore.loadCooldowns(ctx)
+                peaks.remove(clean)
+                tpTrimmed.remove(clean)
+                cooldowns[clean] = System.currentTimeMillis()
+                AutopilotConfigStore.savePeakPrices(ctx, peaks)
+                AutopilotConfigStore.saveTpTrimmedSymbols(ctx, tpTrimmed)
+                AutopilotConfigStore.saveCooldowns(ctx, cooldowns)
                 postAutopilotFillNotification("Closed $clean Position", msg)
             }
             if (isLive) refreshLiveAccountBalance(silent = true)
             _tradeState.update { it.copy(statusBanner = msg) }
             refreshAutopilotTelemetrySnapshot()
             syncHomeScreenWidgets((_marketsState.value.tickersState as? UiState.Success)?.data.orEmpty())
+            } finally {
+                AutopilotConfigStore.releaseCycleLock(owner)
+            }
         }
     }
 
@@ -2320,7 +2382,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
         val buys = autoLogs.count { it.side.equals("BUY", ignoreCase = true) }
         val sells = autoLogs.count { it.side.equals("SELL", ignoreCase = true) }
-        val realized = autoLogs.filter { it.side.equals("SELL", ignoreCase = true) }.sumOf { it.pnlUsd }
+        val realized = autoLogs.sumOf { it.pnlUsd }
 
         val acct = _vaultState.value.account
         val maxDdPct = acct.maxDrawdownPct.coerceAtLeast(1.0)
@@ -2903,7 +2965,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     val price = opp.priceUsd.takeIf { it > 0.0 } ?: currentPriceFor(opp.symbol) ?: continue
                     if (cycleGeneration != generation || _tradeState.value.executionMode != tradeSnap.executionMode ||
                         _tradeState.value.liveExecutionRoute != tradeSnap.liveExecutionRoute) return@launch
-                    val result = placeAutopilotOrder(opp, isBuy = true, orderUsd = budget, tradeSnap = tradeSnap, fiat = fiat, fx = fx, priceUsd = price)
+                    var mark = price
+                    var boughtQty = budget / price
+                    val result = placeAutopilotOrder(opp, isBuy = true, orderUsd = budget, tradeSnap = tradeSnap, fiat = fiat, fx = fx, priceUsd = price) { receipt ->
+                        mark = receipt.fillPriceUsd ?: price
+                        boughtQty = receipt.filledQuantity ?: boughtQty
+                    }
                     if (isLive && AdaptiveAutopilotEngine.isExchangeSymbolRestrictionError(result)) {
                         AutopilotConfigStore.markRestrictedSymbol(ctx, restrictedScopeKey, opp.symbol.uppercase(), nowMs = nowMs)
                     }
@@ -2912,17 +2979,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     if (filled) {
                         val sym = opp.symbol.uppercase()
                         val priorQty = remainingQtyBySym[sym] ?: 0.0
-                        val boughtQty = if (price > 0.0) budget / price else 0.0
                         val priorEntry = entryPrices[sym] ?: 0.0
                         entryPrices[sym] = if (priorQty > 0.0 && priorEntry > 0.0 && boughtQty > 0.0) {
-                            ((priorQty * priorEntry) + (boughtQty * price)) / (priorQty + boughtQty)
+                            ((priorQty * priorEntry) + (boughtQty * mark)) / (priorQty + boughtQty)
                         } else {
-                            price
+                            mark
                         }
                         remainingQtyBySym[sym] = priorQty + boughtQty
                         stillHeld.add(sym)
                         cooldowns[sym] = System.currentTimeMillis()
-                        peaks[sym] = max(peaks[sym] ?: price, price)
+                        peaks[sym] = max(peaks[sym] ?: mark, mark)
                         tpTrimmed.remove(sym)
                         cashRemaining = (cashRemaining - budget).coerceAtLeast(0.0)
                         dailyRemaining = (dailyRemaining - budget).coerceAtLeast(0.0)
@@ -2996,7 +3062,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         fiat: BaseFiatCurrency,
         fx: Double,
         priceUsd: Double,
-        customReason: String? = null
+        customReason: String? = null,
+        onFill: (com.example.domain.models.LiveOrderReceipt) -> Unit = {}
     ): String {
         val strategyId = "adaptive_${opp.recommendedStrategy.id}"
         val reason = customReason
@@ -3056,6 +3123,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 stored = creds
             ).fold(
                 onSuccess = { receipt ->
+                    onFill(receipt)
                     val side = if (isBuy) "BUY" else "SELL"
                     var stopSuffix = ""
                     // Arm an exchange-native resting stop-loss on Kraken after a live BUY fills.
@@ -3065,8 +3133,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         cfg.exchangeNativeStopLoss &&
                         priceUsd > 0.0
                     ) {
-                        val stopPrice = priceUsd * (1.0 - (cfg.hardStopLossPct / 100.0))
-                        val protectedQty = (orderUsd / priceUsd) * 0.996
+                        val stopPrice = (receipt.fillPriceUsd ?: priceUsd) * (1.0 - (cfg.hardStopLossPct / 100.0))
+                        val protectedQty = (receipt.filledQuantity ?: (orderUsd / priceUsd)) * 0.996
                         if (stopPrice > 0.0 && protectedQty > 0.0) {
                             liveTradingClient.placeKrakenNativeStopLossOrder(
                                 symbol = opp.symbol,
@@ -3095,18 +3163,23 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     repository.recordLiveAutopilotFill(
                         symbol = opp.symbol,
                         isBuy = isBuy,
-                        notionalUsd = orderUsd,
-                        priceUsd = priceUsd,
+                        notionalUsd = receipt.notionalUsd,
+                        priceUsd = receipt.fillPriceUsd ?: priceUsd,
                         strategyId = strategyId,
                         reason = reason,
                         exchangeOrderId = receipt.exchangeOrderId
                     )
                     // Daily notional cap is a buy budget — do not burn it on protective sells.
-                    if (isBuy) repository.recordAutopilotNotional(orderUsd)
+                    if (isBuy) repository.recordAutopilotNotional(receipt.notionalUsd)
                     _tradeState.update { st -> st.copy(recentLiveReceipts = (listOf(receipt) + st.recentLiveReceipts).take(12)) }
                     txt
                 },
                 onFailure = { err ->
+                    if (err is com.example.domain.engine.UnconfirmedOrder) {
+                        AutopilotConfigStore.setManualEntriesHalted(ctx, true)
+                        repository.logMemory("KRAKEN_UNCONFIRMED", symUpper, "Verify order · ID ${err.id.orEmpty()}")
+                        refreshLiveAccountBalance(silent = true)
+                    }
                     val errTxt = "LIVE Autopilot ${if (isBuy) "BUY" else "SELL"} note: ${err.message ?: "Rejected"}"
                     repository.logMemory("LIVE_AUTOPILOT_ERR", opp.symbol, errTxt)
                     errTxt
@@ -3809,6 +3882,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun executePaperRebalance() {
         viewModelScope.launch {
+            val owner = "executePaperRebalance"
+            if (!AutopilotConfigStore.tryAcquireCycleLock(owner)) {
+                _labsState.update { it.copy(rebalanceStatusMessage = "Order cycle busy. Rebalance skipped.") }
+                return@launch
+            }
+            try {
             if (_labsState.value.rebalanceInProgress) return@launch
             _labsState.update {
                 it.copy(
@@ -3818,6 +3897,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
             try {
                 val targets = _labsState.value.rebalanceTargets
+                require(ExecutionChecks.validTargets(targets.map { it.symbol to it.targetPct })) {
+                    "Choose unique, nonnegative target weights totaling 100%."
+                }
                 val driftPct = _labsState.value.rebalanceDriftThresholdPct
                 val allSymbols = LinkedHashSet<String>().apply {
                     targets.map { it.symbol.uppercase() }.filter { it != "USD" }.forEach { add(it) }
@@ -3916,6 +3998,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     )
                 }
             }
+            } finally {
+                AutopilotConfigStore.releaseCycleLock(owner)
+            }
         }
     }
 
@@ -3925,16 +4010,35 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
      */
     fun executeLiveKrakenRebalance() {
         viewModelScope.launch {
+            val owner = "executeLiveKrakenRebalance"
+            if (!AutopilotConfigStore.tryAcquireCycleLock(owner)) {
+                _labsState.update { it.copy(rebalanceStatusMessage = "Order cycle busy. Rebalance skipped.") }
+                return@launch
+            }
+            try {
             if (_labsState.value.rebalanceInProgress) return@launch
             _labsState.update {
                 it.copy(
                     rebalanceInProgress = true,
-                    rebalanceStatusMessage = "Syncing live Kraken Pro balances & preparing SELL-first, BUY-second live orders..."
+                    rebalanceStatusMessage = "Checking Kraken balances. Sales and purchases require separate reviews."
                 )
             }
             try {
+                val ctx = getApplication<Application>().applicationContext
+                fun canRebalance(): Boolean {
+                    val current = _tradeState.value
+                    return current.executionMode == ExecutionMode.LIVE &&
+                        current.liveExecutionRoute == LiveExecutionRoute.KRAKEN_DIRECT &&
+                        !AutopilotConfigStore.isManualEntriesHalted(ctx) &&
+                        !current.autopilotTelemetry.drawdownLockActive &&
+                        !_vaultState.value.account.autopilotRunning
+                }
+                check(canRebalance()) { "Rebalance unavailable. Check live Kraken mode, Autopilot and risk locks." }
                 val creds = credentialStore.getCredentials()
                 val targets = _labsState.value.rebalanceTargets
+                require(ExecutionChecks.validTargets(targets.map { it.symbol to it.targetPct })) {
+                    "Choose unique, nonnegative target weights totaling 100%."
+                }
                 val driftPct = _labsState.value.rebalanceDriftThresholdPct
                 val acct = _vaultState.value.account
                 val risk = RiskProfile.entries.firstOrNull { it.label == acct.riskProfile } ?: RiskProfile.MEDIUM
@@ -3968,7 +4072,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     return@launch
                 }
 
-                if (!freshSnap.isConfigured) {
+                if (!freshSnap.isConfigured || !freshSnap.isSynced || freshSnap.route != LiveExecutionRoute.KRAKEN_DIRECT) {
                     _labsState.update {
                         it.copy(
                             rebalanceInProgress = false,
@@ -3978,6 +4082,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     return@launch
                 }
 
+                check(freshSnap.totalEquityUsd.isFinite() && freshSnap.totalEquityUsd > 0 &&
+                    freshSnap.holdings.all { it.quantity == 0.0 || it.priceUsd.isFinite() && it.priceUsd > 0 }) {
+                    "Incomplete Kraken valuation. No rebalance submitted."
+                }
                 _tradeState.update { it.copy(liveAccountSnapshot = freshSnap) }
 
                 val summary = PortfolioRebalancerEngine.computeLiveRebalancePlan(
@@ -4007,12 +4115,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
                 // 1. Execute LIVE SELL legs first to unlock USD cash on Kraken
                 for (sell in sells) {
+                    if (failedCount > 0) break
                     val notional = if (RiskProfile.isUnlimited(risk.maxOrderUsd)) {
                         kotlin.math.abs(sell.deltaUsd)
                     } else {
                         minOf(kotlin.math.abs(sell.deltaUsd), risk.maxOrderUsd)
                     }
                     if (notional < 10.0) continue
+                    if (!canRebalance() || System.currentTimeMillis() - freshSnap.syncedAtMs !in 0L..45_000L) {
+                        failedCount++
+                        break
+                    }
                     val res = liveTradingClient.executeLiveOrder(
                         route = LiveExecutionRoute.KRAKEN_DIRECT,
                         connectedExchange = ConnectedExchange.KRAKEN,
@@ -4026,26 +4139,29 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     res.fold(
                         onSuccess = { receipt ->
                             filledCount++
-                            cashAvailable += notional * 0.996
                             receipts += receipt
                         },
                         onFailure = { failedCount++ }
                     )
                 }
 
-                if (sells.isNotEmpty() && buys.isNotEmpty()) {
-                    delay(650L)
-                }
+                // Never spend projected sale proceeds. A later review must use a fresh balance.
+                val deferBuys = sells.isNotEmpty() && buys.isNotEmpty()
 
                 // 2. Execute LIVE BUY legs second using unlocked + existing USD cash
                 for (buy in buys) {
+                    if (deferBuys || failedCount > 0) break
                     val requested = if (RiskProfile.isUnlimited(risk.maxOrderUsd)) {
                         kotlin.math.abs(buy.deltaUsd)
                     } else {
                         minOf(kotlin.math.abs(buy.deltaUsd), risk.maxOrderUsd)
                     }
-                    val spend = minOf(requested, cashAvailable * 0.994)
+                    val spend = ExecutionChecks.rebalanceSpend(requested, cashAvailable, freshSnap.totalEquityUsd)
                     if (spend < 10.0) continue
+                    if (!canRebalance() || System.currentTimeMillis() - freshSnap.syncedAtMs !in 0L..45_000L) {
+                        failedCount++
+                        break
+                    }
                     val res = liveTradingClient.executeLiveOrder(
                         route = LiveExecutionRoute.KRAKEN_DIRECT,
                         connectedExchange = ConnectedExchange.KRAKEN,
@@ -4059,7 +4175,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     res.fold(
                         onSuccess = { receipt ->
                             filledCount++
-                            cashAvailable = (cashAvailable - spend).coerceAtLeast(0.0)
+                            cashAvailable = (cashAvailable - spend * 1.01).coerceAtLeast(0.0)
                             receipts += receipt
                         },
                         onFailure = { failedCount++ }
@@ -4068,7 +4184,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
                 val statusMsg = buildString {
                     append("LIVE Kraken Rebalance done: submitted $filledCount order(s)")
-                    if (failedCount > 0) append(" ($failedCount rejected/skipped)")
+                    if (failedCount > 0) append(" · stopped early. Verify orders before retrying.")
+                    if (deferBuys) append(" · buys deferred until a new balance and plan are reviewed.")
                     if (RiskProfile.isUnlimited(risk.maxOrderUsd)) {
                         append(" · No per-order notional cap.")
                     } else {
@@ -4096,6 +4213,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         rebalanceStatusMessage = "Live Kraken Rebalance error: ${e.localizedMessage ?: "Unknown error"}"
                     )
                 }
+            }
+            } finally {
+                AutopilotConfigStore.releaseCycleLock(owner)
             }
         }
     }
@@ -4726,7 +4846,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun resetPaperPortfolio() {
         viewModelScope.launch {
-            repository.resetPaperPortfolio()
+            val ctx = getApplication<Application>().applicationContext
+            if (_tradeState.value.executionMode != ExecutionMode.PAPER || _vaultState.value.account.autopilotRunning ||
+                !AutopilotConfigStore.tryAcquireCycleLock("paper_reset")) {
+                _tradeState.update { it.copy(statusBanner = "Paper reset requires idle paper mode.") }
+                return@launch
+            }
+            try {
+                repository.resetPaperPortfolio()
+                com.example.domain.engine.PaperOpenOrderStore.saveOrders(ctx, emptyList())
+                _tradeState.update { st -> st.copy(openOrders = st.openOrders.filter { it.isLive }) }
+            } finally {
+                AutopilotConfigStore.releaseCycleLock("paper_reset")
+            }
         }
     }
 
@@ -5060,7 +5192,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
             runCatching { com.example.core.signOutGoogleAndFirebase(ctx) }
             runCatching { credentialStore.clearAll() }
-            runCatching { repository.resetPaperPortfolio() }
+            runCatching { repository.resetPaperPortfolio(deleteAccount = true) }
             runCatching { repository.resetArbitrageInventory() }
             runCatching { AutopilotConfigStore.saveExecutionMode(ctx, ExecutionMode.PAPER) }
             _tradeState.update { it.copy(executionMode = ExecutionMode.PAPER) }

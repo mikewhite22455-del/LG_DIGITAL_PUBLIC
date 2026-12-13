@@ -18,8 +18,8 @@ android {
         applicationId = "com.aistudio.lgdigital.kxrmqp"
         minSdk = 26
         targetSdk = 36
-        versionCode = 42
-        versionName = "2.5.15"
+        versionCode = 43
+        versionName = "2.5.16"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

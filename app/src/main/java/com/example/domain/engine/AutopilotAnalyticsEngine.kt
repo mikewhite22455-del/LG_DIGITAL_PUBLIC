@@ -1,6 +1,7 @@
 package com.example.domain.engine
 
 import com.example.data.local.PaperHoldingEntity
+import com.example.data.local.isLiveAutopilotRecord
 import com.example.data.local.TradeLogEntity
 import com.example.domain.models.MarketTicker
 import com.example.domain.models.StrategyType
@@ -28,6 +29,7 @@ data class CoinPerformanceRow(
 )
 
 data class AutopilotPerformanceReport(
+    val unpriced: Set<String> = emptySet(),
     val totalTrades: Int = 0,
     val autopilotTrades: Int = 0,
     val closedSellTrades: Int = 0,
@@ -54,11 +56,15 @@ object AutopilotAnalyticsEngine {
         tradeLog: List<TradeLogEntity>,
         holdings: List<PaperHoldingEntity>,
         tickers: List<MarketTicker>,
-        startingEquityUsd: Double = 10_000.0
+        cashUsd: Double
     ): AutopilotPerformanceReport {
-        val chronological = tradeLog.sortedBy { it.timestampMs }
+        val chronological = tradeLog.filterNot {
+            it.isLiveAutopilotRecord() || it.strategyId.startsWith("live_", true) || it.strategyId.startsWith("LIVE")
+        }.sortedWith(compareBy<TradeLogEntity> { it.timestampMs }.thenBy { it.id })
+        val startingEquityUsd = cashUsd + holdings.sumOf { it.quantity * it.avgEntryPrice } -
+            chronological.sumOf { it.pnlUsd }
         val priceBySym = tickers
-            .filter { it.priceUsd > 0.0 }
+            .filter { it.priceUsd.isFinite() && it.priceUsd > 0.0 }
             .associate { it.symbol.uppercase(Locale.US) to it.priceUsd }
 
         val sells = chronological.filter { it.side.equals("SELL", ignoreCase = true) }
@@ -68,8 +74,8 @@ object AutopilotAnalyticsEngine {
         val grossProfit = wins.sumOf { it.pnlUsd }
         val grossLoss = abs(losses.sumOf { it.pnlUsd })
         val profitFactor = when {
-            grossLoss > 0.01 -> (grossProfit / grossLoss).coerceAtMost(99.9)
-            grossProfit > 0.0 -> 99.9
+            grossLoss > 0.0 -> grossProfit / grossLoss
+            grossProfit > 0.0 -> Double.POSITIVE_INFINITY
             else -> 0.0
         }
         val winRate = if (sells.isNotEmpty()) (wins.size.toDouble() / sells.size.toDouble()) * 100.0 else 0.0
@@ -83,16 +89,17 @@ object AutopilotAnalyticsEngine {
         val curve = mutableListOf(startingEquityUsd)
         var runningEquity = startingEquityUsd
         chronological.forEach { t ->
-            if (t.side.equals("SELL", ignoreCase = true)) {
+            if (t.pnlUsd != 0.0) {
                 runningEquity += t.pnlUsd
                 curve += runningEquity
             }
         }
 
         val unrealizedBySym = mutableMapOf<String, Double>()
+        val unpriced = mutableSetOf<String>()
         holdings.forEach { h ->
             val sym = h.symbol.uppercase(Locale.US)
-            val px = priceBySym[sym] ?: h.avgEntryPrice
+            val px = priceBySym[sym] ?: run { unpriced += sym; return@forEach }
             val unreal = (px - h.avgEntryPrice) * h.quantity
             unrealizedBySym[sym] = (unrealizedBySym[sym] ?: 0.0) + unreal
         }
@@ -117,7 +124,7 @@ object AutopilotAnalyticsEngine {
                     sellTrades = stratSells.size,
                     wins = stratWins,
                     winRatePct = wr,
-                    realizedPnlUsd = stratSells.sumOf { it.pnlUsd },
+                    realizedPnlUsd = list.sumOf { it.pnlUsd },
                     totalVolumeUsd = list.sumOf { it.notionalUsd }
                 )
             }
@@ -133,7 +140,7 @@ object AutopilotAnalyticsEngine {
         }
         val coinRows = allCoins.map { sym ->
             val symTrades = chronological.filter { it.symbol.equals(sym, ignoreCase = true) }
-            val realized = symTrades.filter { it.side.equals("SELL", ignoreCase = true) }.sumOf { it.pnlUsd }
+            val realized = symTrades.sumOf { it.pnlUsd }
             val unrealized = unrealizedBySym[sym] ?: 0.0
             CoinPerformanceRow(
                 symbol = sym,
@@ -153,7 +160,8 @@ object AutopilotAnalyticsEngine {
             losingSells = losses.size,
             winRatePct = winRate,
             profitFactor = profitFactor,
-            totalRealizedPnlUsd = sells.sumOf { it.pnlUsd },
+            unpriced = unpriced,
+            totalRealizedPnlUsd = chronological.sumOf { it.pnlUsd },
             totalUnrealizedPnlUsd = totalUnrealized,
             avgWinUsd = avgWin,
             avgLossUsd = avgLoss,
@@ -161,7 +169,7 @@ object AutopilotAnalyticsEngine {
             bestTradeSymbol = bestSell?.symbol ?: "—",
             worstTradePnlUsd = worstSell?.pnlUsd ?: 0.0,
             worstTradeSymbol = worstSell?.symbol ?: "—",
-            equityCurve = curve,
+            equityCurve = if (unpriced.isEmpty()) curve else emptyList(),
             strategyLeaderboard = strategyRows,
             coinLeaderboard = coinRows
         )

@@ -369,7 +369,9 @@ data class LiveOrderReceipt(
     val side: String,
     val notionalUsd: Double,
     val statusText: String,
-    val timestampMs: Long = System.currentTimeMillis()
+    val timestampMs: Long = System.currentTimeMillis(),
+    val filledQuantity: Double? = null,
+    val fillPriceUsd: Double? = null
 )
 
 data class LiveAssetHolding(

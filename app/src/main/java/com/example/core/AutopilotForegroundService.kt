@@ -291,8 +291,10 @@ class AutopilotForegroundService : Service() {
                     if (!isLive && openPaperOrders.isNotEmpty()) {
                         val remaining = mutableListOf<com.example.domain.engine.OpenOrderItem>()
                         var changed = false
-                        openPaperOrders.forEach { ord ->
-                            val livePx = priceBySym[ord.symbol] ?: 0.0
+                        openPaperOrders.forEach { original ->
+                            val livePx = priceBySym[original.symbol] ?: 0.0
+                            val ord = OpenOrdersEngine.updateTrigger(original, livePx)
+                            if (ord != original) changed = true
                             if (livePx > 0.0 && OpenOrdersEngine.shouldPaperOrderTrigger(ord, livePx)) {
                                 val execRes = if (ord.isBuy) {
                                     repo.executePaperBuy(
@@ -384,12 +386,18 @@ class AutopilotForegroundService : Service() {
                                         repo.recordLiveAutopilotFill(
                                             symbol = sym,
                                             isBuy = false,
-                                            notionalUsd = sellUsd,
-                                            priceUsd = px,
+                                            notionalUsd = receipt.notionalUsd,
+                                            priceUsd = receipt.fillPriceUsd ?: px,
                                             strategyId = strategyId,
                                             reason = reason,
                                             exchangeOrderId = receipt.exchangeOrderId
                                         )
+                                    }.onFailure { err ->
+                                        AutopilotConfigStore.setManualEntriesHalted(applicationContext, true)
+                                        if (err is com.example.domain.engine.UnconfirmedOrder) {
+                                            repo.logMemory("KRAKEN_UNCONFIRMED", sym, "Verify order · ID ${err.id.orEmpty()}")
+                                        }
+                                        repo.logMemory("EXIT_FAILED", sym, "Verify balance and stop immediately.")
                                     }.isSuccess
                                 } else {
                                     repo.executePaperSell(
@@ -508,6 +516,7 @@ class AutopilotForegroundService : Service() {
                                         if (System.currentTimeMillis() - book.syncedAtMs !in 0L..45_000L ||
                                             AutopilotConfigStore.isManualEntriesHalted(applicationContext)) break
                                     }
+                                    var entryMark = px
                                     val buyOk = if (isLive) {
                                         liveClient.executeLiveOrder(
                                             route = route,
@@ -519,19 +528,20 @@ class AutopilotForegroundService : Service() {
                                             strategyId = strategyId,
                                             stored = creds
                                         ).onSuccess { receipt ->
+                                            entryMark = receipt.fillPriceUsd ?: px
                                             repo.recordLiveAutopilotFill(
                                                 symbol = sym,
                                                 isBuy = true,
-                                                notionalUsd = orderUsd,
-                                                priceUsd = px,
+                                                notionalUsd = receipt.notionalUsd,
+                                                priceUsd = entryMark,
                                                 strategyId = strategyId,
                                                 reason = reason,
                                                 exchangeOrderId = receipt.exchangeOrderId
                                             )
-                                            repo.recordAutopilotNotional(orderUsd)
+                                            repo.recordAutopilotNotional(receipt.notionalUsd)
                                             if (route == LiveExecutionRoute.KRAKEN_DIRECT && cfg.exchangeNativeStopLoss && px > 0.0) {
-                                                val stopPx = px * (1.0 - (cfg.hardStopLossPct / 100.0))
-                                                val stopQty = (orderUsd / px) * 0.996
+                                                val stopPx = entryMark * (1.0 - (cfg.hardStopLossPct / 100.0))
+                                                val stopQty = (receipt.filledQuantity ?: (orderUsd / px)) * 0.996
                                                 if (stopPx > 0.0 && stopQty > 0.0) {
                                                     liveClient.placeKrakenNativeStopLossOrder(
                                                         symbol = sym,
@@ -542,6 +552,8 @@ class AutopilotForegroundService : Service() {
                                                         val stopIds = AutopilotConfigStore.loadNativeStopOrderIds(applicationContext)
                                                         stopIds[sym] = slReceipt.exchangeOrderId
                                                         AutopilotConfigStore.saveNativeStopOrderIds(applicationContext, stopIds)
+                                                        repo.logMemory("NATIVE_STOP_ARMED", sym,
+                                                            "Armed Kraken resting stop-loss ${slReceipt.exchangeOrderId} @ ${Formatters.formatUsd(stopPx)}.")
                                                     }.onFailure {
                                                         AutopilotConfigStore.setManualEntriesHalted(applicationContext, true)
                                                         repo.logMemory("STOP_UNCONFIRMED", sym, "Verify Kraken stop. New entries paused.")
@@ -549,6 +561,10 @@ class AutopilotForegroundService : Service() {
                                                 }
                                             }
                                         }.onFailure { err ->
+                                            if (err is com.example.domain.engine.UnconfirmedOrder) {
+                                                AutopilotConfigStore.setManualEntriesHalted(applicationContext, true)
+                                                repo.logMemory("KRAKEN_UNCONFIRMED", sym, "Verify order · ID ${err.id.orEmpty()}")
+                                            }
                                             if (AdaptiveAutopilotEngine.isExchangeSymbolRestrictionError(err.message)) {
                                                 restrictedSymbols.add(sym)
                                                 AutopilotConfigStore.markRestrictedSymbol(applicationContext, route.name, sym)
@@ -571,8 +587,8 @@ class AutopilotForegroundService : Service() {
                                     if (buyOk) {
                                         actionsTaken++
                                         liveCashUsd = (liveCashUsd - orderUsd).coerceAtLeast(0.0)
-                                        peaks[sym] = px
-                                        entryPrices[sym] = px
+                                        peaks[sym] = entryMark
+                                        entryPrices[sym] = entryMark
                                         heldSymbols.add(sym)
                                         openCount++
                                         cooldowns[sym] = System.currentTimeMillis()

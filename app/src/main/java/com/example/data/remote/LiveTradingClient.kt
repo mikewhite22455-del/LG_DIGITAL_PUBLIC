@@ -5,6 +5,7 @@ import com.example.BuildConfig
 import com.example.data.local.EncryptedExchangeCredentials
 import com.example.domain.models.ConnectedExchange
 import com.example.domain.models.LiveAccountSnapshot
+import com.example.domain.engine.ExecutionChecks
 import com.example.domain.models.LiveAssetHolding
 import com.example.domain.models.LiveConnectorStatus
 import com.example.domain.models.LiveExecutionRoute
@@ -45,6 +46,8 @@ import com.example.core.KrakenBuyGuard
 class LiveTradingClient {
 
     private val client: OkHttpClient = OkHttpClient.Builder()
+        .retryOnConnectionFailure(false)
+        .followRedirects(false)
         .connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(35, TimeUnit.SECONDS)
         .writeTimeout(15, TimeUnit.SECONDS)
@@ -1363,13 +1366,14 @@ class LiveTradingClient {
         exactBaseQuantity: Double? = null
     ): Result<LiveOrderReceipt> = withContext(Dispatchers.IO) {
         runCatching {
-            val cleanSymbol = symbol.trim().uppercase(Locale.US).filter { it.isLetterOrDigit() }
-            require(cleanSymbol.length in 2..10) { "Invalid asset symbol." }
+            val cleanSymbol = symbol.trim().uppercase(Locale.US)
+            require(cleanSymbol.matches(Regex("[A-Z0-9]{2,10}"))) { "Invalid asset symbol." }
             require(notionalUsd.isFinite() && notionalUsd >= 10.0) { "Minimum live order size is $10.00." }
             require(priceUsd.isFinite() && priceUsd > 0.0) { "Live market price unavailable for $cleanSymbol." }
 
             when (route) {
                 LiveExecutionRoute.KRAKEN_DIRECT -> placeKrakenSpotOrder(
+                    verifyFill = strategyId.startsWith("adaptive_"),
                     symbol = cleanSymbol,
                     isBuy = isBuy,
                     notionalUsd = notionalUsd,
@@ -1508,7 +1512,8 @@ class LiveTradingClient {
                         require(qty.signum() >= 0 && fee.signum() >= 0 && cost.signum() == qty.signum())
                         val time = order.optDouble("closetm", 0.0).takeIf { it > 0 } ?: order.getDouble("opentm")
                         rows += com.example.domain.engine.AuditOrder(id, pair, side, order.getString("status"),
-                            (time * 1000000).toLong(), qty, cost, fee)
+                            (time * 1000000).toLong(), qty, cost, fee,
+                            restingStop = side == "sell" && desc.optString("ordertype") in setOf("stop-loss", "stop-loss-limit"))
                     }
                 }
             }
@@ -1538,7 +1543,40 @@ class LiveTradingClient {
             volume.toDouble(), ask)) { "Buy skipped for $pair. Check free $quote after holds and 5% reserve." }
     }
 
-    private fun placeKrakenSpotOrder(
+    private suspend fun verifiedKrakenFill(
+        receipt: LiveOrderReceipt, volume: String, key: String, secret: String
+    ): LiveOrderReceipt {
+        val path = "/0/private/QueryOrders"
+        repeat(3) { attempt ->
+            if (attempt > 0) kotlinx.coroutines.delay(1200L)
+            val nonce = nextKrakenNonce()
+            val body = "nonce=$nonce&txid=" + urlEnc(receipt.exchangeOrderId)
+            val req = Request.Builder().url("https://api.kraken.com$path")
+                .header("API-Key", key).header("API-Sign", signKrakenRequest(path, nonce, body, secret))
+                .post(body.toRequestBody(formMediaType)).build()
+            val row = client.newCall(req).execute().use { response ->
+                check(response.isSuccessful)
+                val json = JSONObject(response.body?.string().orEmpty())
+                check(json.getJSONArray("error").length() == 0)
+                json.getJSONObject("result").optJSONObject(receipt.exchangeOrderId)
+            } ?: return@repeat
+            val desc = row.getJSONObject("descr")
+            check(desc.getString("type").equals(receipt.side, true))
+            val qty = row.getString("vol_exec")
+            val cost = row.getString("cost")
+            if (ExecutionChecks.isFullFill(row.getString("status"), volume, qty, cost)) {
+                val usd = com.example.core.KrakenBuyGuard.quote(desc.getString("pair")) == "USD"
+                return receipt.copy(filledQuantity = qty.toDouble(),
+                    fillPriceUsd = if (usd) cost.toDouble() / qty.toDouble() else null,
+                    notionalUsd = if (usd) cost.toDouble() else receipt.notionalUsd,
+                    statusText = "Kraken confirmed full execution")
+            }
+        }
+        throw com.example.domain.engine.UnconfirmedOrder(receipt.exchangeOrderId)
+    }
+
+    private suspend fun placeKrakenSpotOrder(
+        verifyFill: Boolean,
         symbol: String,
         isBuy: Boolean,
         notionalUsd: Double,
@@ -1575,7 +1613,8 @@ class LiveTradingClient {
             .post(postData.toRequestBody(formMediaType))
             .build()
 
-        client.newCall(request).execute().use { resp ->
+        val receipt = try {
+            client.newCall(request).execute().use { resp ->
             val body = resp.body?.string().orEmpty()
             val json = runCatching { JSONObject(body) }.getOrNull()
             val errors = json?.optJSONArray("error")
@@ -1584,13 +1623,15 @@ class LiveTradingClient {
                 throw IllegalStateException("Kraken Pro error: ${errors.optString(0)}")
             }
             if (!resp.isSuccessful) {
-                throw IllegalStateException("Kraken Pro HTTP ${resp.code}")
+                throw com.example.domain.engine.UnconfirmedOrder(null)
             }
             val result = json?.optJSONObject("result")
-            val txid = result?.optJSONArray("txid")?.optString(0).orEmpty()
+            val id = result?.optJSONArray("txid")?.optString(0)
+            val txid = runCatching { ExecutionChecks.confirmedId(id) }.getOrNull()
+                ?: throw com.example.domain.engine.UnconfirmedOrder(null)
             check(txid.isNotBlank() && txid != "null") { "Missing Kraken order ID. Check orders before retrying." }
             val descr = result?.optJSONObject("descr")?.optString("order").orEmpty().ifBlank { "Kraken Pro market $side submitted" }
-            return LiveOrderReceipt(
+            LiveOrderReceipt(
                 route = LiveExecutionRoute.KRAKEN_DIRECT,
                 exchangeOrderId = txid,
                 symbol = symbol,
@@ -1598,6 +1639,17 @@ class LiveTradingClient {
                 notionalUsd = notionalUsd,
                 statusText = descr
             )
+        }
+        } catch (_: java.io.IOException) {
+            throw com.example.domain.engine.UnconfirmedOrder(null)
+        }
+        if (!verifyFill) return receipt
+        return try {
+            verifiedKrakenFill(receipt, volume, apiKey, apiSecret)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            throw com.example.domain.engine.UnconfirmedOrder(receipt.exchangeOrderId)
         }
     }
 
@@ -1658,9 +1710,8 @@ class LiveTradingClient {
                     ?: "Coinbase HTTP ${resp.code}"
                 throw IllegalStateException("Coinbase rejected order: $err")
             }
-            val orderId = json?.optJSONObject("success_response")?.optString("order_id")
-                ?.ifBlank { json.optString("order_id") }
-                ?: "CB-OK"
+            val orderId = ExecutionChecks.confirmedId(json?.optJSONObject("success_response")
+                ?.optString("order_id")?.takeIf { it.isNotBlank() } ?: json?.optString("order_id"))
             return LiveOrderReceipt(
                 route = LiveExecutionRoute.COINBASE_DIRECT,
                 exchangeOrderId = orderId,
@@ -1732,7 +1783,7 @@ class LiveTradingClient {
             if (!resp.isSuccessful || (code.isNotBlank() && code != "200000")) {
                 throw IllegalStateException("KuCoin rejected order: ${json?.optString("msg") ?: "HTTP ${resp.code}"}")
             }
-            val orderId = json?.optJSONObject("data")?.optString("orderId")?.ifBlank { "KC-OK" } ?: "KC-OK"
+            val orderId = ExecutionChecks.confirmedId(json?.optJSONObject("data")?.optString("orderId"))
             return LiveOrderReceipt(
                 route = LiveExecutionRoute.KUCOIN_DIRECT,
                 exchangeOrderId = orderId,
@@ -1791,7 +1842,7 @@ class LiveTradingClient {
             if (!resp.isSuccessful || json?.optString("status") == "error") {
                 throw IllegalStateException("Bitstamp rejected order: ${json?.optString("reason") ?: "HTTP ${resp.code}"}")
             }
-            val orderId = json?.optString("id")?.ifBlank { "BS-OK" } ?: "BS-OK"
+            val orderId = ExecutionChecks.confirmedId(json?.optString("id"))
             return LiveOrderReceipt(
                 route = LiveExecutionRoute.BITSTAMP_DIRECT,
                 exchangeOrderId = orderId,
@@ -1846,7 +1897,7 @@ class LiveTradingClient {
             if (!resp.isSuccessful) {
                 throw IllegalStateException("Binance rejected order: ${json?.optString("msg") ?: "HTTP ${resp.code}"}")
             }
-            val orderId = json?.optString("orderId")?.ifBlank { "BNB-OK" } ?: "BNB-OK"
+            val orderId = ExecutionChecks.confirmedId(json?.optString("orderId"))
             return LiveOrderReceipt(
                 route = LiveExecutionRoute.BINANCE_DIRECT,
                 exchangeOrderId = orderId,
@@ -1912,7 +1963,7 @@ class LiveTradingClient {
             if (!resp.isSuccessful) {
                 throw IllegalStateException("Gemini rejected order: ${json?.optString("message") ?: "HTTP ${resp.code}"}")
             }
-            val orderId = json?.optString("order_id")?.ifBlank { "GEM-OK" } ?: "GEM-OK"
+            val orderId = ExecutionChecks.confirmedId(json?.optString("order_id"))
             return LiveOrderReceipt(
                 route = LiveExecutionRoute.GEMINI_DIRECT,
                 exchangeOrderId = orderId,
@@ -2016,7 +2067,7 @@ class LiveTradingClient {
                 val err = json?.optString("errormsg")?.ifBlank { json.optString("detail") } ?: "HTTP ${resp.code}"
                 throw IllegalStateException("NDAX rejected order: $err")
             }
-            val orderId = json?.optLong("OrderId", 0L)?.takeIf { it > 0L }?.toString() ?: "NDAX-OK"
+            val orderId = ExecutionChecks.confirmedId(json?.optLong("OrderId", 0L)?.takeIf { it > 0L }?.toString())
             return LiveOrderReceipt(
                 route = LiveExecutionRoute.NDAX_DIRECT,
                 exchangeOrderId = orderId,
@@ -2043,8 +2094,8 @@ class LiveTradingClient {
         stored: EncryptedExchangeCredentials = EncryptedExchangeCredentials()
     ): Result<LiveOrderReceipt> = withContext(Dispatchers.IO) {
         runCatching {
-            val cleanSymbol = symbol.trim().uppercase(Locale.US).filter { it.isLetterOrDigit() }
-            require(cleanSymbol.length in 2..10) { "Invalid asset symbol." }
+            val cleanSymbol = symbol.trim().uppercase(Locale.US)
+            require(cleanSymbol.matches(Regex("[A-Z0-9]{2,10}"))) { "Invalid asset symbol." }
             require(notionalUsd.isFinite() && notionalUsd >= 10.0) { "Minimum live order size is $10.00." }
             val refPrice = when (orderType) {
                 com.example.domain.engine.OrderTicketType.MARKET -> marketPriceUsd
@@ -2110,7 +2161,7 @@ class LiveTradingClient {
                     throw IllegalStateException("Kraken Pro HTTP ${resp.code}")
                 }
                 val result = json?.optJSONObject("result")
-                val txid = result?.optJSONArray("txid")?.optString(0).orEmpty()
+                val txid = ExecutionChecks.confirmedId(result?.optJSONArray("txid")?.optString(0))
                 check(txid.isNotBlank() && txid != "null") { "Kraken order ID unconfirmed. Verify open orders." }
                 val descr = result?.optJSONObject("descr")?.optString("order").orEmpty()
                     .ifBlank { "Kraken ${orderType.label} $side submitted" }
@@ -2137,8 +2188,8 @@ class LiveTradingClient {
         stored: EncryptedExchangeCredentials = EncryptedExchangeCredentials()
     ): Result<LiveOrderReceipt> = withContext(Dispatchers.IO) {
         runCatching {
-            val cleanSymbol = symbol.trim().uppercase(Locale.US).filter { it.isLetterOrDigit() }
-            require(cleanSymbol.length in 2..10) { "Invalid asset symbol." }
+            val cleanSymbol = symbol.trim().uppercase(Locale.US)
+            require(cleanSymbol.matches(Regex("[A-Z0-9]{2,10}"))) { "Invalid asset symbol." }
             require(quantity.isFinite() && quantity > 0.0) { "Stop-loss quantity must be positive." }
             require(stopPriceUsd.isFinite() && stopPriceUsd > 0.0) { "Stop-loss trigger price must be positive." }
 
@@ -2178,7 +2229,7 @@ class LiveTradingClient {
                     throw IllegalStateException("Kraken Stop-Loss HTTP ${resp.code}")
                 }
                 val result = json?.optJSONObject("result")
-                val txid = result?.optJSONArray("txid")?.optString(0).orEmpty()
+                val txid = ExecutionChecks.confirmedId(result?.optJSONArray("txid")?.optString(0))
                 check(txid.isNotBlank() && txid != "null") { "Kraken order ID unconfirmed. Verify open orders." }
                 val descr = result?.optJSONObject("descr")?.optString("order").orEmpty()
                     .ifBlank { "Kraken native stop-loss @ ${formatOrderPrice(stopPriceUsd)}" }

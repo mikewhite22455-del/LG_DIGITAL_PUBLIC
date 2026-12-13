@@ -798,7 +798,20 @@ fun TradeScreen(
 
             TradeSubWorkspace.ANALYTICS -> {
                 item {
-                    com.example.ui.components.AutopilotAnalyticsSection(
+                    if (state.executionMode == ExecutionMode.LIVE) {
+                        com.example.ui.components.CyberFrameCard(title = "LIVE AUTOPILOT · EXCHANGE ORDERS") {
+                            if (state.liveExecutionRoute == LiveExecutionRoute.KRAKEN_DIRECT) {
+                                androidx.compose.material3.Button(onClick = onReconcileKraken, enabled = !state.krakenChecking) {
+                                    Text(if (state.krakenChecking) "Checking…" else "Check Kraken orders (read only)")
+                                }
+                                Text(state.krakenAudit.ifBlank {
+                                    "Check recorded orders, fees and stop coverage. Results are shown in the original quote currency."
+                                }, color = LgColors.InkPrimary)
+                            } else {
+                                Text("Live reconciliation is available for Kraken only.", color = LgColors.InkPrimary)
+                            }
+                        }
+                    } else com.example.ui.components.AutopilotAnalyticsSection(
                         vaultState = vaultState,
                         tickers = tickers,
                         fiat = state.baseCurrency,

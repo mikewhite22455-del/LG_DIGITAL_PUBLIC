@@ -29,4 +29,29 @@ internal object EntryBudget {
                 stop.quantity <= asset.quantity * 1.000001
         }
     }.map { it.symbol }
+
+    fun coverageReport(holdings: List<com.example.domain.models.LiveAssetHolding>,
+                       orders: List<OpenOrderItem>): String {
+        val assets = holdings.filter { it.quantity > 0.0 }.sortedByDescending { it.valueUsd }
+        if (assets.isEmpty()) return "No spot holdings returned."
+        return (listOf("Spot stop coverage · open sell stops only") + assets.map { asset ->
+            val stops = orders.filter {
+                it.isLive && !it.isBuy && it.orderType == OrderTicketType.STOP_LIMIT &&
+                    it.status.equals("open", true) && it.symbol.equals(asset.symbol, true) &&
+                    it.quantity.isFinite() && it.quantity > 0 && it.stopPriceUsd.isFinite() && it.stopPriceUsd > 0
+            }
+            val prefix = asset.symbol + " · "
+            when {
+                stops.isEmpty() -> prefix + "No open stop found"
+                stops.size > 1 -> prefix + "Review ${stops.size} sell stops"
+                else -> {
+                    val stop = stops.single()
+                    val pct = stop.quantity / asset.quantity * 100.0
+                    val flag = if (pct < 99.5 || pct > 100.0001) " · review size" else ""
+                    prefix + "%.2f%%".format(java.util.Locale.US, pct) + " · " +
+                        stop.pairLabel + " trigger " + java.math.BigDecimal.valueOf(stop.stopPriceUsd).stripTrailingZeros().toPlainString() + flag
+                }
+            }
+        }).joinToString("\n")
+    }
 }

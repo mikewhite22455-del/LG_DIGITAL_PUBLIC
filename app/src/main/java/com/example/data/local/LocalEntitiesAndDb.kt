@@ -184,6 +184,21 @@ interface AppDao {
     @Query("DELETE FROM trade_log")
     suspend fun clearTradeLog()
 
+    @Query("""DELETE FROM trade_log WHERE NOT (
+        strategyId GLOB 'live_*' OR strategyId GLOB 'LIVE*' OR
+        (strategyId GLOB 'adaptive_*' AND instr(reason, ' · ID ') > 0)
+    )""")
+    suspend fun clearPaperTradeLog()
+
+    @Query("SELECT summary FROM agent_memory WHERE eventType = 'NATIVE_STOP_ARMED'")
+    suspend fun recordedStopEvents(): List<String>
+
+    @Query("SELECT summary FROM agent_memory WHERE eventType = 'KRAKEN_UNCONFIRMED'")
+    suspend fun unconfirmedOrderEvents(): List<String>
+
+    @Query("DELETE FROM agent_memory")
+    suspend fun clearAgentMemory()
+
     @Query("SELECT * FROM agent_memory ORDER BY timestampMs DESC LIMIT 60")
     fun observeAgentMemory(): Flow<List<AgentMemoryEntity>>
 
@@ -213,6 +228,22 @@ interface AppDao {
 
     @Query("SELECT * FROM arbitrage_inventory WHERE venueAssetKey = :key")
     suspend fun getArbitrageInventoryItem(key: String): ArbitrageInventoryEntity?
+
+    @androidx.room.Transaction
+    suspend fun applyArbitrage(source: String, destination: String, trade: ArbitrageTradeEntity) {
+        require(!source.equals(destination, true)) { "Choose different trading venues." }
+        val buy = requireNotNull(getArbitrageInventoryItem(source)) { "Missing simulated buy venue." }
+        val sell = requireNotNull(getArbitrageInventoryItem(destination)) { "Missing simulated sell venue." }
+        val amount = trade.notionalUsd
+        val proceeds = amount + trade.worstCaseNetUsd
+        require(amount.isFinite() && amount > 0 && buy.balance.isFinite() && amount <= buy.balance) {
+            "Insufficient simulated funds."
+        }
+        require(proceeds.isFinite() && proceeds >= 0 && (sell.balance + proceeds).isFinite())
+        upsertArbitrageInventory(buy.copy(balance = buy.balance - amount))
+        upsertArbitrageInventory(sell.copy(balance = sell.balance + proceeds))
+        insertArbitrageTrade(trade)
+    }
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertArbitrageInventory(item: ArbitrageInventoryEntity)
@@ -421,8 +452,8 @@ class TradingRepository(private val dao: AppDao) {
         strategyId: String,
         reason: String
     ): Result<String> = runCatching {
-        require(notionalUsd >= 10.0) { "Minimum paper order is $10.00." }
-        require(priceUsd > 0.0) { "Live price unavailable for $symbol." }
+        require(notionalUsd.isFinite() && notionalUsd >= 10.0) { "Minimum paper order is $10.00." }
+        require(priceUsd.isFinite() && priceUsd > 0.0) { "Live price unavailable for $symbol." }
 
         val acct = (dao.getAccount() ?: PaperAccountEntity()).rolledToToday()
         if (acct.usdBalance < notionalUsd) {
@@ -471,8 +502,8 @@ class TradingRepository(private val dao: AppDao) {
         strategyId: String,
         reason: String
     ): Result<String> = runCatching {
-        require(notionalUsd >= 10.0) { "Minimum paper exit is $10.00." }
-        require(priceUsd > 0.0) { "Live price unavailable for $symbol." }
+        require(notionalUsd.isFinite() && notionalUsd >= 10.0) { "Minimum paper exit is $10.00." }
+        require(priceUsd.isFinite() && priceUsd > 0.0) { "Live price unavailable for $symbol." }
 
         val sym = symbol.uppercase()
         val holding = dao.getHolding(sym)
@@ -520,17 +551,8 @@ class TradingRepository(private val dao: AppDao) {
         val notional = opp.notionalUsd.toDouble()
         val buyUsdKey = "${opp.buyVenue}_USD"
         val sellUsdKey = "${opp.sellVenue}_USD"
-        val buyUsd = dao.getArbitrageInventoryItem(buyUsdKey)
-            ?: ArbitrageInventoryEntity(buyUsdKey, opp.buyVenue, "USD", 2500.0)
-        val sellUsd = dao.getArbitrageInventoryItem(sellUsdKey)
-            ?: ArbitrageInventoryEntity(sellUsdKey, opp.sellVenue, "USD", 2500.0)
-
         val netUsd = opp.worstCaseNetUsd.toDouble()
-        dao.upsertArbitrageInventory(buyUsd.copy(balance = (buyUsd.balance - notional).coerceAtLeast(0.0)))
-        dao.upsertArbitrageInventory(sellUsd.copy(balance = sellUsd.balance + notional + netUsd))
-
-        dao.insertArbitrageTrade(
-            ArbitrageTradeEntity(
+        dao.applyArbitrage(buyUsdKey, sellUsdKey, ArbitrageTradeEntity(
                 symbol = opp.symbol,
                 buyVenue = opp.buyVenue,
                 sellVenue = opp.sellVenue,
@@ -538,8 +560,7 @@ class TradingRepository(private val dao: AppDao) {
                 grossSpreadBps = opp.grossSpreadBps,
                 worstCaseNetUsd = netUsd,
                 worstCaseNetBps = opp.worstCaseNetBps
-            )
-        )
+            ))
         logMemory(
             "PAPER_ARB_FILLED",
             opp.symbol,
@@ -553,9 +574,16 @@ class TradingRepository(private val dao: AppDao) {
         seedArbitrageInventory()
     }
 
-    suspend fun resetPaperPortfolio() {
+    suspend fun recordedStopEvents() = dao.recordedStopEvents()
+
+    suspend fun resetPaperPortfolio(deleteAccount: Boolean = false) {
         dao.clearHoldings()
-        dao.clearTradeLog()
+        if (deleteAccount) {
+            dao.clearTradeLog()
+            dao.clearAgentMemory()
+        } else {
+            dao.clearPaperTradeLog()
+        }
         dao.upsertAccount(PaperAccountEntity())
         logMemory("PORTFOLIO_RESET", "USD", "Paper portfolio reset to $10,000.00 starter balance.")
     }

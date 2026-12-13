@@ -40,10 +40,11 @@ fun AutopilotAnalyticsSection(
     fx: Double,
     onInspectCoin: (String) -> Unit
 ) {
-    val report = remember(vaultState.tradeLog, vaultState.holdings, tickers) {
+    val report = remember(vaultState.account.usdBalance, vaultState.tradeLog, vaultState.holdings, tickers) {
         AutopilotAnalyticsEngine.computeReport(
             tradeLog = vaultState.tradeLog,
             holdings = vaultState.holdings,
+            cashUsd = vaultState.account.usdBalance,
             tickers = tickers
         )
     }
@@ -56,7 +57,13 @@ fun AutopilotAnalyticsSection(
         modifier = Modifier.testTag("autopilot_analytics_section")
     ) {
         // 1. Performance Overview & Equity Curve
-        CyberFrameCard(title = "AUTOPILOT PERFORMANCE ANALYTICS") {
+        CyberFrameCard(title = "PAPER PORTFOLIO · ${fiat.code}") {
+            Text("Recent paper trades only. Includes simulated buy and sell fees. Win rate counts sales.",
+                color = LgColors.InkPrimary)
+            if (report.unpriced.isNotEmpty()) {
+                Text("No current quote for " + report.unpriced.joinToString() + ". Equity chart unavailable.",
+                    color = LgColors.Gold)
+            }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -79,7 +86,7 @@ fun AutopilotAnalyticsSection(
                     )
                 }
                 StatusPill(
-                    text = "PF ${"%.2f".format(Locale.US, report.profitFactor)}",
+                    text = if (report.profitFactor.isInfinite()) "No losses" else "PF ${"%.2f".format(Locale.US, report.profitFactor)}",
                     color = if (report.profitFactor >= 1.2) LgColors.Turquoise else LgColors.Gold
                 )
             }
@@ -106,7 +113,7 @@ fun AutopilotAnalyticsSection(
                 )
                 MetricTile(
                     label = "Unrealized",
-                    value = Formatters.formatFiat(report.totalUnrealizedPnlUsd, fiat, fx),
+                    value = if (report.unpriced.isEmpty()) Formatters.formatFiat(report.totalUnrealizedPnlUsd, fiat, fx) else "N/A",
                     valueColor = if (report.totalUnrealizedPnlUsd >= 0) LgColors.CyanGlow else LgColors.Crimson,
                     modifier = Modifier.weight(1f)
                 )
@@ -196,7 +203,7 @@ fun AutopilotAnalyticsSection(
                                     color = if (idx == 0) LgColors.GoldBright else LgColors.InkPrimary
                                 )
                                 Text(
-                                    text = "${row.totalTrades} fills · Win ${"%.0f".format(Locale.US, row.winRatePct)}% · Vol ${Formatters.formatCompactUsd(row.totalVolumeUsd)}",
+                                    text = "${row.totalTrades} fills · Win ${"%.0f".format(Locale.US, row.winRatePct)}% · Vol ${Formatters.formatFiat(row.totalVolumeUsd, fiat, fx)}",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = LgColors.InkMuted
                                 )
@@ -247,14 +254,14 @@ fun AutopilotAnalyticsSection(
                                     fontWeight = FontWeight.SemiBold
                                 )
                                 Text(
-                                    text = "Real ${Formatters.formatFiat(coin.realizedPnlUsd, fiat, fx)} · Unreal ${Formatters.formatFiat(coin.unrealizedPnlUsd, fiat, fx)}",
+                                    text = "Real ${Formatters.formatFiat(coin.realizedPnlUsd, fiat, fx)} · Unreal ${if (coin.symbol in report.unpriced) "N/A" else Formatters.formatFiat(coin.unrealizedPnlUsd, fiat, fx)}",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = LgColors.InkSecondary
                                 )
                             }
                         }
                         StatusPill(
-                            text = Formatters.formatFiat(coin.netPnlUsd, fiat, fx),
+                            text = if (coin.symbol in report.unpriced) "N/A" else Formatters.formatFiat(coin.netPnlUsd, fiat, fx),
                             color = netC
                         )
                     }

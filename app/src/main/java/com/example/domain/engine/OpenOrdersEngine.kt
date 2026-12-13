@@ -96,27 +96,23 @@ object OpenOrdersEngine {
      * Checks whether a resting paper Limit, Stop-Limit, or Take-Profit order should fill
      * at the current live market spot price.
      */
+    fun updateTrigger(order: OpenOrderItem, price: Double): OpenOrderItem {
+        if (order.isLive || order.status != "OPEN" || !price.isFinite() || price <= 0 ||
+            order.orderType !in setOf(OrderTicketType.STOP_LIMIT, OrderTicketType.TAKE_PROFIT)) return order
+        val trigger = order.stopPriceUsd.takeIf { it > 0 } ?: order.limitPriceUsd
+        if (!trigger.isFinite() || trigger <= 0) return order
+        val above = (order.orderType == OrderTicketType.STOP_LIMIT) == order.isBuy
+        val crossed = if (above) price >= trigger else price <= trigger
+        return if (crossed) order.copy(status = "TRIGGERED") else order
+    }
+
     fun shouldPaperOrderTrigger(order: OpenOrderItem, livePriceUsd: Double): Boolean {
-        if (order.isLive || livePriceUsd <= 0.0) return false
-        return when (order.orderType) {
-            OrderTicketType.MARKET -> true
-            OrderTicketType.LIMIT -> {
-                if (order.limitPriceUsd <= 0.0) false
-                else if (order.isBuy) livePriceUsd <= order.limitPriceUsd
-                else livePriceUsd >= order.limitPriceUsd
-            }
-            OrderTicketType.STOP_LIMIT -> {
-                val trigger = if (order.stopPriceUsd > 0.0) order.stopPriceUsd else order.limitPriceUsd
-                if (trigger <= 0.0) false
-                else if (order.isBuy) livePriceUsd >= trigger
-                else livePriceUsd <= trigger
-            }
-            OrderTicketType.TAKE_PROFIT -> {
-                val trigger = if (order.stopPriceUsd > 0.0) order.stopPriceUsd else order.limitPriceUsd
-                if (trigger <= 0.0) false
-                else if (order.isBuy) livePriceUsd <= trigger
-                else livePriceUsd >= trigger
-            }
-        }
+        if (order.isLive || !livePriceUsd.isFinite() || livePriceUsd <= 0 ||
+            order.status !in setOf("OPEN", "TRIGGERED")) return false
+        if (order.orderType == OrderTicketType.MARKET) return true
+        if (!order.limitPriceUsd.isFinite() || order.limitPriceUsd <= 0) return false
+        if (order.orderType != OrderTicketType.LIMIT &&
+            updateTrigger(order, livePriceUsd).status != "TRIGGERED") return false
+        return if (order.isBuy) livePriceUsd <= order.limitPriceUsd else livePriceUsd >= order.limitPriceUsd
     }
 }
