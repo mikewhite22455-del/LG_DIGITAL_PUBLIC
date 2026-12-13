@@ -129,6 +129,7 @@ fun TradeScreen(
     onOpenExchangeConfig: () -> Unit = {},
     onUpdateAutopilotConfig: (com.example.domain.engine.AutopilotAdvancedConfig) -> Unit = {},
     onReconcileKraken: () -> Unit = {},
+    onAcknowledgeKraken: (String) -> Unit = {},
     onTriggerAutopilotCycleNow: () -> Unit = {},
     onExecuteAdaptiveOpportunityNow: (AdaptiveOpportunity) -> Unit = {},
     onCloseAutopilotPositionNow: (String) -> Unit = {},
@@ -807,6 +808,29 @@ fun TradeScreen(
                                 Text(state.krakenAudit.ifBlank {
                                     "Check recorded orders, fees and stop coverage. Results are shown in the original quote currency."
                                 }, color = LgColors.InkPrimary)
+                                var reviewing by remember(state.pendingKraken) { mutableStateOf<String?>(null) }
+                                state.pendingKraken.forEach { (token, label) ->
+                                    Text("Unresolved on this device · $label", color = LgColors.Crimson)
+                                    androidx.compose.material3.TextButton(onClick = { reviewing = token }) {
+                                        Text("Review order block")
+                                    }
+                                }
+                                reviewing?.let { token ->
+                                    AlertDialog(
+                                        onDismissRequest = { reviewing = null },
+                                        title = { Text("Clear this order block?") },
+                                        text = { Text("${state.pendingKraken[token]}\nStop Autopilot first. Confirm on Kraken that no order is pending and you verified fills, balances and remaining stop coverage. Clearing permits future orders on this device. It will not cancel an order.") },
+                                        confirmButton = {
+                                            androidx.compose.material3.TextButton(onClick = {
+                                                reviewing = null
+                                                onAcknowledgeKraken(token)
+                                            }) { Text("I verified this order on Kraken") }
+                                        },
+                                        dismissButton = {
+                                            androidx.compose.material3.TextButton(onClick = { reviewing = null }) { Text("Keep blocked") }
+                                        }
+                                    )
+                                }
                             } else {
                                 Text("Live reconciliation is available for Kraken only.", color = LgColors.InkPrimary)
                             }

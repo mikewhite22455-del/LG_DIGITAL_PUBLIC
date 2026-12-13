@@ -66,37 +66,38 @@ object VirtualMiningMath {
         amountBtc: Double
     ): OrderProjection {
         val coin = scenario(scenarioId)
-        val price = coin.marketPriceBtc * priceMultiplier.coerceAtLeast(0.01)
-        var durationHours = 0.0
-        var projectedSpend = 0.0
-        var buyerFee = 0.0
-        var totalCost = 0.0
-        if (price > 0.0 && limitUnits > 0.0 && amountBtc > 0.0) {
-            val spendPerHour = (price * limitUnits) / 24.0
-            durationHours = min(amountBtc / spendPerHour, 10.0 * 24.0)
-            projectedSpend = min(amountBtc, spendPerHour * durationHours)
-            buyerFee = projectedSpend * BUYER_FEE_RATE
-            totalCost = projectedSpend + buyerFee + ORDER_CREATE_FEE_BTC
-        }
-        return OrderProjection(price, durationHours, projectedSpend, buyerFee, totalCost)
+        require(listOf(priceMultiplier, limitUnits, amountBtc).all { it.isFinite() && it > 0 })
+        require(limitUnits <= coin.availableUnits)
+        val price = coin.marketPriceBtc * priceMultiplier
+        val spendPerHour = price * limitUnits / 24.0
+        require(spendPerHour.isFinite() && spendPerHour > 0)
+        val hours = min(amountBtc / spendPerHour, 240.0)
+        val spend = min(amountBtc, spendPerHour * hours)
+        val fee = spend * BUYER_FEE_RATE
+        val total = spend + fee + ORDER_CREATE_FEE_BTC
+        require(total.isFinite() && spend > 0)
+        return OrderProjection(price, hours, spend, fee, total)
     }
 
+    /** Scenario only. The payout input is gross, before pool fees. */
     fun realizedPnl(spentBtc: Double, payoutBtc: Double, poolFeeRate: Double, otherBtc: Double): RealizedPnl {
+        require(listOf(spentBtc, payoutBtc, otherBtc).all { it.isFinite() && it >= 0 })
+        require(spentBtc > 0 && poolFeeRate in 0.0..0.5)
         val buyerFee = spentBtc * BUYER_FEE_RATE
         val totalCost = spentBtc + buyerFee + ORDER_CREATE_FEE_BTC
-        val netReceived = payoutBtc - payoutBtc * poolFeeRate.coerceIn(0.0, 0.5) - otherBtc
+        val netReceived = payoutBtc * (1 - poolFeeRate) - otherBtc
+        require((netReceived - totalCost).isFinite())
         return RealizedPnl(buyerFee, totalCost, netReceived, netReceived - totalCost)
     }
 
     /** One new order per scenario for a single day. Inputs are examples, never a payout feed. */
     fun sampleRanking(unitsPerDay: Double, poolFeeRate: Double): List<SideResult> =
-        SAMPLE_SCENARIOS.map { score(it, unitsPerDay, poolFeeRate) }.sortedByDescending { it.netBtc }
+        if (!unitsPerDay.isFinite() || unitsPerDay <= 0 || poolFeeRate !in 0.0..0.5) emptyList()
+        else SAMPLE_SCENARIOS.map { score(it, unitsPerDay, poolFeeRate) }.sortedByDescending { it.netBtc }
 
     private fun score(scenario: VirtualMiningScenario, unitsPerDay: Double, poolFeeRate: Double): SideResult {
         val capped = min(unitsPerDay, scenario.availableUnits)
-        if (!unitsPerDay.isFinite() || capped <= 0 || poolFeeRate !in 0.0..0.5) {
-            return SideResult(scenario, 0.0, 0.0, 0.0, 0.0, 0.0)
-        }
+        require(unitsPerDay.isFinite() && capped > 0 && poolFeeRate in 0.0..0.5)
         val cost = scenario.marketPriceBtc * capped * (1.0 + BUYER_FEE_RATE) + ORDER_CREATE_FEE_BTC
         val revenue = scenario.poolRevenueBtc * capped * (1.0 - poolFeeRate)
         val net = revenue - cost
@@ -104,5 +105,5 @@ object VirtualMiningMath {
     }
 
     private fun scenario(id: String): VirtualMiningScenario =
-        SAMPLE_SCENARIOS.firstOrNull { it.id == id } ?: SAMPLE_SCENARIOS.first()
+        requireNotNull(SAMPLE_SCENARIOS.singleOrNull { it.id == id }) { "Unknown mining scenario" }
 }

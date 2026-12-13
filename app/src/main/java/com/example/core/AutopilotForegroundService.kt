@@ -141,7 +141,7 @@ class AutopilotForegroundService : Service() {
         loopJob?.cancel()
         loopJob = serviceScope.launch {
             val apiClient = MarketApiClient()
-            val liveClient = LiveTradingClient()
+            val liveClient = LiveTradingClient(com.example.domain.engine.KrakenMarketJournal(noBackupFilesDir))
             val credStore = EncryptedExchangeCredentialStore(applicationContext)
             val db = AppDatabase.getInstance(applicationContext)
             val repo = TradingRepository(db.appDao())
@@ -369,7 +369,7 @@ class AutopilotForegroundService : Service() {
                                         }
                                         val stopIds = AutopilotConfigStore.loadNativeStopOrderIds(applicationContext)
                                         val stopTxid = stopIds[sym]
-                                        val blocked = com.example.domain.engine.KrakenStopChecks.exitBlock(
+                                        val blocked = liveClient.pendingExitBlock(sym) ?: com.example.domain.engine.KrakenStopChecks.exitBlock(
                                             sym, sellUsd, px, syncedBook, System.currentTimeMillis(), stopTxid, isPartial)
                                         if (blocked != null) {
                                             exitNotice = "$sym · $blocked"

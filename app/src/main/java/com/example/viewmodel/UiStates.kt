@@ -103,6 +103,7 @@ data class TradeUiState(
     val liveBalanceError: String? = null,
     val autopilotConfig: com.example.domain.engine.AutopilotAdvancedConfig = com.example.domain.engine.AutopilotAdvancedConfig(),
     val krakenAudit: String = "",
+    val pendingKraken: Map<String, String> = emptyMap(),
     val krakenChecking: Boolean = false,
     val autopilotTelemetry: com.example.domain.engine.AutopilotTelemetrySummary = com.example.domain.engine.AutopilotTelemetrySummary(),
     val backgroundAutopilotEnabled: Boolean = false,

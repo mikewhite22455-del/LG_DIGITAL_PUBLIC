@@ -6,6 +6,8 @@ import com.example.data.local.EncryptedExchangeCredentials
 import com.example.domain.models.ConnectedExchange
 import com.example.domain.models.LiveAccountSnapshot
 import com.example.domain.engine.ExecutionChecks
+import com.example.domain.engine.KrakenMarketJournal
+import com.example.domain.engine.KrakenMarketReply
 import com.example.domain.engine.KrakenStopChecks
 import com.example.domain.models.LiveAssetHolding
 import com.example.domain.models.LiveConnectorStatus
@@ -44,7 +46,15 @@ import com.example.core.KrakenBuyGuard
  *  - Secrets, signatures, and Authorization headers are never logged or leaked into error strings.
  *  - All endpoints enforce strict HTTPS and finite positive input validation.
  */
-class LiveTradingClient {
+class LiveTradingClient(private val marketJournal: KrakenMarketJournal? = null) {
+    private fun journal() = checkNotNull(marketJournal) { "Kraken market journal unavailable." }
+
+    suspend fun pendingExitBlock(symbol: String): String? = withContext(Dispatchers.IO) {
+        runCatching { journal().checkClear(symbol, false) }.exceptionOrNull()?.let {
+            it.message ?: "Check unresolved Kraken orders first."
+        }
+    }
+
 
     private val client: OkHttpClient = OkHttpClient.Builder()
         .retryOnConnectionFailure(false)
@@ -1374,7 +1384,6 @@ class LiveTradingClient {
 
             when (route) {
                 LiveExecutionRoute.KRAKEN_DIRECT -> placeKrakenSpotOrder(
-                    verifyFill = strategyId.startsWith("adaptive_"),
                     requiresUsdStop = requiresUsdStop,
                     symbol = cleanSymbol,
                     isBuy = isBuy,
@@ -1564,6 +1573,7 @@ class LiveTradingClient {
             } ?: return@repeat
             val desc = row.getJSONObject("descr")
             check(desc.getString("type").equals(receipt.side, true))
+            check(row.getString("vol").toBigDecimal().compareTo(volume.toBigDecimal()) == 0)
             val qty = row.getString("vol_exec")
             val cost = row.getString("cost")
             if (ExecutionChecks.isFullFill(row.getString("status"), volume, qty, cost)) {
@@ -1578,7 +1588,6 @@ class LiveTradingClient {
     }
 
     private suspend fun placeKrakenSpotOrder(
-        verifyFill: Boolean,
         requiresUsdStop: Boolean,
         symbol: String,
         isBuy: Boolean,
@@ -1617,23 +1626,21 @@ class LiveTradingClient {
             .post(postData.toRequestBody(formMediaType))
             .build()
 
+        val journal = journal()
+        val token = journal.reserve(symbol, isBuy)
         val receipt = try {
             client.newCall(request).execute().use { resp ->
             val body = resp.body?.string().orEmpty()
             val json = runCatching { JSONObject(body) }.getOrNull()
-            val errors = json?.optJSONArray("error")
-            if (errors != null && errors.length() > 0) {
-                if (isBuy) KrakenBuyGuard.record(accountTag(apiKey), symbol, errors.optString(0), System.currentTimeMillis())
-                throw IllegalStateException("Kraken Pro error: ${errors.optString(0)}")
+            val rejection = KrakenMarketReply.rejection(resp.isSuccessful, json)
+            if (rejection != null) {
+                journal.resolve(token)
+                if (isBuy) KrakenBuyGuard.record(accountTag(apiKey), symbol, rejection, System.currentTimeMillis())
+                throw IllegalStateException("Kraken Pro error: $rejection")
             }
-            if (!resp.isSuccessful) {
-                throw com.example.domain.engine.UnconfirmedOrder(null)
-            }
+            val txid = KrakenMarketReply.id(resp.isSuccessful, json)
+            journal.recordId(token, txid)
             val result = json?.optJSONObject("result")
-            val id = result?.optJSONArray("txid")?.optString(0)
-            val txid = runCatching { ExecutionChecks.confirmedId(id) }.getOrNull()
-                ?: throw com.example.domain.engine.UnconfirmedOrder(null)
-            check(txid.isNotBlank() && txid != "null") { "Missing Kraken order ID. Check orders before retrying." }
             val descr = result?.optJSONObject("descr")?.optString("order").orEmpty().ifBlank { "Kraken Pro market $side submitted" }
             LiveOrderReceipt(
                 route = LiveExecutionRoute.KRAKEN_DIRECT,
@@ -1647,9 +1654,8 @@ class LiveTradingClient {
         } catch (_: java.io.IOException) {
             throw com.example.domain.engine.UnconfirmedOrder(null)
         }
-        if (!verifyFill) return receipt
         return try {
-            verifiedKrakenFill(receipt, volume, apiKey, apiSecret)
+            verifiedKrakenFill(receipt, volume, apiKey, apiSecret).also { journal.resolve(token) }
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (_: Exception) {
@@ -2101,6 +2107,10 @@ class LiveTradingClient {
             val cleanSymbol = symbol.trim().uppercase(Locale.US)
             require(cleanSymbol.matches(Regex("[A-Z0-9]{2,10}"))) { "Invalid asset symbol." }
             require(notionalUsd.isFinite() && notionalUsd >= 10.0) { "Minimum live order size is $10.00." }
+            if (orderType == com.example.domain.engine.OrderTicketType.MARKET) {
+                return@runCatching placeKrakenSpotOrder(false, cleanSymbol, isBuy, notionalUsd, marketPriceUsd, stored)
+            }
+            journal().checkClear(cleanSymbol, isBuy)
             val refPrice = when (orderType) {
                 com.example.domain.engine.OrderTicketType.MARKET -> marketPriceUsd
                 else -> if (limitPriceUsd > 0.0) limitPriceUsd else marketPriceUsd

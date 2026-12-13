@@ -645,31 +645,30 @@ class MarketApiClient {
      */
     suspend fun scanEntireExchangeMarket(
         exchange: ConnectedExchange,
-        usdToCadRate: Double = 1.38
+        usdToCadRate: Double = Double.NaN
     ): Result<ExchangeMarketScanResult> = withContext(Dispatchers.IO) {
         runCatching {
             val venuesScanned = mutableListOf<String>()
             val allScanned = mutableListOf<ExchangeMarketTicker>()
             var totalRawMarkets = 0
 
+            // Gemini pricefeed and dYdX oracle lack measured spreads. Keep them out of profit rankings.
             val tasks: List<Pair<String, suspend () -> Pair<Int, List<ExchangeMarketTicker>>>> = when (exchange) {
                 ConnectedExchange.KRAKEN -> listOf("Kraken" to { scanKrakenFullExchange(usdToCadRate) })
                 ConnectedExchange.KUCOIN -> listOf("KuCoin" to { scanKuCoinFullExchange() })
                 ConnectedExchange.BITSTAMP -> listOf("Bitstamp" to { scanBitstampFullExchange() })
                 ConnectedExchange.COINBASE -> listOf("Coinbase" to { scanCoinbaseFullExchange() })
                 ConnectedExchange.BINANCE -> listOf("Binance" to { scanBinanceFullExchange() })
-                ConnectedExchange.GEMINI -> listOf("Gemini" to { scanGeminiFullExchange() })
+                ConnectedExchange.GEMINI -> emptyList()
                 ConnectedExchange.NDAX -> listOf("NDAX" to { scanNdaxFullExchange(usdToCadRate) })
-                ConnectedExchange.DYDX -> listOf("dYdX" to { scanDydxFullExchange() })
+                ConnectedExchange.DYDX -> emptyList()
                 ConnectedExchange.ALL_CONNECTED -> listOf(
                     "Kraken" to { scanKrakenFullExchange(usdToCadRate) },
                     "Coinbase" to { scanCoinbaseFullExchange() },
                     "KuCoin" to { scanKuCoinFullExchange() },
                     "Bitstamp" to { scanBitstampFullExchange() },
                     "Binance" to { scanBinanceFullExchange() },
-                    "Gemini" to { scanGeminiFullExchange() },
                     "NDAX" to { scanNdaxFullExchange(usdToCadRate) },
-                    "dYdX" to { scanDydxFullExchange() }
                 )
             }
 
@@ -689,21 +688,15 @@ class MarketApiClient {
                 }
             }
 
-            // Fallback to KuCoin if selected single venue timed out
-            if (allScanned.isEmpty()) {
-                val fallback = scanKuCoinFullExchange()
-                venuesScanned += "KuCoin"
-                totalRawMarkets += fallback.first
-                allScanned += fallback.second
-            }
+            check(allScanned.isNotEmpty()) { "No priced markets with observed spreads for ${exchange.displayName}." }
 
             // Merge across venues by base coin, picking the highest-volume/tightest venue per coin,
             // then rank by a momentum + intraday volatility + liquidity discovery score
             val bestPerCoin = allScanned
+                .filter { ExecutionChecks.eligibleTicker(exchange, it) }
                 .groupBy { it.symbol }
                 .values
                 .mapNotNull { list -> list.maxByOrNull { it.volume24hUsd } }
-                .filter { it.priceUsd > 0.0 && it.volume24hUsd >= 150_000.0 }
                 .sortedByDescending { t ->
                     val rangePct = if (t.low24h > 0.0) ((t.high24h - t.low24h) / t.low24h) * 100.0 else 0.0
                     val liqBonus = kotlin.math.ln(t.volume24hUsd.coerceAtLeast(1.0)) * 2.4
@@ -751,9 +744,9 @@ class MarketApiClient {
             val changePct = (obj.optString("changeRate", "0").toDoubleOrNull() ?: 0.0) * 100.0
             val high = obj.optString("high", "0").toDoubleOrNull() ?: price
             val low = obj.optString("low", "0").toDoubleOrNull() ?: price
-            val buy = obj.optString("buy", "0").toDoubleOrNull() ?: price
-            val sell = obj.optString("sell", "0").toDoubleOrNull() ?: price
-            val spreadBps = if (buy > 0.0 && sell >= buy) ((sell - buy) / buy) * 10_000.0 else 15.0
+            val buy = obj.optString("buy", "0").toDoubleOrNull() ?: continue
+            val sell = obj.optString("sell", "0").toDoubleOrNull() ?: continue
+            val spreadBps = ExecutionChecks.spread(buy, sell) ?: continue
 
             out += ExchangeMarketTicker(
                 symbol = base,
@@ -844,9 +837,9 @@ class MarketApiClient {
             val changePct = obj.optString("percent_change_24", "0").toDoubleOrNull() ?: 0.0
             val high = obj.optString("high", "0").toDoubleOrNull() ?: price
             val low = obj.optString("low", "0").toDoubleOrNull() ?: price
-            val bid = obj.optString("bid", "0").toDoubleOrNull() ?: price
-            val ask = obj.optString("ask", "0").toDoubleOrNull() ?: price
-            val spreadBps = if (bid > 0.0 && ask >= bid) ((ask - bid) / bid) * 10_000.0 else 18.0
+            val bid = obj.optString("bid", "0").toDoubleOrNull() ?: continue
+            val ask = obj.optString("ask", "0").toDoubleOrNull() ?: continue
+            val spreadBps = ExecutionChecks.spread(bid, ask) ?: continue
 
             out += ExchangeMarketTicker(
                 symbol = base,
@@ -882,9 +875,9 @@ class MarketApiClient {
             val changePct = obj.optString("priceChangePercent", "0").toDoubleOrNull() ?: 0.0
             val high = obj.optString("highPrice", "0").toDoubleOrNull() ?: price
             val low = obj.optString("lowPrice", "0").toDoubleOrNull() ?: price
-            val bid = obj.optString("bidPrice", "0").toDoubleOrNull() ?: price
-            val ask = obj.optString("askPrice", "0").toDoubleOrNull() ?: price
-            val spreadBps = if (bid > 0.0 && ask >= bid) ((ask - bid) / bid) * 10_000.0 else 10.0
+            val bid = obj.optString("bidPrice", "0").toDoubleOrNull() ?: continue
+            val ask = obj.optString("askPrice", "0").toDoubleOrNull() ?: continue
+            val spreadBps = ExecutionChecks.spread(bid, ask) ?: continue
 
             out += ExchangeMarketTicker(
                 symbol = base,
@@ -897,37 +890,6 @@ class MarketApiClient {
                 high24h = high,
                 low24h = low,
                 spreadBps = spreadBps
-            )
-        }
-        return arr.length() to out
-    }
-
-    private fun scanGeminiFullExchange(): Pair<Int, List<ExchangeMarketTicker>> {
-        val arr = JSONArray(fetchString("https://api.gemini.com/v1/pricefeed"))
-        val excluded = setOf("GUSD", "USDT", "USDC", "DAI", "PYUSD", "EUR", "GBP")
-        val out = mutableListOf<ExchangeMarketTicker>()
-        for (i in 0 until arr.length()) {
-            val obj = arr.getJSONObject(i)
-            val pair = obj.optString("pair").uppercase()
-            if (!pair.endsWith("USD") || pair.endsWith("GUSD") || pair.endsWith("USDT")) continue
-            val base = pair.removeSuffix("USD")
-            if (base.isBlank() || base in excluded) continue
-
-            val price = obj.optString("price", "0").toDoubleOrNull() ?: 0.0
-            if (price <= 0.0) continue
-            val changePct = obj.optString("percentChange24h", "0").toDoubleOrNull()?.times(100.0) ?: 0.0
-
-            out += ExchangeMarketTicker(
-                symbol = base,
-                quoteCurrency = "USD",
-                exchangeName = "Gemini",
-                pairLabel = "$base/USD",
-                priceUsd = price,
-                change24hPct = changePct,
-                volume24hUsd = 500_000.0,
-                high24h = price * (1.0 + (kotlin.math.abs(changePct) / 100.0).coerceAtMost(0.15)),
-                low24h = price * (1.0 - (kotlin.math.abs(changePct) / 100.0).coerceAtMost(0.15)),
-                spreadBps = 22.0
             )
         }
         return arr.length() to out
@@ -1010,46 +972,6 @@ class MarketApiClient {
         return maxOf(instruments.size, summaries.size) to out
     }
 
-    private fun scanDydxFullExchange(): Pair<Int, List<ExchangeMarketTicker>> {
-        val root = JSONObject(fetchString("https://indexer.dydx.trade/v4/perpetualMarkets"))
-        val markets = root.optJSONObject("markets") ?: return 0 to emptyList()
-        val excluded = setOf("USDT", "USDC", "DAI", "USD", "EUR", "GBP")
-        val out = mutableListOf<ExchangeMarketTicker>()
-        val keys = markets.keys().asSequence().toList()
-
-        keys.forEach { ticker ->
-            val obj = markets.optJSONObject(ticker) ?: return@forEach
-            if (!obj.optString("status").equals("ACTIVE", ignoreCase = true)) return@forEach
-            if (!ticker.endsWith("-USD", ignoreCase = true)) return@forEach
-            val base = ticker.substringBefore("-").uppercase()
-            if (base.isBlank() || base in excluded) return@forEach
-
-            val oraclePrice = obj.optString("oraclePrice", "0").toDoubleOrNull() ?: 0.0
-            val volUsd = obj.optString("volume24H", "0").toDoubleOrNull() ?: 0.0
-            if (oraclePrice <= 0.0 || volUsd < 100_000.0) return@forEach
-
-            // dYdX v4 Indexer reports priceChange24H as absolute USD delta over 24h
-            val delta24h = obj.optString("priceChange24H", "0").toDoubleOrNull() ?: 0.0
-            val prevPrice = oraclePrice - delta24h
-            val changePct = if (prevPrice > 0.0) (delta24h / prevPrice) * 100.0 else 0.0
-            val band = (kotlin.math.abs(changePct) / 100.0).coerceIn(0.01, 0.25)
-
-            out += ExchangeMarketTicker(
-                symbol = base,
-                quoteCurrency = "USD",
-                exchangeName = "dYdX",
-                pairLabel = "$base-USD PERP",
-                priceUsd = oraclePrice,
-                change24hPct = changePct,
-                volume24hUsd = volUsd,
-                high24h = oraclePrice * (1.0 + band * 0.6),
-                low24h = oraclePrice * (1.0 - band * 0.6),
-                spreadBps = 8.0
-            )
-        }
-        return keys.size to out
-    }
-
     private suspend fun scanCoinbaseFullExchange(): Pair<Int, List<ExchangeMarketTicker>> = coroutineScope {
         val productsArr = JSONArray(fetchString("https://api.exchange.coinbase.com/products"))
         val excluded = setOf("USDT", "USDC", "DAI", "PYUSD", "EURC", "GUSD", "PAX")
@@ -1079,6 +1001,11 @@ class MarketApiClient {
                     val volUsd = volBase * last
                     if (last <= 0.0 || volUsd < 100_000.0) return@runCatching null
                     val chg = if (open > 0.0) ((last - open) / open) * 100.0 else 0.0
+                    val book = fetchCoinbaseDepth(base, id)
+                    val spread = ExecutionChecks.spread(
+                        book.bids.firstOrNull()?.price?.toDouble() ?: return@runCatching null,
+                        book.asks.firstOrNull()?.price?.toDouble() ?: return@runCatching null
+                    ) ?: return@runCatching null
                     ExchangeMarketTicker(
                         symbol = base,
                         quoteCurrency = "USD",
@@ -1089,7 +1016,7 @@ class MarketApiClient {
                         volume24hUsd = volUsd,
                         high24h = high,
                         low24h = low,
-                        spreadBps = 12.0
+                        spreadBps = spread
                     )
                 }.getOrNull()
             }
@@ -1122,7 +1049,7 @@ class MarketApiClient {
                                 "bitstamp" -> fetchBitstampPrimaryPairs(symbols, isConfigured)
                                 "binance" -> fetchBinancePrimaryPairs(symbols, isConfigured)
                                 "gemini" -> fetchGeminiPrimaryPairs(symbols, isConfigured)
-                                "ndax" -> fetchNdaxPrimaryPairs(symbols, isConfigured)
+                                "ndax" -> fetchNdaxPrimaryPairs(symbols, isConfigured, optimizerFxRate())
                                 "dydx" -> fetchDydxPrimaryPairs(symbols, isConfigured)
                                 else -> emptyList()
                             }
@@ -1375,12 +1302,12 @@ class MarketApiClient {
 
     private fun fetchNdaxPrimaryPairs(
         symbols: List<String>,
-        isApiConfigured: Boolean
+        isApiConfigured: Boolean,
+        cadPerUsd: Double
     ): List<com.example.viewmodel.ConfiguredExchangePriceRow> {
         val instruments = fetchNdaxInstrumentMap()
         val summaries = parseNdaxLevel1Array(fetchString("https://api.ndax.io:8443/AP/GetLevel1Summary?OMSId=1"))
         val symbolSet = symbols.map { it.uppercase() }.toSet()
-        val fxDiv = 1.38
         val now = System.currentTimeMillis()
         val out = mutableListOf<com.example.viewmodel.ConfiguredExchangePriceRow>()
         val seen = HashSet<String>()
@@ -1392,7 +1319,7 @@ class MarketApiClient {
             if (quote != "CAD" && quote != "USD" && quote != "USDC") return@forEach
 
             val lastQuote = obj.optDouble("LastTradedPx", 0.0).takeIf { it.isFinite() && it > 0.0 } ?: return@forEach
-            val div = if (quote == "CAD") fxDiv else 1.0
+            val div = ExecutionChecks.quoteDivisor(quote, cadPerUsd) ?: return@forEach
             val priceUsd = lastQuote / div
             val highQuote = obj.optDouble("SessionHigh", lastQuote).takeIf { it.isFinite() && it > 0.0 } ?: lastQuote
             val lowQuote = obj.optDouble("SessionLow", lastQuote).takeIf { it.isFinite() && it > 0.0 } ?: lastQuote
@@ -1632,6 +1559,8 @@ class MarketApiClient {
             val resultObj = root.getJSONObject("result")
             val dataKey = resultObj.keys().asSequence().firstOrNull()
                 ?: throw IllegalStateException("Missing Kraken ticker key for $cleanSym")
+            check(resultObj.length() == 1 && com.example.core.KrakenBuyGuard.quote(pair) ==
+                com.example.core.KrakenBuyGuard.quote(dataKey)) { "Unexpected Kraken quote." }
             val t = resultObj.getJSONObject(dataKey)
             val last = t.getJSONArray("c").getString(0).toDoubleOrNull() ?: 0.0
             val open = t.optString("o").toDoubleOrNull() ?: last
@@ -1647,7 +1576,7 @@ class MarketApiClient {
                 ?: com.example.core.ExchangeCoinCatalogStore.snapshot.triExchangeCoins
                     .firstOrNull { it.symbol.equals(cleanSym, ignoreCase = true) }?.name
                 ?: cleanSym
-            MarketTicker(
+            val raw = MarketTicker(
                 symbol = cleanSym,
                 name = displayName,
                 priceUsd = last,
@@ -1659,6 +1588,8 @@ class MarketApiClient {
                 hourlyPrices = sparkline.ifEmpty { listOf(open, last) },
                 source = "Kraken"
             )
+            val fx = if (dataKey.endsWith("CAD", true)) optimizerFxRate() else Double.NaN
+            checkNotNull(ExecutionChecks.krakenTickerUsd(raw, dataKey, fx)) { "Kraken USD conversion unavailable." }
         }
     }
 
@@ -1714,6 +1645,7 @@ class MarketApiClient {
             val catalogMap = com.example.core.ExchangeCoinCatalogStore.snapshot.triExchangeCoins
                 .associateBy { it.symbol.uppercase() }
 
+            val fx = if (pairToSymbol.keys.any { it.endsWith("CAD") }) optimizerFxRate() else Double.NaN
             val cleanedSet = cleaned.toSet()
             pairToSymbol.keys.chunked(32).forEach { batchPairs ->
                 runCatching {
@@ -1749,7 +1681,7 @@ class MarketApiClient {
                         val change24hPct = if (open > 0.0) ((last - open) / open) * 100.0 else 0.0
                         val displayName = CoinAssets.find(sym)?.name ?: catalogMap[sym]?.name ?: sym
 
-                        results[sym] = MarketTicker(
+                        val raw = MarketTicker(
                             symbol = sym,
                             name = displayName,
                             priceUsd = last,
@@ -1761,6 +1693,7 @@ class MarketApiClient {
                             source = "Kraken",
                             hourlyPrices = listOf(open, low24h, vwap24h, high24h, last)
                         )
+                        ExecutionChecks.krakenTickerUsd(raw, upperKey, fx)?.let { results[sym] = it }
                     }
                 }
             }

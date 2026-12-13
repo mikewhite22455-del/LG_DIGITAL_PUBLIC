@@ -272,12 +272,12 @@ private fun VirtualMiningLabCard() {
             color = LgColors.Turquoise
         )
         Text(
-            "Sample marketplace prices vs pool-revenue hints. Compare two algos, project order duration after 3% buyer fee, then log educational P&L. Orders stay on NiceHash.",
+            "Sample marketplace prices vs pool-revenue hints. Compare two algos, project duration from rental spend and model fees separately. No actual payouts or orders.",
             style = MaterialTheme.typography.labelSmall,
             color = LgColors.InkMuted
         )
 
-        Text("Sample daily net · 3% buyer fee, 0.00001 BTC creation fee and ${"%.1f".format(poolFee * 100)}% pool fee", style = MaterialTheme.typography.labelSmall, color = LgColors.GoldBright)
+        Text("Sample daily net at each listed speed · 3% buyer fee, 0.00001 BTC creation fee and ${"%.1f".format(poolFee * 100)}% pool fee", style = MaterialTheme.typography.labelSmall, color = LgColors.GoldBright)
         VirtualMiningMath.sampleRanking(units.toDouble(), poolFee.toDouble())
             .forEach { row ->
                 val s = row.scenario
@@ -316,8 +316,8 @@ private fun VirtualMiningLabCard() {
 
         Text("Sample P&L after fees", style = MaterialTheme.typography.labelSmall, color = LgColors.GoldBright)
         Text("Spent ${"%.5f".format(spent)} BTC", style = MaterialTheme.typography.labelSmall, color = LgColors.InkMuted)
-        Slider(value = spent, onValueChange = { spent = it }, valueRange = 0f..0.02f)
-        Text("Pool payout ${"%.5f".format(payout)} BTC", style = MaterialTheme.typography.labelSmall, color = LgColors.InkMuted)
+        Slider(value = spent, onValueChange = { spent = it }, valueRange = 0.00001f..0.02f)
+        Text("Gross pool reward ${"%.5f".format(payout)} BTC", style = MaterialTheme.typography.labelSmall, color = LgColors.InkMuted)
         Slider(value = payout, onValueChange = { payout = it }, valueRange = 0f..0.03f)
         Text("Pool fee ${"%.0f".format(poolFee * 100)}%", style = MaterialTheme.typography.labelSmall, color = LgColors.InkMuted)
         Slider(value = poolFee, onValueChange = { poolFee = it }, valueRange = 0f..0.05f)

@@ -1,10 +1,24 @@
 package com.example.domain.engine
 
+import com.example.domain.models.ConnectedExchange
+import com.example.domain.models.LiveExecutionRoute
+import com.example.domain.models.ExchangeMarketTicker
+
 /** Validation shared by order dispatch, paper simulation and rebalance previews. */
 internal class UnconfirmedOrder(val id: String?) :
     IllegalStateException("Kraken fill unconfirmed. Check balances, open orders and stops before retrying.")
 
 internal object ExecutionChecks {
+    fun venue(route: LiveExecutionRoute) =
+        ConnectedExchange.valueOf(route.name.removeSuffix("_DIRECT"))
+
+    fun eligibleTicker(exchange: ConnectedExchange, t: ExchangeMarketTicker): Boolean =
+        (exchange == ConnectedExchange.ALL_CONNECTED || exchange.shortLabel.equals(t.exchangeName, true)) &&
+            t.symbol.isNotBlank() && t.volume24hUsd.isFinite() && t.volume24hUsd >= 150_000.0 &&
+            t.priceUsd.isFinite() && t.priceUsd > 0 && t.change24hPct.isFinite() &&
+            t.low24h.isFinite() && t.low24h > 0 && t.high24h.isFinite() && t.high24h >= t.low24h &&
+            t.spreadBps.isFinite() && t.spreadBps >= 0
+
     fun currentScan(startMs: Long, nowMs: Long) =
         startMs > 0 && nowMs >= startMs && nowMs - startMs <= 75_000L
 
@@ -20,6 +34,22 @@ internal object ExecutionChecks {
         "CAD" -> cadPerUsd.takeIf { it in 0.8..2.5 }
         "USD", "USDC", "USDT" -> 1.0
         else -> null
+    }
+
+    /** A ticker must use the same currency for its mark, range, turnover and history. */
+    fun krakenTickerUsd(raw: com.example.domain.models.MarketTicker, pair: String,
+                        cadPerUsd: Double): com.example.domain.models.MarketTicker? {
+        val quote = com.example.core.KrakenBuyGuard.quote(pair) ?: return null
+        val divisor = quoteDivisor(quote, cadPerUsd) ?: return null
+        val converted = raw.copy(priceUsd = raw.priceUsd / divisor,
+            high24h = raw.high24h / divisor, low24h = raw.low24h / divisor,
+            volume24hUsd = raw.volume24hUsd / divisor,
+            hourlyPrices = raw.hourlyPrices.map { it / divisor })
+        return converted.takeIf { t ->
+            t.change24hPct.isFinite() && t.volume24hUsd.isFinite() && t.volume24hUsd >= 0 &&
+                t.low24h <= t.high24h && (t.hourlyPrices + listOf(t.priceUsd, t.high24h, t.low24h))
+                    .all { it.isFinite() && it > 0 }
+        }
     }
 
     fun spread(bid: Double, ask: Double): Double? {

@@ -1031,7 +1031,8 @@ class NiceHashMarketplaceClient {
             val maxPrice = obj.optString("max_price", "0").toDoubleOrNull() ?: obj.optDouble("max_price", 0.0)
             val maxLimit = obj.optString("max_limit", "0").toDoubleOrNull() ?: obj.optDouble("max_limit", 0.0)
             val speedText = obj.optString("speed_text", "").trim()
-            if (!MarketSnapshot.validBuyer(minPrice, speedText, maxPrice, maxLimit)) continue
+            if (!MarketSnapshot.validBuyer(minPrice, speedText, maxPrice, maxLimit) ||
+                !MarketSnapshot.compatibleUnit(metaCode, speedText)) continue
             rawBuyers += NiceHashOptimizerBuyerRow(
                 rank = 0,
                 algorithm = metaCode,

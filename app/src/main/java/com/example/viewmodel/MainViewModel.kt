@@ -87,7 +87,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val virtualPackageClient = com.example.data.remote.NiceHashVirtualPackageClient()
     private val dailyPayoutMoversClient = com.example.data.remote.DailyPayoutMoversClient(viaBtcPublicClient)
     private val asicFarmClient = AsicFarmClient()
-    private val liveTradingClient = LiveTradingClient()
+    private val krakenJournal = com.example.domain.engine.KrakenMarketJournal(application.noBackupFilesDir)
+    private val liveTradingClient = LiveTradingClient(krakenJournal)
     private val exchangePingService = ExchangePingService(credentialStore, liveTradingClient)
     private val aiRepository = AiAdvisorRepository()
     private var niceHashPollJob: kotlinx.coroutines.Job? = null
@@ -163,7 +164,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             credentialStore.credentialsFlow.collect { creds ->
                 auditGeneration++
-                _tradeState.update { it.copy(krakenAudit = "", krakenChecking = false) }
+                _tradeState.update { it.copy(krakenAudit = "", krakenChecking = false, pendingKraken = emptyMap()) }
                 _exchangeConfigState.update { it.copy(credentials = creds) }
                 _tradeState.update { it.copy(liveConnectors = liveTradingClient.getConnectorStatuses(creds)) }
                 _labsState.update { it.copy(homeMine = it.homeMine.copy(hasNiceHashApiKeys = creds.hasNiceHash)) }
@@ -744,7 +745,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val currentTrade = _tradeState.value
             if (currentTrade.isScanningExchange) return@launch
             val scanStarted = System.currentTimeMillis()
-            _tradeState.update { it.copy(isScanningExchange = true, lastExchangeScanMs = 0L) }
+            _tradeState.update { it.copy(isScanningExchange = true, lastExchangeScanMs = 0L, adaptiveOpportunities = emptyList()) }
 
             val scanResult = apiClient.scanEntireExchangeMarket(
                 exchange = currentTrade.connectedExchange,
@@ -760,49 +761,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 res.candidates.drop(14).filter { it.symbol.uppercase() in heldSyms }
                     .forEach { candidateMap[it.symbol.uppercase()] = it }
 
-                // Guarantee every held coin is profit-scanned for BUY/SELL consensus, even if it
-                // was not in the exchange's top movers list.
-                val missingHeld = heldSyms.filter { !candidateMap.containsKey(it) }
-                if (missingHeld.isNotEmpty()) {
-                    apiClient.fetchKrakenBulkTickers(missingHeld).getOrNull()?.forEach { tk ->
-                        if (tk.priceUsd > 0.0) {
-                            candidateMap[tk.symbol.uppercase()] = com.example.domain.models.ExchangeMarketTicker(
-                                symbol = tk.symbol.uppercase(),
-                                quoteCurrency = "USD",
-                                exchangeName = currentTrade.connectedExchange.shortLabel,
-                                pairLabel = "${tk.symbol.uppercase()}/USD",
-                                priceUsd = tk.priceUsd,
-                                change24hPct = 0.0,
-                                volume24hUsd = 0.0,
-                                high24h = tk.priceUsd,
-                                low24h = tk.priceUsd,
-                                spreadBps = 10.0
-                            )
-                        }
-                    }
-                    missingHeld.forEach { heldSym ->
-                        if (!candidateMap.containsKey(heldSym)) {
-                            val px = currentPriceFor(heldSym)
-                                ?: _vaultState.value.holdings.firstOrNull { it.symbol.equals(heldSym, ignoreCase = true) }?.avgEntryPrice
-                                ?: 0.0
-                            if (px > 0.0) {
-                                candidateMap[heldSym] = com.example.domain.models.ExchangeMarketTicker(
-                                    symbol = heldSym,
-                                    quoteCurrency = "USD",
-                                    exchangeName = currentTrade.connectedExchange.shortLabel,
-                                    pairLabel = "$heldSym/USD",
-                                    priceUsd = px,
-                                    change24hPct = 0.0,
-                                    volume24hUsd = 0.0,
-                                    high24h = px,
-                                    low24h = px,
-                                    spreadBps = 10.0
-                                )
-                            }
-                        }
-                    }
-                }
-
+                // Use listed quotes only. Protection checks run separately from profit ranking.
                 val evaluatedAssets = candidateMap.values.map { ticker ->
                     async {
                         val candles = apiClient.fetchCandles(ticker.symbol, currentTrade.timeframe)
@@ -826,6 +785,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     }
                 }.awaitAll().filterNotNull().sortedByDescending { it.opportunity.profitScore }
 
+                val latest = _tradeState.value
+                if (latest.connectedExchange != currentTrade.connectedExchange ||
+                    latest.executionMode != currentTrade.executionMode ||
+                    latest.liveExecutionRoute != currentTrade.liveExecutionRoute ||
+                    latest.timeframe != currentTrade.timeframe ||
+                    !ExecutionChecks.currentScan(scanStarted, System.currentTimeMillis())) {
+                    _tradeState.update { it.copy(isScanningExchange = false, exchangeScanSummary = "Scan expired or changed. Refresh markets.") }
+                    return@launch
+                }
                 val evaluated = evaluatedAssets.map { it.opportunity }
                 val consensusMap = evaluatedAssets.associate { it.opportunity.symbol to (it.buyVotes to it.totalStrategies) }
                 val regimeMap = evaluatedAssets.associate { it.opportunity.symbol to it.regime }
@@ -1305,15 +1273,48 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         loadTradeContext(state.symbol, state.timeframe, state.strategy)
     }
 
+    // Acknowledging an externally checked intent never submits, retries or resumes trading.
+    fun acknowledgeKrakenIntent(token: String) {
+        val state = _tradeState.value
+        if (state.krakenChecking || token !in state.pendingKraken || state.executionMode != ExecutionMode.LIVE ||
+            state.liveExecutionRoute != LiveExecutionRoute.KRAKEN_DIRECT) return
+        viewModelScope.launch {
+            if (_vaultState.value.account.autopilotRunning || com.example.core.AutopilotForegroundService.isRunning.value) {
+                _tradeState.update { it.copy(krakenAudit = "Stop Autopilot before clearing an unresolved order.") }
+                return@launch
+            }
+            val owner = "kraken_review"
+            if (!AutopilotConfigStore.tryAcquireCycleLock(owner)) {
+                _tradeState.update { it.copy(krakenAudit = "Cycle busy. Check orders again.") }
+                return@launch
+            }
+            try {
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { krakenJournal.resolve(token) }
+                _tradeState.update { it.copy(pendingKraken = it.pendingKraken - token,
+                    liveAccountSnapshot = null, krakenAudit = "Review recorded. Refresh balances and check orders.") }
+            } catch (_: java.io.IOException) {
+                _tradeState.update { it.copy(krakenAudit = "Journal unavailable. Check orders again.") }
+            } catch (_: IllegalStateException) {
+                _tradeState.update { it.copy(krakenAudit = "Order changed. Check orders again.") }
+            } finally {
+                AutopilotConfigStore.releaseCycleLock(owner)
+            }
+        }
+    }
+
     private var auditGeneration = 0L
     fun reconcileKraken() {
         val state = _tradeState.value
         if (state.executionMode != ExecutionMode.LIVE || state.liveExecutionRoute != LiveExecutionRoute.KRAKEN_DIRECT ||
             state.krakenChecking) return
         val generation = ++auditGeneration
-        _tradeState.update { it.copy(krakenChecking = true, krakenAudit = "Checking saved order IDs…") }
+        _tradeState.update { it.copy(krakenChecking = true, pendingKraken = emptyMap(), krakenAudit = "Checking saved order IDs…") }
         viewModelScope.launch {
+            var unresolved = emptyMap<String, String>()
             val report = try {
+                unresolved = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    krakenJournal.pending().associateWith { krakenJournal.describe(it) }
+                }
                 val creds = credentialStore.getCredentials()
                 val logs = repository.getLiveAutopilotAuditLogs()
                 val ids = logs.mapNotNull { com.example.domain.engine.KrakenAudit.orderId(it.reason) }
@@ -1340,7 +1341,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 "Order verification incomplete. Check connection and retry."
             }
             if (generation == auditGeneration) _tradeState.update {
-                it.copy(krakenChecking = false, krakenAudit = report)
+                it.copy(krakenChecking = false, krakenAudit = report, pendingKraken = unresolved)
             }
         }
     }
@@ -1588,7 +1589,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             try {
             val state = _tradeState.value
             val price = currentPriceFor(state.symbol)
-                ?: cachedCandles.lastOrNull()?.close
+                ?: (if (state.executionMode == ExecutionMode.PAPER) cachedCandles.lastOrNull()?.close else null)
                 ?: 0.0
 
             if (state.isSubmittingLiveOrder || _labsState.value.rebalanceInProgress) {
@@ -1613,6 +1614,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     )
                 }
                 val creds = credentialStore.getCredentials()
+                val latest = _tradeState.value
+                if (latest.executionMode != ExecutionMode.LIVE || latest.liveExecutionRoute != state.liveExecutionRoute ||
+                    latest.symbol != state.symbol) {
+                    _tradeState.update { it.copy(isSubmittingLiveOrder = false, statusBanner = "Order context changed. No order sent.") }
+                    return@launch
+                }
                 val liveRes = liveTradingClient.executeLiveOrder(
                     route = state.liveExecutionRoute,
                     connectedExchange = state.connectedExchange,
@@ -1788,7 +1795,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             try {
             val state = _tradeState.value
             val sym = state.symbol.trim().uppercase()
-            val marketPx = currentPriceFor(sym) ?: cachedCandles.lastOrNull()?.close ?: 0.0
+            val marketPx = currentPriceFor(sym)
+                ?: (if (state.executionMode == ExecutionMode.PAPER) cachedCandles.lastOrNull()?.close else null)
+                ?: 0.0
             if (!notionalUsd.isFinite() || notionalUsd < 10.0) {
                 _tradeState.update { it.copy(statusBanner = "Minimum order notional is $10.00.") }
                 return@launch
@@ -1829,6 +1838,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     )
                 }
                 val creds = credentialStore.getCredentials()
+                val latest = _tradeState.value
+                if (latest.executionMode != ExecutionMode.LIVE || latest.liveExecutionRoute != state.liveExecutionRoute ||
+                    latest.symbol != state.symbol) {
+                    _tradeState.update { it.copy(isSubmittingLiveOrder = false, statusBanner = "Order context changed. No order sent.") }
+                    return@launch
+                }
                 val res = liveTradingClient.executeKrakenAdvancedOrder(
                     symbol = sym,
                     isBuy = isBuy,
@@ -2178,6 +2193,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     return@launch
                 }
                 if (isLive) {
+                    if (!ExecutionChecks.venue(tradeSnap.liveExecutionRoute).shortLabel.equals(opp.exchangeName, true)) {
+                        _tradeState.update { it.copy(statusBanner = "Scan the selected live exchange before sending an order.") }
+                        return@launch
+                    }
                     val cap = tradeSnap.autopilotConfig.maxSpreadBps
                     if (!isSell && cap > 0) {
                         // The real-time spread endpoint currently covers Kraken only.
@@ -2758,41 +2777,22 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     .keys
                     .toSet()
 
-                // 2. FULL ENSEMBLE PROFIT SCAN across connected exchange + ALL remaining held coins
+                // 2. Rank only quoted markets on the execution venue for live cycles.
                 var evaluatedAssets = emptyList<com.example.domain.engine.AutopilotEvaluatedAsset>()
                 var opps = _tradeState.value.adaptiveOpportunities
                 val scanStale = isLive || forceFreshScan || opps.isEmpty() || !com.example.domain.engine.ExecutionChecks.currentScan(_tradeState.value.lastExchangeScanMs, nowMs)
                 if (scanStale) {
                     opps = emptyList()
+                    val venue = if (isLive) ExecutionChecks.venue(tradeSnap.liveExecutionRoute) else tradeSnap.connectedExchange
                     _tradeState.update {
-                        it.copy(statusBanner = "Ensemble scanning ${tradeSnap.connectedExchange.displayName} (${fiat.code}) across all 11 strategies + ${remainingHeldSymbols.size} held coins...")
+                        it.copy(adaptiveOpportunities = emptyList(), lastExchangeScanMs = 0L,
+                            statusBanner = "Ensemble scanning ${venue.displayName} (${fiat.code}) across all 11 strategies...")
                     }
-                    val res = apiClient.scanEntireExchangeMarket(tradeSnap.connectedExchange, apiClient.optimizerFxRate()).getOrNull()
+                    val res = apiClient.scanEntireExchangeMarket(venue, apiClient.optimizerFxRate()).getOrNull()
                     val candidateList = LinkedHashMap<String, com.example.domain.models.ExchangeMarketTicker>()
                     res?.candidates?.take(14)?.forEach { candidateList[it.symbol.uppercase()] = it }
                     res?.candidates?.drop(14)?.filter { it.symbol.uppercase() in remainingHeldSymbols }
                         ?.forEach { candidateList[it.symbol.uppercase()] = it }
-
-                    // Guarantee EVERY held coin gets evaluated even if not in top exchange movers!
-                    remainingHeldSymbols.forEach { heldSym ->
-                        if (!candidateList.containsKey(heldSym)) {
-                            val px = liveHeldPrices[heldSym] ?: 0.0
-                            if (px > 0.0) {
-                                candidateList[heldSym] = com.example.domain.models.ExchangeMarketTicker(
-                                    symbol = heldSym,
-                                    quoteCurrency = "USD",
-                                    exchangeName = tradeSnap.connectedExchange.shortLabel,
-                                    pairLabel = "$heldSym/USD",
-                                    priceUsd = px,
-                                    change24hPct = 0.0,
-                                    volume24hUsd = 0.0,
-                                    high24h = px,
-                                    low24h = px,
-                                    spreadBps = 10.0
-                                )
-                            }
-                        }
-                    }
 
                     evaluatedAssets = candidateList.values.map { ticker ->
                         async {
@@ -2815,7 +2815,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         }
                     }.awaitAll().filterNotNull().sortedByDescending { it.opportunity.profitScore }
 
-                    if (evaluatedAssets.isNotEmpty()) {
+                    if (evaluatedAssets.isNotEmpty() && ExecutionChecks.currentScan(nowMs, System.currentTimeMillis())) {
                         opps = evaluatedAssets.map { it.opportunity }
                         val consensusMap = evaluatedAssets.associate { it.opportunity.symbol to (it.buyVotes to it.totalStrategies) }
                         val regimeMap = evaluatedAssets.associate { it.opportunity.symbol to it.regime }
@@ -3140,6 +3140,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             if (!isBuy && tradeSnap.liveExecutionRoute == LiveExecutionRoute.KRAKEN_DIRECT) {
                 val stopOrders = AutopilotConfigStore.loadNativeStopOrderIds(ctx)
                 val existingStopTxid = stopOrders[symUpper]
+                liveTradingClient.pendingExitBlock(symUpper)?.let { return "SELL skipped. $it" }
                 com.example.domain.engine.KrakenStopChecks.exitBlock(symUpper, orderUsd, priceUsd,
                     tradeSnap.liveAccountSnapshot, System.currentTimeMillis(), existingStopTxid, partialExit)
                     ?.let { return "SELL skipped. $it" }

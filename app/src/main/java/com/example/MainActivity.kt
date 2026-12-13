@@ -1258,6 +1258,7 @@ fun LgDigitalAppShell(
                             onOpenExchangeConfig = { showExchangeConfig = true },
                             onUpdateAutopilotConfig = viewModel::updateAutopilotConfig,
                             onReconcileKraken = viewModel::reconcileKraken,
+                            onAcknowledgeKraken = viewModel::acknowledgeKrakenIntent,
                             onTriggerAutopilotCycleNow = viewModel::triggerAutopilotCycleNow,
                             onExecuteAdaptiveOpportunityNow = viewModel::executeAdaptiveOpportunityNow,
                             onCloseAutopilotPositionNow = viewModel::closeAutopilotPositionNow,
