@@ -1,5 +1,6 @@
 package com.example.data.remote
 
+import com.example.domain.engine.ExecutionChecks
 import android.util.Xml
 import com.example.BuildConfig
 import com.example.core.CoinAssets
@@ -619,9 +620,22 @@ class MarketApiClient {
             } catch (_: Exception) {
                 val root = JSONObject(fetchString("https://open.er-api.com/v6/latest/USD"))
                 val cad = root.getJSONObject("rates").getDouble("CAD")
-                if (cad in 0.8..2.5) cad else 1.38
+                if (cad in 0.8..2.5) cad else throw IllegalStateException("Out-of-range CAD FX")
             }
         }
+    }
+
+    // A failed refresh excludes CAD quotes. USD scans remain available.
+    @Volatile private var fxObservation: Pair<Long, Double>? = null
+
+    suspend fun optimizerFxRate(): Double {
+        val now = System.currentTimeMillis()
+        fxObservation?.let { (stamp, rate) ->
+            if (now - stamp in 0L..300_000L) return rate
+        }
+        val rate = fetchUsdToCadRate().getOrNull() ?: return Double.NaN
+        fxObservation = now to rate
+        return rate
     }
 
     /**
@@ -784,16 +798,16 @@ class MarketApiClient {
             val volBase = obj.optJSONArray("v")?.optString(1)?.toDoubleOrNull() ?: 0.0
             val highQuote = obj.optJSONArray("h")?.optString(1)?.toDoubleOrNull() ?: lastQuote
             val lowQuote = obj.optJSONArray("l")?.optString(1)?.toDoubleOrNull() ?: lastQuote
-            val askQuote = obj.optJSONArray("a")?.optString(0)?.toDoubleOrNull() ?: lastQuote
-            val bidQuote = obj.optJSONArray("b")?.optString(0)?.toDoubleOrNull() ?: lastQuote
+            val askQuote = obj.optJSONArray("a")?.optString(0)?.toDoubleOrNull() ?: return@forEach
+            val bidQuote = obj.optJSONArray("b")?.optString(0)?.toDoubleOrNull() ?: return@forEach
 
-            val fxDiv = if (isCad && usdToCadRate > 0.5) usdToCadRate else 1.0
+            val fxDiv = ExecutionChecks.quoteDivisor(quote, usdToCadRate) ?: return@forEach
             val priceUsd = lastQuote / fxDiv
             val volUsd = volBase * priceUsd
             if (priceUsd <= 0.0 || volUsd < 100_000.0) return@forEach
 
             val changePct = if (openQuote > 0.0) ((lastQuote - openQuote) / openQuote) * 100.0 else 0.0
-            val spreadBps = if (bidQuote > 0.0 && askQuote >= bidQuote) ((askQuote - bidQuote) / bidQuote) * 10_000.0 else 18.0
+            val spreadBps = ExecutionChecks.spread(bidQuote, askQuote) ?: return@forEach
 
             out += ExchangeMarketTicker(
                 symbol = base,
@@ -954,7 +968,6 @@ class MarketApiClient {
     private fun scanNdaxFullExchange(usdToCadRate: Double): Pair<Int, List<ExchangeMarketTicker>> {
         val instruments = fetchNdaxInstrumentMap()
         val summaries = parseNdaxLevel1Array(fetchString("https://api.ndax.io:8443/AP/GetLevel1Summary?OMSId=1"))
-        val fxDiv = if (usdToCadRate.isFinite() && usdToCadRate > 0.5) usdToCadRate else 1.38
         val excluded = setOf("CAD", "USD", "USDT", "USDC", "EUR", "GBP")
         val out = mutableListOf<ExchangeMarketTicker>()
 
@@ -968,7 +981,7 @@ class MarketApiClient {
             val lastQuote = obj.optDouble("LastTradedPx", 0.0).takeIf { it.isFinite() && it > 0.0 }
                 ?: obj.optDouble("BestBid", 0.0).takeIf { it.isFinite() && it > 0.0 }
                 ?: return@forEach
-            val div = if (quote == "CAD") fxDiv else 1.0
+            val div = ExecutionChecks.quoteDivisor(quote, usdToCadRate) ?: return@forEach
             val priceUsd = lastQuote / div
             val volBase = obj.optDouble("Rolling24HrVolume", obj.optDouble("Volume", 0.0))
                 .takeIf { it.isFinite() && it > 0.0 } ?: 0.0
@@ -978,13 +991,8 @@ class MarketApiClient {
             val changePct = obj.optDouble("Rolling24HrPxChange", 0.0).takeIf { it.isFinite() } ?: 0.0
             val highQuote = obj.optDouble("SessionHigh", lastQuote).takeIf { it.isFinite() && it > 0.0 } ?: lastQuote
             val lowQuote = obj.optDouble("SessionLow", lastQuote).takeIf { it.isFinite() && it > 0.0 } ?: lastQuote
-            val bidQuote = obj.optDouble("BestBid", lastQuote).takeIf { it.isFinite() && it > 0.0 } ?: lastQuote
-            val askQuote = obj.optDouble("BestOffer", lastQuote).takeIf { it.isFinite() && it > 0.0 } ?: lastQuote
-            val spreadBps = if (bidQuote > 0.0 && askQuote >= bidQuote) {
-                ((askQuote - bidQuote) / bidQuote) * 10_000.0
-            } else {
-                20.0
-            }
+            val spreadBps = ExecutionChecks.spread(obj.optDouble("BestBid", Double.NaN),
+                obj.optDouble("BestOffer", Double.NaN)) ?: return@forEach
 
             out += ExchangeMarketTicker(
                 symbol = base,

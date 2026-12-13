@@ -396,9 +396,19 @@ object AdaptiveAutopilotEngine {
         timeframe: ChartTimeframe,
         feeBps: Double,
         slippageBps: Double,
-        minConsensus: Int = 3
+        minConsensus: Int = 3,
+        asOfSec: Long? = null,
+        spreadBps: Double = 0.0
     ): AutopilotEvaluatedAsset? {
-        if (candles.size < 30 || !priceUsd.isFinite() || priceUsd <= 0.0 ||
+        // Only online scans supply a clock. Accept the forming or last completed bar.
+        if (asOfSec != null) {
+            val latest = candles.lastOrNull()?.timestampSec ?: return null
+            if (latest <= 0L || latest > asOfSec || asOfSec - latest >= timeframe.krakenInterval * 120L) return null
+        }
+        // Model half the bid/ask spread on each leg, in addition to order slippage.
+        val friction = slippageBps + spreadBps / 2.0
+        if (candles.size < 40 || !spreadBps.isFinite() || spreadBps < 0 ||
+            feeBps + friction >= 10_000.0 || !priceUsd.isFinite() || priceUsd <= 0.0 ||
             !change24hPct.isFinite() || !volume24hUsd.isFinite() || volume24hUsd < 0 ||
             !feeBps.isFinite() || feeBps < 0 || !slippageBps.isFinite() || slippageBps < 0 ||
             candles.any { c ->
@@ -432,7 +442,7 @@ object AdaptiveAutopilotEngine {
         var holdVotes = 0
         var bestStrat = StrategyType.TREND_CROSS
         var bestSig: StrategySignal = TechnicalEngine.evaluateStrategy(candles, bestStrat)
-        var bestBt = TechnicalEngine.runBacktest(symbol, candles, bestStrat, timeframe, feeBps, slippageBps)
+        var bestBt = TechnicalEngine.runBacktest(symbol, candles, bestStrat, timeframe, feeBps, friction)
         var bestScore = Double.NEGATIVE_INFINITY
 
         StrategyType.entries.forEach { strat ->
@@ -442,7 +452,7 @@ object AdaptiveAutopilotEngine {
                 SignalAction.SELL -> sellVotes++
                 SignalAction.HOLD -> holdVotes++
             }
-            val bt = TechnicalEngine.runBacktest(symbol, candles, strat, timeframe, feeBps, slippageBps)
+            val bt = TechnicalEngine.runBacktest(symbol, candles, strat, timeframe, feeBps, friction)
             val actBonus = when (sig.action) {
                 SignalAction.BUY -> 16.0 + sig.confidence * 14.0
                 SignalAction.SELL -> 8.0 + sig.confidence * 9.0

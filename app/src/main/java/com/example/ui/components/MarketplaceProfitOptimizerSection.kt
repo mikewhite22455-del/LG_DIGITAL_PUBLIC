@@ -54,9 +54,9 @@ fun MarketplaceProfitOptimizerSection(
     val unlocked = membershipTier.unlocksMarketplaceOptimizer()
     val uriHandler = LocalUriHandler.current
 
-    CyberFrameCard(title = "MARKETPLACE PROFIT OPTIMIZER · VIRTUAL MINING") {
+    CyberFrameCard(title = "MARKET QUOTES · VIRTUAL MINING") {
         Text(
-            text = "Premium in-app desk: live NiceHash public Top 10 seller payouts & buyer edges, plus educational virtual hashrate-rent compare / order / P&L math. No mining runs on your phone.",
+            text = "NiceHash quotes are listed alphabetically. Net profit requires matching pool revenue and costs. The rental lab below uses samples.",
             style = MaterialTheme.typography.bodyMedium,
             color = LgColors.InkSecondary
         )
@@ -119,7 +119,7 @@ fun MarketplaceProfitOptimizerSection(
                     .weight(1f)
                     .testTag("marketplace_optimizer_scan_button")
             ) {
-                Text(if (optimizer.scanning) "Scanning…" else "Scan All Top 10")
+                Text(if (optimizer.scanning) "Scanning…" else "Scan markets")
             }
             OutlinedButton(
                 onClick = {
@@ -145,7 +145,7 @@ fun MarketplaceProfitOptimizerSection(
 
         var side by remember { mutableStateOf("seller") }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("seller" to "Seller Top 10", "buyer" to "Buyer Top 10").forEach { (id, label) ->
+            listOf("seller" to "Seller rates", "buyer" to "Buyer bids").forEach { (id, label) ->
                 FilterChip(
                     selected = side == id,
                     onClick = { side = id },
@@ -159,13 +159,14 @@ fun MarketplaceProfitOptimizerSection(
             }
         }
 
-        val rows = when (side) {
+        val fresh = marketQuotesFresh(optimizer.scan?.scannedAtMs ?: 0L)
+        val rows = if (!fresh) emptyList() else when (side) {
             "buyer" -> optimizer.scan?.buyerTop.orEmpty()
             else -> optimizer.scan?.sellerTop.orEmpty()
         }
         if (rows.isEmpty() && !optimizer.scanning) {
             Text(
-                "Tap Scan All to rank live NiceHash public markets. Educational only.",
+                "No recent quotes. Scan markets to refresh.",
                 style = MaterialTheme.typography.labelSmall,
                 color = LgColors.InkMuted
             )
@@ -215,11 +216,6 @@ private fun OptimizerRowCard(row: MarketplaceOptimizerRow) {
                     )
                 }
             }
-            Text(
-                "Score ${"%.2f".format(row.profitScore)}",
-                style = MaterialTheme.typography.labelMedium,
-                color = LgColors.GoldBright
-            )
         }
         if (row.side == "seller") {
             Text(
@@ -228,15 +224,10 @@ private fun OptimizerRowCard(row: MarketplaceOptimizerRow) {
                 color = LgColors.InkMuted
             )
         } else {
-            val edge = row.edgePct
-            val edgeLabel = when {
-                edge == null -> "Edge n/a (need live market)"
-                else -> "Edge ${"%+.1f".format(edge)}% · ${if (row.worthIt) "Worth a look" else "Thin / skip"}"
-            }
             Text(
-                "${row.unit ?: "—"} · $edgeLabel",
+                "Minimum bid ${row.minBidBtc} BTC/${row.unit}/day before fees",
                 style = MaterialTheme.typography.labelSmall,
-                color = if ((edge ?: 0.0) >= 0) LgColors.Turquoise else LgColors.AmberWarn
+                color = LgColors.InkMuted
             )
         }
         OutlinedButton(
@@ -263,8 +254,8 @@ private fun VirtualMiningLabCard() {
     var payout by remember { mutableFloatStateOf(0.0022f) }
     var poolFee by remember { mutableFloatStateOf(0.01f) }
 
-    val compare = remember(leftId, rightId, units) {
-        VirtualMiningMath.compare(leftId, rightId, units.toDouble())
+    val compare = remember(leftId, rightId, units, poolFee) {
+        VirtualMiningMath.compare(leftId, rightId, units.toDouble(), poolFee.toDouble())
     }
     val order = remember(orderId, priceMul, limit, amount) {
         VirtualMiningMath.projectOrder(orderId, priceMul.toDouble(), limit.toDouble(), amount.toDouble())
@@ -286,12 +277,12 @@ private fun VirtualMiningLabCard() {
             color = LgColors.InkMuted
         )
 
-        Text("Edge board", style = MaterialTheme.typography.labelSmall, color = LgColors.GoldBright)
-        VirtualMiningMath.SAMPLE_SCENARIOS
-            .sortedByDescending { it.edgePct }
-            .forEach { s ->
+        Text("Sample daily net · 3% buyer fee, 0.00001 BTC creation fee and ${"%.1f".format(poolFee * 100)}% pool fee", style = MaterialTheme.typography.labelSmall, color = LgColors.GoldBright)
+        VirtualMiningMath.sampleRanking(units.toDouble(), poolFee.toDouble())
+            .forEach { row ->
+                val s = row.scenario
                 Text(
-                    "${s.ticker} · ${s.algorithm} · ${"%+.1f".format(s.edgePct)}% · ${"%.8f".format(s.marketPriceBtc)} BTC/${s.unit}/d",
+                    "${s.ticker} · ${s.algorithm} · ${row.units.toInt()} ${s.unit} · ${"%+.8f".format(row.netBtc)} BTC/day",
                     style = MaterialTheme.typography.labelSmall,
                     color = LgColors.InkSecondary
                 )
@@ -303,7 +294,7 @@ private fun VirtualMiningLabCard() {
         ScenarioChipRow(selected = rightId, onSelect = { rightId = it }, label = "Right")
         Text(
             text = compare.betterTicker?.let {
-                "At ${units.toInt()} units/day after 3% buyer fee, $it nets about ${"%.8f".format(compare.netDeltaBtc)} BTC/day more on this sample."
+                "At ${units.toInt()} units/day after modeled fees, $it nets about ${"%.8f".format(compare.netDeltaBtc)} BTC/day more on this sample."
             } ?: "Both sides land the same net on this sample.",
             style = MaterialTheme.typography.labelSmall,
             color = LgColors.InkSecondary
@@ -323,7 +314,7 @@ private fun VirtualMiningLabCard() {
             MetricTile("w/ fees", "${"%.6f".format(order.totalCostBtc)}", modifier = Modifier.weight(1f))
         }
 
-        Text("Realized P&L after fees", style = MaterialTheme.typography.labelSmall, color = LgColors.GoldBright)
+        Text("Sample P&L after fees", style = MaterialTheme.typography.labelSmall, color = LgColors.GoldBright)
         Text("Spent ${"%.5f".format(spent)} BTC", style = MaterialTheme.typography.labelSmall, color = LgColors.InkMuted)
         Slider(value = spent, onValueChange = { spent = it }, valueRange = 0f..0.02f)
         Text("Pool payout ${"%.5f".format(payout)} BTC", style = MaterialTheme.typography.labelSmall, color = LgColors.InkMuted)
@@ -356,3 +347,15 @@ private fun ScenarioChipRow(selected: String, onSelect: (String) -> Unit, label:
         }
     }
 }
+
+@Composable
+internal fun marketQuotesFresh(timestamp: Long): Boolean =
+    androidx.compose.runtime.key(timestamp) {
+        fun fresh() = com.example.domain.engine.MiningProfitMath.isFreshQuote(timestamp, System.currentTimeMillis())
+        androidx.compose.runtime.produceState(initialValue = fresh()) {
+            while (value) {
+                kotlinx.coroutines.delay(1000L)
+                value = fresh()
+            }
+        }.value
+    }

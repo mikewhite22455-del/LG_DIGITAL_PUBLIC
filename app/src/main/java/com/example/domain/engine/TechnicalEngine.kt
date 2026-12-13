@@ -525,10 +525,8 @@ object TechnicalEngine {
         var equity = 10000.0
         var peakEquity = equity
         var maxDd = 0.0
-        var trainEquityAtSplit = equity
         var inPosition = false
         var entryPrice = 0.0
-        var entryIdx = -1
         var wins = 0
         var tradesCount = 0
         val curve = mutableListOf(equity)
@@ -536,40 +534,28 @@ object TechnicalEngine {
 
         for (i in startIdx until candles.size) {
             val close = candles[i].close.coerceAtLeast(1e-9)
-            if (i == splitIdx) {
-                trainEquityAtSplit = if (inPosition && entryPrice > 0.0) {
-                    equity * (close / entryPrice) * (1.0 - oneWayCost)
-                } else {
-                    equity
-                }
-            }
             val sig = evaluateAtIndex(candles, i, strategy, activeCache)
             val phase = if (i < splitIdx) "Train (70%)" else "Validation (30%)"
 
             if (!inPosition && sig.action == SignalAction.BUY && i < candles.lastIndex) {
                 inPosition = true
                 entryPrice = close
-                entryIdx = i
             } else if (inPosition && (sig.action == SignalAction.SELL || i == candles.lastIndex)) {
                 val rawFactor = close / max(entryPrice, 1e-9)
                 val netFactor = rawFactor * (1.0 - oneWayCost) * (1.0 - oneWayCost)
                 val netRet = netFactor - 1.0
                 equity *= netFactor
-                val isNaturalExit = sig.action == SignalAction.SELL
-                val heldEnoughBars = (i - entryIdx) >= 2
-                if (isNaturalExit || heldEnoughBars) {
-                    tradesCount++
-                    if (netRet > 0.0) wins++
-                    trades += BacktestTrade(
-                        timestampSec = candles[i].timestampSec,
-                        side = SignalAction.SELL,
-                        price = close,
-                        returnPct = netRet * 100.0,
-                        phase = phase
-                    )
-                }
+                // A liquidation on the final bar also changed equity and paid both costs.
+                tradesCount++
+                if (netRet > 0.0) wins++
+                trades += BacktestTrade(
+                    timestampSec = candles[i].timestampSec,
+                    side = SignalAction.SELL,
+                    price = close,
+                    returnPct = netRet * 100.0,
+                    phase = phase
+                )
                 inPosition = false
-                entryIdx = -1
             }
 
             val markEquity = if (inPosition && entryPrice > 0.0) {
@@ -583,6 +569,8 @@ object TechnicalEngine {
             curve += markEquity
         }
 
+        // Curve[0] is initial capital. Do not include the first validation close.
+        val trainEquityAtSplit = curve[splitIdx - startIdx]
         val finalEquity = curve.lastOrNull() ?: equity
         val totalReturn = ((finalEquity - 10000.0) / 10000.0) * 100.0
         val trainReturn = ((trainEquityAtSplit - 10000.0) / 10000.0) * 100.0

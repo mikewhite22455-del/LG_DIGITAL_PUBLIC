@@ -511,22 +511,17 @@ data class MiningQuote(
     val estDailyUsdPerUnit: Double
 )
 
-/** NiceHash public marketplace ranking row (seller payouts or buyer edge). */
+/** NiceHash public marketplace quote in algorithm order. */
 data class MarketplaceOptimizerRow(
     val rank: Int,
     val algorithm: String,
     val title: String,
     val side: String,
-    val profitScore: Double,
     val paying: Double? = null,
     val speed: Double? = null,
     val ticker: String? = null,
     val unit: String? = null,
-    val marketPrice: Double? = null,
-    val poolRevenue: Double? = null,
-    val edgePct: Double? = null,
-    val worthIt: Boolean = false,
-    val maxLimit: Double? = null
+    val minBidBtc: Double? = null
 )
 
 data class MarketplaceOptimizerScan(

@@ -448,7 +448,8 @@ class AutopilotForegroundService : Service() {
                     } else {
                         mutableSetOf()
                     }
-                    val scan = apiClient.scanEntireExchangeMarket(liveExchange, 1.38).getOrNull()
+                    val scanFx = apiClient.optimizerFxRate()
+                    val scan = apiClient.scanEntireExchangeMarket(liveExchange, scanFx).getOrNull()
                     val scannedMarketsCount = scan?.totalMarketsScanned ?: 0
                     val topScannedSymbol = scan?.candidates?.firstOrNull()?.symbol?.uppercase(Locale.US)
                     if ((!isLive || actionsTaken == 0) && !drawdownLocked && !manualEntriesHalted && openCount < cfg.maxConcurrentCoins && liveCashUsd >= 10.0) {
@@ -471,7 +472,8 @@ class AutopilotForegroundService : Service() {
                                 timeframe = ChartTimeframe.H1,
                                 feeBps = 10.0,
                                 slippageBps = 5.0,
-                                minConsensus = cfg.minConsensusStrategies
+                                minConsensus = cfg.minConsensusStrategies,
+                                spreadBps = tk.spreadBps, asOfSec = System.currentTimeMillis() / 1000L
                             ) ?: continue
                             if (eval.consensusAction == SignalAction.BUY && eval.opportunity.profitScore >= 64.0) {
                                 if (acct.htfConfirmation) {
@@ -481,7 +483,7 @@ class AutopilotForegroundService : Service() {
                                 }
                                 if (cfg.maxSpreadBps > 0) {
                                     val liveSpread = apiClient.fetchLiveSpreadBps(sym)
-                                    if (liveSpread == null || !liveSpread.isFinite() || liveSpread < 0 || liveSpread > cfg.maxSpreadBps) continue
+                                    if (!com.example.domain.engine.ExecutionChecks.allowsSpread(cfg.maxSpreadBps, liveSpread)) continue
                                 }
                                 val dailyRemainingUsd = if (RiskProfile.isUnlimited(profile.maxDailyNotionalUsd)) {
                                     liveCashUsd

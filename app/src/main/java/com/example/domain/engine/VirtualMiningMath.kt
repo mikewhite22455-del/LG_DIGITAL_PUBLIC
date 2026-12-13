@@ -48,9 +48,9 @@ object VirtualMiningMath {
         val profitBtc: Double
     )
 
-    fun compare(leftId: String, rightId: String, unitsPerDay: Double): CompareResult {
-        val left = score(scenario(leftId), unitsPerDay)
-        val right = score(scenario(rightId), unitsPerDay)
+    fun compare(leftId: String, rightId: String, unitsPerDay: Double, poolFeeRate: Double = 0.0): CompareResult {
+        val left = score(scenario(leftId), unitsPerDay, poolFeeRate)
+        val right = score(scenario(rightId), unitsPerDay, poolFeeRate)
         val better = when {
             left.netBtc > right.netBtc -> left.scenario.ticker
             right.netBtc > left.netBtc -> right.scenario.ticker
@@ -88,11 +88,19 @@ object VirtualMiningMath {
         return RealizedPnl(buyerFee, totalCost, netReceived, netReceived - totalCost)
     }
 
-    private fun score(scenario: VirtualMiningScenario, unitsPerDay: Double): SideResult {
-        val capped = min(maxOf(unitsPerDay, 0.0), scenario.availableUnits)
-        val cost = scenario.marketPriceBtc * capped * (1.0 + BUYER_FEE_RATE)
-        val revenue = scenario.poolRevenueBtc * capped
-        return SideResult(scenario, capped, cost, revenue, revenue - cost, scenario.edgePct)
+    /** One new order per scenario for a single day. Inputs are examples, never a payout feed. */
+    fun sampleRanking(unitsPerDay: Double, poolFeeRate: Double): List<SideResult> =
+        SAMPLE_SCENARIOS.map { score(it, unitsPerDay, poolFeeRate) }.sortedByDescending { it.netBtc }
+
+    private fun score(scenario: VirtualMiningScenario, unitsPerDay: Double, poolFeeRate: Double): SideResult {
+        val capped = min(unitsPerDay, scenario.availableUnits)
+        if (!unitsPerDay.isFinite() || capped <= 0 || poolFeeRate !in 0.0..0.5) {
+            return SideResult(scenario, 0.0, 0.0, 0.0, 0.0, 0.0)
+        }
+        val cost = scenario.marketPriceBtc * capped * (1.0 + BUYER_FEE_RATE) + ORDER_CREATE_FEE_BTC
+        val revenue = scenario.poolRevenueBtc * capped * (1.0 - poolFeeRate)
+        val net = revenue - cost
+        return SideResult(scenario, capped, cost, revenue, net, net / cost * 100.0)
     }
 
     private fun scenario(id: String): VirtualMiningScenario =

@@ -362,8 +362,9 @@ fun NiceHashToolkitHomePreviewCard(
     onOpenNiceHashToolkitTab: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val topBuyer = state.buyerOptimizerTop10.firstOrNull()
-    val topSeller = state.sellerOptimizerTop10.firstOrNull()
+    val fresh = marketQuotesFresh(state.optimizerScannedAtMs)
+    val topBuyer = state.buyerOptimizerTop10.firstOrNull()?.takeIf { fresh }
+    val topSeller = state.sellerOptimizerTop10.firstOrNull()?.takeIf { fresh }
     val featuredCoins = listOf("BTC", "LTC", "DOGE", "KAS", "ZEC", "XMR", "RVN")
 
     NiceHashBrandedCard(
@@ -407,7 +408,7 @@ fun NiceHashToolkitHomePreviewCard(
         }
 
         Text(
-            text = "Mine smarter with Adaptive Miner: physical-vs-rental Strategy Lab, Buyer Lab (how-to, rival book, variance), Virtual Mining Studio, Top-10 optimizer, TOU electricity, and ACTUAL/ESTIMATE/STALE tags — live checkout opens official NiceHash with spend caps (no private order API).",
+            text = "Mine smarter with Adaptive Miner: physical-vs-rental Strategy Lab, Buyer Lab (how-to, rival book, variance), Virtual Mining Studio, market quotes, TOU electricity, and ACTUAL/ESTIMATE/STALE tags — live checkout opens official NiceHash with spend caps (no private order API).",
             fontFamily = NiceHashFontFamily,
             fontSize = 12.5.sp,
             lineHeight = 18.sp,
@@ -459,7 +460,7 @@ fun NiceHashToolkitHomePreviewCard(
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
-                    text = "TOP BUYER EDGE",
+                    text = "MINIMUM BID",
                     fontFamily = DmMonoFontFamily,
                     fontSize = 9.5.sp,
                     color = NiceHashColors.InkMuted
@@ -480,15 +481,13 @@ fun NiceHashToolkitHomePreviewCard(
                             overflow = TextOverflow.Ellipsis
                         )
                     }
-                    val edgeTxt = topBuyer.edgePct?.let {
-                        "${if (it >= 0) "+" else ""}${"%.1f".format(Locale.US, it)}% edge"
-                    } ?: "Score ${"%.0f".format(Locale.US, topBuyer.profitScore)}"
+                    val edgeTxt = "Min ${topBuyer.minPriceBtc} BTC/${topBuyer.unit}/d"
                     Text(
                         text = edgeTxt,
                         fontFamily = DmMonoFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 11.5.sp,
-                        color = if ((topBuyer.edgePct ?: 0.0) >= 0.0) NiceHashColors.ProfitTeal else NiceHashColors.Yellow
+                        color = NiceHashColors.Yellow
                     )
                 } else {
                     Text(
@@ -499,7 +498,7 @@ fun NiceHashToolkitHomePreviewCard(
                         color = NiceHashColors.InkWhite
                     )
                     Text(
-                        text = "3% fee edge lab",
+                        text = "Sample fee lab",
                         fontFamily = DmMonoFontFamily,
                         fontSize = 11.sp,
                         color = NiceHashColors.Yellow
@@ -517,7 +516,7 @@ fun NiceHashToolkitHomePreviewCard(
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
-                    text = "TOP SELLER ALGO",
+                    text = "SELLER RATE",
                     fontFamily = DmMonoFontFamily,
                     fontSize = 9.5.sp,
                     color = NiceHashColors.InkMuted
@@ -539,7 +538,7 @@ fun NiceHashToolkitHomePreviewCard(
                         )
                     }
                     Text(
-                        text = "Score ${"%.1f".format(Locale.US, topSeller.profitScore)}",
+                        text = "Paying ${topSeller.payingBtc}",
                         fontFamily = DmMonoFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 11.5.sp,

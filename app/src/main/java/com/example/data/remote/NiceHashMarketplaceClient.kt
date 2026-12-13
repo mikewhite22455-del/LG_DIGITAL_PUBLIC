@@ -1,5 +1,6 @@
 package com.example.data.remote
 
+import com.example.domain.engine.MarketSnapshot
 import com.example.BuildConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -156,7 +157,6 @@ data class NiceHashOptimizerSellerRow(
     val primaryCoin: String,
     val payingBtc: Double,
     val speed: Double,
-    val profitScore: Double,
     val rigs: Int? = null,
     val orders: Int? = null
 )
@@ -169,11 +169,7 @@ data class NiceHashOptimizerBuyerRow(
     val unit: String,
     val minPriceBtc: Double,
     val maxPriceBtc: Double,
-    val maxLimit: Double,
-    val poolRevenueBtc: Double?,
-    val edgePct: Double?,
-    val profitScore: Double,
-    val worthIt: Boolean
+    val maxLimit: Double
 )
 
 data class NiceHashProfitOptimizerScan(
@@ -943,28 +939,12 @@ class NiceHashMarketplaceClient {
     }
 
     /**
-     * Live Top-10 Seller & Buyer Profit Optimizer matching web/nicehash-public.mjs
-     * across NiceHash's public endpoints (zero API keys required, zero on-device mining).
+     * Market snapshots only. Neither minimum bids nor seller rates establish a net return.
      */
     suspend fun scanNiceHashProfitOptimizer(limit: Int = 10): Result<NiceHashProfitOptimizerScan> =
         withContext(Dispatchers.IO) {
             runCatching {
-                val buyerHints = mapOf(
-                    "SHA256ASICBOOST" to Triple("BTC", "PH", 0.000445),
-                    "SHA256" to Triple("BTC", "PH", 0.000445),
-                    "SCRYPT" to Triple("LTC", "GH", 0.00200),
-                    "EQUIHASH" to Triple("ZEC", "MSol", 0.000309),
-                    "KAWPOW" to Triple("RVN", "MH", 0.000041),
-                    "RANDOMXMONERO" to Triple("XMR", "MH", 0.000101),
-                    "RANDOMX" to Triple("XMR", "MH", 0.000101),
-                    "KHEAVYHASH" to Triple("KAS", "TH", 0.000171),
-                    "DAGGERHASHIMOTO" to Triple("ETC", "MH", 0.000055),
-                    "ETCHASH" to Triple("ETC", "MH", 0.000055),
-                    "AUTOLYKOS" to Triple("ERG", "MH", 0.000048),
-                    "OCTOPUS" to Triple("CFX", "MH", 0.000036),
-                    "ZELHASH" to Triple("FLUX", "Sol", 0.000029)
-                )
-
+                val requestedAt = System.currentTimeMillis()
                 val simpleBody = fetchJson("https://api2.nicehash.com/main/public/simplemultialgo/info")
                 val buyBody = fetchJson("https://api2.nicehash.com/main/public/buy/info")
                 val algosBody = runCatching {
@@ -974,118 +954,107 @@ class NiceHashMarketplaceClient {
                     fetchJson("https://api2.nicehash.com/main/public/stats/global/current")
                 }.getOrNull()
 
-                val algoMetaByTitle = mutableMapOf<String, Pair<String, Int>>()
-                val algoOrderByCode = mutableMapOf<String, Int>()
-                if (algosBody != null) {
-                    val arr = JSONObject(algosBody).optJSONArray("miningAlgorithms") ?: JSONArray()
-                    for (i in 0 until arr.length()) {
-                        val obj = arr.optJSONObject(i) ?: continue
-                        val code = obj.optString("algorithm", "").uppercase(Locale.US)
-                        val title = obj.optString("title", code)
-                        val order = obj.optInt("order", -1)
-                        if (code.isNotBlank()) {
-                            algoMetaByTitle[title] = code to order
-                            if (order >= 0) algoOrderByCode[code] = order
-                        }
-                    }
-                }
-
-                val statsByAlgoOrder = mutableMapOf<Int, Pair<Int?, Int?>>()
-                if (statsBody != null) {
-                    val arr = JSONObject(statsBody).optJSONArray("algos") ?: JSONArray()
-                    for (i in 0 until arr.length()) {
-                        val obj = arr.optJSONObject(i) ?: continue
-                        val a = obj.optInt("a", -1)
-                        if (a >= 0) {
-                            val rigs = if (obj.has("r")) obj.optInt("r") else null
-                            val orders = if (obj.has("o")) obj.optInt("o") else null
-                            statsByAlgoOrder[a] = rigs to orders
-                        }
-                    }
-                }
-
-                val simpleArr = JSONObject(simpleBody).optJSONArray("miningAlgorithms") ?: JSONArray()
-                val rawSellers = mutableListOf<NiceHashOptimizerSellerRow>()
-                for (i in 0 until simpleArr.length()) {
-                    val obj = simpleArr.optJSONObject(i) ?: continue
-                    val code = obj.optString("algorithm", "").uppercase(Locale.US)
-                    if (code.isBlank()) continue
-                    val title = obj.optString("title", code).ifBlank { code }
-                    val paying = obj.optString("paying", "0").toDoubleOrNull() ?: obj.optDouble("paying", 0.0)
-                    val speed = obj.optString("speed", "0").toDoubleOrNull() ?: obj.optDouble("speed", 0.0)
-                    val logSpeed = kotlin.math.log10(max(speed, 1.0))
-                    val score = paying * 1e12 * (1.0 + logSpeed / 10.0)
-                    val orderId = algoOrderByCode[code]
-                    val st = orderId?.let { statsByAlgoOrder[it] }
-                    rawSellers += NiceHashOptimizerSellerRow(
-                        rank = 0,
-                        algorithm = code,
-                        title = title,
-                        primaryCoin = com.example.domain.engine.NiceHashProfitLabEngine.inferCoinTickerForAlgorithm(code),
-                        payingBtc = paying,
-                        speed = speed,
-                        profitScore = score,
-                        rigs = st?.first,
-                        orders = st?.second
-                    )
-                }
-                val sellerTop = rawSellers
-                    .filter { it.profitScore.isFinite() && it.payingBtc > 0.0 }
-                    .sortedByDescending { it.profitScore }
-                    .take(limit)
-                    .mapIndexed { idx, row -> row.copy(rank = idx + 1) }
-
-                val buyArr = JSONObject(buyBody).optJSONArray("miningAlgorithms") ?: JSONArray()
-                val rawBuyers = mutableListOf<NiceHashOptimizerBuyerRow>()
-                for (i in 0 until buyArr.length()) {
-                    val obj = buyArr.optJSONObject(i) ?: continue
-                    val name = obj.optString("name", "").trim()
-                    if (name.isBlank()) continue
-                    val metaCode = algoMetaByTitle[name]?.first
-                        ?: name.uppercase(Locale.US).replace(Regex("\\s+"), "")
-                    val minPrice = obj.optString("min_price", "0").toDoubleOrNull() ?: obj.optDouble("min_price", 0.0)
-                    val maxPrice = obj.optString("max_price", "0").toDoubleOrNull() ?: obj.optDouble("max_price", 0.0)
-                    val maxLimit = obj.optString("max_limit", "0").toDoubleOrNull() ?: obj.optDouble("max_limit", 0.0)
-                    val speedText = obj.optString("speed_text", "").trim()
-                    val cleanKey = name.uppercase(Locale.US).replace(Regex("\\s+"), "")
-                    val hint = buyerHints[cleanKey] ?: buyerHints[metaCode]
-                    val poolRev = hint?.third
-                    val edgePct = if (poolRev != null && minPrice > 0.0) {
-                        ((poolRev - minPrice) / minPrice) * 100.0
-                    } else null
-                    val edgeScore = if (edgePct == null) 0.0 else max(edgePct, -50.0) + 50.0
-                    val liqBoost = kotlin.math.log10(max(maxLimit, 1.0)) * 2.0
-                    val score = edgeScore * 10.0 + liqBoost
-                    rawBuyers += NiceHashOptimizerBuyerRow(
-                        rank = 0,
-                        algorithm = metaCode,
-                        title = name,
-                        ticker = hint?.first ?: com.example.domain.engine.NiceHashProfitLabEngine.inferCoinTickerForAlgorithm(metaCode),
-                        unit = speedText.ifBlank { hint?.second ?: "unit" },
-                        minPriceBtc = minPrice,
-                        maxPriceBtc = maxPrice,
-                        maxLimit = maxLimit,
-                        poolRevenueBtc = poolRev,
-                        edgePct = edgePct,
-                        profitScore = score,
-                        worthIt = edgePct != null && edgePct > 3.0
-                    )
-                }
-                val buyerTop = rawBuyers
-                    .filter { it.profitScore.isFinite() }
-                    .sortedByDescending { it.profitScore }
-                    .take(limit)
-                    .mapIndexed { idx, row -> row.copy(rank = idx + 1) }
-
-                NiceHashProfitOptimizerScan(
-                    sellerMarketsScanned = simpleArr.length(),
-                    buyerMarketsScanned = buyArr.length(),
-                    sellerTop10 = sellerTop,
-                    buyerTop10 = buyerTop,
-                    scannedAtMs = System.currentTimeMillis()
-                )
+                parseMarketSnapshot(simpleBody, buyBody, algosBody, statsBody, requestedAt, limit)
             }
         }
+
+    internal fun parseMarketSnapshot(
+        simpleBody: String, buyBody: String, algosBody: String?, statsBody: String?,
+        requestedAt: Long, limit: Int
+    ): NiceHashProfitOptimizerScan {
+        val algoMetaByTitle = mutableMapOf<String, Pair<String, Int>>()
+        val algoOrderByCode = mutableMapOf<String, Int>()
+        if (algosBody != null) {
+            val arr = JSONObject(algosBody).optJSONArray("miningAlgorithms") ?: JSONArray()
+            for (i in 0 until arr.length()) {
+                val obj = arr.optJSONObject(i) ?: continue
+                val code = obj.optString("algorithm", "").uppercase(Locale.US)
+                val title = obj.optString("title", code)
+                val order = obj.optInt("order", -1)
+                if (code.isNotBlank()) {
+                    algoMetaByTitle[title] = code to order
+                    if (order >= 0) algoOrderByCode[code] = order
+                }
+            }
+        }
+
+        val statsByAlgoOrder = mutableMapOf<Int, Pair<Int?, Int?>>()
+        if (statsBody != null) {
+            val arr = JSONObject(statsBody).optJSONArray("algos") ?: JSONArray()
+            for (i in 0 until arr.length()) {
+                val obj = arr.optJSONObject(i) ?: continue
+                val a = obj.optInt("a", -1)
+                if (a >= 0) {
+                    val rigs = if (obj.has("r")) obj.optInt("r") else null
+                    val orders = if (obj.has("o")) obj.optInt("o") else null
+                    statsByAlgoOrder[a] = rigs to orders
+                }
+            }
+        }
+
+        val simpleArr = JSONObject(simpleBody).optJSONArray("miningAlgorithms") ?: JSONArray()
+        val rawSellers = mutableListOf<NiceHashOptimizerSellerRow>()
+        for (i in 0 until simpleArr.length()) {
+            val obj = simpleArr.optJSONObject(i) ?: continue
+            val code = obj.optString("algorithm", "").uppercase(Locale.US)
+            if (code.isBlank()) continue
+            val title = obj.optString("title", code).ifBlank { code }
+            val paying = obj.optString("paying", "0").toDoubleOrNull() ?: obj.optDouble("paying", 0.0)
+            val speed = obj.optString("speed", "0").toDoubleOrNull() ?: obj.optDouble("speed", 0.0)
+            if (!MarketSnapshot.validSeller(paying, speed)) continue
+            val orderId = algoOrderByCode[code]
+            val st = orderId?.let { statsByAlgoOrder[it] }
+            rawSellers += NiceHashOptimizerSellerRow(
+                rank = 0,
+                algorithm = code,
+                title = title,
+                primaryCoin = com.example.domain.engine.NiceHashProfitLabEngine.inferCoinTickerForAlgorithm(code),
+                payingBtc = paying,
+                speed = speed,
+                rigs = st?.first,
+                orders = st?.second
+            )
+        }
+        val sellerTop = rawSellers
+            .sortedBy { it.algorithm }.take(limit.coerceIn(0, 100))
+            .mapIndexed { idx, row -> row.copy(rank = idx + 1) }
+
+        val buyArr = JSONObject(buyBody).optJSONArray("miningAlgorithms") ?: JSONArray()
+        val rawBuyers = mutableListOf<NiceHashOptimizerBuyerRow>()
+        for (i in 0 until buyArr.length()) {
+            val obj = buyArr.optJSONObject(i) ?: continue
+            val name = obj.optString("name", "").trim()
+            if (name.isBlank()) continue
+            val metaCode = algoMetaByTitle[name]?.first
+                ?: name.uppercase(Locale.US).replace(Regex("\\s+"), "")
+            val minPrice = obj.optString("min_price", "0").toDoubleOrNull() ?: obj.optDouble("min_price", 0.0)
+            val maxPrice = obj.optString("max_price", "0").toDoubleOrNull() ?: obj.optDouble("max_price", 0.0)
+            val maxLimit = obj.optString("max_limit", "0").toDoubleOrNull() ?: obj.optDouble("max_limit", 0.0)
+            val speedText = obj.optString("speed_text", "").trim()
+            if (!MarketSnapshot.validBuyer(minPrice, speedText, maxPrice, maxLimit)) continue
+            rawBuyers += NiceHashOptimizerBuyerRow(
+                rank = 0,
+                algorithm = metaCode,
+                title = name,
+                ticker = com.example.domain.engine.NiceHashProfitLabEngine.inferCoinTickerForAlgorithm(metaCode),
+                unit = speedText,
+                minPriceBtc = minPrice,
+                maxPriceBtc = maxPrice,
+                maxLimit = maxLimit
+            )
+        }
+        val buyerTop = rawBuyers
+            .sortedBy { it.algorithm }.take(limit.coerceIn(0, 100))
+            .mapIndexed { idx, row -> row.copy(rank = idx + 1) }
+
+        return NiceHashProfitOptimizerScan(
+            sellerMarketsScanned = simpleArr.length(),
+            buyerMarketsScanned = buyArr.length(),
+            sellerTop10 = sellerTop,
+            buyerTop10 = buyerTop,
+            scannedAtMs = requestedAt
+        )
+    }
 
     fun formatBtcRate(btc: Double): String {
         val v = abs(btc)

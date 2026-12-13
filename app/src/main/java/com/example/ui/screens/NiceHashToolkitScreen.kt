@@ -93,7 +93,7 @@ private enum class NiceHashToolkitTab(val label: String) {
     PAYOUT_MOVERS("Payout Movers"),
     TOP_ASICS("Top ASICs"),
     LIVE_DASHBOARD("Live Dashboard"),
-    OPTIMIZER("Top-10 Optimizer"),
+    OPTIMIZER("Market quotes"),
     LAB("CAD/USD Lab"),
     BUYER_LAB("Buyer Lab"),
     ARBITRAGE("Packages & Book")
@@ -543,7 +543,7 @@ fun NiceHashToolkitScreen(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "00 · LIVE TOP-10 PROFIT OPTIMIZER",
+                                    text = "00 · MARKET QUOTES A–Z",
                                     fontFamily = DmMonoFontFamily,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 11.sp,
@@ -599,7 +599,7 @@ fun NiceHashToolkitScreen(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            listOf("BUYER" to "Buyer Top 10 (Edge)", "SELLER" to "Seller Top 10 (Paying)").forEach { (key, title) ->
+                            listOf("BUYER" to "Buyer bids", "SELLER" to "Seller rates").forEach { (key, title) ->
                                 val isSel = optimizerSide == key
                                 FilterChip(
                                     selected = isSel,
@@ -634,32 +634,28 @@ fun NiceHashToolkitScreen(
                             )
                         }
 
-                        if (optimizerSide == "BUYER") {
+                        Text("Rates before costs. Net earnings require matched pool revenue and fees.",
+                            color = NiceHashColors.InkMuted, fontSize = 12.sp)
+                        if (!com.example.ui.components.marketQuotesFresh(state.optimizerScannedAtMs)) {
+                            Text("No recent quotes. Tap Scan All to refresh.", color = NiceHashColors.InkMuted)
+                        } else if (optimizerSide == "BUYER") {
                             if (state.buyerOptimizerTop10.isEmpty()) {
                                 Text(
-                                    text = "Tap Scan All to load live NiceHash Buyer Top-10 edge rankings.",
+                                    text = "No valid buyer quotes.",
                                     fontFamily = NiceHashFontFamily,
                                     fontSize = 12.sp,
                                     color = NiceHashColors.InkMuted
                                 )
                             }
                             state.buyerOptimizerTop10.forEach { row ->
-                                val isTop = row.rank == 1
-                                val minBidFiat = NiceHashProfitLabEngine.formatFiatAmount(
-                                    NiceHashProfitLabEngine.btcToFiat(row.minPriceBtc, btcPriceUsd, selectedFiat, fx),
-                                    selectedFiat
-                                )
-                                val edgeLabel = row.edgePct?.let {
-                                    "${if (it >= 0) "+" else ""}${"%.1f".format(Locale.US, it)}% edge"
-                                } ?: "Live bid"
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .clip(RoundedCornerShape(12.dp))
-                                        .background(if (isTop) NiceHashColors.Yellow.copy(alpha = 0.10f) else NiceHashColors.CardElevated)
+                                        .background(NiceHashColors.CardElevated)
                                         .border(
                                             1.dp,
-                                            if (isTop) NiceHashColors.Yellow.copy(alpha = 0.7f) else NiceHashColors.BorderHairline,
+                                            NiceHashColors.BorderHairline,
                                             RoundedCornerShape(12.dp)
                                         )
                                         .padding(10.dp),
@@ -685,18 +681,18 @@ fun NiceHashToolkitScreen(
                                             overflow = TextOverflow.Ellipsis
                                         )
                                         Text(
-                                            text = "Min $minBidFiat/${row.unit}/d · $edgeLabel",
+                                            text = "Min ${row.minPriceBtc} BTC/${row.unit}/d",
                                             fontFamily = DmMonoFontFamily,
                                             fontSize = 10.5.sp,
-                                            color = if ((row.edgePct ?: 0.0) >= 0.0) NiceHashColors.ProfitTeal else NiceHashColors.InkSecondary,
+                                            color = NiceHashColors.InkSecondary,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
                                     }
                                     NiceHashBrandedLinkButton(
-                                        text = "Buy now",
+                                        text = "Market",
                                         url = niceHashMarketplaceUrlForAlgo(row.algorithm),
-                                        filled = isTop || row.worthIt,
+                                        filled = false,
                                         compact = true,
                                         testTagName = "nh_opt_buyer_buy_${row.rank}"
                                     )
@@ -705,22 +701,21 @@ fun NiceHashToolkitScreen(
                         } else {
                             if (state.sellerOptimizerTop10.isEmpty()) {
                                 Text(
-                                    text = "Tap Scan All to load live NiceHash Seller Top-10 paying algorithms.",
+                                    text = "No valid seller rates.",
                                     fontFamily = NiceHashFontFamily,
                                     fontSize = 12.sp,
                                     color = NiceHashColors.InkMuted
                                 )
                             }
                             state.sellerOptimizerTop10.forEach { row ->
-                                val isTop = row.rank == 1
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .clip(RoundedCornerShape(12.dp))
-                                        .background(if (isTop) NiceHashColors.Yellow.copy(alpha = 0.10f) else NiceHashColors.CardElevated)
+                                        .background(NiceHashColors.CardElevated)
                                         .border(
                                             1.dp,
-                                            if (isTop) NiceHashColors.Yellow.copy(alpha = 0.7f) else NiceHashColors.BorderHairline,
+                                            NiceHashColors.BorderHairline,
                                             RoundedCornerShape(12.dp)
                                         )
                                         .padding(10.dp),
@@ -746,7 +741,7 @@ fun NiceHashToolkitScreen(
                                             overflow = TextOverflow.Ellipsis
                                         )
                                         val rigText = buildString {
-                                            append("Score ${"%.1f".format(Locale.US, row.profitScore)}")
+                                            append("Paying ${row.payingBtc}")
                                             row.rigs?.let { append(" · $it rigs") }
                                             row.orders?.let { append(" · $it orders") }
                                         }
@@ -762,7 +757,7 @@ fun NiceHashToolkitScreen(
                                     NiceHashBrandedLinkButton(
                                         text = "Market",
                                         url = niceHashMarketplaceUrlForAlgo(row.algorithm),
-                                        filled = isTop,
+                                        filled = false,
                                         compact = true,
                                         testTagName = "nh_opt_seller_open_${row.rank}"
                                     )

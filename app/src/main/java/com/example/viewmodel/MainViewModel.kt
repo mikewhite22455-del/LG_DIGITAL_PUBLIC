@@ -743,11 +743,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             val currentTrade = _tradeState.value
             if (currentTrade.isScanningExchange) return@launch
-            _tradeState.update { it.copy(isScanningExchange = true) }
+            val scanStarted = System.currentTimeMillis()
+            _tradeState.update { it.copy(isScanningExchange = true, lastExchangeScanMs = 0L) }
 
             val scanResult = apiClient.scanEntireExchangeMarket(
                 exchange = currentTrade.connectedExchange,
-                usdToCadRate = currentTrade.usdToCadRate
+                usdToCadRate = apiClient.optimizerFxRate()
             )
 
             scanResult.onSuccess { res ->
@@ -819,7 +820,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                             timeframe = currentTrade.timeframe,
                             feeBps = currentTrade.feeBps,
                             slippageBps = currentTrade.slippageBps,
-                            minConsensus = cfg.minConsensusStrategies
+                            minConsensus = cfg.minConsensusStrategies,
+                            spreadBps = ticker.spreadBps, asOfSec = System.currentTimeMillis() / 1000L
                         )
                     }
                 }.awaitAll().filterNotNull().sortedByDescending { it.opportunity.profitScore }
@@ -843,7 +845,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         venuesScannedLabel = venuesLabel,
                         adaptiveOpportunities = evaluated,
                         exchangeScanSummary = summary,
-                        lastExchangeScanMs = System.currentTimeMillis(),
+                        lastExchangeScanMs = scanStarted,
                         autopilotTelemetry = st.autopilotTelemetry.copy(
                             consensusBySymbol = consensusMap,
                             regimeBySymbol = regimeMap
@@ -2134,6 +2136,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
             try {
                 val tradeSnap = _tradeState.value
+                if (tradeSnap.isScanningExchange || tradeSnap.adaptiveOpportunities.none { it === opp } ||
+                    !com.example.domain.engine.ExecutionChecks.currentScan(tradeSnap.lastExchangeScanMs, System.currentTimeMillis())) {
+                    _tradeState.update { it.copy(statusBanner = "Run a fresh scan before placing an optimizer order.") }
+                    return@launch
+                }
                 val acct = _vaultState.value.account
                 val profile = RiskProfile.entries.firstOrNull { it.label == acct.riskProfile } ?: RiskProfile.MEDIUM
                 val isLive = tradeSnap.executionMode == ExecutionMode.LIVE
@@ -2170,6 +2177,30 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     }
                     return@launch
                 }
+                if (isLive) {
+                    val cap = tradeSnap.autopilotConfig.maxSpreadBps
+                    if (!isSell && cap > 0) {
+                        // The real-time spread endpoint currently covers Kraken only.
+                        val spread = if (tradeSnap.liveExecutionRoute == LiveExecutionRoute.KRAKEN_DIRECT &&
+                            opp.exchangeName.equals("Kraken", true)) apiClient.fetchLiveSpreadBps(opp.symbol) else null
+                        if (!ExecutionChecks.allowsSpread(cap, spread)) {
+                            _tradeState.update { it.copy(statusBanner = "Buy skipped. Spread unavailable or above the configured limit.") }
+                            return@launch
+                        }
+                    }
+                    val latest = _tradeState.value
+                    val now = System.currentTimeMillis()
+                    if (latest.executionMode != ExecutionMode.LIVE || latest.liveExecutionRoute != tradeSnap.liveExecutionRoute ||
+                        latest.liveAccountSnapshot !== tradeSnap.liveAccountSnapshot ||
+                        !ExecutionChecks.currentBook(latest.liveAccountSnapshot, tradeSnap.liveExecutionRoute, now) ||
+                        latest.adaptiveOpportunities.none { it === opp } ||
+                        !ExecutionChecks.currentScan(latest.lastExchangeScanMs, now)) {
+                        _tradeState.update { it.copy(statusBanner = "Refresh the live balance and scan again before sending an order.") }
+                        return@launch
+                    }
+                }
+                // Consume the selection before dispatch, even if the exchange response is lost.
+                _tradeState.update { it.copy(lastExchangeScanMs = 0L, adaptiveOpportunities = emptyList()) }
                 val msg = placeAutopilotOrder(
                     opp = opp,
                     isBuy = !isSell,
@@ -2500,6 +2531,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             try {
                 val acct = _vaultState.value.account
                 var tradeSnap = _tradeState.value
+                val initialRoute = tradeSnap.liveExecutionRoute
                 val cfg = tradeSnap.autopilotConfig
                 val maxCoins = cfg.maxConcurrentCoins.coerceIn(1, 8)
                 val fiat = tradeSnap.baseCurrency
@@ -2528,8 +2560,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     }
                 }
 
-                if (isLive && (tradeSnap.executionMode != ExecutionMode.LIVE ||
-                        tradeSnap.liveExecutionRoute != _tradeState.value.liveExecutionRoute)) return@launch
+                if (tradeSnap.executionMode != _tradeState.value.executionMode ||
+                    tradeSnap.liveExecutionRoute != initialRoute || initialRoute != _tradeState.value.liveExecutionRoute ||
+                    isLive != (tradeSnap.executionMode == ExecutionMode.LIVE)) return@launch
                 val liveSnap = tradeSnap.liveAccountSnapshot?.takeIf {
                     it.isSynced && it.route == tradeSnap.liveExecutionRoute &&
                         System.currentTimeMillis() - it.syncedAtMs in 0L..45_000L
@@ -2727,13 +2760,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 // 2. FULL ENSEMBLE PROFIT SCAN across connected exchange + ALL remaining held coins
                 var evaluatedAssets = emptyList<com.example.domain.engine.AutopilotEvaluatedAsset>()
                 var opps = _tradeState.value.adaptiveOpportunities
-                val scanStale = isLive || forceFreshScan || opps.isEmpty() || (nowMs - _tradeState.value.lastExchangeScanMs) > 75_000L
+                val scanStale = isLive || forceFreshScan || opps.isEmpty() || !com.example.domain.engine.ExecutionChecks.currentScan(_tradeState.value.lastExchangeScanMs, nowMs)
                 if (scanStale) {
                     opps = emptyList()
                     _tradeState.update {
                         it.copy(statusBanner = "Ensemble scanning ${tradeSnap.connectedExchange.displayName} (${fiat.code}) across all 11 strategies + ${remainingHeldSymbols.size} held coins...")
                     }
-                    val res = apiClient.scanEntireExchangeMarket(tradeSnap.connectedExchange, fx).getOrNull()
+                    val res = apiClient.scanEntireExchangeMarket(tradeSnap.connectedExchange, apiClient.optimizerFxRate()).getOrNull()
                     val candidateList = LinkedHashMap<String, com.example.domain.models.ExchangeMarketTicker>()
                     res?.candidates?.take(14)?.forEach { candidateList[it.symbol.uppercase()] = it }
                     res?.candidates?.drop(14)?.filter { it.symbol.uppercase() in remainingHeldSymbols }
@@ -2775,7 +2808,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                                 timeframe = tradeSnap.timeframe,
                                 feeBps = tradeSnap.feeBps,
                                 slippageBps = tradeSnap.slippageBps,
-                                minConsensus = cfg.minConsensusStrategies
+                                minConsensus = cfg.minConsensusStrategies,
+                                spreadBps = ticker.spreadBps, asOfSec = System.currentTimeMillis() / 1000L
                             )
                         }
                     }.awaitAll().filterNotNull().sortedByDescending { it.opportunity.profitScore }
@@ -2789,7 +2823,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                                 totalExchangeMarketsScanned = res?.totalMarketsScanned ?: st.totalExchangeMarketsScanned,
                                 venuesScannedLabel = res?.venuesScanned?.joinToString(" · ") ?: st.venuesScannedLabel,
                                 adaptiveOpportunities = opps,
-                                lastExchangeScanMs = System.currentTimeMillis(),
+                                lastExchangeScanMs = nowMs,
                                 autopilotTelemetry = st.autopilotTelemetry.copy(
                                     consensusBySymbol = consensusMap,
                                     regimeBySymbol = regimeMap
@@ -2939,7 +2973,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 for (opp in confirmedBuys) {
                     if (cfg.maxSpreadBps > 0) {
                         val liveSpreadBps = apiClient.fetchLiveSpreadBps(opp.symbol)
-                        if (liveSpreadBps == null || !liveSpreadBps.isFinite() || liveSpreadBps < 0 || liveSpreadBps > cfg.maxSpreadBps) {
+                        if (!ExecutionChecks.allowsSpread(cfg.maxSpreadBps, liveSpreadBps)) {
                             val skipMsg = "Spread guard skipped BUY ${opp.symbol}: live spread ${liveSpreadBps?.toInt() ?: "unknown"} bps, ${cfg.maxSpreadBps} bps max."
                             notes += skipMsg
                             repository.logMemory("SPREAD_GUARD_SKIP", opp.symbol, skipMsg)
@@ -3094,6 +3128,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
                 if (System.currentTimeMillis() - book.syncedAtMs !in 0L..45_000L) return "BUY skipped. Refresh balance."
             }
+            if (!isBuy && (_tradeState.value.executionMode != ExecutionMode.LIVE ||
+                    _tradeState.value.liveExecutionRoute != tradeSnap.liveExecutionRoute)) {
+                return "Sell skipped. Execution mode or route changed."
+            }
             // Cancel any tracked Kraken resting stop-loss before selling so exchange funds are unlocked.
             if (!isBuy && tradeSnap.liveExecutionRoute == LiveExecutionRoute.KRAKEN_DIRECT) {
                 val stopOrders = AutopilotConfigStore.loadNativeStopOrderIds(ctx)
@@ -3107,10 +3145,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     AutopilotConfigStore.saveNativeStopOrderIds(ctx, stopOrders)
                 }
             }
-            if (isBuy && (AutopilotConfigStore.isManualEntriesHalted(ctx) ||
+            if ((isBuy && AutopilotConfigStore.isManualEntriesHalted(ctx)) ||
                     _tradeState.value.executionMode != ExecutionMode.LIVE ||
-                    _tradeState.value.liveExecutionRoute != tradeSnap.liveExecutionRoute)) {
-                return "BUY paused because execution settings changed."
+                    _tradeState.value.liveExecutionRoute != tradeSnap.liveExecutionRoute) {
+                return if (isBuy) "BUY paused because execution settings changed."
+                    else "SELL skipped. Execution settings changed. Verify the Kraken stop immediately."
             }
             return liveTradingClient.executeLiveOrder(
                 route = tradeSnap.liveExecutionRoute,
@@ -4315,11 +4354,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         coinSpikeOpportunities = spikeOpps,
                         virtualPackages = packagesResult.getOrElse { cur.virtualPackages },
                         packagesError = packagesResult.exceptionOrNull()?.localizedMessage,
-                        sellerOptimizerTop10 = optScan?.sellerTop10 ?: cur.sellerOptimizerTop10,
-                        buyerOptimizerTop10 = optScan?.buyerTop10 ?: cur.buyerOptimizerTop10,
+                        sellerOptimizerTop10 = optScan?.sellerTop10 ?: emptyList(),
+                        buyerOptimizerTop10 = optScan?.buyerTop10 ?: emptyList(),
                         optimizerSellerMarketsCount = optScan?.sellerMarketsScanned ?: cur.optimizerSellerMarketsCount,
                         optimizerBuyerMarketsCount = optScan?.buyerMarketsScanned ?: cur.optimizerBuyerMarketsCount,
-                        optimizerScannedAtMs = optScan?.scannedAtMs ?: cur.optimizerScannedAtMs,
+                        optimizerScannedAtMs = optScan?.scannedAtMs ?: 0L,
                         optimizerError = optimizerResult.exceptionOrNull()?.localizedMessage,
                         lastUpdatedMs = System.currentTimeMillis()
                     )
@@ -4340,11 +4379,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 prev.copy(
                     niceHash = cur.copy(
                         isScanningOptimizer = false,
-                        sellerOptimizerTop10 = scan?.sellerTop10 ?: cur.sellerOptimizerTop10,
-                        buyerOptimizerTop10 = scan?.buyerTop10 ?: cur.buyerOptimizerTop10,
+                        sellerOptimizerTop10 = scan?.sellerTop10 ?: emptyList(),
+                        buyerOptimizerTop10 = scan?.buyerTop10 ?: emptyList(),
                         optimizerSellerMarketsCount = scan?.sellerMarketsScanned ?: cur.optimizerSellerMarketsCount,
                         optimizerBuyerMarketsCount = scan?.buyerMarketsScanned ?: cur.optimizerBuyerMarketsCount,
-                        optimizerScannedAtMs = scan?.scannedAtMs ?: cur.optimizerScannedAtMs,
+                        optimizerScannedAtMs = scan?.scannedAtMs ?: 0L,
                         optimizerError = result.exceptionOrNull()?.localizedMessage
                     )
                 )
@@ -4362,7 +4401,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 prev.copy(
                     marketplaceOptimizer = prev.marketplaceOptimizer.copy(
                         scanning = false,
-                        scan = res.getOrNull() ?: prev.marketplaceOptimizer.scan,
+                        scan = res.getOrNull(),
                         error = res.exceptionOrNull()?.localizedMessage
                     )
                 )

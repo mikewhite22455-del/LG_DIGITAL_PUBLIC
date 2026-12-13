@@ -120,6 +120,7 @@ dependencies {
     implementation(libs.play.billing.ktx)
 
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303")
 
     debugImplementation(libs.androidx.compose.ui.tooling)
 }
