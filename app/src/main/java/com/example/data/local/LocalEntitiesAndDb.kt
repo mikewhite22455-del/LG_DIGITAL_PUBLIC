@@ -69,6 +69,11 @@ data class TradeLogEntity(
     val reason: String
 )
 
+// Older live records included the exchange ID in reason. Both modes used adaptive_.
+internal fun TradeLogEntity.isLiveAutopilotRecord(): Boolean =
+    strategyId.startsWith("live_adaptive_") ||
+        (strategyId.startsWith("adaptive_") && reason.substringAfterLast(" · ID ", "").isNotBlank())
+
 @Entity(tableName = "agent_memory")
 data class AgentMemoryEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -164,10 +169,13 @@ interface AppDao {
     @Query("DELETE FROM paper_holdings")
     suspend fun clearHoldings()
 
+    @Query("SELECT * FROM trade_log WHERE strategyId LIKE 'adaptive_%' OR strategyId LIKE 'live_adaptive_%' ORDER BY timestampMs, id")
+    suspend fun autopilotAuditLogs(): List<TradeLogEntity>
+
     @Query("SELECT * FROM trade_log ORDER BY timestampMs DESC LIMIT 100")
     fun observeTradeLog(): Flow<List<TradeLogEntity>>
 
-    @Query("SELECT * FROM trade_log WHERE symbol = :symbol ORDER BY timestampMs ASC LIMIT 400")
+    @Query("SELECT * FROM trade_log WHERE symbol = :symbol ORDER BY timestampMs ASC, id ASC")
     suspend fun getTradeLogForSymbol(symbol: String): List<TradeLogEntity>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
@@ -375,7 +383,7 @@ class TradingRepository(private val dao: AppDao) {
                 priceUsd = priceUsd,
                 notionalUsd = notionalUsd,
                 pnlUsd = 0.0,
-                strategyId = strategyId,
+                strategyId = "live_$strategyId",
                 reason = if (exchangeOrderId.isBlank()) reason else "$reason · ID $exchangeOrderId"
             )
         )
@@ -384,12 +392,7 @@ class TradingRepository(private val dao: AppDao) {
     /** Weighted average live entry from recorded adaptive/LIVE buys still relevant to an open qty. */
     suspend fun estimateLiveAvgEntry(symbol: String): Double? {
         val sym = symbol.uppercase()
-        val logs = dao.getTradeLogForSymbol(sym).filter {
-            it.strategyId.startsWith("adaptive_") ||
-                it.strategyId.startsWith("LIVE") ||
-                it.reason.contains("LIVE Adaptive", ignoreCase = true) ||
-                it.reason.contains("BG Autopilot", ignoreCase = true)
-        }
+        val logs = dao.getTradeLogForSymbol(sym).filter { it.isLiveAutopilotRecord() }
         if (logs.isEmpty()) return null
         var qty = 0.0
         var cost = 0.0

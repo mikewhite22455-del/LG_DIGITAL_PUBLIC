@@ -1,6 +1,6 @@
-# LG Digital — Google Play Store Launch Kit (v2.5.7)
+# LG Digital — Google Play Store Launch Kit (v2.5.9)
 
-Ready-to-paste copy, Play Console form answers, asset specs, and launch checklist for **LG Digital** (`com.aistudio.lgdigital.kxrmqp`, `versionCode 34`, `versionName 2.5.7`).
+Ready-to-paste copy, Play Console form answers, asset specs, and launch checklist for **LG Digital** (`com.aistudio.lgdigital.kxrmqp`, `versionCode 36`, `versionName 2.5.9`).
 
 ---
 
@@ -50,7 +50,7 @@ IMPORTANT DISCLOSURE
 LG Digital is a non-custodial software tool and does not hold, custody, or transmit user funds, perform on-device mining, or provide financial, tax, or investment advice. Cryptocurrency trading and mining involve substantial risk of loss. Always configure exchange API keys with withdrawals disabled.
 ```
 
-### What's New (Release Notes — v2.5.7, 459 / 500 chars)
+### What's New (Release Notes — v2.5.9, 459 / 500 chars)
 ```text
 • Added a 5-Step Beginner's Start-Here Guide (from online banking to signing up on an exchange, how exchanges work, what LG Digital does, and connecting a Trade-Only API key with Withdrawals disabled) with interactive animated video walkthroughs.
 • Added Built-in NiceHash Web Portal (Desktop/Mobile toggle & bookmarks), Live Links & Ping diagnostics, Online Setup & How-To Video Snippets, and live AI Support chat.
@@ -153,7 +153,7 @@ Locked until the reviewer enters their own trade-only API keys in Exchange Confi
 ## 7. Final Pre-Launch Engineering Checklist (Outside This Workspace)
 
 1. **Deploy `web/` to `lg-digital.ca`**
-   - Verify `https://lg-digital.ca/privacy`, `https://lg-digital.ca/terms`, `https://lg-digital.ca/delete-account`, `https://lg-digital.ca/tools`, `https://lg-digital.ca/hashrate-lab`, and `https://lg-digital.ca/healthz` all return HTTP `200` (with `"version": "2.5.7"` on `/healthz`).
+   - Verify `https://lg-digital.ca/privacy`, `https://lg-digital.ca/terms`, `https://lg-digital.ca/delete-account`, `https://lg-digital.ca/tools`, `https://lg-digital.ca/hashrate-lab`, and `https://lg-digital.ca/healthz` all return HTTP `200` (with `"version": "2.5.9"` on `/healthz`).
    - Confirm `support@lg-digital.ca` receives mail cleanly.
    - Keep `/api/live/order` and `/api/live/account` gated by `LG_LIVE_API_TOKEN` or owner auth — do not expose funded server keys publicly.
 2. **Export & Sign Release AAB**
@@ -161,9 +161,16 @@ Locked until the reviewer enters their own trade-only API keys in Exchange Confi
    - Confirm the CI/Play build does **not** inject real exchange API secrets into `.env` / BuildConfig (placeholders only; vault-only at runtime).
 3. **CRITICAL — Add Play App Signing SHA-1 & SHA-256 to Firebase Console**
    - Play Console → **Setup → App signing** → copy **SHA-1** and **SHA-256**.
-   - Firebase project `gen-lang-client-0651956804` → Android app `com.aistudio.lgdigital.kxrmqp` → Add both fingerprints (SHA-1 for Google Sign-In; SHA-256 for App Check / Play Integrity).
-4. **Firebase Auth provider**
+   - Firebase project `gen-lang-client-0651956804` → Android app `com.aistudio.lgdigital.kxrmqp` → Add both fingerprints (SHA-1 for Google Sign-In; SHA-256 required for Play Integrity App Check).
+   - Current upload / sideload release signing certificate (CI production keystore, `CN=LYLE GOUGH`):
+     - SHA-1: `6E:06:89:BE:E7:18:09:8B:BD:C7:1B:2B:1F:85:06:5B:5E:F6:9B:6C`
+     - SHA-256: `72:CC:D0:F0:0B:95:62:B6:96:C5:47:19:C3:05:CE:09:EE:F0:53:CC:05:45:1E:A9:6C:FC:3B:E7:70:96:00:38`
+   - **AI Chat App Check defaults to Play Integrity.** Sideloaded APKs work when App Check advanced settings set PLAY_RECOGNIZED / LICENSED to **Not required** and device integrity to **Device integrity**. See `docs/APP_CHECK_RELEASE_BLOCKER.md`.
+4. **Firebase Auth + App Check**
    - Confirm **Google Sign-In** is enabled in Firebase Authentication (already provisioned).
+   - Verify Play Integrity for Google Play installs and package-restricted Android reCAPTCHA Enterprise for direct installs. Test each distribution separately.
+   - Confirm Web App Check key allowlists `lg-digital.ca` and `www.lg-digital.ca`.
+   - Add `lg-digital.ca` and `www.lg-digital.ca` to Firebase Auth **Authorized domains** if web Google Sign-In is required.
 5. **Internal Testing smoke (Play-installed build)**
    - Google Sign-In
    - Cloud Sync read/write

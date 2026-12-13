@@ -54,6 +54,8 @@
 -keep class com.google.firebase.ai.** { *; }
 -keep class com.google.firebase.appcheck.** { *; }
 -keep class com.google.android.recaptcha.** { *; }
+-keep class com.google.android.gms.recaptchabase.** { *; }
+-keep class com.google.android.play.core.integrity.** { *; }
 
 # ------------------------------------------------------------------------------
 # Jetpack Credential Manager & Google Identity

@@ -1675,12 +1675,6 @@ class MarketApiClient {
             val ask = t.optJSONArray("a")?.optString(0)?.toDoubleOrNull() ?: 0.0
             val bid = t.optJSONArray("b")?.optString(0)?.toDoubleOrNull() ?: 0.0
             if (bid > 0.0 && ask >= bid) ((ask - bid) / bid) * 10_000.0 else null
-        }.getOrNull() ?: runCatching {
-            val body = fetchString("https://api.kucoin.com/api/v1/market/orderbook/level1?symbol=$cleanSym-USDT")
-            val data = JSONObject(body).optJSONObject("data") ?: return@runCatching null
-            val bid = data.optString("bestBid", "0").toDoubleOrNull() ?: 0.0
-            val ask = data.optString("bestAsk", "0").toDoubleOrNull() ?: 0.0
-            if (bid > 0.0 && ask >= bid) ((ask - bid) / bid) * 10_000.0 else null
         }.getOrNull()
     }
 

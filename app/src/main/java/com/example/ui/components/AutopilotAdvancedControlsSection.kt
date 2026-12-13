@@ -74,6 +74,10 @@ fun AutopilotAdvancedControlsSection(
     onTriggerCycleNow: () -> Unit,
     onClosePositionNow: (String) -> Unit,
     onInspectCoin: (String) -> Unit,
+    showKrakenAudit: Boolean = false,
+    auditText: String = "",
+    auditBusy: Boolean = false,
+    onReconcileKraken: () -> Unit = {},
     backgroundAutopilotEnabled: Boolean = false,
     backgroundServiceRunning: Boolean = false,
     backgroundServiceStatus: String = "Standby — enable for screen-off stops & auto-trading.",
@@ -175,8 +179,8 @@ fun AutopilotAdvancedControlsSection(
                 )
                 MetricTile(
                     label = "Realized P&L",
-                    value = Formatters.formatFiat(telemetry.autopilotRealizedPnlUsd, fiat, fx),
-                    valueColor = if (telemetry.autopilotRealizedPnlUsd >= 0) LgColors.Turquoise else LgColors.Crimson,
+                    value = if (telemetry.realizedPnlAvailable) Formatters.formatFiat(telemetry.autopilotRealizedPnlUsd, fiat, fx) else "N/A",
+                    valueColor = if (!telemetry.realizedPnlAvailable) LgColors.CyanGlow else if (telemetry.autopilotRealizedPnlUsd >= 0) LgColors.Turquoise else LgColors.Crimson,
                     modifier = Modifier.weight(1f)
                 )
                 MetricTile(
@@ -185,6 +189,13 @@ fun AutopilotAdvancedControlsSection(
                     valueColor = LgColors.Gold,
                     modifier = Modifier.weight(1f)
                 )
+            }
+
+            if (showKrakenAudit) {
+                Button(onClick = onReconcileKraken, enabled = !auditBusy, modifier = Modifier.fillMaxWidth()) {
+                    Text(if (auditBusy) "Checking Kraken…" else "Check Kraken orders (read only)")
+                }
+                if (auditText.isNotBlank()) Text(auditText, color = LgColors.CyanGlow)
             }
 
             if (telemetry.drawdownLockActive || telemetry.manualEntriesHalted) {
@@ -453,7 +464,7 @@ fun AutopilotAdvancedControlsSection(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "AUTOPILOT MANAGED POSITIONS (${telemetry.managedPositions.size}/${config.maxConcurrentCoins})",
+                        text = "POSITIONS ${telemetry.managedPositions.size} · SLOTS ${telemetry.managedPositions.count { it.marketValueUsd >= 10.0 }}/${config.maxConcurrentCoins} (US$10+)",
                         style = MaterialTheme.typography.labelMedium,
                         color = LgColors.GoldBright
                     )

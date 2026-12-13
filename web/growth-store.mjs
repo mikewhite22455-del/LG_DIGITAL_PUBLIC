@@ -457,7 +457,7 @@ export function createGrowthStore({
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            "User-Agent": "LGDigital-LeadFunnel/2.5.7",
+            "User-Agent": "LGDigital-LeadFunnel/2.5.9",
           },
           body: JSON.stringify({
             event: "lg_digital_lead_captured",

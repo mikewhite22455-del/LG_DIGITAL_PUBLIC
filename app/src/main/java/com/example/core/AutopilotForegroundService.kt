@@ -417,17 +417,25 @@ class AutopilotForegroundService : Service() {
                     }
 
                     // 3. Continuous Optimizer Scanner + Opportunistic BUY into open live/paper slots
-                    val openCount = remainingHeld.count {
+                    var activeProtectedCount = remainingHeld.count {
                         (it.quantity * (priceBySym[it.symbol] ?: it.avgEntryPrice)) >= 10.0
+                    }
+                    val restrictedSymbols = if (isLive) {
+                        AutopilotConfigStore.loadActiveRestrictedSymbolSet(applicationContext, route.name)
+                    } else {
+                        mutableSetOf()
                     }
                     val scan = apiClient.scanEntireExchangeMarket(liveExchange, 1.38).getOrNull()
                     val scannedMarketsCount = scan?.totalMarketsScanned ?: 0
-                    val topScannedSymbol = scan?.candidates?.firstOrNull()?.symbol?.uppercase(Locale.US)
-                    if (!drawdownLocked && !manualEntriesHalted && openCount < cfg.maxConcurrentCoins && liveCashUsd >= 10.0) {
-                        val topCand = scan?.candidates?.take(6).orEmpty()
+                    val topScannedSymbol = scan?.candidates
+                        ?.firstOrNull { it.symbol.uppercase(Locale.US) !in restrictedSymbols }
+                        ?.symbol?.uppercase(Locale.US)
+                        ?: scan?.candidates?.firstOrNull()?.symbol?.uppercase(Locale.US)
+                    if (!drawdownLocked && !manualEntriesHalted && activeProtectedCount < cfg.maxConcurrentCoins && liveCashUsd >= 10.0) {
+                        val topCand = scan?.candidates?.take(12).orEmpty()
                         for (tk in topCand) {
                             val sym = tk.symbol.uppercase(Locale.US)
-                            if (sym in heldSymbols) continue
+                            if (sym in heldSymbols || sym in restrictedSymbols) continue
                             val lastCd = cooldowns[sym] ?: 0L
                             if (cfg.cooldownMinutes > 0 && (System.currentTimeMillis() - lastCd) < cfg.cooldownMinutes * 60_000L) continue
                             val candles = apiClient.fetchCandles(sym, ChartTimeframe.H1).getOrNull()?.takeIf { it.size >= 30 } ?: continue
@@ -503,6 +511,16 @@ class AutopilotForegroundService : Service() {
                                                     }
                                                 }
                                             }
+                                        }.onFailure { err ->
+                                            if (AdaptiveAutopilotEngine.isExchangeSymbolRestrictionError(err.message)) {
+                                                restrictedSymbols.add(sym)
+                                                AutopilotConfigStore.markRestrictedSymbol(applicationContext, route.name, sym)
+                                                repo.logMemory(
+                                                    "REGION_RESTRICTED_SKIP",
+                                                    sym,
+                                                    "BG Autopilot skipped $sym (region-restricted on ${route.shortBadge}; auto-excluded for 7d): ${err.message.orEmpty()}"
+                                                )
+                                            }
                                         }.isSuccess
                                     } else {
                                         repo.executePaperBuy(
@@ -515,6 +533,7 @@ class AutopilotForegroundService : Service() {
                                     }
                                     if (buyOk) {
                                         actionsTaken++
+                                        activeProtectedCount++
                                         liveCashUsd = (liveCashUsd - orderUsd).coerceAtLeast(0.0)
                                         peaks[sym] = px
                                         entryPrices[sym] = px
@@ -549,10 +568,10 @@ class AutopilotForegroundService : Service() {
                         " · Scanner: $scannedMarketsCount mkts${topScannedSymbol?.let { " (Top $it)" }.orEmpty()}"
                     } else ""
                     val detail = when {
-                        drawdownLocked -> "Drawdown lock · ${heldSymbols.size} position(s) protected; new buys paused.$scanTag"
-                        manualEntriesHalted -> "Exit-Only · ${heldSymbols.size} position(s) protected; new buys paused.$scanTag"
-                        actionsTaken > 0 -> "Executed $actionsTaken BG order(s) · Watching ${heldSymbols.size} pos · TSL -${"%.1f".format(Locale.US, cfg.trailingStopPct)}%$scanTag"
-                        else -> "Active · ${heldSymbols.size}/${cfg.maxConcurrentCoins} pos protected$scanTag"
+                        drawdownLocked -> "Drawdown lock · $activeProtectedCount position(s) protected; new buys paused.$scanTag"
+                        manualEntriesHalted -> "Exit-Only · $activeProtectedCount position(s) protected; new buys paused.$scanTag"
+                        actionsTaken > 0 -> "Executed $actionsTaken BG order(s) · Watching $activeProtectedCount pos · TSL -${"%.1f".format(Locale.US, cfg.trailingStopPct)}%$scanTag"
+                        else -> "Active · $activeProtectedCount/${cfg.maxConcurrentCoins} pos protected$scanTag"
                     }
                     _statusText.value = detail
                     updateNotification(if (isLive) "LIVE (${route.shortBadge})" else "PAPER", profileName, detail)

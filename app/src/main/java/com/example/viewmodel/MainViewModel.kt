@@ -2714,6 +2714,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
                 val stillHeld = (remainingHeldSymbols - soldBySignal).toMutableSet()
 
+                val restrictedScopeKey = tradeSnap.liveExecutionRoute.name
+                val restrictedSymbols = if (isLive) {
+                    AutopilotConfigStore.loadActiveRestrictedSymbolSet(ctx, restrictedScopeKey, nowMs)
+                } else {
+                    mutableSetOf()
+                }
+
                 // 4. SMART PROFIT ROTATION: if slots full, rotate weakest laggard into a far stronger BUY breakout
                 val eligibleBuyCandidates = opps
                     .filter { opp ->
@@ -2721,7 +2728,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         val sym = opp.symbol.uppercase()
                         val lastActionAt = cooldowns[sym] ?: 0L
                         val onCooldown = cooldownMs > 0L && (nowMs - lastActionAt) < cooldownMs
-                        opp.signalAction == SignalAction.BUY && sym !in stillHeld && sym !in closedByProtection && !onCooldown
+                        opp.signalAction == SignalAction.BUY &&
+                            sym !in stillHeld &&
+                            sym !in closedByProtection &&
+                            sym !in restrictedSymbols &&
+                            !onCooldown
                     }
                     .distinctBy { it.symbol.uppercase() }
 
@@ -2782,20 +2793,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     }
                 }
 
-                // 5. VOLATILITY-ADJUSTED BUY ENTRIES for open slots
+                // 5. VOLATILITY-ADJUSTED BUY ENTRIES for open slots (with automatic fallback past restricted coins)
                 val buySlots = (maxCoins - stillHeld.size).coerceAtLeast(0)
-                val confirmedBuys = mutableListOf<AdaptiveOpportunity>()
-                for (opp in eligibleBuyCandidates) {
-                    if (confirmedBuys.size >= buySlots) break
-                    if (passesAutopilotHtf(acct.htfConfirmation, opp)) confirmedBuys += opp
-                }
-
-                val leader = confirmedSells.firstOrNull() ?: confirmedBuys.firstOrNull() ?: opps.firstOrNull()
+                val leader = confirmedSells.firstOrNull() ?: eligibleBuyCandidates.firstOrNull() ?: opps.firstOrNull()
                 if (leader != null && (leader.symbol != tradeSnap.symbol || leader.recommendedStrategy != tradeSnap.strategy)) {
                     loadTradeContext(leader.symbol, tradeSnap.timeframe, leader.recommendedStrategy)
                 }
 
-                if (confirmedBuys.isNotEmpty() && minOf(cashRemaining, dailyRemaining) < 10.0) {
+                if (buySlots > 0 && eligibleBuyCandidates.isNotEmpty() && minOf(cashRemaining, dailyRemaining) < 10.0) {
                     val purse = if (isLive) "live ${tradeSnap.liveExecutionRoute.shortBadge}" else fiat.code
                     notes += if (dailyCapHit) {
                         "Autopilot HOLD: daily notional cap reached, new buys resume tomorrow."
@@ -2803,7 +2808,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         "Autopilot HOLD: Insufficient $purse buying power for another coin."
                     }
                 }
-                for (opp in confirmedBuys) {
+                var filledBuys = 0
+                for (opp in eligibleBuyCandidates) {
+                    if (filledBuys >= buySlots) break
+                    val sym = opp.symbol.uppercase()
+                    if (sym in restrictedSymbols) continue
+                    if (!passesAutopilotHtf(acct.htfConfirmation, opp)) continue
                     if (cfg.maxSpreadBps > 0) {
                         val liveSpreadBps = apiClient.fetchLiveSpreadBps(opp.symbol)
                         if (liveSpreadBps != null && liveSpreadBps > cfg.maxSpreadBps) {
@@ -2813,7 +2823,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                             continue
                         }
                     }
-                    val atrPct = atrBySymbol[opp.symbol.uppercase()] ?: 2.8
+                    val atrPct = atrBySymbol[sym] ?: 2.8
                     val budget = AdaptiveAutopilotEngine.computeVolatilityAdjustedOrderUsd(
                         profile = profile,
                         cashRemainingUsd = cashRemaining,
@@ -2825,10 +2835,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     if (budget < 10.0) break
                     val price = opp.priceUsd.takeIf { it > 0.0 } ?: currentPriceFor(opp.symbol) ?: continue
                     val result = placeAutopilotOrder(opp, isBuy = true, orderUsd = budget, tradeSnap = tradeSnap, fiat = fiat, fx = fx, priceUsd = price)
-                    notes += result
                     val filled = result.startsWith("LIVE Adaptive BUY") || result.startsWith("Adaptive BUY")
                     if (filled) {
-                        val sym = opp.symbol.uppercase()
+                        notes += result
+                        filledBuys++
                         val priorQty = remainingQtyBySym[sym] ?: 0.0
                         val boughtQty = if (price > 0.0) budget / price else 0.0
                         val priorEntry = entryPrices[sym] ?: 0.0
@@ -2844,6 +2854,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         cashRemaining = (cashRemaining - budget).coerceAtLeast(0.0)
                         dailyRemaining = (dailyRemaining - budget).coerceAtLeast(0.0)
                         postAutopilotFillNotification("Autopilot BUY ${opp.symbol}", result)
+                    } else if (isLive && AdaptiveAutopilotEngine.isExchangeSymbolRestrictionError(result)) {
+                        restrictedSymbols.add(sym)
+                        AutopilotConfigStore.markRestrictedSymbol(ctx, restrictedScopeKey, sym, nowMs = nowMs)
+                        val skipNote = "Skipped $sym (region-restricted on ${tradeSnap.liveExecutionRoute.shortBadge}; auto-excluded for 7d)"
+                        notes += skipNote
+                        repository.logMemory("REGION_RESTRICTED_SKIP", sym, "$skipNote · $result")
+                        continue
+                    } else {
+                        notes += result
                     }
                 }
 

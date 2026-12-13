@@ -27,6 +27,7 @@ import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
 import com.example.core.CoinAssets
 import com.example.core.KrakenPairRegistry
+import com.example.core.KrakenBuyGuard
 
 /**
  * Direct signed spot trading API client for Android Command:
@@ -512,7 +513,7 @@ class LiveTradingClient {
         val authReq = Request.Builder()
             .url("https://api.ndax.io:8443/AP/AuthenticateUser")
             .header("Content-Type", "application/json")
-            .header("User-Agent", "LGDigital-Android/2.5.5")
+            .header("User-Agent", "LGDigital-Android/${BuildConfig.VERSION_NAME}")
             .post(authBody.toRequestBody(jsonMediaType))
             .build()
 
@@ -587,7 +588,7 @@ class LiveTradingClient {
         }
         val request = Request.Builder()
             .url("https://indexer.dydx.trade/v4/addresses/$address/subaccountNumber/$sub")
-            .header("User-Agent", "LGDigital-Android/2.5.5")
+            .header("User-Agent", "LGDigital-Android/${BuildConfig.VERSION_NAME}")
             .header("Accept", "application/json")
             .get()
             .build()
@@ -1281,7 +1282,7 @@ class LiveTradingClient {
         }
         val request = Request.Builder()
             .url("https://indexer.dydx.trade/v4/addresses/$address/subaccountNumber/$sub")
-            .header("User-Agent", "LGDigital-Android/2.5.5")
+            .header("User-Agent", "LGDigital-Android/${BuildConfig.VERSION_NAME}")
             .header("Accept", "application/json")
             .get()
             .build()
@@ -1462,6 +1463,81 @@ class LiveTradingClient {
         return formatted
     }
 
+    private fun accountTag(key: String) = java.security.MessageDigest.getInstance("SHA-256")
+        .digest(key.toByteArray()).joinToString("") { "%02x".format(it) }
+
+    fun restrictedBuy(stored: EncryptedExchangeCredentials, symbol: String) =
+        KrakenBuyGuard.restricted(accountTag(resolveSecret(stored.krakenApiKey, BuildConfig.KRAKEN_API_KEY)),
+            symbol, System.currentTimeMillis())
+
+    suspend fun auditKrakenOrders(stored: EncryptedExchangeCredentials, ids: Set<String>, skipped: Int): String =
+        withContext(Dispatchers.IO) {
+            val key = resolveSecret(stored.krakenApiKey, BuildConfig.KRAKEN_API_KEY)
+            val secret = resolveSecret(stored.krakenApiSecret, BuildConfig.KRAKEN_API_SECRET)
+            if (key.isBlank() || secret.isBlank()) return@withContext "Connect Kraken to check orders."
+            if (ids.isEmpty()) return@withContext "No saved Kraken Autopilot order IDs. P&L unavailable."
+            val rows = mutableListOf<com.example.domain.engine.AuditOrder>()
+            val path = "/0/private/QueryOrders"
+            for ((index, batch) in ids.chunked(50).withIndex()) {
+                if (index > 0) kotlinx.coroutines.delay(3500L)
+                val nonce = nextKrakenNonce()
+                val body = "nonce=$nonce&txid=" + urlEnc(batch.joinToString(","))
+                val request = Request.Builder().url("https://api.kraken.com$path")
+                    .header("API-Key", key)
+                    .header("API-Sign", signKrakenRequest(path, nonce, body, secret))
+                    .post(body.toRequestBody(formMediaType)).build()
+                client.newCall(request).execute().use { response ->
+                    check(response.isSuccessful)
+                    val json = JSONObject(response.body?.string().orEmpty())
+                    val errors = json.getJSONArray("error")
+                    if (errors.length() > 0) {
+                        return@withContext if (errors.toString().contains("Permission", true))
+                            "Kraken denied order history access. Check open and closed order query permissions."
+                        else "Kraken could not verify order history. P&L unavailable."
+                    }
+                    val orders = json.getJSONObject("result")
+                    for (id in batch) {
+                        val order = orders.optJSONObject(id) ?: continue
+                        val desc = order.getJSONObject("descr")
+                        val side = desc.getString("type")
+                        val pair = desc.getString("pair")
+                        require(side in setOf("buy","sell") && pair.isNotBlank())
+                        val qty = order.getString("vol_exec").toBigDecimal()
+                        val cost = order.getString("cost").toBigDecimal()
+                        val fee = order.getString("fee").toBigDecimal()
+                        require(qty.signum() >= 0 && fee.signum() >= 0 && cost.signum() == qty.signum())
+                        val time = order.optDouble("closetm", 0.0).takeIf { it > 0 } ?: order.getDouble("opentm")
+                        rows += com.example.domain.engine.AuditOrder(id, pair, side, order.getString("status"),
+                            (time * 1000000).toLong(), qty, cost, fee)
+                    }
+                }
+            }
+            com.example.domain.engine.KrakenAudit.summarize(ids, rows, skipped)
+        }
+
+    private fun checkKrakenBuy(pair: String, volume: String, key: String, secret: String) {
+        val quote = requireNotNull(KrakenBuyGuard.quote(pair)) { "Unsupported quote for $pair. Buy skipped." }
+        fun resultOf(request: Request): JSONObject = client.newCall(request).execute().use { response ->
+            check(response.isSuccessful) { "Could not verify $pair buying power." }
+            val json = JSONObject(response.body?.string().orEmpty())
+            check(json.getJSONArray("error").length() == 0) { "Kraken could not verify $pair buying power." }
+            json.getJSONObject("result")
+        }
+        val ticker = resultOf(Request.Builder()
+            .url("https://api.kraken.com/0/public/Ticker?pair=" + urlEnc(pair)).build())
+        check(ticker.length() == 1)
+        val ask = ticker.getJSONObject(ticker.keys().next()).getJSONArray("a").getDouble(0)
+        val path = "/0/private/BalanceEx"
+        val nonce = nextKrakenNonce()
+        val body = "nonce=$nonce"
+        val balances = resultOf(Request.Builder().url("https://api.kraken.com$path")
+            .header("API-Key", key).header("API-Sign", signKrakenRequest(path, nonce, body, secret))
+            .post(body.toRequestBody(formMediaType)).build())
+        val row = balances.optJSONObject("Z$quote") ?: balances.optJSONObject(quote)
+        check(row != null && KrakenBuyGuard.funded(row.getDouble("balance"), row.getDouble("hold_trade"),
+            volume.toDouble(), ask)) { "Buy skipped for $pair. Check free $quote after holds and 5% reserve." }
+    }
+
     private fun placeKrakenSpotOrder(
         symbol: String,
         isBuy: Boolean,
@@ -1480,6 +1556,10 @@ class LiveTradingClient {
         val pair = KrakenPairRegistry.resolvePair(symbol)
         val side = if (isBuy) "buy" else "sell"
         val volume = baseVolume(notionalUsd, priceUsd, scale = 8, exactBaseQuantity = if (!isBuy) exactBaseQuantity else null)
+        if (isBuy) {
+            check(!restrictedBuy(stored, symbol)) { "Kraken restricted $symbol. Buy skipped." }
+            checkKrakenBuy(pair, volume, apiKey, apiSecret)
+        }
         val nonce = nextKrakenNonce()
         val userRefParam = com.example.core.ExchangeBrokerConfig.krakenNumericUserRef
             ?.let { "&userref=$it" }
@@ -1500,13 +1580,15 @@ class LiveTradingClient {
             val json = runCatching { JSONObject(body) }.getOrNull()
             val errors = json?.optJSONArray("error")
             if (errors != null && errors.length() > 0) {
+                if (isBuy) KrakenBuyGuard.record(accountTag(apiKey), symbol, errors.optString(0), System.currentTimeMillis())
                 throw IllegalStateException("Kraken Pro error: ${errors.optString(0)}")
             }
             if (!resp.isSuccessful) {
                 throw IllegalStateException("Kraken Pro HTTP ${resp.code}")
             }
             val result = json?.optJSONObject("result")
-            val txid = result?.optJSONArray("txid")?.optString(0)?.ifBlank { "KRAKEN-OK" } ?: "KRAKEN-OK"
+            val txid = result?.optJSONArray("txid")?.optString(0).orEmpty()
+            check(txid.isNotBlank() && txid != "null") { "Missing Kraken order ID. Check orders before retrying." }
             val descr = result?.optJSONObject("descr")?.optString("order").orEmpty().ifBlank { "Kraken Pro market $side submitted" }
             return LiveOrderReceipt(
                 route = LiveExecutionRoute.KRAKEN_DIRECT,
@@ -1861,7 +1943,7 @@ class LiveTradingClient {
         // Resolve live NDAX InstrumentId for the requested coin (prefers CAD pair, falls back to USDC/USDT/USD)
         val instReq = Request.Builder()
             .url("https://api.ndax.io:8443/AP/GetInstruments?OMSId=1")
-            .header("User-Agent", "LGDigital-Android/2.5.5")
+            .header("User-Agent", "LGDigital-Android/${BuildConfig.VERSION_NAME}")
             .get()
             .build()
         var instrumentId = -1
@@ -1922,7 +2004,7 @@ class LiveTradingClient {
             .url("https://api.ndax.io:8443/AP/SendOrder")
             .header("Content-Type", "application/json")
             .header("aptoken", session.token)
-            .header("User-Agent", "LGDigital-Android/2.5.5")
+            .header("User-Agent", "LGDigital-Android/${BuildConfig.VERSION_NAME}")
             .post(orderBody.toRequestBody(jsonMediaType))
             .build()
 
@@ -2028,7 +2110,8 @@ class LiveTradingClient {
                     throw IllegalStateException("Kraken Pro HTTP ${resp.code}")
                 }
                 val result = json?.optJSONObject("result")
-                val txid = result?.optJSONArray("txid")?.optString(0)?.ifBlank { "KRAKEN-OK" } ?: "KRAKEN-OK"
+                val txid = result?.optJSONArray("txid")?.optString(0).orEmpty()
+                check(txid.isNotBlank() && txid != "null") { "Kraken order ID unconfirmed. Verify open orders." }
                 val descr = result?.optJSONObject("descr")?.optString("order").orEmpty()
                     .ifBlank { "Kraken ${orderType.label} $side submitted" }
                 LiveOrderReceipt(
@@ -2095,7 +2178,8 @@ class LiveTradingClient {
                     throw IllegalStateException("Kraken Stop-Loss HTTP ${resp.code}")
                 }
                 val result = json?.optJSONObject("result")
-                val txid = result?.optJSONArray("txid")?.optString(0)?.ifBlank { "KRAKEN-SL" } ?: "KRAKEN-SL"
+                val txid = result?.optJSONArray("txid")?.optString(0).orEmpty()
+                check(txid.isNotBlank() && txid != "null") { "Kraken order ID unconfirmed. Verify open orders." }
                 val descr = result?.optJSONObject("descr")?.optString("order").orEmpty()
                     .ifBlank { "Kraken native stop-loss @ ${formatOrderPrice(stopPriceUsd)}" }
                 LiveOrderReceipt(
@@ -2235,6 +2319,9 @@ class LiveTradingClient {
                 if (!resp.isSuccessful) {
                     throw IllegalStateException("Kraken Cancel HTTP ${resp.code}")
                 }
+                val cancellation = json?.optJSONObject("result")
+                check(cancellation != null && cancellation.optInt("count", 0) == 1 &&
+                    !cancellation.optBoolean("pending", false)) { "Kraken cancellation unconfirmed." }
                 "Cancelled Kraken order $cleanId"
             }
         }

@@ -57,6 +57,13 @@ import {
   generateOrderReference,
   updateCartQuantity,
 } from "./store.mjs";
+import {
+  appCheckHeaders,
+  ensureAppCheckInitialized,
+  getAppCheckStatus,
+  isAppCheckConfigured
+} from "./firebase-app-check.js";
+import { getWebAiStatus, sendWebAiChat } from "./firebase-ai-chat.js";
 
 const $ = id => document.getElementById(id);
 const PAPER_STORAGE_KEY = "lg-digital-paper-account-v1";
@@ -67,6 +74,7 @@ const ALERTS_STORAGE_KEY = "lg-digital-paper-alerts-v1";
 const VOLATILITY_ALERT_STORAGE_KEY = "lg-digital-volatility-alert-v1";
 const STRATEGY_RULES_STORAGE_KEY = "lg-digital-strategy-rules-v1";
 const CART_STORAGE_KEY = "lg-digital-store-cart-v1";
+
 const FIREBASE_PROJECT_ID = "gen-lang-client-0651956804";
 const FIREBASE_DB_ID = "ai-studio-android-lg-094ea793-65d7-4a4f-b1f4-62d68fe697df";
 const PUBLIC_COINGECKO_URL = "https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=bitcoin,ethereum,solana,kaspa,litecoin,dogecoin,cardano,xrp&order=market_cap_desc&per_page=8&page=1&sparkline=true";
@@ -673,7 +681,7 @@ function renderPhonePreview() {
     const s21 = MINER_PRODUCTS[0];
     const est = estimateMinerDaily(s21, state.pricesMap, state.kwhRateUsd);
     const card = el("div", "mini-card");
-    card.append(el("div", "mini-label", "RESEARCH → MINER v2.5.7 · CAD / USD"));
+    card.append(el("div", "mini-label", "RESEARCH → MINER v2.5.9 · CAD / USD"));
     card.append(el("div", "mini-big", "ViaBTC · Top Pools · NiceHash"));
     stage.append(card);
 
@@ -3994,16 +4002,22 @@ async function pushPortfolioToFirestoreRest() {
   };
   if (statusEl) statusEl.textContent = "Pushing snapshot to Firebase Firestore…";
   try {
+    const checkHeaders = await appCheckHeaders(false);
     const res = await fetch(endpoint, {
       method: "PATCH",
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${token}`,
+        ...checkHeaders,
       },
       body: JSON.stringify(body),
     });
     if (!res.ok) throw new Error(`Firestore HTTP ${res.status}`);
-    if (statusEl) statusEl.textContent = `Synced to Firestore at ${new Date().toLocaleTimeString()} · Ready on Android.`;
+    const appCheck = getAppCheckStatus();
+    const appCheckNote = appCheck.configured
+      ? (appCheck.hasToken ? " · App Check OK" : " · App Check pending")
+      : " · App Check optional (web key not configured)";
+    if (statusEl) statusEl.textContent = `Synced to Firestore at ${new Date().toLocaleTimeString()} · Ready on Android${appCheckNote}.`;
     if ($("cloud-sync-badge")) $("cloud-sync-badge").textContent = "SYNCED";
     showToast("Portfolio pushed to Firebase Firestore.");
   } catch (err) {
@@ -4022,8 +4036,12 @@ async function pullPortfolioFromFirestoreRest() {
   const endpoint = `https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJECT_ID}/databases/${FIREBASE_DB_ID}/documents/users/${encodeURIComponent(uid)}/portfolios/paper_main`;
   if (statusEl) statusEl.textContent = "Pulling snapshot from Firebase Firestore…";
   try {
+    const checkHeaders = await appCheckHeaders(false);
     const res = await fetch(endpoint, {
-      headers: { Authorization: `Bearer ${token}` },
+      headers: {
+        Authorization: `Bearer ${token}`,
+        ...checkHeaders,
+      },
     });
     if (!res.ok) throw new Error(`Firestore HTTP ${res.status}`);
     const doc = await res.json();
@@ -4047,6 +4065,114 @@ async function pullPortfolioFromFirestoreRest() {
   }
 }
 
+function appendWebAiMessage(role, text, meta = "") {
+  const transcript = $("web-ai-transcript");
+  if (!transcript) return;
+  const bubble = el("div", `web-ai-msg ${role}`);
+  if (meta) bubble.append(el("span", "web-ai-meta", meta));
+  bubble.append(document.createTextNode(text));
+  transcript.append(bubble);
+  transcript.scrollTop = transcript.scrollHeight;
+}
+
+function buildWebAiDeskContext() {
+  const account = state.account || initialAccount();
+  const coins = getActiveCoins().slice(0, 6).map(c => `${c.symbol}: $${Number(c.price || 0).toFixed(2)}`);
+  return [
+    `Execution mode: ${state.simulationMode}`,
+    `Paper cash USD: ${Number(account.cash || 0).toFixed(2)}`,
+    `Open holdings: ${Object.keys(account.holdings || {}).length}`,
+    `Recent orders: ${(account.orders || []).length}`,
+    `Markets: ${coins.join(" · ") || "unavailable"}`
+  ].join("\n");
+}
+
+let webConfigLoaded = false;
+function renderWebAiStatus() {
+  if (!webConfigLoaded || $("web-ai-status")?.dataset.locked || $("web-ai-status")?.dataset.complete) return;
+  const status = getWebAiStatus();
+  const badge = $("web-ai-badge");
+  const statusEl = $("web-ai-status");
+  if (badge) {
+    badge.textContent = status.configured
+      ? (status.appCheck.hasToken ? "APP CHECK READY" : "APP CHECK CONFIGURED")
+      : "CONFIG NEEDED";
+    badge.classList.toggle("live", Boolean(status.configured));
+    badge.classList.toggle("error", !status.configured);
+  }
+  if (statusEl && !statusEl.dataset.locked) {
+    statusEl.textContent = status.configured
+      ? "Official Firebase App Check SDK ready — send a prompt to verify live AI Chat."
+      : "Chat configuration is unavailable. Reload the page to try again.";
+  }
+}
+
+async function loadFirebaseWebConfig() {
+  try {
+    const hosted = ["lg-digital.ca", "www.lg-digital.ca"].includes(location.hostname);
+    const res = await fetch(hosted ? "/firebase-web-config.json" : "/api/firebase-web-config", { cache: "no-store" });
+    if (!res.ok) return;
+    const cfg = await res.json();
+    if (!cfg || typeof cfg !== "object") return;
+    window.__LG_FIREBASE_APPCHECK__ = {
+      ...(window.__LG_FIREBASE_APPCHECK__ || {}),
+      ...cfg
+    };
+    if (isAppCheckConfigured()) {
+      await ensureAppCheckInitialized().catch(() => null);
+    }
+  } catch (_) {
+    // Report an unavailable configuration below.
+  } finally {
+    webConfigLoaded = true;
+    renderWebAiStatus();
+  }
+}
+
+async function handleWebAiChatSubmit() {
+  const input = $("web-ai-input");
+  const statusEl = $("web-ai-status");
+  const sendBtn = $("web-ai-send-btn");
+  const prompt = input?.value.trim() || "";
+  if (!prompt || sendBtn?.disabled) return;
+  if (statusEl) {
+    statusEl.dataset.locked = "1";
+    statusEl.textContent = "Requesting App Check token and Firebase AI response…";
+  }
+  if (sendBtn) sendBtn.disabled = true;
+  appendWebAiMessage("user", prompt, "OPERATOR");
+  if (input) input.value = "";
+  try {
+    await webConfigReady;
+    const result = await sendWebAiChat(prompt, buildWebAiDeskContext());
+    appendWebAiMessage("assistant", result.text, `ASSISTANT · ${result.model}`);
+    if (statusEl) statusEl.textContent = `AI Chat OK via ${result.model} · App Check enforced.`;
+    const badge = $("web-ai-badge");
+    if (badge) {
+      badge.textContent = "AI OK";
+      badge.classList.add("live");
+      badge.classList.remove("error");
+    }
+    showToast("Web AI Chat returned a live model response.");
+  } catch (err) {
+    const message = err && err.message ? err.message : String(err);
+    appendWebAiMessage("error", message, "ERROR");
+    const badge = $("web-ai-badge");
+    if (badge) {
+      badge.textContent = "CHAT ERROR";
+      badge.classList.remove("live");
+      badge.classList.add("error");
+    }
+    if (statusEl) statusEl.textContent = `AI Chat failed: ${message}`;
+  } finally {
+    if (sendBtn) sendBtn.disabled = false;
+    if (statusEl) {
+      delete statusEl.dataset.locked;
+      statusEl.dataset.complete = "1";
+    }
+  }
+}
+
 /* ---------- Event Binding ---------- */
 function renderAllPricing() {
   renderTicker();
@@ -4060,6 +4186,7 @@ function renderAllPricing() {
   renderCorrelationHeatmap();
   renderDcaSimulator();
   renderCloudSyncPanel();
+  renderWebAiStatus();
   if (!$("checkout-modal")?.hidden && $("payment-rail")?.value === "crypto") {
     renderCryptoPaymentPanel();
   }
@@ -4624,6 +4751,19 @@ function bindEvents() {
   $("cloud-rest-push-btn")?.addEventListener("click", pushPortfolioToFirestoreRest);
   $("cloud-rest-pull-btn")?.addEventListener("click", pullPortfolioFromFirestoreRest);
 
+  $("web-ai-form")?.addEventListener("submit", async event => {
+    event.preventDefault();
+    await handleWebAiChatSubmit();
+  });
+  $("web-ai-clear-btn")?.addEventListener("click", () => {
+    const transcript = $("web-ai-transcript");
+    if (transcript) transcript.replaceChildren();
+    if ($("web-ai-status")) {
+      delete $("web-ai-status").dataset.complete;
+      renderWebAiStatus();
+    }
+  });
+
   document.addEventListener("keydown", event => {
     if (event.key === "Escape") {
       closeCartDrawer();
@@ -4650,6 +4790,7 @@ renderMinerCategories();
 renderAllPricing();
 renderPaperDesk();
 bindEvents();
+const webConfigReady = loadFirebaseWebConfig();
 fetchConciergeBookingUrls();
 fetchLiveExchangeStatus().then(() => {
   if (isLiveExchangeMode() && getSelectedLiveVenueInfo().configured) {
