@@ -87,8 +87,6 @@ object AutopilotConfigStore {
     private const val KEY_LIVE_PEAK_EQUITY = "live_peak_equity_usd"
     private const val KEY_MANUAL_ENTRIES_HALTED = "manual_entries_halted"
     private const val KEY_NATIVE_STOP_ORDERS = "native_stop_orders_json"
-    private const val KEY_CYCLE_LOCK_UNTIL = "cycle_lock_until_ms"
-    private const val KEY_CYCLE_LOCK_OWNER = "cycle_lock_owner"
     private const val KEY_EXECUTION_MODE = "persisted_execution_mode"
     private const val KEY_LIVE_EXECUTION_ROUTE = "persisted_live_execution_route"
 
@@ -246,34 +244,12 @@ object AutopilotConfigStore {
     }
 
     /** Prevents MainViewModel cycle and background service from double-firing live orders. */
-    fun tryAcquireCycleLock(context: Context, owner: String, ttlMs: Long = 180_000L): Boolean {
-        val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        val now = System.currentTimeMillis()
-        val until = prefs.getLong(KEY_CYCLE_LOCK_UNTIL, 0L)
-        val currentOwner = prefs.getString(KEY_CYCLE_LOCK_OWNER, null)
-        if (until > now && !currentOwner.isNullOrBlank() && currentOwner != owner) return false
-        prefs.edit()
-            .putLong(KEY_CYCLE_LOCK_UNTIL, now + ttlMs)
-            .putString(KEY_CYCLE_LOCK_OWNER, owner)
-            .apply()
-        return true
-    }
-
-    fun releaseCycleLock(context: Context, owner: String) {
-        val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        val currentOwner = prefs.getString(KEY_CYCLE_LOCK_OWNER, null)
-        if (currentOwner == null || currentOwner == owner) {
-            prefs.edit()
-                .putLong(KEY_CYCLE_LOCK_UNTIL, 0L)
-                .remove(KEY_CYCLE_LOCK_OWNER)
-                .apply()
-        }
-    }
-
-    fun isCycleLocked(context: Context): Boolean {
-        val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        return prefs.getLong(KEY_CYCLE_LOCK_UNTIL, 0L) > System.currentTimeMillis()
-    }
+    // Both runners live in the same Android process. A slow scan must never outlive
+    // a lease, and process death must never leave a persisted lock behind.
+    private val cycle = CycleGate()
+    fun tryAcquireCycleLock(owner: String) = cycle.acquire(owner)
+    fun releaseCycleLock(owner: String) = cycle.release(owner)
+    fun isCycleLocked() = cycle.locked()
 
     fun loadCooldowns(context: Context): MutableMap<String, Long> {
         val raw = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -361,7 +337,15 @@ object AdaptiveAutopilotEngine {
         slippageBps: Double,
         minConsensus: Int = 3
     ): AutopilotEvaluatedAsset? {
-        if (candles.size < 30) return null
+        if (candles.size < 30 || !priceUsd.isFinite() || priceUsd <= 0.0 ||
+            !change24hPct.isFinite() || !volume24hUsd.isFinite() || volume24hUsd < 0 ||
+            !feeBps.isFinite() || feeBps < 0 || !slippageBps.isFinite() || slippageBps < 0 ||
+            candles.any { c ->
+                !c.open.isFinite() || !c.close.isFinite() || !c.low.isFinite() || !c.high.isFinite() ||
+                    c.low <= 0 || c.low > minOf(c.open, c.close) || c.high < maxOf(c.open, c.close) ||
+                    !c.volume.isFinite() || c.volume < 0
+            } || (1 until candles.size).any { candles[it].timestampSec <= candles[it - 1].timestampSec }
+        ) return null
         val closes = candles.map { it.close }
         val lastClose = closes.lastOrNull()?.takeIf { it > 0.0 } ?: priceUsd
         if (lastClose <= 0.0) return null
@@ -494,7 +478,7 @@ object AdaptiveAutopilotEngine {
 
         // Tighten trailing stop automatically after +10% profit to protect runners
         val effectiveTrailPct = if (peakGainPct >= 10.0) {
-            (config.trailingStopPct * 0.65).coerceAtLeast(2.0)
+            (config.trailingStopPct * 0.65).coerceAtLeast(2.0).coerceAtMost(config.trailingStopPct)
         } else {
             config.trailingStopPct
         }
@@ -550,6 +534,9 @@ object AdaptiveAutopilotEngine {
         profitScore: Double,
         config: AutopilotAdvancedConfig
     ): Double {
+        if (!cashRemainingUsd.isFinite() || !dailyRemainingUsd.isFinite() ||
+            !atrPct.isFinite() || atrPct < 0 || !profitScore.isFinite() || profitScore !in 0.0..100.0
+        ) return 0.0
         val orderCap = if (RiskProfile.isUnlimited(profile.maxOrderUsd)) {
             cashRemainingUsd
         } else {
@@ -560,7 +547,7 @@ object AdaptiveAutopilotEngine {
         } else {
             dailyRemainingUsd
         }
-        val hardCap = minOf(orderCap, cashRemainingUsd, dailyCap)
+        val hardCap = minOf(orderCap, cashRemainingUsd * 0.95, dailyCap, dailyRemainingUsd)
         if (hardCap < 10.0) return 0.0
         if (!config.volatilitySizing) return hardCap
 
@@ -568,5 +555,15 @@ object AdaptiveAutopilotEngine {
         val volScale = (2.8 / atrPct.coerceIn(1.0, 10.0)).coerceIn(0.45, 1.15)
         val convictionScale = (0.65 + ((profitScore - 50.0).coerceIn(0.0, 49.0) / 49.0) * 0.45).coerceIn(0.65, 1.10)
         return (hardCap * volScale * convictionScale).coerceIn(10.0, hardCap)
+    }
+}
+
+internal class CycleGate {
+    private val active = java.util.concurrent.atomic.AtomicReference<String?>(null)
+    fun acquire(owner: String) = active.compareAndSet(null, owner)
+    fun locked() = active.get() != null
+    fun release(owner: String) {
+        val current = active.get()
+        if (current == owner) active.compareAndSet(current, null)
     }
 }

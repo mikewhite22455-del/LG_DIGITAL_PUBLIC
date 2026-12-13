@@ -2065,7 +2065,8 @@ class LiveTradingClient {
                     throw IllegalStateException("Kraken Pro HTTP ${resp.code}")
                 }
                 val result = json?.optJSONObject("result")
-                val txid = result?.optJSONArray("txid")?.optString(0)?.ifBlank { "KRAKEN-OK" } ?: "KRAKEN-OK"
+                val txid = result?.optJSONArray("txid")?.optString(0).orEmpty()
+                check(txid.isNotBlank() && txid != "null") { "Kraken order ID unconfirmed. Verify open orders." }
                 val descr = result?.optJSONObject("descr")?.optString("order").orEmpty()
                     .ifBlank { "Kraken ${orderType.label} $side submitted" }
                 LiveOrderReceipt(
@@ -2132,7 +2133,8 @@ class LiveTradingClient {
                     throw IllegalStateException("Kraken Stop-Loss HTTP ${resp.code}")
                 }
                 val result = json?.optJSONObject("result")
-                val txid = result?.optJSONArray("txid")?.optString(0)?.ifBlank { "KRAKEN-SL" } ?: "KRAKEN-SL"
+                val txid = result?.optJSONArray("txid")?.optString(0).orEmpty()
+                check(txid.isNotBlank() && txid != "null") { "Kraken order ID unconfirmed. Verify open orders." }
                 val descr = result?.optJSONObject("descr")?.optString("order").orEmpty()
                     .ifBlank { "Kraken native stop-loss @ ${formatOrderPrice(stopPriceUsd)}" }
                 LiveOrderReceipt(
@@ -2272,6 +2274,9 @@ class LiveTradingClient {
                 if (!resp.isSuccessful) {
                     throw IllegalStateException("Kraken Cancel HTTP ${resp.code}")
                 }
+                val cancellation = json?.optJSONObject("result")
+                check(cancellation != null && cancellation.optInt("count", 0) == 1 &&
+                    !cancellation.optBoolean("pending", false)) { "Kraken cancellation unconfirmed." }
                 "Cancelled Kraken order $cleanId"
             }
         }

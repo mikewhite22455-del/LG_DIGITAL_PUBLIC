@@ -2382,7 +2382,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             if (autopilotCycleInFlight) return@launch
             val ctx = getApplication<Application>().applicationContext
-            if (!AutopilotConfigStore.tryAcquireCycleLock(ctx, autopilotCycleLockOwner)) {
+            if (!AutopilotConfigStore.tryAcquireCycleLock(autopilotCycleLockOwner)) {
                 return@launch
             }
             autopilotCycleInFlight = true
@@ -2420,7 +2420,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     }
                 }
 
-                var liveSnap = tradeSnap.liveAccountSnapshot?.takeIf { it.isSynced }
+                if (isLive && (tradeSnap.executionMode != ExecutionMode.LIVE ||
+                        tradeSnap.liveExecutionRoute != _tradeState.value.liveExecutionRoute)) return@launch
+                val liveSnap = tradeSnap.liveAccountSnapshot?.takeIf {
+                    it.isSynced && it.route == tradeSnap.liveExecutionRoute &&
+                        System.currentTimeMillis() - it.syncedAtMs in 0L..45_000L
+                }
                 if (isLive && liveSnap == null) {
                     val msg = "Autopilot waiting for synced live ${tradeSnap.liveExecutionRoute.shortBadge} balance."
                     _tradeState.update { it.copy(statusBanner = msg) }
@@ -2489,7 +2494,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 var protectionExits = 0
                 var rotationSwaps = 0
                 val manualEntriesHalted = AutopilotConfigStore.isManualEntriesHalted(ctx)
-                val entriesBlocked = drawdownLocked || manualEntriesHalted
+                val entriesBlocked = drawdownLocked || manualEntriesHalted || dailyCapHit
                 if (drawdownLocked) {
                     notes += "DRAWDOWN LOCK: protective exits remain active; new buys and profit rotation are paused."
                 } else if (manualEntriesHalted) {
@@ -2513,10 +2518,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
                 // 1. PROTECTIVE EXITS FIRST (Hard Stop-Loss, Dynamic Trailing Stop-Loss, Take-Profit Lock)
                 val closedByProtection = mutableSetOf<String>()
+                val exitAttempted = mutableSetOf<String>()
                 val managedBeforeTrade = mutableListOf<AutopilotManagedPosition>()
                 for ((sym, qty) in initialHeldMap) {
                     val px = liveHeldPrices[sym]
-                        ?: _vaultState.value.holdings.firstOrNull { it.symbol.equals(sym, ignoreCase = true) }?.avgEntryPrice
+                        ?: (if (isLive) null else _vaultState.value.holdings.firstOrNull { it.symbol.equals(sym, ignoreCase = true) }?.avgEntryPrice)
                         ?: 0.0
                     if (px <= 0.0 || qty * px < 5.0) continue
                     val entryPx = if (isLive) {
@@ -2574,14 +2580,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                                 priceUsd = px,
                                 customReason = pos.protectionReason ?: action
                             )
+                            exitAttempted.add(sym)
                             notes += "[$action] $resMsg"
                             val filled = resMsg.startsWith("Adaptive SELL") || resMsg.startsWith("LIVE Adaptive SELL")
                             if (filled) {
                                 protectionExits++
                                 val soldQty = (sellUsd / px).coerceAtMost(remainingQtyBySym[sym] ?: qty)
                                 remainingQtyBySym[sym] = ((remainingQtyBySym[sym] ?: qty) - soldQty).coerceAtLeast(0.0)
-                                // Free buying power for same-cycle rotation/entries in LIVE and paper.
-                                cashRemaining += sellUsd * 0.999
+                                // Live proceeds must appear in a new balance snapshot.
+                                if (!isLive) cashRemaining += sellUsd * 0.999
                                 postAutopilotFillNotification("Autopilot $action · $sym", resMsg)
                                 if (isPartial) {
                                     tpTrimmed.add(sym)
@@ -2610,8 +2617,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 // 2. FULL ENSEMBLE PROFIT SCAN across connected exchange + ALL remaining held coins
                 var evaluatedAssets = emptyList<com.example.domain.engine.AutopilotEvaluatedAsset>()
                 var opps = _tradeState.value.adaptiveOpportunities
-                val scanStale = forceFreshScan || opps.isEmpty() || (nowMs - _tradeState.value.lastExchangeScanMs) > 75_000L
+                val scanStale = isLive || forceFreshScan || opps.isEmpty() || (nowMs - _tradeState.value.lastExchangeScanMs) > 75_000L
                 if (scanStale) {
+                    opps = emptyList()
                     _tradeState.update {
                         it.copy(statusBanner = "Ensemble scanning ${tradeSnap.connectedExchange.displayName} (${fiat.code}) across all 11 strategies + ${remainingHeldSymbols.size} held coins...")
                     }
@@ -2684,7 +2692,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
                 // 3. ENSEMBLE STRATEGY SELL EXITS for remaining held coins
                 val sellCandidates = opps
-                    .filter { it.symbol.uppercase() in remainingHeldSymbols && it.signalAction == SignalAction.SELL }
+                    .filter { it.symbol.uppercase() in remainingHeldSymbols && it.symbol.uppercase() !in exitAttempted && it.signalAction == SignalAction.SELL }
                     .distinctBy { it.symbol.uppercase() }
                 val confirmedSells = mutableListOf<AdaptiveOpportunity>()
                 for (opp in sellCandidates) {
@@ -2699,6 +2707,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     val orderUsd = qty * price
                     if (orderUsd < 10.0) continue
                     val result = placeAutopilotOrder(opp, isBuy = false, orderUsd = orderUsd, tradeSnap = tradeSnap, fiat = fiat, fx = fx, priceUsd = price)
+                    exitAttempted.add(sym)
                     notes += result
                     if (result.startsWith("Adaptive SELL") || result.startsWith("LIVE Adaptive SELL")) {
                         soldBySignal.add(sym)
@@ -2707,7 +2716,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         entryPrices.remove(sym)
                         tpTrimmed.remove(sym)
                         cooldowns[sym] = nowMs
-                        cashRemaining += orderUsd * 0.999
+                        if (!isLive) cashRemaining += orderUsd * 0.999
                         postAutopilotFillNotification("Autopilot SELL $sym", result)
                     }
                 }
@@ -2719,18 +2728,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     credentialStore.getCredentials() else null
                 val eligibleBuyCandidates = opps
                     .filter { opp ->
-                        if (entriesBlocked) return@filter false
+                        if ((isLive && exitAttempted.isNotEmpty()) || entriesBlocked || opp.profitScore < 64.0 || !opp.profitScore.isFinite()) return@filter false
                         if (krakenCreds != null && liveTradingClient.restrictedBuy(krakenCreds, opp.symbol)) return@filter false
                         val sym = opp.symbol.uppercase()
                         val lastActionAt = cooldowns[sym] ?: 0L
                         val onCooldown = cooldownMs > 0L && (nowMs - lastActionAt) < cooldownMs
-                        opp.signalAction == SignalAction.BUY && sym !in stillHeld && sym !in closedByProtection && !onCooldown
+                        opp.signalAction == SignalAction.BUY && sym !in initialHeldMap && sym !in stillHeld && sym !in closedByProtection && !onCooldown
                     }
                     .distinctBy { it.symbol.uppercase() }
 
-                if (cfg.autoProfitRotation && stillHeld.size >= maxCoins && eligibleBuyCandidates.isNotEmpty()) {
+                if (cfg.autoProfitRotation && exitAttempted.isEmpty() && stillHeld.size == maxCoins && eligibleBuyCandidates.isNotEmpty()) {
                     val topBuy = eligibleBuyCandidates.first()
-                    val weakestHeldSym = stillHeld.minByOrNull { sym ->
+                    val weakestHeldSym = stillHeld.filter { sym -> opps.any { it.symbol.equals(sym, true) } }.minByOrNull { sym ->
                         opps.firstOrNull { it.symbol.equals(sym, ignoreCase = true) }?.profitScore ?: 50.0
                     }
                     if (weakestHeldSym != null) {
@@ -2777,7 +2786,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                                     entryPrices.remove(weakestHeldSym)
                                     tpTrimmed.remove(weakestHeldSym)
                                     cooldowns[weakestHeldSym] = nowMs
-                                    cashRemaining += rotSellUsd * 0.999
+                                    if (!isLive) cashRemaining += rotSellUsd * 0.999
                                     postAutopilotFillNotification("Profit Rotation $weakestHeldSym -> ${topBuy.symbol}", rotRes)
                                 }
                             }
@@ -2786,7 +2795,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
 
                 // 5. VOLATILITY-ADJUSTED BUY ENTRIES for open slots
-                val buySlots = (maxCoins - stillHeld.size).coerceAtLeast(0)
+                val buySlots = if (isLive && rotationSwaps > 0) 0 else (maxCoins - stillHeld.size).coerceAtLeast(0)
                 val confirmedBuys = mutableListOf<AdaptiveOpportunity>()
                 for (opp in eligibleBuyCandidates) {
                     if (confirmedBuys.size >= buySlots) break
@@ -2809,8 +2818,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 for (opp in confirmedBuys) {
                     if (cfg.maxSpreadBps > 0) {
                         val liveSpreadBps = apiClient.fetchLiveSpreadBps(opp.symbol)
-                        if (liveSpreadBps != null && liveSpreadBps > cfg.maxSpreadBps) {
-                            val skipMsg = "Spread guard skipped BUY ${opp.symbol}: live spread ${liveSpreadBps.toInt()} bps > ${cfg.maxSpreadBps} bps max."
+                        if (liveSpreadBps == null || !liveSpreadBps.isFinite() || liveSpreadBps < 0 || liveSpreadBps > cfg.maxSpreadBps) {
+                            val skipMsg = "Spread guard skipped BUY ${opp.symbol}: live spread ${liveSpreadBps?.toInt() ?: "unknown"} bps, ${cfg.maxSpreadBps} bps max."
                             notes += skipMsg
                             repository.logMemory("SPREAD_GUARD_SKIP", opp.symbol, skipMsg)
                             continue
@@ -2884,10 +2893,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 syncHomeScreenWidgets((_marketsState.value.tickersState as? UiState.Success)?.data.orEmpty())
             } finally {
                 autopilotCycleInFlight = false
-                AutopilotConfigStore.releaseCycleLock(
-                    getApplication<Application>().applicationContext,
-                    autopilotCycleLockOwner
-                )
+                AutopilotConfigStore.releaseCycleLock(autopilotCycleLockOwner)
                 _tradeState.update {
                     it.copy(autopilotTelemetry = it.autopilotTelemetry.copy(isCycleRunning = false))
                 }
@@ -2897,8 +2903,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private suspend fun passesAutopilotHtf(enabled: Boolean, opp: AdaptiveOpportunity): Boolean {
         if (!enabled || opp.signalAction == SignalAction.HOLD) return true
-        val h4 = apiClient.fetchCandles(opp.symbol, ChartTimeframe.H4).getOrNull() ?: return true
-        if (h4.size < 30) return true
+        val h4 = apiClient.fetchCandles(opp.symbol, ChartTimeframe.H4).getOrNull() ?: return opp.signalAction != SignalAction.BUY
+        if (h4.size < 30) return opp.signalAction != SignalAction.BUY
         val htfSig = TechnicalEngine.evaluateStrategy(h4, StrategyType.TREND_CROSS)
         if (htfSig.action != SignalAction.HOLD && htfSig.action != opp.signalAction) {
             repository.logMemory(
@@ -2941,11 +2947,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             // Cancel any tracked Kraken resting stop-loss before selling so exchange funds are unlocked.
             if (!isBuy && tradeSnap.liveExecutionRoute == LiveExecutionRoute.KRAKEN_DIRECT) {
                 val stopOrders = AutopilotConfigStore.loadNativeStopOrderIds(ctx)
-                val existingStopTxid = stopOrders.remove(symUpper)
+                val existingStopTxid = stopOrders[symUpper]
                 if (!existingStopTxid.isNullOrBlank()) {
-                    runCatching { liveTradingClient.cancelKrakenOrder(existingStopTxid, creds) }
+                    if (liveTradingClient.cancelKrakenOrder(existingStopTxid, creds).isFailure) {
+                        return "SELL paused for $symUpper. Verify the existing Kraken stop order."
+                    }
+                    stopOrders.remove(symUpper)
                     AutopilotConfigStore.saveNativeStopOrderIds(ctx, stopOrders)
                 }
+            }
+            if (isBuy && (AutopilotConfigStore.isManualEntriesHalted(ctx) ||
+                    _tradeState.value.executionMode != ExecutionMode.LIVE ||
+                    _tradeState.value.liveExecutionRoute != tradeSnap.liveExecutionRoute)) {
+                return "BUY paused because execution settings changed."
             }
             return liveTradingClient.executeLiveOrder(
                 route = tradeSnap.liveExecutionRoute,

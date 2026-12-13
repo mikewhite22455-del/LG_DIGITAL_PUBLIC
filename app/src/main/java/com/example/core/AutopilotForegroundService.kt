@@ -172,7 +172,7 @@ class AutopilotForegroundService : Service() {
                     }
 
                     // Avoid colliding with the in-app live autopilot cycle.
-                    if (AutopilotConfigStore.isCycleLocked(applicationContext)) {
+                    if (AutopilotConfigStore.isCycleLocked()) {
                         updateNotification(
                             if (isLive) "LIVE (${route.shortBadge})" else "PAPER",
                             profileName,
@@ -180,14 +180,15 @@ class AutopilotForegroundService : Service() {
                         )
                         return@runCatching
                     }
-                    if (!AutopilotConfigStore.tryAcquireCycleLock(applicationContext, "bg_service", ttlMs = 100_000L)) {
+                    if (!AutopilotConfigStore.tryAcquireCycleLock("bg_service")) {
                         return@runCatching
                     }
 
+                    try {
                     val cfg = AutopilotConfigStore.loadConfig(applicationContext)
                     val profile = RiskProfile.entries.firstOrNull { it.label == acct.riskProfile } ?: RiskProfile.MEDIUM
                     val paperHoldings = db.appDao().observeHoldings().first()
-                    val openPaperOrders = PaperOpenOrderStore.loadOrders(applicationContext)
+                    val openPaperOrders = if (isLive) emptyList() else PaperOpenOrderStore.loadOrders(applicationContext)
                     val liveExchange = when (route) {
                         LiveExecutionRoute.KRAKEN_DIRECT -> ConnectedExchange.KRAKEN
                         LiveExecutionRoute.COINBASE_DIRECT -> ConnectedExchange.COINBASE
@@ -228,6 +229,10 @@ class AutopilotForegroundService : Service() {
                             spotPricesUsd = seedPrices,
                             usdToCadRate = 1.38
                         ).getOrNull()?.takeIf { it.isSynced }
+                        if (liveSnap == null || liveSnap.route != route) {
+                            _statusText.value = "Live sync unavailable. Check exchange positions."
+                            return@runCatching
+                        }
                         if (liveSnap != null) {
                             liveCashUsd = liveSnap.availableCashUsd
                             val hasUnpricedHolding = liveSnap.holdings.any { it.quantity > 1e-8 && it.priceUsd <= 0.0 } &&
@@ -278,7 +283,7 @@ class AutopilotForegroundService : Service() {
                     val priceBySym = tickers.filter { it.priceUsd > 0.0 }.associate { it.symbol.uppercase(Locale.US) to it.priceUsd }.toMutableMap()
 
                     // 1. Evaluate Paper resting Limit / Stop-Limit / Take-Profit orders
-                    if (openPaperOrders.isNotEmpty()) {
+                    if (!isLive && openPaperOrders.isNotEmpty()) {
                         val remaining = mutableListOf<com.example.domain.engine.OpenOrderItem>()
                         var changed = false
                         openPaperOrders.forEach { ord ->
@@ -350,9 +355,13 @@ class AutopilotForegroundService : Service() {
                                 val resOk = if (isLive) {
                                     if (route == LiveExecutionRoute.KRAKEN_DIRECT) {
                                         val stopIds = AutopilotConfigStore.loadNativeStopOrderIds(applicationContext)
-                                        val stopTxid = stopIds.remove(sym)
+                                        val stopTxid = stopIds[sym]
                                         if (!stopTxid.isNullOrBlank()) {
-                                            runCatching { liveClient.cancelKrakenOrder(stopTxid, creds) }
+                                            if (liveClient.cancelKrakenOrder(stopTxid, creds).isFailure) {
+                                                repo.logMemory("STOP_CANCEL_FAILED", sym, "Verify Kraken stop before selling.")
+                                                return@forEach
+                                            }
+                                            stopIds.remove(sym)
                                             AutopilotConfigStore.saveNativeStopOrderIds(applicationContext, stopIds)
                                         }
                                     }
@@ -387,7 +396,7 @@ class AutopilotForegroundService : Service() {
                                 }
                                 if (resOk) {
                                     actionsTaken++
-                                    liveCashUsd += sellUsd * 0.999
+                                    if (!isLive) liveCashUsd += sellUsd * 0.999
                                     if (isPartial) {
                                         tpTrimmed.add(sym)
                                         val leftQty = (h.quantity * 0.50).coerceAtLeast(0.0)
@@ -446,9 +455,14 @@ class AutopilotForegroundService : Service() {
                                 minConsensus = cfg.minConsensusStrategies
                             ) ?: continue
                             if (eval.consensusAction == SignalAction.BUY && eval.opportunity.profitScore >= 64.0) {
+                                if (acct.htfConfirmation) {
+                                    val h4 = apiClient.fetchCandles(sym, ChartTimeframe.H4).getOrNull() ?: continue
+                                    if (h4.size < 30 || TechnicalEngine.evaluateStrategy(h4,
+                                            com.example.domain.models.StrategyType.TREND_CROSS).action == SignalAction.SELL) continue
+                                }
                                 if (cfg.maxSpreadBps > 0) {
                                     val liveSpread = apiClient.fetchLiveSpreadBps(sym)
-                                    if (liveSpread != null && liveSpread > cfg.maxSpreadBps) continue
+                                    if (liveSpread == null || !liveSpread.isFinite() || liveSpread < 0 || liveSpread > cfg.maxSpreadBps) continue
                                 }
                                 val dailyRemainingUsd = if (RiskProfile.isUnlimited(profile.maxDailyNotionalUsd)) {
                                     liveCashUsd
@@ -467,6 +481,10 @@ class AutopilotForegroundService : Service() {
                                     val px = eval.opportunity.priceUsd
                                     val strategyId = "adaptive_${eval.opportunity.recommendedStrategy.id}"
                                     val reason = "BG Autopilot Ensemble BUY: ${eval.opportunity.reason}"
+                                    if (AutopilotConfigStore.isManualEntriesHalted(applicationContext) ||
+                                        AutopilotConfigStore.loadExecutionMode(applicationContext) != currentMode ||
+                                        AutopilotConfigStore.loadLiveExecutionRoute(applicationContext) != route ||
+                                        db.appDao().observeAccount().first()?.autopilotRunning != true) break
                                     val buyOk = if (isLive) {
                                         liveClient.executeLiveOrder(
                                             route = route,
@@ -539,7 +557,6 @@ class AutopilotForegroundService : Service() {
                     AutopilotConfigStore.saveEntryPrices(applicationContext, entryPrices)
                     AutopilotConfigStore.saveTpTrimmedSymbols(applicationContext, tpTrimmed)
                     AutopilotConfigStore.saveCooldowns(applicationContext, cooldowns)
-                    AutopilotConfigStore.releaseCycleLock(applicationContext, "bg_service")
 
                     if (scannedMarketsCount > 0) {
                         _lastScanMarketsCount.value = scannedMarketsCount
@@ -563,8 +580,12 @@ class AutopilotForegroundService : Service() {
                     if (cycleCounter % 5 == 1) {
                         runCatching { HomeMineWatchdog.runHealthCheck(applicationContext) }
                     }
+                    } finally {
+                        AutopilotConfigStore.releaseCycleLock("bg_service")
+                    }
                 }.onFailure {
-                    AutopilotConfigStore.releaseCycleLock(applicationContext, "bg_service")
+                    if (it is kotlinx.coroutines.CancellationException) throw it
+                    _statusText.value = "Autopilot cycle interrupted. Verify positions and orders."
                 }
 
                 delay(60_000L)
