@@ -1,6 +1,6 @@
-# LG Digital — Google Play Store Launch Kit (v2.5.17)
+# LG Digital — Google Play Store Launch Kit (v2.5.18)
 
-Draft copy, proposed Play Console answers, asset specs, and launch checklist for **LG Digital** (`com.aistudio.lgdigital.kxrmqp`, `versionCode 44`, `versionName 2.5.17`).
+Draft copy, proposed Play Console answers, asset specs, and launch checklist for **LG Digital** (`com.aistudio.lgdigital.kxrmqp`, `versionCode 45`, `versionName 2.5.18`).
 
 ---
 
@@ -27,9 +27,9 @@ Adaptive Miner lets you compare estimated mining revenue with costs such as powe
 Use Paper Mode to explore the app without funding an exchange account.
 ```
 
-### What's New (Release Notes — v2.5.17)
+### What's New (Release Notes — v2.5.18)
 ```text
-Improved Autopilot order recovery and stop handling, corrected paper trading fees and backtest reporting, and clarified mining estimates when quotes are missing or stale.
+Added Android background timeout handling and clearer monitoring status. Improved Autopilot order recovery and stop handling, corrected paper trading fees and backtest reporting, and clarified mining estimates when quotes are missing or stale.
 ```
 
 ---
