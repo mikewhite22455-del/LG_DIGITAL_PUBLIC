@@ -1483,6 +1483,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun setExecutionMode(mode: ExecutionMode) {
+        val route = _tradeState.value.liveExecutionRoute
+        if (mode == ExecutionMode.LIVE && route.isReadOnly) {
+            _tradeState.update { it.copy(statusBanner = "${route.shortBadge} is read-only. Live trading not enabled.") }
+            return
+        }
         val ctx = getApplication<Application>().applicationContext
         // Persist permanently so LIVE mode never reverts to PAPER when the app closes or restarts.
         AutopilotConfigStore.saveExecutionMode(ctx, mode)
@@ -1539,6 +1544,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun selectLiveExecutionRoute(route: LiveExecutionRoute) {
+        if (route.isReadOnly && _tradeState.value.executionMode == ExecutionMode.LIVE) {
+            _tradeState.update {
+                it.copy(statusBanner = "Switch to Paper Mode before selecting ${route.shortBadge} read-only sync.")
+            }
+            return
+        }
         val ctx = getApplication<Application>().applicationContext
         AutopilotConfigStore.saveLiveExecutionRoute(ctx, route)
         val creds = _exchangeConfigState.value.credentials
@@ -1567,7 +1578,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
             )
         }
-        if (isLive) {
+        if (isLive || route.isReadOnly) {
             refreshLiveAccountBalance(silent = false)
         }
         if (_vaultState.value.account.autopilotRunning || com.example.core.AutopilotForegroundService.isRunning.value) {
@@ -2559,6 +2570,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 val fx = tradeSnap.usdToCadRate
                 val isLive = tradeSnap.executionMode == ExecutionMode.LIVE
 
+                if (isLive && initialRoute.isReadOnly) {
+                    val msg = "${initialRoute.shortBadge} is read-only. No live orders sent."
+                    _tradeState.update { it.copy(statusBanner = msg) }
+                    refreshAutopilotTelemetrySnapshot(lastSummaryOverride = msg)
+                    return@launch
+                }
                 if (!acct.autopilotRunning && !bypassArmedCheck) {
                     refreshAutopilotTelemetrySnapshot()
                     return@launch
@@ -2571,14 +2588,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     return@launch
                 }
 
-                // LIVE: refresh balance if missing/stale so qty + cash are accurate before orders.
-                if (isLive) {
-                    val snapAge = System.currentTimeMillis() - (tradeSnap.liveAccountSnapshot?.syncedAtMs ?: 0L)
-                    if (tradeSnap.liveAccountSnapshot?.isSynced != true || snapAge > 45_000L) {
-                        refreshLiveAccountBalance(silent = true)
-                        delay(250)
-                        tradeSnap = _tradeState.value
-                    }
+                // Fetch quantities directly when the UI book is stale or couldn't value CAD.
+                // A partial valuation stays local to this protection cycle.
+                if (isLive && !ExecutionChecks.currentBook(
+                        tradeSnap.liveAccountSnapshot, initialRoute, System.currentTimeMillis())) {
+                    val snap = liveTradingClient.fetchLiveAccountBalance(
+                        route = initialRoute,
+                        stored = credentialStore.getCredentials(),
+                        spotPricesUsd = buildSpotPriceMap(),
+                        usdToCadRate = apiClient.optimizerFxRate(),
+                        allowExitOnlyOnMissingCadFx = true
+                    ).getOrNull()
+                    tradeSnap = _tradeState.value.copy(liveAccountSnapshot = snap)
                 }
 
                 if (tradeSnap.executionMode != _tradeState.value.executionMode ||
@@ -2599,7 +2620,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 // Guard: never trigger a false drawdown lock right after a buy if a held coin lacks a live price yet.
                 val savedEntriesForDd = AutopilotConfigStore.loadEntryPrices(ctx)
                 var drawdownLocked = false
-                if (isLive) {
+                if (isLive && liveSnap?.exitOnly != true) {
                     val (liveEquity, hasUnpricedHolding) = effectiveLiveEquityForDrawdown(
                         snap = liveSnap,
                         fallbackEquity = tradeSnap.liveEquityUsd,
@@ -2620,7 +2641,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                             )
                         }
                     }
-                } else if (_vaultState.value.currentDrawdownPct >= acct.maxDrawdownPct) {
+                } else if (!isLive && _vaultState.value.currentDrawdownPct >= acct.maxDrawdownPct) {
                     drawdownLocked = true
                     repository.logMemory("DRAWDOWN_LOCK", tradeSnap.symbol, "Portfolio drawdown limit reached at ${"%.2f".format(_vaultState.value.currentDrawdownPct)}% DD; protective exits remain active and new buys are paused.")
                 }
@@ -2773,6 +2794,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 AutopilotConfigStore.saveEntryPrices(ctx, entryPrices)
                 AutopilotConfigStore.saveTpTrimmedSymbols(ctx, tpTrimmed)
                 AutopilotConfigStore.saveCooldowns(ctx, cooldowns)
+
+                if (isLive && liveSnap?.exitOnly == true) {
+                    val msg = liveSnap.statusMessage + notes.takeIf { it.isNotEmpty() }
+                        ?.joinToString(separator = " · ", prefix = " · ").orEmpty()
+                    _tradeState.update { it.copy(statusBanner = msg) }
+                    refreshAutopilotTelemetrySnapshot(
+                        lastSummaryOverride = msg, incrementCycle = true, protectionExitsAdded = protectionExits
+                    )
+                    return@launch
+                }
 
                 val remainingHeldSymbols = remainingQtyBySym
                     .filter { (sym, qty) -> sym !in closedByProtection && qty * (liveHeldPrices[sym] ?: 0.0) >= 10.0 }
@@ -3123,6 +3154,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
             if (isBuy) {
                 val book = tradeSnap.liveAccountSnapshot ?: return "BUY skipped. Sync account."
+                if (book.exitOnly) return "BUY skipped. CAD exchange rate unavailable."
                 if (!book.isSynced || book.route != tradeSnap.liveExecutionRoute ||
                     book.holdings.any { it.symbol.equals(symUpper, true) && it.quantity > 0 }) {
                     return "BUY skipped. Verify account and existing holdings."

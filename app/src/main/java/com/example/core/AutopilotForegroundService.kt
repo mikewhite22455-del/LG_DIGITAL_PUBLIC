@@ -175,6 +175,13 @@ class AutopilotForegroundService : Service() {
                         return@runCatching
                     }
 
+                    if (isLive && route.isReadOnly) {
+                        val message = "${route.shortBadge} is read-only. No live orders sent."
+                        _statusText.value = message
+                        updateNotification("READ ONLY", profileName, message)
+                        return@runCatching
+                    }
+
                     // Avoid colliding with the in-app live autopilot cycle.
                     if (AutopilotConfigStore.isCycleLocked()) {
                         updateNotification(
@@ -234,20 +241,21 @@ class AutopilotForegroundService : Service() {
                             route = route,
                             stored = creds,
                             spotPricesUsd = seedPrices,
-                            usdToCadRate = apiClient.optimizerFxRate()
+                            usdToCadRate = apiClient.optimizerFxRate(),
+                            allowExitOnlyOnMissingCadFx = true
                         ).getOrNull()?.takeIf { it.isSynced }
                         if (liveSnap == null || liveSnap.route != route) {
                             _statusText.value = "Live sync unavailable. Check exchange positions."
                             return@runCatching
                         }
-                        if (liveSnap != null) {
+                        run {
                             liveCashUsd = liveSnap.availableCashUsd
                             syncedBook = liveSnap
                             liveEquityUsd = liveSnap.totalEquityUsd
                             val hasUnpricedHolding = liveSnap.holdings.any { it.quantity > 1e-8 && it.priceUsd <= 0.0 } &&
                                 liveSnap.totalEquityUsd <= liveSnap.availableCashUsd + liveSnap.holdings.sumOf { it.valueUsd } + 1.0
                             val liveEq = liveSnap.totalEquityUsd
-                            if (liveEq > 0.0 && !hasUnpricedHolding) {
+                            if (!liveSnap.exitOnly && liveEq > 0.0 && !hasUnpricedHolding) {
                                 val peak = max(AutopilotConfigStore.loadLivePeakEquityUsd(applicationContext), liveEq)
                                 AutopilotConfigStore.saveLivePeakEquityUsd(applicationContext, peak)
                                 val liveDd = ((peak - liveEq) / peak) * 100.0
@@ -472,11 +480,12 @@ class AutopilotForegroundService : Service() {
                     } else {
                         mutableSetOf()
                     }
-                    val scanFx = apiClient.optimizerFxRate()
-                    val scan = apiClient.scanEntireExchangeMarket(liveExchange, scanFx).getOrNull()
+                    val exitOnly = syncedBook?.exitOnly == true
+                    val scan = if (exitOnly) null else
+                        apiClient.scanEntireExchangeMarket(liveExchange, apiClient.optimizerFxRate()).getOrNull()
                     val scannedMarketsCount = scan?.totalMarketsScanned ?: 0
                     val topScannedSymbol = scan?.candidates?.firstOrNull()?.symbol?.uppercase(Locale.US)
-                    if (exitNotice == null && (!isLive || actionsTaken == 0) && !drawdownLocked && !manualEntriesHalted && openCount < cfg.maxConcurrentCoins && liveCashUsd >= 10.0) {
+                    if (!exitOnly && exitNotice == null && (!isLive || actionsTaken == 0) && !drawdownLocked && !manualEntriesHalted && openCount < cfg.maxConcurrentCoins && liveCashUsd >= 10.0) {
                         val topCand = scan?.candidates?.take(12).orEmpty()
                         for (tk in topCand) {
                             val sym = tk.symbol.uppercase(Locale.US)
@@ -649,6 +658,7 @@ class AutopilotForegroundService : Service() {
                     } else ""
                     val detail = when {
                         exitNotice != null -> exitNotice.orEmpty()
+                        exitOnly -> "Exit-only · CAD exchange rate unavailable; new buys paused."
                         entryBlock != null -> "Buy skipped. $entryBlock"
                         drawdownLocked -> "Drawdown lock · $openCount slots used; new buys paused.$scanTag"
                         manualEntriesHalted -> "Exit-Only · $openCount slots used; new buys paused.$scanTag"

@@ -64,12 +64,18 @@ fun LiveServerAndExecutionCard(
     modifier: Modifier = Modifier
 ) {
     val isLive = state.executionMode == ExecutionMode.LIVE
+    val ndaxReadOnly = state.liveExecutionRoute == LiveExecutionRoute.NDAX_DIRECT
+    val routeReadOnly = state.liveExecutionRoute.isReadOnly
     val liveSnap = state.liveAccountSnapshot
     val fiat = state.baseCurrency
     val fx = state.usdToCadRate
 
     CyberFrameCard(
-        title = if (isLive) "LIVE EXECUTION ENGINE · ARMED" else "LIVE EXECUTION ROUTE",
+        title = when {
+            routeReadOnly -> "${state.liveExecutionRoute.shortBadge} · READ ONLY"
+            isLive -> "LIVE EXECUTION ENGINE · ARMED"
+            else -> "LIVE EXECUTION ROUTE"
+        },
         modifier = modifier
     ) {
         // 1. PAPER vs LIVE mode switch
@@ -109,7 +115,7 @@ fun LiveServerAndExecutionCard(
                         color = if (isLive) LgColors.Turquoise else LgColors.BorderHairline,
                         shape = RoundedCornerShape(10.dp)
                     )
-                    .clickable { if (!isLive) onRequestArmLive() }
+                    .clickable(enabled = !routeReadOnly) { if (!isLive) onRequestArmLive() }
                     .testTag("mode_switch_live"),
                 contentAlignment = Alignment.Center
             ) {
@@ -124,7 +130,11 @@ fun LiveServerAndExecutionCard(
                         modifier = Modifier.size(16.dp)
                     )
                     Text(
-                        text = if (isLive) "LIVE ARMED" else "SWITCH TO LIVE",
+                        text = when {
+                            routeReadOnly -> "READ ONLY"
+                            isLive -> "LIVE ARMED"
+                            else -> "SWITCH TO LIVE"
+                        },
                         style = TabLabelTextStyle,
                         color = if (isLive) LgColors.Turquoise else LgColors.GoldBright
                     )
@@ -132,8 +142,8 @@ fun LiveServerAndExecutionCard(
             }
         }
 
-        // Immediate Live Exchange Balance & Budget Readout when LIVE is armed
-        if (isLive) {
+        // Ndax balances can be refreshed without arming Live.
+        if (isLive || ndaxReadOnly) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -150,7 +160,7 @@ fun LiveServerAndExecutionCard(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "LIVE ${state.liveExecutionRoute.shortBadge} BALANCE",
+                            text = if (ndaxReadOnly) "NDAX ACCOUNT BALANCE" else "LIVE ${state.liveExecutionRoute.shortBadge} BALANCE",
                             style = MaterialTheme.typography.labelSmall,
                             color = LgColors.Turquoise,
                             fontWeight = FontWeight.Bold
@@ -192,14 +202,14 @@ fun LiveServerAndExecutionCard(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     MetricTile(
-                        label = "Live Portfolio",
-                        value = Formatters.formatFiat(state.liveEquityUsd, fiat, fx),
+                        label = if (ndaxReadOnly) "Account Value" else "Live Portfolio",
+                        value = if (ndaxReadOnly && liveSnap?.isSynced != true) "—" else Formatters.formatFiat(state.liveEquityUsd, fiat, fx),
                         valueColor = LgColors.CyanGlow,
                         modifier = Modifier.weight(1f)
                     )
                     MetricTile(
-                        label = "Live Trading Budget",
-                        value = Formatters.formatFiat(state.liveAvailableCashUsd, fiat, fx),
+                        label = if (ndaxReadOnly) "Available Balance" else "Live Trading Budget",
+                        value = if (ndaxReadOnly && liveSnap?.isSynced != true) "—" else Formatters.formatFiat(state.liveAvailableCashUsd, fiat, fx),
                         valueColor = LgColors.GoldBright,
                         modifier = Modifier.weight(1f)
                     )
@@ -248,7 +258,8 @@ fun LiveServerAndExecutionCard(
                     )
                     StatusPill(
                         text = when {
-                            ready -> "READY"
+                            route.isReadOnly && ready -> "READ ONLY"
+                            ready -> "KEYS SAVED"
                             route == LiveExecutionRoute.DYDX_DIRECT -> "ADD WALLET"
                             else -> "ADD KEYS"
                         },

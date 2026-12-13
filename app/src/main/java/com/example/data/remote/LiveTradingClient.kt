@@ -19,6 +19,7 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.WebSocket
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.URLEncoder
@@ -44,9 +45,12 @@ import com.example.core.KrakenBuyGuard
  *
  * Security notes:
  *  - Secrets, signatures, and Authorization headers are never logged or leaked into error strings.
- *  - All endpoints enforce strict HTTPS and finite positive input validation.
+ *  - Exchange requests use TLS and finite positive input validation.
  */
-class LiveTradingClient(private val marketJournal: KrakenMarketJournal? = null) {
+class LiveTradingClient(
+    private val marketJournal: KrakenMarketJournal? = null,
+    private val ndaxSocketFactory: WebSocket.Factory? = null
+) {
     private fun journal() = checkNotNull(marketJournal) { "Kraken market journal unavailable." }
 
     suspend fun pendingExitBlock(symbol: String): String? = withContext(Dispatchers.IO) {
@@ -196,7 +200,7 @@ class LiveTradingClient(private val marketJournal: KrakenMarketJournal? = null) 
                 route = LiveExecutionRoute.NDAX_DIRECT,
                 isConfigured = ndaxReady,
                 detail = if (ndaxReady) {
-                    if (stored.hasNdax) "NDAX Canada API active (Encrypted DataStore)" else "NDAX Canada API active (Secrets)"
+                    "Ndax read-only credentials configured. Test the connection in Exchange Configuration."
                 } else {
                     "Configure NDAX User ID, API Key & Secret in Exchange Configuration"
                 }
@@ -238,7 +242,7 @@ class LiveTradingClient(private val marketJournal: KrakenMarketJournal? = null) 
 
     /**
      * Verifies real-time connectivity for an exchange using stored encrypted keys (or BuildConfig fallback),
-     * measuring round-trip HTTPS latency and distinguishing NOT_CONFIGURED, CONNECTED, and ERROR states.
+     * measuring round-trip latency and distinguishing NOT_CONFIGURED, CONNECTED, and ERROR states.
      */
     suspend fun verifyExchangeConnectivity(
         exchangeId: String,
@@ -334,7 +338,8 @@ class LiveTradingClient(private val marketJournal: KrakenMarketJournal? = null) 
                 throw IllegalStateException("Kraken Pro returned HTTP ${resp.code}")
             }
             val result = json?.optJSONObject("result")
-            val assetCount = result?.length() ?: 0
+            check(errors != null && result != null) { "Kraken did not return a valid balance response." }
+            val assetCount = result.length()
             return "Kraken Pro Verified · $assetCount spot asset balances synced"
         }
     }
@@ -370,7 +375,8 @@ class LiveTradingClient(private val marketJournal: KrakenMarketJournal? = null) 
                 throw IllegalStateException("Coinbase auth failed: $msg")
             }
             val accounts = json?.optJSONArray("accounts")
-            val count = accounts?.length() ?: 0
+                ?: error("Coinbase did not return a brokerage account list.")
+            val count = accounts.length()
             return "Coinbase Verified · $count brokerage accounts connected"
         }
     }
@@ -402,11 +408,12 @@ class LiveTradingClient(private val marketJournal: KrakenMarketJournal? = null) 
             val raw = resp.body?.string().orEmpty()
             val json = runCatching { JSONObject(raw) }.getOrNull()
             val code = json?.optString("code").orEmpty()
-            if (!resp.isSuccessful || (code.isNotBlank() && code != "200000")) {
+            if (!resp.isSuccessful || code != "200000") {
                 throw IllegalStateException("KuCoin auth failed: ${json?.optString("msg") ?: "HTTP ${resp.code}"}")
             }
             val dataArr = json?.optJSONArray("data")
-            val count = dataArr?.length() ?: 0
+                ?: error("KuCoin did not return a trade account list.")
+            val count = dataArr.length()
             return "KuCoin Verified · $count trade accounts active"
         }
     }
@@ -441,7 +448,8 @@ class LiveTradingClient(private val marketJournal: KrakenMarketJournal? = null) 
                 throw IllegalStateException("Bitstamp auth failed: $msg")
             }
             val arr = runCatching { JSONArray(raw) }.getOrNull()
-            return "Bitstamp Verified · ${arr?.length() ?: 0} currency balances active"
+                ?: error("Bitstamp did not return a balance list.")
+            return "Bitstamp Verified · ${arr.length()} currency balances active"
         }
     }
 
@@ -466,14 +474,13 @@ class LiveTradingClient(private val marketJournal: KrakenMarketJournal? = null) 
                 throw IllegalStateException("Binance auth failed: ${json?.optString("msg") ?: "HTTP ${resp.code}"}")
             }
             val balances = json?.optJSONArray("balances")
+                ?: error("Binance did not return a balance list for this account.")
             var nonZero = 0
-            if (balances != null) {
-                for (i in 0 until balances.length()) {
-                    val b = balances.optJSONObject(i) ?: continue
-                    val free = b.optString("free").toDoubleOrNull() ?: 0.0
-                    val locked = b.optString("locked").toDoubleOrNull() ?: 0.0
-                    if (free + locked > 0.0) nonZero++
-                }
+            for (i in 0 until balances.length()) {
+                val b = balances.optJSONObject(i) ?: continue
+                val free = b.optString("free").toDoubleOrNull() ?: 0.0
+                val locked = b.optString("locked").toDoubleOrNull() ?: 0.0
+                if (free + locked > 0.0) nonZero++
             }
             return "Binance Spot Verified · $nonZero active balances"
         }
@@ -508,90 +515,26 @@ class LiveTradingClient(private val marketJournal: KrakenMarketJournal? = null) 
                 throw IllegalStateException("Gemini auth failed: $msg")
             }
             val arr = runCatching { JSONArray(raw) }.getOrNull()
-            return "Gemini Verified · ${arr?.length() ?: 0} currency balances active"
+                ?: error("Gemini did not return a balance list.")
+            return "Gemini Verified · ${arr.length()} currency balances active"
         }
     }
 
-    private data class NdaxSession(val token: String, val accountId: Int)
-
-    private fun authenticateNdaxSession(userId: String, apiKey: String, apiSecret: String): NdaxSession {
-        val nonce = System.currentTimeMillis().toString()
-        val signature = hmacSha256Hex(nonce + userId + apiKey, apiSecret).lowercase(Locale.US)
-        val authBody = JSONObject()
-            .put("APIKey", apiKey)
-            .put("Signature", signature)
-            .put("UserId", userId)
-            .put("Nonce", nonce)
-            .toString()
-
-        val authReq = Request.Builder()
-            .url("https://api.ndax.io:8443/AP/AuthenticateUser")
-            .header("Content-Type", "application/json")
-            .header("User-Agent", "LGDigital-Android/${BuildConfig.VERSION_NAME}")
-            .post(authBody.toRequestBody(jsonMediaType))
-            .build()
-
-        client.newCall(authReq).execute().use { resp ->
-            val raw = resp.body?.string().orEmpty()
-            val json = runCatching { JSONObject(raw) }.getOrNull()
-            val authenticated = json?.optBoolean("Authenticated", false) == true
-            val token = json?.optString("SessionToken").orEmpty()
-            if (!resp.isSuccessful || !authenticated || token.isBlank()) {
-                val errMsg = json?.optString("errormsg")?.ifBlank { json.optString("detail") } ?: "HTTP ${resp.code}"
-                throw IllegalStateException("NDAX auth failed: $errMsg")
-            }
-            var accountId = json?.optJSONObject("User")?.optInt("AccountId", 0) ?: 0
-            if (accountId <= 0) {
-                val acctBody = JSONObject()
-                    .put("OMSId", 1)
-                    .put("UserId", userId.toIntOrNull() ?: 0)
-                    .toString()
-                val acctReq = Request.Builder()
-                    .url("https://api.ndax.io:8443/AP/GetUserAccounts")
-                    .header("Content-Type", "application/json")
-                    .header("aptoken", token)
-                    .post(acctBody.toRequestBody(jsonMediaType))
-                    .build()
-                client.newCall(acctReq).execute().use { acctResp ->
-                    val acctArr = runCatching { JSONArray(acctResp.body?.string().orEmpty()) }.getOrNull()
-                    if (acctArr != null && acctArr.length() > 0) {
-                        accountId = acctArr.optInt(0, 0)
-                    }
-                }
-            }
-            if (accountId <= 0) {
-                throw IllegalStateException("NDAX authenticated but no AccountId returned.")
-            }
-            return NdaxSession(token = token, accountId = accountId)
-        }
-    }
+    private fun readNdaxPositions(
+        userId: String,
+        apiKey: String,
+        apiSecret: String
+    ): List<NdaxReadOnlyGateway.Position> =
+        NdaxReadOnlyGateway(ndaxSocketFactory ?: client, "LGDigital-Android/${BuildConfig.VERSION_NAME}")
+            .readPositions(userId, apiKey, apiSecret)
 
     private fun testNdaxConnection(stored: EncryptedExchangeCredentials): String {
-        val userId = resolveSecret(stored.ndaxUserId, BuildConfig.NDAX_USER_ID)
-        val apiKey = resolveSecret(stored.ndaxApiKey, BuildConfig.NDAX_API_KEY)
-        val apiSecret = resolveSecret(stored.ndaxApiSecret, BuildConfig.NDAX_API_SECRET)
-        require(userId.isNotBlank() && apiKey.isNotBlank() && apiSecret.isNotBlank()) {
-            "Enter NDAX User ID, API Key & Secret first."
-        }
-        val session = authenticateNdaxSession(userId, apiKey, apiSecret)
-        val posBody = JSONObject()
-            .put("OMSId", 1)
-            .put("AccountId", session.accountId)
-            .toString()
-        val req = Request.Builder()
-            .url("https://api.ndax.io:8443/AP/GetAccountPositions")
-            .header("Content-Type", "application/json")
-            .header("aptoken", session.token)
-            .post(posBody.toRequestBody(jsonMediaType))
-            .build()
-        client.newCall(req).execute().use { resp ->
-            val raw = resp.body?.string().orEmpty()
-            if (!resp.isSuccessful) {
-                throw IllegalStateException("NDAX positions HTTP ${resp.code}")
-            }
-            val arr = runCatching { JSONArray(raw) }.getOrNull()
-            return "NDAX Canada Verified · Account #${session.accountId} (${arr?.length() ?: 0} asset balances)"
-        }
+        val positions = readNdaxPositions(
+            resolveSecret(stored.ndaxUserId, BuildConfig.NDAX_USER_ID),
+            resolveSecret(stored.ndaxApiKey, BuildConfig.NDAX_API_KEY),
+            resolveSecret(stored.ndaxApiSecret, BuildConfig.NDAX_API_SECRET)
+        )
+        return "Ndax read-only balance verified · ${positions.size} assets"
     }
 
     private fun testDydxConnection(stored: EncryptedExchangeCredentials): String {
@@ -638,11 +581,12 @@ class LiveTradingClient(private val marketJournal: KrakenMarketJournal? = null) 
         route: LiveExecutionRoute,
         stored: EncryptedExchangeCredentials,
         spotPricesUsd: Map<String, Double>,
-        usdToCadRate: Double
+        usdToCadRate: Double,
+        allowExitOnlyOnMissingCadFx: Boolean = false
     ): Result<LiveAccountSnapshot> = withContext(Dispatchers.IO) {
         runCatching {
             when (route) {
-                LiveExecutionRoute.KRAKEN_DIRECT -> fetchKrakenLiveBalance(stored, spotPricesUsd, usdToCadRate)
+                LiveExecutionRoute.KRAKEN_DIRECT -> fetchKrakenLiveBalance(stored, spotPricesUsd, usdToCadRate, allowExitOnlyOnMissingCadFx)
                 LiveExecutionRoute.COINBASE_DIRECT -> fetchCoinbaseLiveBalance(stored, spotPricesUsd, usdToCadRate)
                 LiveExecutionRoute.KUCOIN_DIRECT -> fetchKuCoinLiveBalance(stored, spotPricesUsd, usdToCadRate)
                 LiveExecutionRoute.BITSTAMP_DIRECT -> fetchBitstampLiveBalance(stored, spotPricesUsd, usdToCadRate)
@@ -740,7 +684,8 @@ class LiveTradingClient(private val marketJournal: KrakenMarketJournal? = null) 
         totalByAsset: Map<String, Double>,
         spotPricesUsd: Map<String, Double>,
         usdToCadRate: Double,
-        authoritativeEquityUsd: Double? = null
+        authoritativeEquityUsd: Double? = null,
+        allowExitOnlyOnMissingCadFx: Boolean = false
     ): LiveAccountSnapshot {
         val stableSymbols = setOf("USD", "USDT", "USDC", "PYUSD", "DAI", "TUSD", "USDG", "USDD", "RLUSD")
         val fiatFxToUsd = mapOf(
@@ -779,6 +724,7 @@ class LiveTradingClient(private val marketJournal: KrakenMarketJournal? = null) 
         var totalCashUsd = 0.0
         val holdings = mutableListOf<LiveAssetHolding>()
         var hasUnpricedHolding = false
+        var exitOnly = false
 
         for (asset in allAssets) {
             val availQty = availableByAsset[asset] ?: 0.0
@@ -791,7 +737,14 @@ class LiveTradingClient(private val marketJournal: KrakenMarketJournal? = null) 
                     totalCashUsd += totalQty
                 }
                 asset in fiatFxToUsd -> {
-                    val rate = checkNotNull(fiatFxToUsd[asset]) { "Refresh FX before valuing the $asset balance." }
+                    val rate = fiatFxToUsd[asset]
+                    if (rate == null && asset == "CAD" &&
+                        route == LiveExecutionRoute.KRAKEN_DIRECT && allowExitOnlyOnMissingCadFx) {
+                        // Preserve confirmed asset quantities, not an invented CAD conversion.
+                        exitOnly = true
+                        continue
+                    }
+                    checkNotNull(rate) { "Refresh FX before valuing the $asset balance." }
                     availableCashUsd += availQty * rate
                     totalCashUsd += totalQty * rate
                 }
@@ -823,21 +776,24 @@ class LiveTradingClient(private val marketJournal: KrakenMarketJournal? = null) 
 
         return LiveAccountSnapshot(
             route = route,
-            totalEquityUsd = totalEquityUsd,
-            availableCashUsd = availableCashUsd,
-            holdingsValueUsd = effectiveHoldingsValueUsd,
+            totalEquityUsd = if (exitOnly) 0.0 else totalEquityUsd,
+            availableCashUsd = if (exitOnly) 0.0 else availableCashUsd,
+            holdingsValueUsd = if (exitOnly) computedHoldingsValueUsd else effectiveHoldingsValueUsd,
             holdings = sortedHoldings,
             syncedAtMs = System.currentTimeMillis(),
             isConfigured = true,
             isSynced = true,
-            statusMessage = "Synced live from ${route.shortBadge} (${sortedHoldings.size} spot assets)"
+            statusMessage = if (exitOnly) "Exit-only: CAD exchange rate unavailable. New buys paused."
+                else "Synced live from ${route.shortBadge} (${sortedHoldings.size} spot assets)",
+            exitOnly = exitOnly
         )
     }
 
     private fun fetchKrakenLiveBalance(
         stored: EncryptedExchangeCredentials,
         spotPricesUsd: Map<String, Double>,
-        usdToCadRate: Double
+        usdToCadRate: Double,
+        allowExitOnlyOnMissingCadFx: Boolean
     ): LiveAccountSnapshot {
         val apiKey = resolveSecret(stored.krakenApiKey, BuildConfig.KRAKEN_API_KEY)
         val apiSecret = resolveSecret(stored.krakenApiSecret, BuildConfig.KRAKEN_API_SECRET)
@@ -911,7 +867,8 @@ class LiveTradingClient(private val marketJournal: KrakenMarketJournal? = null) 
                 totalByAsset = balances,
                 spotPricesUsd = spotPricesUsd,
                 usdToCadRate = usdToCadRate,
-                authoritativeEquityUsd = krakenEquivalentUsd
+                authoritativeEquityUsd = krakenEquivalentUsd,
+                allowExitOnlyOnMissingCadFx = allowExitOnlyOnMissingCadFx
             )
         }
     }
@@ -1238,46 +1195,23 @@ class LiveTradingClient(private val marketJournal: KrakenMarketJournal? = null) 
                 statusMessage = "Connect NDAX User ID, API Key & Secret to sync live CAD/crypto balance."
             )
         }
-        val session = authenticateNdaxSession(userId, apiKey, apiSecret)
-        val posBody = JSONObject()
-            .put("OMSId", 1)
-            .put("AccountId", session.accountId)
-            .toString()
-        val req = Request.Builder()
-            .url("https://api.ndax.io:8443/AP/GetAccountPositions")
-            .header("Content-Type", "application/json")
-            .header("aptoken", session.token)
-            .post(posBody.toRequestBody(jsonMediaType))
-            .build()
-
-        client.newCall(req).execute().use { resp ->
-            val raw = resp.body?.string().orEmpty()
-            if (!resp.isSuccessful) {
-                throw IllegalStateException("NDAX balance HTTP ${resp.code}")
-            }
-            val arr = runCatching { JSONArray(raw) }.getOrNull() ?: JSONArray()
-            val availMap = mutableMapOf<String, Double>()
-            val totalMap = mutableMapOf<String, Double>()
-            for (i in 0 until arr.length()) {
-                val item = arr.optJSONObject(i) ?: continue
-                val asset = normalizeExchangeAsset(item.optString("ProductSymbol"))
-                if (asset.isBlank()) continue
-                val amount = item.optDouble("Amount", 0.0).takeIf { it.isFinite() } ?: 0.0
-                val hold = item.optDouble("Hold", 0.0).takeIf { it.isFinite() } ?: 0.0
-                val avail = (amount - hold).coerceAtLeast(0.0)
-                if (amount > 0.0 || avail > 0.0) {
-                    availMap[asset] = (availMap[asset] ?: 0.0) + avail
-                    totalMap[asset] = (totalMap[asset] ?: 0.0) + amount
-                }
-            }
-            return buildLiveSnapshotFromBalances(
-                route = LiveExecutionRoute.NDAX_DIRECT,
-                availableByAsset = availMap,
-                totalByAsset = totalMap,
-                spotPricesUsd = spotPricesUsd,
-                usdToCadRate = usdToCadRate
-            )
+        val positions = readNdaxPositions(userId, apiKey, apiSecret)
+        val availMap = mutableMapOf<String, Double>()
+        val totalMap = mutableMapOf<String, Double>()
+        for ((symbol, amount, hold) in positions) {
+            val asset = normalizeExchangeAsset(symbol)
+            if (asset.isBlank() || amount <= 0.0) continue
+            val avail = (amount - hold).coerceAtLeast(0.0)
+            availMap[asset] = (availMap[asset] ?: 0.0) + avail
+            totalMap[asset] = (totalMap[asset] ?: 0.0) + amount
         }
+        return buildLiveSnapshotFromBalances(
+            route = LiveExecutionRoute.NDAX_DIRECT,
+            availableByAsset = availMap,
+            totalByAsset = totalMap,
+            spotPricesUsd = spotPricesUsd,
+            usdToCadRate = usdToCadRate
+        )
     }
 
     private fun fetchDydxLiveBalance(
@@ -1432,13 +1366,8 @@ class LiveTradingClient(private val marketJournal: KrakenMarketJournal? = null) 
                     stored = stored,
                     exactBaseQuantity = exactBaseQuantity
                 )
-                LiveExecutionRoute.NDAX_DIRECT -> placeNdaxMarketOrder(
-                    symbol = cleanSymbol,
-                    isBuy = isBuy,
-                    notionalUsd = notionalUsd,
-                    priceUsd = priceUsd,
-                    stored = stored,
-                    exactBaseQuantity = exactBaseQuantity
+                LiveExecutionRoute.NDAX_DIRECT -> throw IllegalStateException(
+                    "Ndax is read-only in LG Digital. Use Paper Mode to test strategies, or manage live Ndax orders on Ndax."
                 )
                 LiveExecutionRoute.DYDX_DIRECT -> {
                     throw IllegalStateException(
@@ -1981,110 +1910,6 @@ class LiveTradingClient(private val marketJournal: KrakenMarketJournal? = null) 
                 side = side.uppercase(Locale.US),
                 notionalUsd = notionalUsd,
                 statusText = "Gemini IOC $side accepted (${pair.uppercase(Locale.US)})"
-            )
-        }
-    }
-
-    private fun placeNdaxMarketOrder(
-        symbol: String,
-        isBuy: Boolean,
-        notionalUsd: Double,
-        priceUsd: Double,
-        stored: EncryptedExchangeCredentials,
-        exactBaseQuantity: Double? = null
-    ): LiveOrderReceipt {
-        val userId = resolveSecret(stored.ndaxUserId, BuildConfig.NDAX_USER_ID)
-        val apiKey = resolveSecret(stored.ndaxApiKey, BuildConfig.NDAX_API_KEY)
-        val apiSecret = resolveSecret(stored.ndaxApiSecret, BuildConfig.NDAX_API_SECRET)
-        require(userId.isNotBlank() && apiKey.isNotBlank() && apiSecret.isNotBlank()) {
-            "NDAX credentials not set. Open Exchange Configuration to save User ID, API Key & Secret."
-        }
-        val session = authenticateNdaxSession(userId, apiKey, apiSecret)
-
-        // Resolve live NDAX InstrumentId for the requested coin (prefers CAD pair, falls back to USDC/USDT/USD)
-        val instReq = Request.Builder()
-            .url("https://api.ndax.io:8443/AP/GetInstruments?OMSId=1")
-            .header("User-Agent", "LGDigital-Android/${BuildConfig.VERSION_NAME}")
-            .get()
-            .build()
-        var instrumentId = -1
-        var matchedPair = "$symbol/CAD"
-        client.newCall(instReq).execute().use { instResp ->
-            if (!instResp.isSuccessful) {
-                throw IllegalStateException("NDAX GetInstruments HTTP ${instResp.code}")
-            }
-            val arr = JSONArray(instResp.body?.string().orEmpty())
-            var fallbackId = -1
-            var fallbackPair = ""
-            for (i in 0 until arr.length()) {
-                val obj = arr.optJSONObject(i) ?: continue
-                val base = obj.optString("Product1Symbol").uppercase(Locale.US)
-                val quote = obj.optString("Product2Symbol").uppercase(Locale.US)
-                if (base != symbol) continue
-                val id = obj.optInt("InstrumentId", -1)
-                if (id <= 0) continue
-                if (quote == "CAD") {
-                    instrumentId = id
-                    matchedPair = "$base/$quote"
-                    break
-                } else if (fallbackId <= 0 && (quote == "USDC" || quote == "USDT" || quote == "USD")) {
-                    fallbackId = id
-                    fallbackPair = "$base/$quote"
-                }
-            }
-            if (instrumentId <= 0 && fallbackId > 0) {
-                instrumentId = fallbackId
-                matchedPair = fallbackPair
-            }
-        }
-        require(instrumentId > 0) { "NDAX does not list an active spot pair for $symbol." }
-
-        val scale = adaptiveVolumeScale(priceUsd, maxScale = 6)
-        val qtyStr = if (!isBuy && exactBaseQuantity != null && exactBaseQuantity.isFinite() && exactBaseQuantity > 0.0) {
-            formatExactVolume(exactBaseQuantity, scale)
-        } else {
-            baseVolume(notionalUsd, priceUsd, scale = scale)
-        }
-        val qtyVal = qtyStr.toDoubleOrNull() ?: throw IllegalStateException("Invalid NDAX order quantity.")
-        val sideCode = if (isBuy) 0 else 1
-        val sideLabel = if (isBuy) "BUY" else "SELL"
-        val orderBody = JSONObject()
-            .put("InstrumentId", instrumentId)
-            .put("OMSId", 1)
-            .put("AccountId", session.accountId)
-            .put("TimeInForce", 3) // Immediate-or-Cancel (Market)
-            .put("ClientOrderId", (System.currentTimeMillis() % 1_000_000_000L).toInt())
-            .put("OrderIdOCO", 0)
-            .put("UseDisplayQuantity", false)
-            .put("Side", sideCode)
-            .put("Quantity", qtyVal)
-            .put("OrderType", 1) // Market
-            .toString()
-
-        val orderReq = Request.Builder()
-            .url("https://api.ndax.io:8443/AP/SendOrder")
-            .header("Content-Type", "application/json")
-            .header("aptoken", session.token)
-            .header("User-Agent", "LGDigital-Android/${BuildConfig.VERSION_NAME}")
-            .post(orderBody.toRequestBody(jsonMediaType))
-            .build()
-
-        client.newCall(orderReq).execute().use { resp ->
-            val raw = resp.body?.string().orEmpty()
-            val json = runCatching { JSONObject(raw) }.getOrNull()
-            val status = json?.optString("status").orEmpty()
-            if (!resp.isSuccessful || status.equals("Rejected", ignoreCase = true)) {
-                val err = json?.optString("errormsg")?.ifBlank { json.optString("detail") } ?: "HTTP ${resp.code}"
-                throw IllegalStateException("NDAX rejected order: $err")
-            }
-            val orderId = ExecutionChecks.confirmedId(json?.optLong("OrderId", 0L)?.takeIf { it > 0L }?.toString())
-            return LiveOrderReceipt(
-                route = LiveExecutionRoute.NDAX_DIRECT,
-                exchangeOrderId = orderId,
-                symbol = symbol,
-                side = sideLabel,
-                notionalUsd = notionalUsd,
-                statusText = "NDAX Canada market $sideLabel accepted ($matchedPair)"
             )
         }
     }
