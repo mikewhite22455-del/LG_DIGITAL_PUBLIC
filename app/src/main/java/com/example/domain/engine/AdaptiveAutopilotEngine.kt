@@ -90,6 +90,8 @@ object AutopilotConfigStore {
     private const val KEY_NATIVE_STOP_ORDERS = "native_stop_orders_json"
     private const val KEY_EXECUTION_MODE = "persisted_execution_mode"
     private const val KEY_LIVE_EXECUTION_ROUTE = "persisted_live_execution_route"
+    private const val KEY_RESTRICTED_SYMBOLS = "restricted_symbols_json"
+    private const val DEFAULT_RESTRICTION_TTL_MS = 7L * 24L * 60L * 60L * 1000L
 
     fun loadExecutionMode(context: Context): ExecutionMode {
         val raw = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -318,6 +320,60 @@ object AutopilotConfigStore {
             .edit()
             .putString(KEY_NATIVE_STOP_ORDERS, o.toString())
             .apply()
+    }
+
+    /**
+     * Returns symbols quarantined on [exchangeKey] due to regional/jurisdiction or pair restrictions
+     * (for example, Kraken Pro `trading restricted for CA:ON`). Expired entries are pruned lazily.
+     */
+    fun loadActiveRestrictedSymbolSet(
+        context: Context,
+        exchangeKey: String,
+        nowMs: Long = System.currentTimeMillis()
+    ): MutableSet<String> {
+        val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val raw = prefs.getString(KEY_RESTRICTED_SYMBOLS, null) ?: return mutableSetOf()
+        val scope = exchangeKey.trim().uppercase(Locale.US)
+        val active = mutableSetOf<String>()
+        runCatching {
+            val root = JSONObject(raw)
+            val scoped = root.optJSONObject(scope) ?: return@runCatching
+            val keys = scoped.keys()
+            while (keys.hasNext()) {
+                val sym = keys.next()
+                val expiresAt = scoped.optLong(sym, 0L)
+                if (expiresAt > nowMs) active.add(sym.uppercase(Locale.US))
+            }
+        }
+        return active
+    }
+
+    fun markRestrictedSymbol(
+        context: Context,
+        exchangeKey: String,
+        symbol: String,
+        ttlMs: Long = DEFAULT_RESTRICTION_TTL_MS,
+        nowMs: Long = System.currentTimeMillis()
+    ) {
+        val sym = symbol.trim().uppercase(Locale.US)
+        val scope = exchangeKey.trim().uppercase(Locale.US)
+        if (sym.isBlank() || scope.isBlank()) return
+        val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val root = runCatching {
+            JSONObject(prefs.getString(KEY_RESTRICTED_SYMBOLS, null) ?: "{}")
+        }.getOrElse { JSONObject() }
+        val scoped = root.optJSONObject(scope) ?: JSONObject()
+        // Prune expired entries while adding the new one.
+        val cleaned = JSONObject()
+        val keys = scoped.keys()
+        while (keys.hasNext()) {
+            val k = keys.next()
+            val exp = scoped.optLong(k, 0L)
+            if (exp > nowMs) cleaned.put(k.uppercase(Locale.US), exp)
+        }
+        cleaned.put(sym, nowMs + ttlMs.coerceAtLeast(60_000L))
+        root.put(scope, cleaned)
+        prefs.edit().putString(KEY_RESTRICTED_SYMBOLS, root.toString()).apply()
     }
 }
 
@@ -560,6 +616,45 @@ object AdaptiveAutopilotEngine {
         val volScale = (2.8 / atrPct.coerceIn(1.0, 10.0)).coerceIn(0.45, 1.15)
         val convictionScale = (0.65 + ((profitScore - 50.0).coerceIn(0.0, 49.0) / 49.0) * 0.45).coerceIn(0.65, 1.10)
         return (hardCap * volScale * convictionScale).coerceIn(10.0, hardCap)
+    }
+
+    /**
+     * Detects exchange rejection messages indicating a specific symbol cannot be traded in the
+     * user's jurisdiction or is unavailable on the venue (e.g. Kraken Pro
+     * `EAccount:Invalid permissions:TNSR trading restricted for CA:ON`).
+     * Transient errors (rate limits, network timeouts, insufficient funds, missing API trade scope)
+     * must return false so valid coins are not falsely quarantined.
+     */
+    fun isExchangeSymbolRestrictionError(errorMessage: String?): Boolean {
+        val msg = errorMessage?.lowercase(Locale.US)?.trim().orEmpty()
+        if (msg.isBlank()) return false
+        val directMarkers = listOf(
+            "trading restricted",
+            "restricted for",
+            "not available in your region",
+            "not available in your jurisdiction",
+            "not supported in your region",
+            "not supported in your jurisdiction",
+            "unavailable in your region",
+            "geo-restricted",
+            "georestricted",
+            "prohibited in your",
+            "not allowed to trade",
+            "unknown asset pair",
+            "invalid asset pair",
+            "pair is suspended",
+            "market is suspended",
+            "symbol is not tradable",
+            "not tradable",
+            "not tradeable",
+            "delisted"
+        )
+        if (directMarkers.any { msg.contains(it) }) return true
+        // Kraken returns "EAccount:Invalid permissions:<SYM> trading restricted for <REGION>"
+        if (msg.contains("invalid permissions") && (msg.contains("restricted") || msg.contains("jurisdiction") || msg.contains("region"))) {
+            return true
+        }
+        return false
     }
 }
 
