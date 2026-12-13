@@ -12,12 +12,12 @@
   <meta property="og:url" content="https://lg-digital.ca/tools">
   <title>Free Crypto Calculators | LG DIGITAL</title>
   <link rel="icon" type="image/png" href="/assets/android/lg_digital_emblem.png">
-  <link rel="stylesheet" href="/styles.css?v=20261210d">
+  <link rel="stylesheet" href="/styles.css?v=20261213a">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
     "@type": "WebApplication",
-    "name": "LG Digital Free Crypto Calculators",
+    "name": "LG Digital Free Crypto Calculators & WebRTC Screen Recorder",
     "url": "https://lg-digital.ca/tools",
     "applicationCategory": "FinanceApplication",
     "operatingSystem": "Web",
@@ -26,10 +26,11 @@
       "price": "0",
       "priceCurrency": "USD"
     },
-    "description": "Free client-side Crypto Position Size & Stop-Loss Calculator, Canadian CRA Capital Gains / ACB Tax Estimator, and 8-Exchange Fee Comparator."
+    "description": "Free client-side Crypto Position Size & Stop-Loss Calculator, Canadian CRA Capital Gains / ACB Tax Estimator, 8-Exchange Fee Comparator, and WebRTC Screen Recording Studio."
   }
   </script>
   <script type="module" src="/tools.js?v=20261210e"></script>
+  <script type="module" src="/screen-recorder.js"></script>
   <script type="module" src="/lead-funnel.js?v=20261210e"></script>
   <script type="module" src="/analytics.js"></script>
 </head>
@@ -71,8 +72,9 @@
             <a href="#position-size" class="btn btn-teal btn-sm">01 · Position Size &amp; Stop-Loss</a>
             <a href="#canadian-tax" class="btn btn-gold btn-sm">02 · Canadian CRA Tax Estimator</a>
             <a href="#exchange-fees" class="btn btn-outline btn-sm">03 · 8-Exchange Fee Comparator</a>
-            <a href="/hashrate-lab#hl-optimizer" class="btn btn-outline btn-sm">04 · NiceHash Profit Optimizer</a>
-            <a href="/#miner-store" class="btn btn-ghost btn-sm">05 · ASIC kWh Profitability →</a>
+            <a href="#screen-recorder" class="btn btn-teal btn-sm">04 · WebRTC Screen Recorder</a>
+            <a href="/hashrate-lab#hl-optimizer" class="btn btn-outline btn-sm">05 · NiceHash Profit Optimizer</a>
+            <a href="/#miner-store" class="btn btn-ghost btn-sm">06 · ASIC kWh Profitability →</a>
           </div>
         </div>
         <figure class="page-hero-media">
@@ -310,6 +312,11 @@
         </p>
       </section>
 
+      <!-- Tool 4: Built-In WebRTC Screen Recording Studio -->
+      <section id="screen-recorder" class="panel tool-panel" aria-labelledby="screen-recorder-heading">
+        <div data-screen-recorder></div>
+      </section>
+
       <!-- Lead Funnel Capture -->
       <section class="panel legal-card" aria-label="Free 7-point risk checklist">
         <div data-lead-funnel="compact"></div>
@@ -339,7 +346,7 @@
 
   <footer class="site-footer">
     <div class="container footer-bottom">
-      <span>&copy; LG Digital · lg-digital.ca · Version 2.5.18</span>
+      <span>&copy; LG Digital · lg-digital.ca · Version 2.5.17</span>
       <span class="legal-footer-links">
         <a href="/">Home</a>
         <a href="/tools">Calculators</a>

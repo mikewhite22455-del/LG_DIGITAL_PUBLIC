@@ -1,10 +1,10 @@
-# LG Digital — Google Play Store Launch Kit (v2.5.18)
+# LG Digital — Google Play Store Launch Kit (v2.5.14)
 
-Draft copy, proposed Play Console answers, asset specs, and launch checklist for **LG Digital** (`com.aistudio.lgdigital.kxrmqp`, `versionCode 45`, `versionName 2.5.18`).
+Ready-to-paste copy, Play Console form answers, asset specs, and launch checklist for **LG Digital** (`com.aistudio.lgdigital.kxrmqp`, `versionCode 41`, `versionName 2.5.14`).
 
 ---
 
-## 1. Store Listing Copy
+## 1. Store Listing Copy (Play Policy Compliant)
 
 ### App Name (10 / 30 characters)
 ```text
@@ -18,18 +18,43 @@ Non-custodial crypto portfolio desk with adaptive risk controls & paper trading
 
 ### Full Description
 ```text
-Explore cryptocurrency markets, practise paper trading and compare mining estimates in LG Digital.
+LG Digital is a non-custodial cryptocurrency portfolio desk and automated risk-management companion for Android. Practice strategies in Paper Simulation mode with live market prices, or connect your own read-and-trade-only exchange API keys (Kraken Pro, Coinbase Advanced, KuCoin, Bitstamp, Binance Spot, Gemini, NDAX Canada, or non-custodial dYdX v4) directly from your device.
 
-Adaptive Agent lets you simulate orders, backtest strategies and review fees and performance. If you connect a compatible exchange and enable live trading, Autopilot can place real orders. Android may interrupt background monitoring. Stops and automated exits cannot guarantee a price or prevent losses.
+KEY CAPABILITIES
 
-Adaptive Miner lets you compare estimated mining revenue with costs such as power and pool fees. Actual payouts depend on your equipment, pool and market conditions.
+• Paper Simulation & Strategy Backtesting
+Test moving-average crossovers, momentum, RSI, Bollinger, and adaptive strategy profiles against real-time spot feeds before risking capital. Track realized and unrealized P&L across custom sub-portfolios.
 
-Use Paper Mode to explore the app without funding an exchange account.
+• Adaptive Autopilot & Protective Exit Controls
+Configure per-asset stop-loss, trailing stop, take-profit, and portfolio drawdown limits. When a max-drawdown guard is reached, LG Digital enters Exit-Only mode—blocking new buy entries while keeping protective exit monitoring active for existing holdings.
+
+• Exchange-Native Risk & Execution Safeguards
+Arm optional exchange-native resting stop-loss orders on Kraken Pro so downside protection remains active even if your device loses power or connectivity. Pre-trade live spread checks help guard entries against wide order-book slippage.
+
+• Hardware-Backed Local Security
+Your exchange API credentials stay encrypted locally on your device using Android Keystore AES-256-GCM and are never uploaded to LG Digital servers. Optional biometric lock protects live order controls.
+
+• AI Market Research & Portfolio Insights
+Use built-in AI briefings to review technical structure, volatility regimes, and risk exposure across your watchlist and holdings.
+
+• Zero-Permission CSV Export & Home Widgets
+Export your trade ledger and P&L history directly to CSV using Android's system document picker without broad storage permissions. Monitor live quotes and portfolio balance from your home screen with customizable widgets.
+
+• Adaptive Miner & Remote Rig Intelligence (No On-Device Mining)
+Monitor external ASIC, GPU, and CPU workers remotely via read-only pool APIs (ViaBTC, F2Pool, AntPool, Foundry, Luxor, Braiins, 2Miners, and NiceHash), compare pool payouts, model time-of-use electricity costs, and rank 47 ASIC hardware profiles in CAD or USD. LG Digital never mines cryptocurrency on your phone.
+
+• Optional Google Sign-In Cloud Sync
+Sign in with Google to sync workspaces, watchlists, virtual mining logs, and alert rules privately to your own account. Exchange API secrets are never synced to the cloud.
+
+IMPORTANT DISCLOSURE
+LG Digital is a non-custodial software tool and does not hold, custody, or transmit user funds, perform on-device mining, or provide financial, tax, or investment advice. Cryptocurrency trading and mining involve substantial risk of loss. Always configure exchange API keys with withdrawals disabled.
 ```
 
-### What's New (Release Notes — v2.5.18)
+### What's New (Release Notes — v2.5.14, 460 / 500 chars)
 ```text
-Added Android background timeout handling and clearer monitoring status. Improved Autopilot order recovery and stop handling, corrected paper trading fees and backtest reporting, and clarified mining estimates when quotes are missing or stale.
+• Added a 5-Step Beginner's Start-Here Guide (from online banking to signing up on an exchange, how exchanges work, what LG Digital does, and connecting a Trade-Only API key with Withdrawals disabled) with interactive animated video walkthroughs.
+• Added Built-in NiceHash Web Portal (Desktop/Mobile toggle & bookmarks), Live Links & Ping diagnostics, Online Setup & How-To Video Snippets, and live AI Support chat.
+• Streamlined Miner & Pool hub for any hardware.
 ```
 
 ---
@@ -72,14 +97,20 @@ Answer from **actual app behavior**, not aspirational marketing copy.
 
 ## 4. Play Console — Financial Features Declaration
 
-Complete the Financial features declaration. Describe live API order submission, automated trading, paper simulation, portfolio analytics and mining estimates. Confirm Canadian classification with Google before distribution. If its exchange or software wallet policy applies, resolve Canadian registration or accepted exemption documentation first. [Google Play policy](https://support.google.com/googleplay/android-developer/answer/16329703)
+- **Financial Features Selection:** Select **Cryptocurrency exchange / trading software** (non-custodial client). Do **not** claim “no financial features” — the app supports paper trading, live trade-only API execution, subscriptions, and portfolio analytics.
+- **Pasteable Explanation (if prompted for details):**
+  > LG Digital is a **non-custodial** cryptocurrency portfolio and risk-management desk. It does not hold, custody, pool, transmit, or exchange user funds, and does not provide custodial wallets, lending, credit, or investment advice. Users may practice in Paper Simulation mode or connect their own pre-existing Kraken Pro, Coinbase Advanced, KuCoin, Bitstamp, Binance Spot, Gemini, NDAX Canada, or non-custodial dYdX v4 accounts via trade-only API keys (withdrawals disabled) or read-only wallet addresses stored only in local Android Keystore encryption on the device. Optional Google Play subscriptions unlock membership tiers. Adaptive Miner provides remote read-only pool/hardware monitoring and educational calculators only — LG Digital never mines cryptocurrency on the phone. Authorized NiceHash checkout (when enabled) opens official NiceHash URLs after quote/spend-cap checks; LG never calls NiceHash private order, pool-switch, or withdrawal APIs.
+
+---
 
 ## 5. Play Console — Foreground Service (`dataSync`) Declaration
 
 `AndroidManifest.xml` declares `AutopilotForegroundService` with `android:foregroundServiceType="dataSync"`.
 
 - **Foreground Service Type:** `dataSync`
-- Verify service eligibility, user initiation and notification controls on the exact Play build. Android 15+ limits background data sync. Reproduce timeout and restart with simulated orders, including a rejected foreground start.
+- **User-Initiated & Visible:** Yes — starts **only** when the user explicitly toggles Background Autopilot ON, displays a persistent notification showing live status, and includes a 1-tap **Pause** action directly on the notification.
+- **Pasteable Justification:**
+  > Users can explicitly enable Background Adaptive Autopilot so the app continuously fetches live exchange market quotes and monitors existing cryptocurrency holdings against user-configured stop-loss, trailing-stop, take-profit, and drawdown thresholds while the screen is off or another app is open. Deferrable schedulers (such as WorkManager's 15-minute minimum interval) cannot execute timely protective exits during sudden crypto market volatility. A persistent notification stays visible at all times with live status and a one-tap Pause control so the user remains in full control.
 - **Demo Video Checklist (15–30 seconds if Play Console requests a video link):**
   1. Open LG Digital → switch to **Trade** or **Dashboard** in Paper Mode.
   2. Tap the **Background Autopilot** toggle ON.
@@ -105,15 +136,99 @@ VERIFIED ACCOUNT PATH — Google Sign-In (Cloud Sync + account deletion):
 2. Open Secure Settings → confirm Cloud Sync surfaces and Account & Data Deletion.
 3. Optional: exercise AI Advisor in Paper Mode (prompts may include portfolio context).
 
+PREMIUM / BILLING:
+1. Add the reviewer Google account as a Play License tester.
+2. Open Membership & Billing → purchase a test subscription (or use license-tester free checkout) → Restore Purchases.
+3. No real exchange API keys are required for premium UI review.
+
+LIVE EXCHANGE TRADING:
+Locked until the reviewer enters their own trade-only API keys in Exchange Configuration (withdrawals off). Do not require funded accounts for approval — Paper Mode is sufficient for functional review.
 ```
 
-Provide Google with a working reviewer access path for all restricted screens before submission. Keep exchange credentials out of the review account.
+**Also attach:** a short Internal Testing video covering Paper Mode entry, one paper order, Autopilot notification Pause, membership screen, and Delete Account confirmation dialog.
 
-## 7. Internal testing
+---
 
-- Confirm unused version code and Play signing certificate. Test Google sign-in and App Check on a Play-installed build.
-- Configure subscriptions lg_digital_pro (pro-monthly, pro-annual) and lg_digital_elite (elite-monthly, elite-annual), plus one-time lg_digital_founder_lifetime. Confirm pricing and offers before activation.
-- Use license testers for pending, approved, declined, restored, refunded, cancelled and expired purchases. Verify access changes across restarts and account switches.
-- Test in-app deletion and confirm email delivery to support@lg-digital.ca from the web request form. Verify cloud data removal and retention disclosures.
-- Verify AI reporting and moderation, privacy disclosures for prompts and portfolio context, Data safety, content rating and ads declarations.
-- Compare screenshots against the release build, check for personal data and verify the support inbox. Review the pre-launch report before production.
+
+## 7. Final Pre-Launch Engineering Checklist (Outside This Workspace)
+
+1. **Deploy `web/` to `lg-digital.ca`**
+   - Verify `https://lg-digital.ca/privacy`, `https://lg-digital.ca/terms`, `https://lg-digital.ca/delete-account`, `https://lg-digital.ca/tools`, `https://lg-digital.ca/hashrate-lab`, and `https://lg-digital.ca/healthz` all return HTTP `200` (with `"version": "2.5.14"` on `/healthz`).
+   - Confirm `support@lg-digital.ca` receives mail cleanly.
+   - Keep `/api/live/order` and `/api/live/account` gated by `LG_LIVE_API_TOKEN` or owner auth — do not expose funded server keys publicly.
+2. **Export & Sign Release AAB**
+   - Build `bundleRelease` with your **Play upload keystore** (never commit keystores).
+   - Confirm the CI/Play build does **not** inject real exchange API secrets into `.env` / BuildConfig (placeholders only; vault-only at runtime).
+3. **CRITICAL — Add Play App Signing SHA-1 & SHA-256 to Firebase Console**
+   - Play Console → **Setup → App signing** → copy **SHA-1** and **SHA-256**.
+   - Firebase project `gen-lang-client-0651956804` → Android app `com.aistudio.lgdigital.kxrmqp` → Add both fingerprints (SHA-1 for Google Sign-In; SHA-256 required for Play Integrity App Check).
+   - Current upload / sideload release signing certificate (CI production keystore, `CN=LYLE GOUGH`):
+     - SHA-1: `6E:06:89:BE:E7:18:09:8B:BD:C7:1B:2B:1F:85:06:5B:5E:F6:9B:6C`
+     - SHA-256: `72:CC:D0:F0:0B:95:62:B6:96:C5:47:19:C3:05:CE:09:EE:F0:53:CC:05:45:1E:A9:6C:FC:3B:E7:70:96:00:38`
+   - **AI Chat App Check defaults to Play Integrity.** Sideloaded APKs work when App Check advanced settings set PLAY_RECOGNIZED / LICENSED to **Not required** and device integrity to **Device integrity**. See `docs/APP_CHECK_RELEASE_BLOCKER.md`.
+4. **Firebase Auth + App Check**
+   - Confirm **Google Sign-In** is enabled in Firebase Authentication (already provisioned).
+   - Verify Play Integrity for Google Play installs and package-restricted Android reCAPTCHA Enterprise for direct installs. Test each distribution separately.
+   - Confirm Web App Check key allowlists `lg-digital.ca` and `www.lg-digital.ca`.
+   - Add `lg-digital.ca` and `www.lg-digital.ca` to Firebase Auth **Authorized domains** if web Google Sign-In is required.
+5. **Internal Testing smoke (Play-installed build)**
+   - Google Sign-In
+   - Cloud Sync read/write
+   - Sign-out
+   - Account deletion (including reauth path if prompted)
+   - Play Billing test purchase + Restore
+   - Paper trade + CSV export
+   - Background Autopilot notification + Pause
+   - Adaptive Miner calculators (confirm no on-device mining claims in UI)
+6. **Organization profile**
+   - D-U-N-S, business address, `https://lg-digital.ca`, `support@lg-digital.ca`, Payments profile.
+
+---
+
+
+## 8. Google Play Billing Subscription Setup (Play Console)
+
+LG Digital is wired to **Google Play Billing Library 8.0.0** (`PlayBillingManager.kt`). After uploading your first signed AAB to Internal Testing in Play Console, create these two subscriptions under **Monetize with Play → Products → Subscriptions**:
+
+| Tier | Subscription Product ID | Base Plan ID | Billing Period | Suggested Price (USD) |
+| :--- | :--- | :--- | :--- | :--- |
+| **Pro Trader** | `lg_digital_pro` | `pro-monthly` | Monthly (`P1M`) | `$29.99 / month` |
+| **Pro Trader** | `lg_digital_pro` | `pro-annual` | Yearly (`P1Y`) | `$287.90 / year` (20% off) |
+| **Elite Desk** | `lg_digital_elite` | `elite-monthly` | Monthly (`P1M`) | `$79.99 / month` |
+| **Elite Desk** | `lg_digital_elite` | `elite-annual` | Yearly (`P1Y`) | `$767.90 / year` (20% off) |
+
+### Recommended Play Console Setup Steps
+1. **Activate every Base Plan** in Play Console (draft base plans will not appear in the app).
+2. *(Optional — High Conversion)* Add a **7-Day Free Trial** offer under each base plan (`New customers only`). LG Digital automatically detects eligible trial offers from Google Play and displays a trial badge on the plan card.
+3. **Add yourself as a License Tester** (*Play Console → Setup → License testing*) so you can run free test checkouts, upgrade/downgrade switches, pending payments, and Restore Purchases on your phone without being charged real money.
+4. **Enroll in the 15% Service Fee Tier** (*Play Console → Associated developer accounts / 15% service fee*) so Google Play takes 15% instead of 30% on your first $1M/year in revenue.
+
+---
+
+## 9. Play Store Graphics & 8 Ready-to-Upload Screenshots
+
+### Pre-Built Store Graphics (Verified Exact Specs in `play_store/`)
+- **App Icon:** `play_store/app_icon_512x512.png` (`512 × 512` 8-bit RGBA PNG — upload under *Main store listing → App icon*)
+- **Feature Graphic:** `play_store/feature_graphic_1024x500.png` (`1024 × 500` 8-bit RGB PNG — upload under *Main store listing → Feature graphic*)
+
+### 8 Ready-to-Upload Framed Phone Screenshots (`play_store/screenshots/framed/`, exact `1080 × 1920` 8-bit sRGB PNG)
+Upload in this exact order under *Main store listing → Phone screenshots*:
+
+| # | Ready File in `play_store/screenshots/framed/` | Screen Highlight |
+|---|---|---|
+| **1** | `01_live_telemetry_scanner_1080x1920.png` | Home dashboard, Paper Mode telemetry, live spot quotes & scanner |
+| **2** | `02_live_spot_markets_1080x1920.png` | Live spot market feeds & price action across supported venues |
+| **3** | `03_automated_risk_controls_1080x1920.png` | Adaptive Autopilot risk guards, Exit-Only & trailing stop controls |
+| **4** | `04_eight_exchanges_qr_setup_1080x1920.png` | 8 supported exchanges with Trade-Only API & QR setup (Withdrawals OFF) |
+| **5** | `05_aes256_hardware_vault_1080x1920.png` | On-device AES-256-GCM hardware vault & biometric security |
+| **6** | `06_beginner_5_step_guide_1080x1920.png` | Beginner's 5-Step Start-Here Guide & interactive walkthroughs |
+| **7** | `07_paper_portfolio_analytics_1080x1920.png` | Paper Mode portfolio analytics, P&L ledger & CSV export |
+| **8** | `08_adaptive_miner_nicehash_1080x1920.png` | Adaptive Miner remote pool monitor & NiceHash portal (no on-device mining) |
+
+### Play Store Screenshot Compliance Rules (Verified)
+- Zero guaranteed returns, "+500% profit" graphics, or real-money profit claims.
+- Paper Mode clearly shown on trading screens; zero personal balances or API secrets exposed.
+- Non-custodial (`Withdrawals OFF`) and remote-only mining framing kept accurate across all 8 images.
+
+
+

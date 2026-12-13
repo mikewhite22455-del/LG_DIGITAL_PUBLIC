@@ -8,8 +8,9 @@
   <link rel="canonical" href="https://lg-digital.ca/how-it-works">
   <title>Quick Start &amp; Short Video Guides | LG DIGITAL</title>
   <link rel="icon" type="image/png" href="/assets/android/lg_digital_emblem.png">
-  <link rel="stylesheet" href="/styles.css?v=20261210d">
+  <link rel="stylesheet" href="/styles.css?v=20261213a">
   <script type="module" src="/walkthrough-player.js"></script>
+  <script type="module" src="/screen-recorder.js"></script>
   <script type="module" src="/affiliates.js"></script>
   <script type="module" src="/analytics.js"></script>
 </head>
@@ -42,7 +43,11 @@
         <div>
           <p class="eyebrow">5-STEP BEGINNER ROADMAP + 9 SHORT INTERACTIVE VIDEO WALKTHROUGHS</p>
           <h1>How LG Digital Works</h1>
-          <p class="legal-meta">Start from scratch with our <strong>5-Step Beginner's Guide</strong> (online banking → crypto exchange → trade-only API), practice risk-free in Paper Mode, connect any of <strong>8 compatible exchanges</strong>, or launch the <strong>NiceHash Portal &amp; Top Pools Hub</strong>.</p>
+          <p class="legal-meta">Start from scratch with our <strong>5-Step Beginner's Guide</strong> (online banking → crypto exchange → trade-only API), practice risk-free in Paper Mode, connect any of <strong>8 compatible exchanges</strong>, or record your own walkthrough videos directly in the browser.</p>
+          <div class="legal-actions">
+            <a href="#screen-recorder" class="btn btn-teal btn-sm">Open WebRTC Screen Recorder &darr;</a>
+            <a href="#videos" class="btn btn-outline btn-sm">Browse 9 Video Guides</a>
+          </div>
         </div>
         <figure class="page-hero-media portrait">
           <img src="/assets/app/img_user_walkthrough_bot.jpg" alt="LG Digital futuristic turquoise walkthrough copilot robot" loading="eager">
@@ -241,6 +246,11 @@
         </div>
       </section>
 
+      <!-- Built-In WebRTC Screen Recording Studio -->
+      <section id="screen-recorder" class="panel tool-panel" aria-labelledby="screen-recorder-heading">
+        <div data-screen-recorder></div>
+      </section>
+
       <!-- NiceHash, ViaBTC & Biggest Pools Setup Quick Reference -->
       <article class="panel legal-card" style="border-color:var(--teal)">
         <h2>NiceHash, ViaBTC &amp; Biggest Global Pools Setup Reference</h2>
@@ -401,7 +411,7 @@
 
   <footer class="site-footer">
     <div class="container footer-bottom">
-      <span>&copy; LG Digital · lg-digital.ca · Version 2.5.18</span>
+      <span>&copy; LG Digital · lg-digital.ca · Version 2.5.17</span>
       <span class="legal-footer-links">
         <a href="/">Home</a>
         <a href="/how-it-works">Video Guides</a>

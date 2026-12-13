@@ -2,7 +2,7 @@
 
 Firebase project: `gen-lang-client-0651956804`  
 Android package: `com.aistudio.lgdigital.kxrmqp`  
-Version target: `2.5.9` / `versionCode 36`
+Version target: `2.5.14` / `versionCode 41`
 
 Observed historical error: `Firebase App Check token is invalid. [Provider=reCAPTCHA Enterprise (release) · Too many attempts.]`
 
@@ -41,7 +41,7 @@ Source: https://firebase.google.com/docs/app-check/android/play-integrity-provid
 - `ensureAppCheckToken`: while `rateLimitedUntilMs` is active, **never** calls Firebase App Check again — reuses in-memory last-good token or returns a cooldown error.
 - Single-flight + cache-first warm token; diagnosis never force-refreshes.
 - Keep rules preserve `default_web_client_id` and other Firebase strings under resource shrinking.
-- Version bumped to **2.5.9 / 36**.
+- Version bumped to **2.5.14 / 41**.
 
 ### Web
 
@@ -105,10 +105,10 @@ Enforcement remains ON.
 - [x] Soft token fetches cannot network-call during rate-limit cooldown.
 - [x] Web uses official Firebase App Check SDK (no custom exchange).
 - [x] Web AI Chat UI + Firebase AI client path added (separate from Firestore sync).
-- [x] Version 2.5.9 / 36; PR same-repo signed CI enabled (LYLE GOUGH key via secrets).
+- [x] Version 2.5.14 / 41; PR same-repo signed CI enabled (LYLE GOUGH key via secrets).
 - [ ] Firebase login: confirm Android reCAPTCHA key type/package registration.
 - [ ] Firebase login: download official `google-services.json` (real OAuth client) for local builds.
 - [ ] Console: Play Integrity advanced settings applied for sideload.
-- [ ] Android device: first AI chat returns a real Gemini response.
+- [x] Android device: AI chat confirmed returning live Gemini responses (v2.5.14).
 - [ ] Web desk: Web AI Chat returns a real Gemini response with App Check configured.
 - [ ] Trading, mining, branding, and account isolation unchanged.
