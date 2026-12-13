@@ -175,8 +175,8 @@ fun AutopilotAdvancedControlsSection(
                 )
                 MetricTile(
                     label = "Realized P&L",
-                    value = Formatters.formatFiat(telemetry.autopilotRealizedPnlUsd, fiat, fx),
-                    valueColor = if (telemetry.autopilotRealizedPnlUsd >= 0) LgColors.Turquoise else LgColors.Crimson,
+                    value = if (telemetry.realizedPnlAvailable) Formatters.formatFiat(telemetry.autopilotRealizedPnlUsd, fiat, fx) else "N/A",
+                    valueColor = if (!telemetry.realizedPnlAvailable) LgColors.CyanGlow else if (telemetry.autopilotRealizedPnlUsd >= 0) LgColors.Turquoise else LgColors.Crimson,
                     modifier = Modifier.weight(1f)
                 )
                 MetricTile(

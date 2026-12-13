@@ -65,6 +65,7 @@ data class AutopilotTelemetrySummary(
     val autopilotBuyCount: Int = 0,
     val autopilotSellCount: Int = 0,
     val autopilotRealizedPnlUsd: Double = 0.0,
+    val realizedPnlAvailable: Boolean = false,
     val protectionExitsCount: Int = 0,
     val rotationSwapsCount: Int = 0,
     val managedPositions: List<AutopilotManagedPosition> = emptyList(),
@@ -160,9 +161,13 @@ object AutopilotConfigStore {
             .apply()
     }
 
+    // Leave existing live stops and peaks intact. Paper trades get separate state.
+    private fun bookKey(context: Context, key: String) =
+        if (loadExecutionMode(context) == ExecutionMode.PAPER) "paper_$key" else key
+
     fun loadPeakPrices(context: Context): MutableMap<String, Double> {
         val raw = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .getString(KEY_PEAKS, null) ?: return mutableMapOf()
+            .getString(bookKey(context, KEY_PEAKS), null) ?: return mutableMapOf()
         val out = mutableMapOf<String, Double>()
         runCatching {
             val o = JSONObject(raw)
@@ -181,14 +186,14 @@ object AutopilotConfigStore {
         peaks.forEach { (k, v) -> if (v > 0.0) o.put(k.uppercase(Locale.US), v) }
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit()
-            .putString(KEY_PEAKS, o.toString())
+            .putString(bookKey(context, KEY_PEAKS), o.toString())
             .apply()
     }
 
     /** Average entry / cost basis used for live protective SL/TP when the exchange snapshot has no avg fill. */
     fun loadEntryPrices(context: Context): MutableMap<String, Double> {
         val raw = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .getString(KEY_ENTRIES, null) ?: return mutableMapOf()
+            .getString(bookKey(context, KEY_ENTRIES), null) ?: return mutableMapOf()
         val out = mutableMapOf<String, Double>()
         runCatching {
             val o = JSONObject(raw)
@@ -207,7 +212,7 @@ object AutopilotConfigStore {
         entries.forEach { (k, v) -> if (v > 0.0) o.put(k.uppercase(Locale.US), v) }
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit()
-            .putString(KEY_ENTRIES, o.toString())
+            .putString(bookKey(context, KEY_ENTRIES), o.toString())
             .apply()
     }
 
@@ -253,7 +258,7 @@ object AutopilotConfigStore {
 
     fun loadCooldowns(context: Context): MutableMap<String, Long> {
         val raw = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .getString(KEY_COOLDOWNS, null) ?: return mutableMapOf()
+            .getString(bookKey(context, KEY_COOLDOWNS), null) ?: return mutableMapOf()
         val out = mutableMapOf<String, Long>()
         runCatching {
             val o = JSONObject(raw)
@@ -272,20 +277,20 @@ object AutopilotConfigStore {
         cooldowns.forEach { (k, v) -> if (v > 0L) o.put(k.uppercase(Locale.US), v) }
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit()
-            .putString(KEY_COOLDOWNS, o.toString())
+            .putString(bookKey(context, KEY_COOLDOWNS), o.toString())
             .apply()
     }
 
     fun loadTpTrimmedSymbols(context: Context): MutableSet<String> {
         val raw = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .getString(KEY_TP_TRIMMED, null) ?: return mutableSetOf()
+            .getString(bookKey(context, KEY_TP_TRIMMED), null) ?: return mutableSetOf()
         return raw.split(",").map { it.trim().uppercase(Locale.US) }.filter { it.isNotBlank() }.toMutableSet()
     }
 
     fun saveTpTrimmedSymbols(context: Context, symbols: Set<String>) {
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit()
-            .putString(KEY_TP_TRIMMED, symbols.joinToString(","))
+            .putString(bookKey(context, KEY_TP_TRIMMED), symbols.joinToString(","))
             .apply()
     }
 
