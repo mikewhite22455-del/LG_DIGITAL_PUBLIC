@@ -92,9 +92,15 @@ jobs:
         run: |
           set -eu
           export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          export ANDROID_USER_HOME="$HOME/.android"
+          mkdir -p "$ANDROID_AVD_HOME"
           sudo setfacl -m "u:$USER:rw" /dev/kvm || sudo chown "$USER" /dev/kvm
           sdkmanager "platform-tools" "emulator" "system-images;android-34;default;x86_64"
-          echo no | avdmanager create avd --force --name review --package "system-images;android-34;default;x86_64"
+          echo no | avdmanager create avd --path "$ANDROID_AVD_HOME/review.avd" --force --name review --package "system-images;android-34;default;x86_64"
+          test -f "$ANDROID_AVD_HOME/review.avd/config.ini"
+          printf "avd.ini.encoding=UTF-8\npath=%s/review.avd\ntarget=android-34\n" "$ANDROID_AVD_HOME" > "$ANDROID_AVD_HOME/review.ini"
+          emulator -list-avds
           emulator -avd review -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -no-metrics > "$RUNNER_TEMP/emulator.log" 2>&1 &
           pid=$!
           trap 'kill "$pid" 2>/dev/null || true' EXIT
