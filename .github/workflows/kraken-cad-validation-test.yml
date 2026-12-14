@@ -30,7 +30,9 @@ jobs:
             java -cp "$RUNNER_TEMP/cad-tests" "com.example.domain.engine.$test"
           done
       - name: Set up Android SDK
-        run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0"
       - name: Create disposable test signing key
         run: |
           cp .env.example .env
