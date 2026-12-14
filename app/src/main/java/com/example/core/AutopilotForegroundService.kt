@@ -107,7 +107,7 @@ class AutopilotForegroundService : Service() {
 
         val persistedMode = AutopilotConfigStore.loadExecutionMode(applicationContext)
         val persistedRoute = AutopilotConfigStore.loadLiveExecutionRoute(applicationContext)
-        val isLive = if (intent?.hasExtra(EXTRA_IS_LIVE) == true) {
+        val isLive = if (!com.example.data.remote.ReviewTrading.enabled) false else if (intent?.hasExtra(EXTRA_IS_LIVE) == true) {
             intent.getBooleanExtra(EXTRA_IS_LIVE, persistedMode == ExecutionMode.LIVE)
         } else {
             persistedMode == ExecutionMode.LIVE || loadSavedLiveFlag(applicationContext)
@@ -889,6 +889,7 @@ class AutopilotForegroundService : Service() {
 
         fun start(context: Context, executionMode: ExecutionMode, route: LiveExecutionRoute, profileName: String) {
             if (!isBackgroundEnabledPref(context)) return
+            if (executionMode == ExecutionMode.LIVE && !com.example.data.remote.ReviewTrading.enabled) return
             ensureChannel(context)
             val intent = Intent(context, AutopilotForegroundService::class.java).apply {
                 action = ACTION_START

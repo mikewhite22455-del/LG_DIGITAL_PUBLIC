@@ -41,6 +41,10 @@ android {
 
     buildTypes {
         debug {
+            if (System.getenv("LG_PARALLEL_REVIEW") == "1") {
+                applicationIdSuffix = ".review"
+                versionNameSuffix = "-review"
+            }
             signingConfig = signingConfigs.getByName("debugConfig")
         }
         release {

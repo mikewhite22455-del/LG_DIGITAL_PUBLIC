@@ -10,6 +10,8 @@ concurrency:
 jobs:
   unit-tests:
     runs-on: ubuntu-latest
+    env:
+      LG_PARALLEL_REVIEW: '1'
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -38,7 +40,7 @@ jobs:
                 "client_info": {
                   "mobilesdk_app_id": "1:000000000000:android:0000000000000000000000",
                   "android_client_info": {
-                    "package_name": "com.aistudio.lgdigital.kxrmqp"
+                    "package_name": "com.aistudio.lgdigital.kxrmqp.review"
                   }
                 },
                 "oauth_client": [

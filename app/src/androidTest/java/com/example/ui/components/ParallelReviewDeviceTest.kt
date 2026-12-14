@@ -4,7 +4,9 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import com.example.data.local.EncryptedExchangeCredentials
 import com.example.data.remote.ReviewTrading
-import com.example.data.remote.SpotVenue
+import com.example.data.remote.*
+import java.math.BigDecimal as D
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertFalse
@@ -19,6 +21,42 @@ class ParallelReviewDeviceTest {
         ndaxUserId="1",ndaxApiKey="fixture",ndaxApiSecret="fake"
     )
     private fun start() = ui.onNodeWithText("CHECK ALL THREE BALANCES").performClick()
+
+    @Test fun androidWorkerBooksStaySeparateAfterRestart() {
+        val context = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
+        val dir = java.io.File(context.cacheDir,java.util.UUID.randomUUID().toString())
+        val now = 1800000000000L
+        val ports = SpotVenue.values().map { v ->
+            object : SpotPort {
+                override val venue = v
+                override val binding = "device-fixture-" + v.name
+                override suspend fun funds() = Funds(mapOf("CAD" to D("100")),now)
+                override suspend fun send(ticket: Ticket): String {
+                    org.junit.Assert.assertEquals(v,ticket.signal.venue)
+                    return "fixture-" + v.name
+                }
+                override suspend fun terminal(ticket: Ticket,orderId:String) =
+                    Settlement(ticket.size,ticket.size*ticket.signal.limit,D.ZERO,D.ZERO)
+            }
+        }
+        val limits = SpotVenue.values().associate { (it to Fiat.CAD) to QuoteLimits(D("25"),D("50"),D("0.01")) }
+        fun tick() = runBlocking {
+            ParallelSpot(dir){now}.cycle(ports,limits,{true}) { v ->
+                listOf(SpotSignal(v,"BTC",Fiat.CAD,Action.BUY,now,D("100"),D("0.001"),D("0.001"),D.ONE,"fixture",D("25")))
+            }
+        }
+        try {
+            org.junit.Assert.assertEquals(3,tick().values.count { it==SpotResult.FILLED })
+            org.junit.Assert.assertEquals(3,tick().values.count { it==SpotResult.SKIPPED })
+        } finally { dir.deleteRecursively() }
+    }
+
+    @Test fun reviewBuildAlwaysRestoresPaperMode() {
+        val context = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
+        val config = com.example.domain.engine.AutopilotConfigStore
+        config.saveExecutionMode(context, com.example.domain.models.ExecutionMode.LIVE)
+        org.junit.Assert.assertEquals(com.example.domain.models.ExecutionMode.PAPER,config.loadExecutionMode(context))
+    }
 
     @Test fun emptyVaultRequiresNoNetwork() {
         assertFalse(ReviewTrading.enabled)

@@ -15,6 +15,7 @@ import com.example.domain.models.ConnectedExchange
 import com.example.ui.theme.LgColors
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.onEach
 import java.math.RoundingMode
 
 /** Deliberately read-only. The user initiates each check, and keys stay in the encrypted store. */
@@ -51,8 +52,7 @@ internal fun ReviewAccountRows(
     LaunchedEffect(request) {
         if (request==0) return@LaunchedEffect
         var first = true
-        credentials.collectLatest { creds ->
-            rows.clear()
+        credentials.onEach { rows.clear() }.collectLatest { creds ->
             if (!first) {
                 busy = false
                 return@collectLatest
