@@ -48,19 +48,6 @@ android {
             }
             signingConfig = signingConfigs.getByName("debugConfig")
         }
-        if (System.getenv("LG_PARALLEL_REVIEW") == "1") {
-            create("device") {
-                initWith(getByName("release"))
-                isDebuggable = false
-                isMinifyEnabled = false
-                isShrinkResources = false
-                applicationIdSuffix = ".autopilot"
-                versionNameSuffix = "-autopilot"
-                signingConfig = signingConfigs.getByName("debugConfig")
-                matchingFallbacks += listOf("release")
-                buildConfigField("boolean","PARALLEL_DEVICE_SESSION","true")
-            }
-        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
@@ -69,6 +56,13 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            if (System.getenv("LG_PARALLEL_REVIEW") == "1") {
+                isShrinkResources = false
+                isMinifyEnabled = false
+                applicationIdSuffix = ".autopilot"
+                versionNameSuffix = "-autopilot"
+                buildConfigField("boolean","PARALLEL_DEVICE_SESSION","true")
+            }
         }
     }
 
