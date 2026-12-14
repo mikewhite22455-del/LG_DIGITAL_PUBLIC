@@ -177,7 +177,7 @@ object ExchangeAffiliateCatalog {
             badge = "AUTO-PAYOUTS",
             tagline = "Hourly payouts, merged LTC/DOGE mining, and instant auto-conversion tools",
             officialUrl = "https://www.viabtc.com/",
-            configuredAffiliateUrl = BuildConfig.VIABTC_AFFILIATE_URL
+            configuredAffiliateUrl = "https://www.viabtc.com/signup?refer=2383321"
         ),
         EcosystemAffiliatePartner(
             id = "braiins",
