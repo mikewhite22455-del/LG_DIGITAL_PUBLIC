@@ -15,6 +15,15 @@ internal fun SpotSignal.product(separator:String) = asset + separator + fiat.nam
 internal class KrakenSpot(override val binding:String,
     private val call:(String,Map<String,String>)->JSONObject) : SpotPort {
     override val venue = SpotVenue.KRAKEN
+    fun tradingFee(pairs:List<String>):D {
+        val info = call("GetApiKeyInfo",emptyMap()).getJSONArray("permissions")
+        val permissions = (0 until info.length()).map { info.getString(it) }
+        require(permissions.containsAll(listOf("query-funds","query-open-trades","query-closed-trades","modify-trades")) &&
+            permissions.none { it.contains("withdraw",true) })
+        val fees = call("TradeVolume",mapOf("pair" to pairs.joinToString(","))).getJSONObject("fees")
+        require(fees.length()==pairs.size)
+        return fees.keys().asSequence().map { fees.getJSONObject(it).money("fee").movePointLeft(2) }.maxOrNull()!!
+    }
     override suspend fun funds():Funds {
         val time = System.currentTimeMillis()
         val raw = call("BalanceEx",emptyMap())
@@ -57,6 +66,13 @@ internal class KrakenSpot(override val binding:String,
 internal class CoinbaseSpot(override val binding:String, private val portfolio:String,
     private val call:(String,String,JSONObject?)->JSONObject) : SpotPort {
     override val venue = SpotVenue.COINBASE
+    fun permittedPortfolio():String {
+        val p = call("GET","key_permissions",null)
+        require(p.getBoolean("can_view") && p.getBoolean("can_trade") && !p.getBoolean("can_transfer"))
+        return p.identifier("portfolio_uuid")
+    }
+    fun tradingFee() = call("GET","transaction_summary",null).getJSONObject("fee_tier").money("taker_fee_rate")
+    fun product(id:String) = call("GET","products/$id",null)
     override suspend fun funds():Funds {
         val time = System.currentTimeMillis()
         val permissions = call("GET","key_permissions",null)

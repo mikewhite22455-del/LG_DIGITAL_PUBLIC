@@ -34,6 +34,8 @@ internal object CoinbaseCdpJwt {
                               nowSeconds: Long = System.currentTimeMillis()/1000L): String {
         require(uri == ACCOUNT_URI || uri == "POST api.coinbase.com/api/v3/brokerage/orders" ||
             uri == "GET api.coinbase.com/api/v3/brokerage/key_permissions" ||
+            uri == "GET api.coinbase.com/api/v3/brokerage/transaction_summary" ||
+            uri.matches(Regex("GET api[.]coinbase[.]com/api/v3/brokerage/products/[A-Z0-9]{2,12}-(CAD|USD)")) ||
             uri.matches(Regex("GET api[.]coinbase[.]com/api/v3/brokerage/orders/historical/[a-zA-Z0-9-]{1,80}")))
         require(keyNamePattern.matches(keyName)) {
             "Enter the full Coinbase CDP API Key Name (organizations/…/apiKeys/…)."

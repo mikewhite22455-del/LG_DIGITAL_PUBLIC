@@ -232,4 +232,54 @@ class ParallelSpotTest {
         assertEquals(SpotResult.ERROR,results[f.venue])
         assertEquals(SpotResult.FILLED,results[k.venue])
     }
+
+    @Test fun fullCashWithoutReserveOrDailyCeilingAcrossSixBooks() {
+        val ports=SpotVenue.values().map { Fake(it) }
+        ports.forEach { it.cash=mapOf("CAD" to D("12500"), "USD" to D("3456")) }
+        val full=caps.mapValues { QuoteLimits.full(D.ZERO) }
+        for ((index,q) in Fiat.values().withIndex()) {
+            val now=time+1000L*index
+            ports.forEach { it.asOf=now }
+            val result=runBlocking {
+                ParallelSpot(folder.root){now}.cycle(ports,full,{true}) {
+                    listOf(signal(it,q).copy(requested=null,timestamp=now,maxPositions=3))
+                }
+            }
+            assertEquals(3,result.values.count { it==SpotResult.FILLED })
+            for (p in ports) {
+                val ticket=p.sends.last()
+                assertEquals(q,ticket.signal.fiat)
+                assertEquals(0,(ticket.size*ticket.signal.limit).compareTo(p.cash.getValue(q.name)))
+            }
+        }
+    }
+
+    @Test fun feeAndLotSizeDoNotPermitAnOverdraft() {
+        val p=Fake(SpotVenue.COINBASE)
+        p.cash=mapOf("CAD" to D("10200.03"))
+        val full=caps.mapValues { QuoteLimits.full(D("0.02")) }
+        runBlocking { ParallelSpot(folder.root){time}.cycle(listOf(p),full,{true}){
+            listOf(signal(it).copy(requested=null))
+        } }
+        val t=p.sends.single()
+        assertEquals(0,t.size.compareTo(D("100")))
+        assertTrue(t.size*t.signal.limit*D("1.02")<=p.cash.getValue("CAD"))
+    }
+
+    @Test fun parallelCandidatesShareAvailableCashWithoutFixedDollarLimit() {
+        val p=Fake(SpotVenue.KRAKEN)
+        p.cash=mapOf("CAD" to D("2000"))
+        runBlocking { ParallelSpot(folder.root){time}.cycle(listOf(p),caps.mapValues { QuoteLimits.full(D.ZERO) },{true}){
+            listOf("BTC","ETH").map { asset -> signal(it).copy(requested=null,asset=asset,maxPositions=2) }
+        } }
+        assertEquals(0,p.sends.single().size.compareTo(D("10")))
+    }
+
+    @Test fun krakenBlocksWithdrawalCapabilityBeforeSubmitting() {
+        val p=KrakenSpot("test"){method,_ ->
+            assertEquals("GetApiKeyInfo",method)
+            JSONObject("""{"permissions":["query-funds","modify-trades","query-open-trades","query-closed-trades","withdraw-funds"]}""")
+        }
+        assertThrows(IllegalArgumentException::class.java){p.tradingFee(listOf("XBTCAD"))}
+    }
 }

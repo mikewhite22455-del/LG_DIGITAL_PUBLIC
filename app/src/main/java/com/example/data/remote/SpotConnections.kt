@@ -13,6 +13,15 @@ import javax.crypto.spec.SecretKeySpec
 
 /** Private clients are created only after an explicit, account-bound run authorization. */
 internal class SpotConnections(private val stillAuthorized:(SpotVenue,String)->Boolean) {
+    // Only the opt-in session factory gets an order permit. Read-only clients always fail closed.
+    private var orderPermit: ((SpotVenue,String)->Boolean)? = null
+    internal fun permitOrders(permit:(SpotVenue,String)->Boolean): SpotConnections {
+        orderPermit = permit
+        return this
+    }
+    private fun requireOrder(v:SpotVenue,b:String) {
+        if (orderPermit?.invoke(v,b) != true) ReviewTrading.requireEnabled()
+    }
     private val http = OkHttpClient.Builder().retryOnConnectionFailure(false)
         .followRedirects(false).followSslRedirects(false).callTimeout(12,TimeUnit.SECONDS).build()
     private fun execute(request:Request):JSONObject = http.newCall(request).execute().use {
@@ -20,12 +29,12 @@ internal class SpotConnections(private val stillAuthorized:(SpotVenue,String)->B
         JSONObject(checkNotNull(it.body).string())
     }
 
-    fun kraken(key:String, secret:String, nextNonce:()->String):SpotPort {
+    fun kraken(key:String, secret:String, nextNonce:()->String):KrakenSpot {
         require(key.isNotBlank() && secret.isNotBlank())
         val binding = "kraken:$key".digest()
         return KrakenSpot(binding) { method,args ->
-            require(method in setOf("BalanceEx","AddOrder","QueryOrders"))
-            if (method=="AddOrder") ReviewTrading.requireEnabled()
+            require(method in setOf("BalanceEx","AddOrder","QueryOrders","GetApiKeyInfo","TradeVolume"))
+            if (method=="AddOrder") requireOrder(SpotVenue.KRAKEN,binding)
             val path = "/0/private/$method"
             val nonce = nextNonce()
             val form = FormBody.Builder().add("nonce",nonce)
@@ -47,11 +56,11 @@ internal class SpotConnections(private val stillAuthorized:(SpotVenue,String)->B
         }
     }
 
-    fun coinbase(key:String, pem:String, portfolio:String):SpotPort {
+    fun coinbase(key:String, pem:String, portfolio:String):CoinbaseSpot {
         require(key.isNotBlank() && pem.contains("PRIVATE KEY") && portfolio.isNotBlank())
         val binding = "coinbase:$key:$portfolio".digest()
         return CoinbaseSpot(binding,portfolio) { method,endpoint,json ->
-            if (method=="POST") ReviewTrading.requireEnabled()
+            if (method=="POST") requireOrder(SpotVenue.COINBASE,binding)
             val path = "/api/v3/brokerage/$endpoint"
             val uri = "$method api.coinbase.com"+path.substringBefore('?')
             val jwt = CoinbaseCdpJwt.requestToken(key,pem,uri)
@@ -78,9 +87,12 @@ internal class SpotConnections(private val stillAuthorized:(SpotVenue,String)->B
         }
         return NdaxSpot(binding,oms,account,{ access { rows,_ -> rows } },
             { method,args ->
-                if (method=="SendOrder") ReviewTrading.requireEnabled()
+                if (method=="SendOrder") requireOrder(SpotVenue.NDAX,binding)
                 require(method=="GetOrderStatus" || method=="SendOrder")
-                access { _,call -> call(method,args) as JSONObject }
+                access { _,call ->
+                    if (method=="SendOrder") requireOrder(SpotVenue.NDAX,binding)
+                    call(method,args) as JSONObject
+                }
             },instruments.toMap(),products.toMap(),
             { args -> access { _,call -> call("GetAccountTrades",args) as JSONArray } })
     }

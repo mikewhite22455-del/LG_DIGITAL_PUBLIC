@@ -69,11 +69,20 @@ jobs:
             "configuration_version": "1"
           }
           EOF
+          python3 - <<'PYTHON'
+          import json, copy
+          path = "app/google-services.json"
+          f = json.load(open(path))
+          c = copy.deepcopy(f["client"][0])
+          c["client_info"]["android_client_info"]["package_name"] = "com.aistudio.lgdigital.kxrmqp.autopilot"
+          f["client"].append(c)
+          json.dump(f,open(path,"w"))
+          PYTHON
       - name: Prepare test-only debug signing
         run: |
           keytool -genkeypair -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
       - name: Assemble test-only debug APK
-        run: gradle :app:testDebugUnitTest :app:assembleDebug --no-daemon --continue
+        run: gradle :app:testDebugUnitTest :app:testDeviceUnitTest :app:assembleDevice :app:assembleDebug --no-daemon --continue
       - uses: actions/upload-artifact@v4
         with:
           name: parallel-review-debug-apk
@@ -87,6 +96,18 @@ jobs:
           path: app/build/test-results/testDebugUnitTest/*.xml
           if-no-files-found: warn
           retention-days: 14
+      - uses: actions/upload-artifact@v4
+        with:
+          name: autopilot-device
+          path: app/build/outputs/apk/device/*.apk
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: autopilot-device-tests
+          path: app/build/test-results/testDeviceUnitTest/*.xml
+          if-no-files-found: warn
       - name: Run account panel tests on Android 34
         timeout-minutes: 12
         run: |
@@ -111,6 +132,11 @@ jobs:
           done
           adb shell getprop sys.boot_completed | grep -q 1
           adb shell input keyevent 82
+          adb install app/build/outputs/apk/device/*.apk
+          adb shell am start -W -n com.aistudio.lgdigital.kxrmqp.autopilot/com.example.MainActivity
+          sleep 6
+          adb shell pidof com.aistudio.lgdigital.kxrmqp.autopilot
+          adb shell am force-stop com.aistudio.lgdigital.kxrmqp.autopilot
           gradle :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.example.ui.components.ParallelReviewDeviceTest --no-daemon
       - uses: actions/upload-artifact@v4
         if: always()

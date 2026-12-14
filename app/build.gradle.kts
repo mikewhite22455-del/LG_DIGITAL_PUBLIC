@@ -18,6 +18,7 @@ android {
         applicationId = "com.aistudio.lgdigital.kxrmqp"
         minSdk = 26
         targetSdk = 36
+        buildConfigField("boolean","PARALLEL_DEVICE_SESSION","false")
         versionCode = 46
         versionName = "2.5.19"
 
@@ -46,6 +47,19 @@ android {
                 versionNameSuffix = "-review"
             }
             signingConfig = signingConfigs.getByName("debugConfig")
+        }
+        if (System.getenv("LG_PARALLEL_REVIEW") == "1") {
+            create("device") {
+                initWith(getByName("release"))
+                isDebuggable = false
+                isMinifyEnabled = false
+                isShrinkResources = false
+                applicationIdSuffix = ".autopilot"
+                versionNameSuffix = "-autopilot"
+                signingConfig = signingConfigs.getByName("debugConfig")
+                matchingFallbacks += listOf("release")
+                buildConfigField("boolean","PARALLEL_DEVICE_SESSION","true")
+            }
         }
         release {
             isMinifyEnabled = true

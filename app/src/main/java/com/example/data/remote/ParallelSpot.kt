@@ -15,9 +15,10 @@ internal enum class Action { BUY, SELL }
 internal data class SpotSignal(
     val venue: SpotVenue, val asset: String, val fiat: Fiat, val action: Action,
     val timestamp: Long, val limit: D, val step: D, val minimum: D,
-    val minimumCost: D, val market: String, val requested: D,
+    val minimumCost: D, val market: String, val requested: D?,
     val hardStopPct: D? = null, val trailingPct: D? = null, val maxPositions: Int = 1,
-    val observeOnly:Boolean = false
+    val observeOnly:Boolean = false, val drawdownPct:D? = null,
+    val takeProfitPct:D? = null, val cooldownMs:Long = 900_000L
 )
 internal data class Funds(val available: Map<String,D>, val timestamp: Long)
 internal data class Settlement(val executed: D, val cost: D, val quoteFee: D, val baseFee: D)
@@ -29,9 +30,14 @@ internal interface SpotPort {
     suspend fun send(ticket: Ticket): String
     suspend fun terminal(ticket: Ticket, orderId: String): Settlement?
 }
-internal data class QuoteLimits(val order: D, val daily: D, val feeRate: D) {
+internal data class QuoteLimits(val order: D?, val daily: D?, val feeRate: D) {
+    companion object {
+        fun full(feeRate: D) = QuoteLimits(null,null,feeRate)
+    }
+    val uncapped get() = order == null && daily == null
     init {
-        require(order.signum() > 0 && daily >= order && feeRate >= D.ZERO && feeRate < D.ONE)
+        require(uncapped || (order != null && daily != null && order.signum() > 0 && daily >= order))
+        require(feeRate >= D.ZERO && feeRate < D.ONE)
     }
 }
 internal enum class SpotResult { OFF, BUSY, SKIPPED, CHECK_ORDER, FILLED, PARTIAL, UNFILLED, ERROR }
@@ -97,7 +103,9 @@ internal class ParallelSpot(
                                     state.put("peak:$key",peak.toPlainString())
                                     val hard = candidate.hardStopPct
                                     val trail = candidate.trailingPct
-                                    if ((hard != null && hard > D.ZERO && candidate.limit <= entry*(D.ONE-hard.movePointLeft(2))) ||
+                                    val profit = candidate.takeProfitPct
+                                    if ((profit != null && profit > D.ZERO && candidate.limit >= entry*(D.ONE+profit.movePointLeft(2))) ||
+                                        (hard != null && hard > D.ZERO && candidate.limit <= entry*(D.ONE-hard.movePointLeft(2))) ||
                                         (trail != null && trail > D.ZERO && candidate.limit <= peak*(D.ONE-trail.movePointLeft(2)))) {
                                         candidate.copy(action=Action.SELL,observeOnly=false)
                                     } else candidate
@@ -112,27 +120,55 @@ internal class ParallelSpot(
                                 val rules = caps[port.venue to s.fiat] ?: continue
                                 if (s.venue != port.venue || !s.asset.matches(Regex("[A-Z0-9]{2,12}")) ||
                                     s.asset in setOf("CAD","USD","USDC","USDT") || s.market.isBlank() ||
-                                    listOf(s.limit,s.requested,s.step,s.minimum).any { it.signum() <= 0 } ||
+                                    listOfNotNull(s.limit,s.requested,s.step,s.minimum).any { it.signum() <= 0 } ||
                                     s.minimumCost.signum() < 0 || now()-s.timestamp !in 0..30_000L) continue
                                 val position = positionKey(s)
                                 val owned = state.amount(position)
                                 val last = state.optLong("last:$position", 0L)
                                 if (s.timestamp <= last || (s.action == Action.BUY &&
-                                    (owned.signum() > 0 || now()-last < 900_000L))) continue
+                                    (owned.signum() > 0 || now()-last < s.cooldownMs))) continue
                                 val funds = snapshot ?: port.funds().also { snapshot = it }
                                 if (now()-funds.timestamp !in 0..15_000L) continue
                                 val q = s.fiat.name
-                                val remaining = rules.daily - state.amount(dayKey(s))
-                                val budget = if (s.action == Action.SELL) minOf(s.requested,rules.order) else minOf(s.requested, rules.order, remaining)
-                                if (budget.signum() <= 0) continue
-                                val raw = if (s.action == Action.BUY) {
+                                val stepCost = s.limit * s.step
+                                val size = if (s.action == Action.BUY) {
                                     val free = funds.available[q] ?: continue
-                                    minOf(free * D("0.95"),budget).divide(s.limit * (D.ONE + rules.feeRate), 24, DOWN)
+                                    if (free <= D.ZERO) continue
+                                    if (s.drawdownPct != null) {
+                                        val holdings = state.keys().asSequence().filter {
+                                            it.startsWith("owned:") && it.endsWith(":$q") && state.amount(it)>D.ZERO
+                                        }.toList()
+                                        var equity = free
+                                        var complete = true
+                                        for (key in holdings) {
+                                            val mark = candidates.singleOrNull { it.venue==port.venue &&
+                                                positionKey(it)==key && now()-it.timestamp in 0..30_000L }
+                                            if (mark==null || mark.limit<=D.ZERO) { complete=false; break }
+                                            equity += mark.limit*state.amount(key)
+                                        }
+                                        if (!complete) continue
+                                        val high=maxOf(equity,state.amount("high:$q"))
+                                        state.put("high:$q",high.toPlainString())
+                                        if (equity<=high*(D.ONE-s.drawdownPct.movePointLeft(2))) continue
+                                    }
+                                    val available = if (rules.uncapped) free else minOf(
+                                        free * D("0.95"),requireNotNull(rules.order),
+                                        requireNotNull(rules.daily)-state.amount(dayKey(s)))
+                                    val eligible = if (rules.uncapped) ranked.count { candidate ->
+                                        candidate.venue==port.venue && candidate.action==Action.BUY && !candidate.observeOnly &&
+                                            candidate.fiat==s.fiat && state.amount(positionKey(candidate)).signum()==0
+                                    }.coerceIn(1,s.maxPositions.coerceAtLeast(1)) else 1
+                                    val budget = minOf(available,s.requested ?: available).divide(D(eligible),24,DOWN)
+                                    if (budget <= D.ZERO) continue
+                                    budget.divide(stepCost*(D.ONE+rules.feeRate),0,DOWN)*s.step
                                 } else {
-                                    minOf(owned, funds.available[s.asset] ?: continue, budget.divide(s.limit,24,DOWN))
+                                    val tradable = minOf(owned,funds.available[s.asset] ?: continue)
+                                    if (tradable <= D.ZERO) continue
+                                    val cap = listOfNotNull(s.requested,rules.order).minOrNull()
+                                    val lots = tradable.divide(s.step,0,DOWN)
+                                    (if (cap==null) lots else minOf(lots,cap.divide(stepCost,0,DOWN)))*s.step
                                 }
-                                val size = raw.divide(s.step,0,DOWN) * s.step
-                                if (size < s.minimum || size*s.limit < s.minimumCost) continue
+                                if (size <= D.ZERO || size < s.minimum || size*s.limit < s.minimumCost) continue
                                 if (!authorized(port) || now()-s.timestamp !in 0..30_000L ||
                                     now()-funds.timestamp !in 0..15_000L) return@async SpotResult.OFF
                                 val client = UUID.randomUUID().toString()
@@ -141,7 +177,11 @@ internal class ParallelSpot(
                                     .put("size",size.toPlainString()).put("limit",s.limit.toPlainString())
                                 state.put("pending",intent)
                                 persist(file,state)
-                                if (!authorized(port)) return@async SpotResult.CHECK_ORDER
+                                if (!authorized(port) || now()-funds.timestamp !in 0..15_000L || now()-s.timestamp !in 0..30_000L) {
+                                    state.remove("pending")
+                                    persist(file,state)
+                                    return@async SpotResult.OFF
+                                }
                                 val id = port.send(Ticket(s,size,client))
                                 require(id.isNotBlank())
                                 intent.put("id",id)

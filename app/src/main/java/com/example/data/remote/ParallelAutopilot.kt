@@ -1,6 +1,8 @@
 package com.example.data.remote
 
 import android.content.Context
+import com.example.data.local.AppDatabase
+import kotlinx.coroutines.flow.first
 import com.example.data.local.EncryptedExchangeCredentialStore
 import com.example.data.local.EncryptedExchangeCredentials
 import com.example.domain.engine.AdaptiveAutopilotEngine
@@ -28,8 +30,9 @@ internal class ParallelAutopilot(
     private val api:MarketApiClient, private val liveSessionOpen:()->Boolean
 ) {
     suspend fun run(grants:Map<SpotVenue,SpotGrant>, portfolio:String, oms:Int, account:Int,
-                    products:Map<Int,String>, report:(SpotVenue,SpotResult)->Unit) = coroutineScope {
+                    products:Map<Int,String>, expected:EncryptedExchangeCredentials?=null, report:(SpotVenue,SpotResult)->Unit) = coroutineScope {
         val snapshot = store.getCredentials()
+        check(expected==null || expected==snapshot)
         fun same(v:SpotVenue, c:EncryptedExchangeCredentials) = when (v) {
             SpotVenue.KRAKEN -> c.krakenApiKey==snapshot.krakenApiKey && c.krakenApiSecret==snapshot.krakenApiSecret
             SpotVenue.COINBASE -> c.coinbaseApiKey==snapshot.coinbaseApiKey && c.coinbaseApiSecret==snapshot.coinbaseApiSecret
@@ -47,6 +50,8 @@ internal class ParallelAutopilot(
         }
         try {
             val factory = SpotConnections(::authorized)
+            if (expected != null && com.example.BuildConfig.PARALLEL_DEVICE_SESSION &&
+                !com.example.BuildConfig.DEBUG) factory.permitOrders(::authorized)
             val ports = grants.mapNotNull { (v,g) ->
                 try {
                     require(g.markets.isNotEmpty() && g.markets.all { it.venue==v && it.tick>D.ZERO &&
@@ -70,6 +75,8 @@ internal class ParallelAutopilot(
 
     private suspend fun scan(v:SpotVenue,g:SpotGrant):List<SpotSignal> {
         val cfg = AutopilotConfigStore.loadConfig(context)
+        val account = AppDatabase.getInstance(context).appDao().observeAccount().first() ?: return emptyList()
+        val quiet = TechnicalEngine.isInsideStopSchedule(account.stopSchedule)
         val started = System.currentTimeMillis()
         val fx = api.optimizerFxRate()
         val markets = api.scanEntireExchangeMarket(ConnectedExchange.valueOf(v.name),fx,retainQuotes=true).getOrThrow()
@@ -91,7 +98,7 @@ internal class ParallelAutopilot(
             }
             val sell = eval?.consensusAction==SignalAction.SELL
             val buy = eval!=null && eval.consensusAction==SignalAction.BUY && eval.opportunity.profitScore>=64 &&
-                !cfg.exchangeNativeStopLoss && g.riskAllowsEntry() && !AutopilotConfigStore.isManualEntriesHalted(context) &&
+                !quiet && g.riskAllowsEntry() && !AutopilotConfigStore.isManualEntriesHalted(context) &&
                 (cfg.maxSpreadBps==0 || ticker.spreadBps<=cfg.maxSpreadBps) &&
                 api.fetchCandles(m.asset,ChartTimeframe.H4).getOrNull()?.let {
                     AdaptiveAutopilotEngine.validHistory(it,ChartTimeframe.H4,System.currentTimeMillis()/1000L,30) &&
@@ -100,7 +107,8 @@ internal class ParallelAutopilot(
             val price = local.divide(m.tick,0,if(sell) RoundingMode.UP else RoundingMode.DOWN)*m.tick
             signals.add(SpotSignal(v,m.asset,m.quote,if(sell) Action.SELL else Action.BUY,started,price,
                 m.step,m.minSize,m.minCost,m.market,rules.order,D.valueOf(cfg.hardStopLossPct.toDouble()),
-                D.valueOf(cfg.trailingStopPct.toDouble()),cfg.maxConcurrentCoins,!buy && !sell))
+                D.valueOf(cfg.trailingStopPct.toDouble()),cfg.maxConcurrentCoins,!buy && !sell,D.valueOf(account.maxDrawdownPct),
+                D.valueOf(cfg.takeProfitPct),cfg.cooldownMinutes.toLong()*60_000L))
         }
         return signals
     }

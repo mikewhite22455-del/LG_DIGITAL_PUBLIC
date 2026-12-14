@@ -23,6 +23,7 @@ import java.math.RoundingMode
 internal fun ParallelReviewPanel() {
     val context = LocalContext.current.applicationContext
     val store = remember(context) { EncryptedExchangeCredentialStore(context) }
+    SpotSessionPanel(store)
     ReviewAccountRows(store.credentialsFlow,::readAccount)
 }
 
