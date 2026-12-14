@@ -104,7 +104,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _tradeState = MutableStateFlow(
         TradeUiState(
-            executionMode = AutopilotConfigStore.loadExecutionMode(application),
+            executionMode = if (com.example.data.remote.ReviewTrading.enabled) AutopilotConfigStore.loadExecutionMode(application) else ExecutionMode.PAPER,
             liveExecutionRoute = AutopilotConfigStore.loadLiveExecutionRoute(application),
             backgroundAutopilotEnabled = com.example.core.AutopilotForegroundService.isBackgroundEnabledPref(application),
             liveConnectors = liveTradingClient.getConnectorStatuses()

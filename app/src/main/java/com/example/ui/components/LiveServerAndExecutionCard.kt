@@ -73,10 +73,11 @@ fun LiveServerAndExecutionCard(
         title = when {
             routeReadOnly -> "${state.liveExecutionRoute.shortBadge} · READ ONLY"
             isLive -> "LIVE EXECUTION ENGINE · ARMED"
-            else -> "LIVE EXECUTION ROUTE"
+            else -> "PAPER MODE · LIVE ORDERS OFF"
         },
         modifier = modifier
     ) {
+        ParallelReviewPanel()
         // 1. PAPER vs LIVE mode switch
         Row(
             modifier = Modifier.fillMaxWidth(),

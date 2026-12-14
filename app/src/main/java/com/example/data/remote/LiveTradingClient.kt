@@ -306,6 +306,53 @@ class LiveTradingClient(
         }
     }
 
+    /** Review balances remain in the original quote currency. Never infer buying power from equity. */
+    internal suspend fun reviewCash(venue: SpotVenue, c: EncryptedExchangeCredentials): Map<String,java.math.BigDecimal> =
+        withContext(Dispatchers.IO) {
+            val result = mutableMapOf<String,java.math.BigDecimal>()
+            fun add(asset:String, free:java.math.BigDecimal) {
+                if (asset !in setOf("CAD","USD")) return
+                require(free.signum() >= 0 && result.put(asset,free)==null)
+            }
+            when (venue) {
+                SpotVenue.KRAKEN -> {
+                    require(c.hasKraken)
+                    val port = SpotConnections { v,_ -> v == SpotVenue.KRAKEN }
+                        .kraken(c.krakenApiKey,c.krakenApiSecret) { nextKrakenNonce() }
+                    port.funds().available.forEach { (asset,free) -> add(asset,free) }
+                }
+                SpotVenue.NDAX -> {
+                    require(c.hasNdax)
+                    for (row in readNdaxPositions(c.ndaxUserId,c.ndaxApiKey,c.ndaxApiSecret)) {
+                        add(row.symbol,row.amount.toBigDecimal()-row.hold.toBigDecimal())
+                    }
+                }
+                SpotVenue.COINBASE -> {
+                    require(c.hasCoinbase)
+                    val seen = mutableSetOf<String>()
+                    var cursor:String? = null
+                    var portfolio:String? = null
+                    do {
+                        val page = coinbaseAccountPage(c.coinbaseApiKey,c.coinbaseApiSecret,250,cursor)
+                        for (row in page.accounts.rows()) {
+                            val currency = row.getString("currency")
+                            if (currency !in setOf("CAD","USD") || !row.optBoolean("active",false) ||
+                                !row.optBoolean("ready",false)) continue
+                            val id = row.getString("retail_portfolio_id")
+                            require(id.isNotBlank() && (portfolio == null || portfolio==id))
+                            portfolio = id
+                            val balance = row.getJSONObject("available_balance")
+                            require(balance.getString("currency")==currency)
+                            add(currency,balance.money("value"))
+                        }
+                        cursor = page.nextCursor
+                        if (cursor != null) check(seen.size<19 && seen.add(cursor))
+                    } while (cursor!=null)
+                }
+            }
+            result.toMap()
+        }
+
     private fun testCoinbaseConnection(stored: EncryptedExchangeCredentials): String {
         val apiKey = resolveSecret(stored.coinbaseApiKey, BuildConfig.COINBASE_API_KEY)
         val apiSecret = resolveSecret(stored.coinbaseApiSecret, BuildConfig.COINBASE_API_SECRET, allowPemNewlines = true)

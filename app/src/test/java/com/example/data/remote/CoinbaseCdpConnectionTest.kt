@@ -205,4 +205,24 @@ class CoinbaseCdpConnectionTest {
             der(4, fixed((pair.private as ECPrivateKey).s.toByteArray())) +
             der(0xa0, namedCurve) + der(0xa1, der(3, point)))
     }
+
+    @Test fun reviewKeepsCashInItsOriginalCurrency() = runBlocking {
+        val req = mutableListOf<Request>()
+        val client = httpClient(req) { 200 to """{"accounts":[
+            {"currency":"CAD","ready":true,"active":true,"retail_portfolio_id":"one","available_balance":{"currency":"CAD","value":"14.12"}},
+            {"currency":"USD","ready":true,"active":true,"retail_portfolio_id":"one","available_balance":{"currency":"USD","value":"5.76"}},
+            {"currency":"USDC","available_balance":{"currency":"USDC","value":"40"}}
+        ]}""" }
+        val actual = client.reviewCash(SpotVenue.COINBASE,stored())
+        assertEquals(mapOf("CAD" to "14.12".toBigDecimal(),"USD" to "5.76".toBigDecimal()),actual)
+        assertEquals("GET",req.single().method)
+    }
+
+    @Test fun reviewRejectsCrossPortfolioCash() = runBlocking {
+        val client = httpClient(mutableListOf()) { 200 to """{"accounts":[
+            {"currency":"CAD","ready":true,"active":true,"retail_portfolio_id":"one","available_balance":{"currency":"CAD","value":"14.12"}},
+            {"currency":"USD","ready":true,"active":true,"retail_portfolio_id":"two","available_balance":{"currency":"USD","value":"5.76"}}
+        ]}""" }
+        assertTrue(runCatching { client.reviewCash(SpotVenue.COINBASE,stored()) }.isFailure)
+    }
 }
