@@ -85,3 +85,29 @@ jobs:
           path: app/build/test-results/testDebugUnitTest/*.xml
           if-no-files-found: warn
           retention-days: 14
+      - name: Run account panel tests on Android 34
+        timeout-minutes: 12
+        run: |
+          set -eu
+          export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          sudo setfacl -m "u:$USER:rw" /dev/kvm || sudo chown "$USER" /dev/kvm
+          sdkmanager "platform-tools" "emulator" "system-images;android-34;default;x86_64"
+          echo no | avdmanager create avd --force --name review --package "system-images;android-34;default;x86_64"
+          emulator -avd review -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -no-metrics > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 100); do
+            if ! kill -0 "$pid"; then tail -40 "$RUNNER_TEMP/emulator.log"; exit 1; fi
+            if adb shell getprop sys.boot_completed 2>/dev/null | grep -q 1; then break; fi
+            sleep 3
+          done
+          adb shell getprop sys.boot_completed | grep -q 1
+          adb shell input keyevent 82
+          gradle :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.example.ui.components.ParallelReviewDeviceTest --no-daemon
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: parallel-review-device-results
+          path: app/build/outputs/androidTest-results/connected/**/*.xml
+          if-no-files-found: ignore
+          retention-days: 14
