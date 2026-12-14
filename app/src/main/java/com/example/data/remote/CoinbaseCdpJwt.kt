@@ -28,11 +28,21 @@ internal object CoinbaseCdpJwt {
         keyName: String,
         pem: String,
         nowSeconds: Long = System.currentTimeMillis() / 1000L
-    ): String {
+    ): String = sign(keyName, pem, ACCOUNT_URI, nowSeconds)
+
+    fun validateCredentials(keyName: String, pem: String) {
+        validatedKey(keyName, pem)
+    }
+
+    private fun validatedKey(keyName: String, pem: String): ECPrivateKey {
         require(keyNamePattern.matches(keyName)) {
             "Enter the full Coinbase CDP API Key Name (organizations/…/apiKeys/…)."
         }
-        val key = parseP256(pem)
+        return parseP256(pem)
+    }
+
+    private fun sign(keyName: String, pem: String, uri: String, nowSeconds: Long): String {
+        val key = validatedKey(keyName, pem)
         return try {
             val nonce = ByteArray(16).also(random::nextBytes).joinToString("") { "%02x".format(it.toInt() and 0xff) }
             val header = JSONObject().put("alg", "ES256").put("typ", "JWT").put("kid", keyName).put("nonce", nonce)

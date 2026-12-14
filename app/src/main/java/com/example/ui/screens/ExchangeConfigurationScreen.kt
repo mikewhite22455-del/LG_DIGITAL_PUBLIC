@@ -1,6 +1,8 @@
 package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -64,6 +66,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -72,6 +75,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -89,6 +93,7 @@ import com.example.core.ParsedExchangeQrCredentials
 import com.example.core.QrExchangeTarget
 import com.example.data.local.EncryptedExchangeCredentialStore
 import com.example.data.local.EncryptedExchangeCredentials
+import com.example.data.remote.CoinbaseKeyFile
 import com.example.ui.components.CyberFrameCard
 import com.example.ui.components.ExchangeLogo
 import com.example.ui.components.GlassPanelCard
@@ -103,7 +108,11 @@ import com.example.ui.theme.TabLabelTextStyle
 import com.example.viewmodel.ExchangeConnectionStatus
 import com.example.viewmodel.ExchangeHealthState
 import com.example.viewmodel.ExchangePingLogEntry
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 fun ExchangeConfigurationScreen(
@@ -158,6 +167,29 @@ fun ExchangeConfigurationScreen(
 
     var coinbaseKey by remember(credentials.coinbaseApiKey) { mutableStateOf(credentials.coinbaseApiKey) }
     var coinbaseSecret by remember(credentials.coinbaseApiSecret) { mutableStateOf(credentials.coinbaseApiSecret) }
+    var coinbaseImportStatus by remember { mutableStateOf<String?>(null) }
+    val coinbaseResolver = LocalContext.current.contentResolver
+    val exchangeScope = rememberCoroutineScope()
+    val coinbaseJsonPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            exchangeScope.launch {
+                try {
+                    val imported = withContext(Dispatchers.IO) {
+                        check(uri.scheme == "content")
+                        checkNotNull(coinbaseResolver.openInputStream(uri)).use(CoinbaseKeyFile::read)
+                    }
+                    coinbaseKey = imported.keyName
+                    coinbaseSecret = imported.privateKey
+                    coinbaseImportStatus = "ECDSA key format checked. Tap Save & Verify to check account access."
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    coinbaseImportStatus = "Could not import this file. Select the original Coinbase View-only ECDSA key JSON."
+                }
+            }
+        }
+    }
+
 
     var kucoinKey by remember(credentials.kucoinApiKey) { mutableStateOf(credentials.kucoinApiKey) }
     var kucoinSecret by remember(credentials.kucoinApiSecret) { mutableStateOf(credentials.kucoinApiSecret) }
@@ -906,7 +938,7 @@ fun ExchangeConfigurationScreen(
                             SecretCredentialField(
                                 value = coinbaseKey,
                                 onValueChange = { coinbaseKey = it },
-                                label = "Coinbase API Key Name / ID",
+                                label = "Full Coinbase API Key Name",
                                 testTag = "coinbase_api_key_input"
                             )
                             SecretCredentialField(
@@ -916,6 +948,13 @@ fun ExchangeConfigurationScreen(
                                 testTag = "coinbase_api_secret_input",
                                 allowPemNewlines = true
                             )
+                            OutlinedButton(
+                                onClick = { coinbaseJsonPicker.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) },
+                                modifier = Modifier.fillMaxWidth().testTag("coinbase_import_key_json")
+                            ) {
+                                Text("Import Coinbase Key JSON")
+                            }
+                            coinbaseImportStatus?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
                         }
                     }
 
@@ -1593,7 +1632,7 @@ private fun ExchangeCredentialCard(
                         false -> "Gateway Offline"
                         null -> ""
                     }
-                    val httpText = liveStatus.httpStatusCode?.let { "HTTP $it" } ?: ""
+                    val httpText = liveStatus.httpStatusCode?.let { "Public ping HTTP $it" } ?: ""
                     val metaLine = listOf(liveStatus.endpoint, httpText, gatewayText, liveStatus.credentialSource)
                         .filter { it.isNotBlank() }
                         .joinToString(" · ")
@@ -1752,7 +1791,8 @@ private fun SecretCredentialField(
                 )
             }
         },
-        singleLine = true,
+        singleLine = !allowPemNewlines,
+        maxLines = if (allowPemNewlines) 3 else 1,
         visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
         keyboardOptions = KeyboardOptions(
             autoCorrectEnabled = false,

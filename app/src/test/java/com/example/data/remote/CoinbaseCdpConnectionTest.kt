@@ -110,13 +110,16 @@ class CoinbaseCdpConnectionTest {
 
     @Test
     fun httpAuthErrorsAreRedactedAndNeverReportedConnected() = runBlocking {
-        val requests = mutableListOf<Request>()
-        val client = httpClient(requests) { 401 to """{"message":"PRIVATE FIXTURE PROVIDER TEXT"}""" }
-        val state = client.verifyExchangeConnectivity("coinbase", stored())
-        assertEquals(ExchangeHealthState.ERROR, state.state)
-        assertFalse(state.detail.contains("PRIVATE FIXTURE"))
-        assertTrue(state.detail.contains("View permission"))
-        assertEquals(1, requests.size)
+        for ((code, hint) in listOf(401 to "automatic device time", 403 to "View permission")) {
+            val requests = mutableListOf<Request>()
+            val client = httpClient(requests) { code to """{"message":"PRIVATE FIXTURE PROVIDER TEXT"}""" }
+            val state = client.verifyExchangeConnectivity("coinbase", stored())
+            assertEquals(ExchangeHealthState.ERROR, state.state)
+            assertFalse(state.detail.contains("PRIVATE FIXTURE"))
+            assertTrue(state.detail.contains("($code)"))
+            assertTrue(state.detail.contains(hint))
+            assertEquals(1, requests.size)
+        }
     }
 
     @Test

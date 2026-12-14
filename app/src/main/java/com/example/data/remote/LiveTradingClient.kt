@@ -400,7 +400,8 @@ class LiveTradingClient(
         try {
             (coinbaseCalls ?: client).newCall(request.build()).execute().use { resp ->
                 when (resp.code) {
-                    401, 403 -> error("Coinbase denied account access. Check ECDSA key, View permission, portfolio and IP allowlist.")
+                    401 -> error("Coinbase denied account access (401). Check the matching ECDSA key pair and automatic device time.")
+                    403 -> error("Coinbase denied account access (403). Check View permission, portfolio and IP allowlist.")
                     429 -> error("Coinbase is rate-limiting account reads. Wait before retrying.")
                 }
                 check(resp.isSuccessful) { "Coinbase account read returned HTTP ${resp.code}." }
