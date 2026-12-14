@@ -82,7 +82,7 @@ jobs:
         run: |
           keytool -genkeypair -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
       - name: Assemble test-only debug APK
-        run: gradle :app:testDebugUnitTest :app:testReleaseUnitTest :app:assembleRelease :app:assembleDebug --no-daemon --continue
+        run: gradle :app:tasks --all --no-daemon && gradle :app:test :app:assembleRelease :app:assembleDebug --no-daemon --continue
       - uses: actions/upload-artifact@v4
         with:
           name: parallel-review-debug-apk
