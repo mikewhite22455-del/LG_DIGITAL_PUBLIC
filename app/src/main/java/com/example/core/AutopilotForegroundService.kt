@@ -63,6 +63,14 @@ class AutopilotForegroundService : Service() {
         if (intent?.action != ACTION_PAUSE && intent?.action != ACTION_STOP &&
             !isBackgroundEnabledPref(applicationContext)
         ) {
+            // A previously dispatched foreground start still needs its notification.
+            // Never arm the account or start a scan for this stale request.
+            if (intent?.action == ACTION_START && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                runCatching {
+                    ensureChannel(this)
+                    promoteMonitor(buildNotification("OFF", "Stopped", "Background monitoring disabled."))
+                }
+            }
             stopSelfSafely()
             _statusText.value = "Background monitoring off. Review orders before enabling it again."
             return START_NOT_STICKY
@@ -116,16 +124,7 @@ class AutopilotForegroundService : Service() {
             detail = "Background scan starting. Android may limit runtime."
         )
         runCatching {
-            ServiceCompat.startForeground(
-                this,
-                NOTIFICATION_ID,
-                initialNotif,
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
-                } else {
-                    0
-                }
-            )
+            promoteMonitor(initialNotif)
         }.onFailure {
             suspendBackgroundMonitoring()
             return START_NOT_STICKY
@@ -135,6 +134,19 @@ class AutopilotForegroundService : Service() {
 
         startMonitoringLoop(profileName)
         return START_STICKY
+    }
+
+    private fun promoteMonitor(initialNotif: Notification) {
+        ServiceCompat.startForeground(
+            this,
+            NOTIFICATION_ID,
+            initialNotif,
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
+            } else {
+                0
+            }
+        )
     }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
@@ -886,8 +898,8 @@ class AutopilotForegroundService : Service() {
                 }
             }.onFailure {
                 if (!_isRunning.value) {
-                    disableBackgroundMonitoring(context)
-                    _statusText.value = BACKGROUND_WARNING
+                    // Dispatch may be temporarily restricted for a background watchdog.
+                    _statusText.value = "Android blocked the start. Check orders and reopen the app."
                 }
             }
         }
