@@ -12,6 +12,7 @@ import java.util.concurrent.ConcurrentHashMap
  * its authentic OHLC, Ticker, and Depth pair key across Trade, Research, Backtest, and DCA.
  */
 object KrakenPairRegistry {
+    @Volatile private var explicitFiatMarkets = AutopilotQuoteCatalog()
     private val apiKeyBySymbol = ConcurrentHashMap<String, String>()
     private val pairPriorityBySymbol = ConcurrentHashMap<String, Int>()
 
@@ -31,6 +32,15 @@ object KrakenPairRegistry {
             apiKeyBySymbol[cleanSym] = cleanKey
             pairPriorityBySymbol[cleanSym] = prio
         }
+    }
+
+    /** For explicitly selected fiat routing; never substitute the default market. */
+    internal fun resolveExactFiatPair(symbol: String, quote: String): String? =
+        explicitFiatMarkets.resolve(symbol, quote)
+
+    /** Replace the snapshot so a delisted pair cannot survive a successful refresh. */
+    internal fun replaceOnlineFiatPairs(markets: AutopilotQuoteCatalog) {
+        explicitFiatMarkets = markets
     }
 
     fun resolvePair(symbol: String): String {

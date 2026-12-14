@@ -1,0 +1,54 @@
+name: Kraken CAD validation test build
+on:
+  push:
+    branches: [test/kraken-cad-validation]
+permissions:
+  contents: read
+jobs:
+  test-only:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.3.1'
+      - name: Exercise offline validation and funding
+        run: |
+          javac --release 17 -d "$RUNNER_TEMP/cad-tests" \
+            app/src/main/java/com/example/core/AutopilotQuoteCatalog.java \
+            app/src/main/java/com/example/domain/engine/{FiatOrderPreview,KrakenFiatFunding,KrakenCadValidation}.java \
+            tools/quote-tests/*.java
+          java -cp "$RUNNER_TEMP/cad-tests" com.example.core.AutopilotQuoteCatalogSmoke
+          for test in FiatOrderPreviewSmoke FiatPaperRoundTrip KrakenFiatFundingSmoke KrakenCadValidationSmoke; do
+            java -cp "$RUNNER_TEMP/cad-tests" "com.example.domain.engine.$test"
+          done
+      - name: Set up Android SDK
+        run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+      - name: Create disposable test signing key
+        run: |
+          cp .env.example .env
+          if [[ ! -e debug.keystore ]]; then
+            keytool -genkeypair -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -dname 'CN=CAD Validation Test' -keyalg RSA -keysize 2048 -validity 30
+          fi
+      - name: Test and assemble Android debug APK
+        run: gradle :app:testDebugUnitTest :app:assembleDebug --no-daemon --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kraken-cad-validation-debug
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kraken-cad-validation-unit-tests
+          path: app/build/test-results/testDebugUnitTest/*.xml
+          if-no-files-found: ignore
+          retention-days: 14

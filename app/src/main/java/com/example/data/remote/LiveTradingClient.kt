@@ -1487,6 +1487,35 @@ class LiveTradingClient(
             com.example.domain.engine.KrakenAudit.summarize(ids, rows, skipped)
         }
 
+    /** Explicit preview only; never called by Autopilot. Uses a test key supplied by the caller. */
+    internal suspend fun validateKrakenCadPreview(
+        plan: com.example.domain.engine.FiatOrderPreview.Entry,
+        testCredentials: EncryptedExchangeCredentials
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            val key = testCredentials.krakenApiKey.trim()
+            val secret = testCredentials.krakenApiSecret.trim()
+            require(key.isNotEmpty() && secret.isNotEmpty()) { "Separate Kraken test credentials are required." }
+            val pair = KrakenPairRegistry.resolveExactFiatPair(plan.market().base(), "CAD")
+            val path = com.example.domain.engine.KrakenCadValidation.PATH
+            val nonce = nextKrakenNonce()
+            val body = com.example.domain.engine.KrakenCadValidation.body(nonce, pair, plan)
+            val request = Request.Builder().url("https://api.kraken.com$path")
+                .header("API-Key", key).header("API-Sign", signKrakenRequest(path, nonce, body, secret))
+                .post(body.toRequestBody(formMediaType)).build()
+            client.newCall(request).execute().use { response ->
+                check(response.isSuccessful) { "Kraken could not validate the CAD preview." }
+                val json = JSONObject(response.body?.string().orEmpty())
+                check(json.getJSONArray("error").length() == 0) { "Kraken declined the CAD preview." }
+                val result = json.getJSONObject("result")
+                check(!result.has("txid")) { "Unexpected order identifier. Stop and verify directly with Kraken." }
+                check(!result.optJSONObject("descr")?.optString("order").isNullOrBlank()) {
+                    "Kraken did not return a validated order description."
+                }
+            }
+        }
+    }
+
     private fun checkKrakenBuy(pair: String, volume: String, key: String, secret: String) {
         val quote = requireNotNull(KrakenBuyGuard.quote(pair)) { "Unsupported quote for $pair. Buy skipped." }
         fun resultOf(request: Request): JSONObject = client.newCall(request).execute().use { response ->

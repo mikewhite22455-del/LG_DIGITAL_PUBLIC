@@ -1513,6 +1513,7 @@ class MarketApiClient {
         val res = root.optJSONObject("result") ?: return emptyList()
         val fiatBases = setOf("USD", "ZUSD", "EUR", "ZEUR", "GBP", "ZGBP", "CAD", "ZCAD", "JPY", "ZJPY", "CHF", "AUD", "ZAUD")
         val pairByCoin = LinkedHashMap<String, String>()
+        val fiatMarkets = com.example.core.AutopilotQuoteCatalog()
 
         res.keys().forEach { key ->
             val obj = res.optJSONObject(key) ?: return@forEach
@@ -1528,6 +1529,9 @@ class MarketApiClient {
             if (base.isBlank() || base in fiatBases || base.contains(".")) return@forEach
             val apiPairKey = obj.optString("altname").ifBlank { key }
             com.example.core.KrakenPairRegistry.register(base, apiPairKey, quote)
+            if (obj.optString("status").equals("online", ignoreCase = true) && rawQuote.isNotBlank()) {
+                fiatMarkets.register(base, quote, apiPairKey)
+            }
             val pairLabel = "$base/$quote"
             val existing = pairByCoin[base]
             if (existing == null ||
@@ -1537,6 +1541,7 @@ class MarketApiClient {
                 pairByCoin[base] = pairLabel
             }
         }
+        com.example.core.KrakenPairRegistry.replaceOnlineFiatPairs(fiatMarkets)
         return pairByCoin.map { (sym, pair) -> Triple(sym, pair, "Kraken") }
     }
 
