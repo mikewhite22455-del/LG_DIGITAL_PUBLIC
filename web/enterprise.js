@@ -19,7 +19,7 @@ const ENTERPRISE_TIERS = [
       "Up to 25 active Android & web desk seats (scalable anytime)",
       "Group onboarding call + shared risk guard preset templates",
       "Unified CSV trade ledger export standards for all members",
-      "Priority support desk via support@lg-digital.ca",
+      "Priority support desk via lyle.gough@lg-digital.ca",
     ],
   },
   {

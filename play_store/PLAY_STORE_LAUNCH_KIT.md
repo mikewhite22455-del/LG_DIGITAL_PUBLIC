@@ -66,7 +66,7 @@ LG Digital is a non-custodial software tool and does not hold, custody, or trans
 - **Privacy Policy URL:** `https://lg-digital.ca/privacy`
 - **Account Deletion URL:** `https://lg-digital.ca/delete-account`
 - **Terms & Risk Disclosure URL:** `https://lg-digital.ca/terms`
-- **Support Email:** `support@lg-digital.ca`
+- **Support Email:** `lyle.gough@lg-digital.ca`
 - **Feature Graphic Asset:** `play_store/feature_graphic_1024x500.png` (exact `1024 × 500` 24-bit PNG, no alpha)
 - **App Icon Asset:** `play_store/app_icon_512x512.png` (exact `512 × 512` 32-bit PNG)
 
@@ -154,7 +154,7 @@ Locked until the reviewer enters their own trade-only API keys in Exchange Confi
 
 1. **Deploy `web/` to `lg-digital.ca`**
    - Verify `https://lg-digital.ca/privacy`, `https://lg-digital.ca/terms`, `https://lg-digital.ca/delete-account`, `https://lg-digital.ca/tools`, `https://lg-digital.ca/hashrate-lab`, and `https://lg-digital.ca/healthz` all return HTTP `200` (with `"version": "2.5.14"` on `/healthz`).
-   - Confirm `support@lg-digital.ca` receives mail cleanly.
+   - Confirm `lyle.gough@lg-digital.ca` receives mail cleanly.
    - Keep `/api/live/order` and `/api/live/account` gated by `LG_LIVE_API_TOKEN` or owner auth — do not expose funded server keys publicly.
 2. **Export & Sign Release AAB**
    - Build `bundleRelease` with your **Play upload keystore** (never commit keystores).
@@ -181,7 +181,7 @@ Locked until the reviewer enters their own trade-only API keys in Exchange Confi
    - Background Autopilot notification + Pause
    - Adaptive Miner calculators (confirm no on-device mining claims in UI)
 6. **Organization profile**
-   - D-U-N-S, business address, `https://lg-digital.ca`, `support@lg-digital.ca`, Payments profile.
+   - D-U-N-S, business address, `https://lg-digital.ca`, `lyle.gough@lg-digital.ca`, Payments profile.
 
 ---
 

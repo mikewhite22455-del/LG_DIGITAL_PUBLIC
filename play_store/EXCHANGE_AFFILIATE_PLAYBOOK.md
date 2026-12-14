@@ -126,7 +126,7 @@ Your website now includes a live **1-on-1 Paid Setup & Onboarding Calls** desk w
 | 3 | **ASIC Rig, Pool & Hosting Blueprint (60 min)** | $149 | Hardware buyers needing kWh ROI audit, 240V PDU checklist, pool & hosting setup | `CONCIERGE_ASIC_URL` |
 
 ### How You Get Paid Immediately (Zero Extra Accounts Required)
-- **Built-in Cart & Checkout (Active Today):** Clicking **Book & Checkout** adds the session ($0 shipping) directly to your existing `lg-digital.ca` Cart & Checkout modal, supporting **BTC / USDC QR settlement** and **CAD/USD Invoice / E-Transfer** dispatch to `support@lg-digital.ca`.
+- **Built-in Cart & Checkout (Active Today):** Clicking **Book & Checkout** adds the session ($0 shipping) directly to your existing `lg-digital.ca` Cart & Checkout modal, supporting **BTC / USDC QR settlement** and **CAD/USD Invoice / E-Transfer** dispatch to `lyle.gough@lg-digital.ca`.
 - **Optional Instant Calendar + Card Checkout:** Create free booking links on **Cal.com** or **Calendly** (with Stripe card payment enabled) and paste those `https://...` URLs into Render Environment Variables (`CONCIERGE_QUICKSTART_URL`, `CONCIERGE_PRO_SETUP_URL`, `CONCIERGE_ASIC_URL`). Each card will automatically show **Instant Schedule & Pay ↗** alongside an **Or Pay with BTC / USDC in Cart** option.
 
 ---

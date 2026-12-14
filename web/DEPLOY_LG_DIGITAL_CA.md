@@ -34,7 +34,7 @@ export const STRIPE_PAYMENT_LINKS = {
   elite_annual: "https://buy.stripe.com/...",
 };
 ```
-When set, card checkouts for memberships route directly to Stripe Checkout (supporting Visa, Mastercard, Apple Pay, and Google Pay). Hardware and multi-item orders generate an official `LGD-` order reference invoice and dispatch directly to `support@lg-digital.ca`.
+When set, card checkouts for memberships route directly to Stripe Checkout (supporting Visa, Mastercard, Apple Pay, and Google Pay). Hardware and multi-item orders generate an official `LGD-` order reference invoice and dispatch directly to `lyle.gough@lg-digital.ca`.
 
 ---
 

@@ -50,7 +50,7 @@ if (form) {
     if (mailtoLink) {
       const subject = encodeURIComponent(`Account & Data Deletion Request [${ref}] — LG Digital`);
       const body = encodeURIComponent(lastRequestText);
-      mailtoLink.href = `mailto:support@lg-digital.ca?subject=${subject}&body=${body}`;
+      mailtoLink.href = `mailto:lyle.gough@lg-digital.ca?subject=${subject}&body=${body}`;
     }
     if (resultBox) resultBox.hidden = false;
   });

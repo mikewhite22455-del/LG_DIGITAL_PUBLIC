@@ -1,5 +1,5 @@
 export const CAD_FX_RATE = 1.38;
-export const SUPPORT_EMAIL = "support@lg-digital.ca";
+export const SUPPORT_EMAIL = "lyle.gough@lg-digital.ca";
 export const DOMAIN_NAME = "lg-digital.ca";
 
 /**

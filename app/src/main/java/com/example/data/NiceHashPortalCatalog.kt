@@ -68,7 +68,7 @@ data class NiceHashLinkProbeResult(
 )
 
 object NiceHashPortalCatalog {
-    const val SUPPORT_EMAIL = "support@lg-digital.ca"
+    const val SUPPORT_EMAIL = "lyle.gough@lg-digital.ca"
     const val NICEHASH_YOUTUBE_URL = "https://www.youtube.com/@NiceHash"
     const val NICEHASH_SUPPORT_URL = "https://www.nicehash.com/support"
 

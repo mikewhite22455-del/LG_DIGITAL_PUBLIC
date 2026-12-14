@@ -23,7 +23,7 @@ function buildPartnerFactSheet() {
     "LG DIGITAL — OFFICIAL ECOSYSTEM & PARTNER FACT SHEET (V2.5.19)",
     "Website: https://lg-digital.ca | Partner Hub: https://lg-digital.ca/partners",
     "Bio Funnel: https://lg-digital.ca/links | Enterprise: https://lg-digital.ca/enterprise",
-    "Direct Contact: support@lg-digital.ca",
+    "Direct Contact: lyle.gough@lg-digital.ca",
     "=".repeat(72),
     "",
     "1. PRODUCT OVERVIEW",
@@ -65,7 +65,7 @@ function buildPartnerFactSheet() {
     "",
     "=".repeat(72),
     "To activate a partner link, Broker ID, or co-branded promo code, email:",
-    "support@lg-digital.ca",
+    "lyle.gough@lg-digital.ca",
   ].join("\n");
 }
 
@@ -167,7 +167,7 @@ function updateMailtoLink() {
   const vals = readFormValues();
   const subject = `LG Digital Partnership Inquiry — ${vals.company || vals.category}`;
   const body = buildInquiryBrief(vals);
-  link.href = `mailto:support@lg-digital.ca?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  link.href = `mailto:lyle.gough@lg-digital.ca?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
 
 function bindPartnerPage() {
@@ -242,7 +242,7 @@ function bindPartnerPage() {
       status.className = "lead-status-msg";
       if (isStaticHostMissingApi) {
         status.textContent =
-          "Your partnership brief is ready! Click 'Email support@lg-digital.ca Directly' below to send it from your mail app, or use 'Copy Brief' to paste it into your partner portal.";
+          "Your partnership brief is ready! Click 'Email lyle.gough@lg-digital.ca Directly' below to send it from your mail app, or use 'Copy Brief' to paste it into your partner portal.";
         submitBtn.textContent = "Brief Ready to Send ✓";
         submitBtn.disabled = false;
         const mailtoLink = document.getElementById("partner-mailto-link");
@@ -251,12 +251,12 @@ function bindPartnerPage() {
         }
       } else {
         status.textContent =
-          "Partnership inquiry logged with LG Digital! You can also click 'Email support@lg-digital.ca Directly' to send any attachments or partner portal links.";
+          "Partnership inquiry logged with LG Digital! You can also click 'Email lyle.gough@lg-digital.ca Directly' to send any attachments or partner portal links.";
         submitBtn.textContent = "Inquiry Received ✓";
       }
     } catch (err) {
       status.className = "lead-status-msg is-error";
-      status.textContent = err.message || "Network error. Please try emailing support@lg-digital.ca directly.";
+      status.textContent = err.message || "Network error. Please try emailing lyle.gough@lg-digital.ca directly.";
       submitBtn.disabled = false;
       submitBtn.textContent = "Submit Partnership Inquiry →";
     }
