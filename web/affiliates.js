@@ -172,7 +172,7 @@ export const DEFAULT_MINING_POOL_PARTNERS = [
     highlight: "Flexible PPS+/PPLNS pool with hourly settlement, merged LTC/DOGE mining, and built-in auto-conversion to USDT or BTC.",
     ctaLabel: "Join ViaBTC Pool ↗",
     officialUrl: "https://www.viabtc.com/",
-    affiliateUrl: "",
+    affiliateUrl: "https://www.viabtc.com/signup?refer=2383321",
   },
   {
     id: "braiins",

@@ -143,7 +143,7 @@ const WALLET_AFFILIATE_CATALOG = [
 
 const MINING_POOL_AFFILIATE_CATALOG = [
   { id: "f2pool", name: "F2Pool", envKey: "F2POOL_AFFILIATE_URL", officialUrl: "https://www.f2pool.com/" },
-  { id: "viabtc", name: "ViaBTC", envKey: "VIABTC_AFFILIATE_URL", officialUrl: "https://www.viabtc.com/" },
+  { id: "viabtc", name: "ViaBTC", envKey: "VIABTC_AFFILIATE_URL", defaultAffiliate: "https://www.viabtc.com/signup?refer=2383321", officialUrl: "https://www.viabtc.com/" },
   { id: "braiins", name: "Braiins Pool", envKey: "BRAIINS_AFFILIATE_URL", officialUrl: "https://braiins.com/pool" },
   { id: "luxor", name: "Luxor Mining & LuxOS", envKey: "LUXOR_AFFILIATE_URL", officialUrl: "https://luxor.tech/" },
   { id: "nicehash", name: "NiceHash Marketplace", envKey: "NICEHASH_AFFILIATE_URL", officialUrl: "https://www.nicehash.com/" },
@@ -186,8 +186,8 @@ function resolveAffiliateCatalog(catalog, env = {}) {
     return {
       id: item.id,
       name: item.name,
-      url: validAffiliate ? raw : item.officialUrl,
-      affiliateActive: validAffiliate,
+      url: validAffiliate ? raw : (item.defaultAffiliate || item.officialUrl),
+      affiliateActive: validAffiliate || Boolean(item.defaultAffiliate),
     };
   });
 }
@@ -261,7 +261,7 @@ function getSocialLinks(env = {}) {
   return resolveAffiliateCatalog(SOCIAL_CHANNEL_CATALOG, env);
 }
 
-const DEFAULT_ANDROID_APK_URL = "https://github.com/mikewhite22455-del/LG_DIGITAL_PUBLIC/releases/download/v2.5.17/LG-Digital-2.5.17.apk";
+const DEFAULT_ANDROID_APK_URL = "https://github.com/mikewhite22455-del/LG_DIGITAL_PUBLIC/releases/download/v2.5.19/LG-Digital-2.5.19.apk";
 
 function getPlayStoreUrl(env = {}) {
   const raw = String(env.PLAY_STORE_URL || "").trim();
@@ -668,7 +668,7 @@ export function createApp({
 
     if (path === "/healthz") {
       res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
-      res.end(JSON.stringify({ status: "ok", version: "2.5.17", domain: "lg-digital.ca" }));
+      res.end(JSON.stringify({ status: "ok", version: "2.5.19", domain: "lg-digital.ca" }));
       return;
     }
     if (path === "/api/firebase-web-config") {
@@ -749,7 +749,7 @@ export function createApp({
         founderPassUrl: getFounderPassLink(env),
         playStoreUrl: getPlayStoreUrl(env),
         androidApkUrl: getAndroidApkUrl(env),
-        appVersion: "2.5.17",
+        appVersion: "2.5.19",
         walkthroughVideos: getWalkthroughVideos(env),
         socialLinks: getSocialLinks(env),
         enterpriseCallUrl: getEnterpriseCallUrl(env),
