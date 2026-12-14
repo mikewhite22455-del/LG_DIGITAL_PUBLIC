@@ -137,6 +137,7 @@ class LiveTradingClient(
             resolveSecret(stored.krakenApiSecret, BuildConfig.KRAKEN_API_SECRET).isNotBlank()
         val coinbaseReady = resolveSecret(stored.coinbaseApiKey, BuildConfig.COINBASE_API_KEY).isNotBlank() &&
             resolveSecret(stored.coinbaseApiSecret, BuildConfig.COINBASE_API_SECRET, allowPemNewlines = true).isNotBlank()
+        val coinbaseReadOnly = isReadOnlyRoute(LiveExecutionRoute.COINBASE_DIRECT, stored)
         val kucoinReady = resolveSecret(stored.kucoinApiKey, BuildConfig.KUCOIN_API_KEY).isNotBlank() &&
             resolveSecret(stored.kucoinApiSecret, BuildConfig.KUCOIN_API_SECRET).isNotBlank() &&
             resolveSecret(stored.kucoinPassphrase, BuildConfig.KUCOIN_API_PASSPHRASE).isNotBlank()
@@ -166,10 +167,15 @@ class LiveTradingClient(
                 route = LiveExecutionRoute.COINBASE_DIRECT,
                 isConfigured = coinbaseReady,
                 detail = if (coinbaseReady) {
-                    if (stored.hasCoinbase) "Coinbase API active (Encrypted DataStore)" else "Coinbase API active (Secrets)"
+                    when {
+                        coinbaseReadOnly -> "Coinbase read-only balance credentials configured."
+                        stored.hasCoinbase -> "Coinbase API active (Encrypted DataStore)"
+                        else -> "Coinbase API active (Secrets)"
+                    }
                 } else {
                     "Configure Coinbase keys in Exchange Configuration"
-                }
+                },
+                isReadOnly = coinbaseReadOnly
             ),
             LiveConnectorStatus(
                 route = LiveExecutionRoute.KUCOIN_DIRECT,

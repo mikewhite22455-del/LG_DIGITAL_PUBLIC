@@ -79,7 +79,10 @@ internal class NdaxReadOnlyGateway(
                     .put("UserId", numericUserId)) as? JSONArray
                     ?: error("Ndax returned an invalid account list.")
                 val ids = (0 until accounts.length()).mapNotNull { index ->
-                    accounts.opt(index)?.toString()?.toIntOrNull()?.takeIf { it > 0 }
+                    when (val entry = accounts.opt(index)) {
+                        is JSONObject -> entry.int("accountId")
+                        else -> entry?.toString()?.toIntOrNull()?.takeIf { it > 0 }
+                    }
                 }.distinct()
                 check(ids.size == 1 && accounts.length() == 1) {
                     "Ndax did not identify a single default account. Check account access in Ndax."

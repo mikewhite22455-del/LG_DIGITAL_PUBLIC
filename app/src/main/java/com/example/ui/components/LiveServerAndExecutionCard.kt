@@ -63,11 +63,12 @@ fun LiveServerAndExecutionCard(
     onOpenExchangeConfig: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    val isLive = state.executionMode == ExecutionMode.LIVE
+    val activeStatus = state.liveConnectors.firstOrNull { it.route == state.liveExecutionRoute }
+    val routeReadOnly = activeStatus?.isReadOnly ?: state.liveExecutionRoute.isReadOnly
+    val isLive = state.executionMode == ExecutionMode.LIVE && !routeReadOnly
     val paperAccountRead = !isLive && state.liveExecutionRoute in setOf(
         LiveExecutionRoute.NDAX_DIRECT, LiveExecutionRoute.COINBASE_DIRECT
     )
-    val routeReadOnly = state.liveExecutionRoute.isReadOnly
     val liveSnap = state.liveAccountSnapshot?.takeIf { it.route == state.liveExecutionRoute }
     val fiat = state.baseCurrency
     val fx = state.usdToCadRate
@@ -237,6 +238,7 @@ fun LiveServerAndExecutionCard(
                 val selected = route == state.liveExecutionRoute
                 val status = state.liveConnectors.firstOrNull { it.route == route }
                 val ready = status?.isConfigured == true
+                val readOnly = status?.isReadOnly ?: route.isReadOnly
                 Row(
                     modifier = Modifier
                         .heightIn(min = 48.dp)
@@ -260,7 +262,7 @@ fun LiveServerAndExecutionCard(
                     )
                     StatusPill(
                         text = when {
-                            route.isReadOnly && ready -> "READ ONLY"
+                            readOnly && ready -> "READ ONLY"
                             ready -> "KEYS SAVED"
                             route == LiveExecutionRoute.DYDX_DIRECT -> "ADD WALLET"
                             else -> "ADD KEYS"
@@ -271,7 +273,6 @@ fun LiveServerAndExecutionCard(
             }
         }
 
-        val activeStatus = state.liveConnectors.firstOrNull { it.route == state.liveExecutionRoute }
         if (activeStatus != null) {
             val routeName = state.liveExecutionRoute.shortBadge.lowercase()
                 .split(" ").joinToString(" ") { w -> w.replaceFirstChar { it.uppercase() } }

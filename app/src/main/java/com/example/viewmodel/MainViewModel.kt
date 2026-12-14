@@ -166,7 +166,34 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 auditGeneration++
                 _tradeState.update { it.copy(krakenAudit = "", krakenChecking = false, pendingKraken = emptyMap()) }
                 _exchangeConfigState.update { it.copy(credentials = creds) }
-                _tradeState.update { it.copy(liveConnectors = liveTradingClient.getConnectorStatuses(creds)) }
+                val connectors = liveTradingClient.getConnectorStatuses(creds)
+                val currentTrade = _tradeState.value
+                val disarmReadOnlyLive = currentTrade.executionMode == ExecutionMode.LIVE &&
+                    liveTradingClient.isReadOnlyRoute(currentTrade.liveExecutionRoute, creds)
+                if (disarmReadOnlyLive) {
+                    val ctx = getApplication<Application>().applicationContext
+                    AutopilotConfigStore.saveExecutionMode(ctx, ExecutionMode.PAPER)
+                    if (_vaultState.value.account.autopilotRunning || com.example.core.AutopilotForegroundService.isRunning.value) {
+                        val activeProf = currentTrade.portfolioProfiles.firstOrNull { it.id == currentTrade.activeProfileId }
+                        com.example.core.AutopilotForegroundService.start(
+                            context = ctx,
+                            executionMode = ExecutionMode.PAPER,
+                            route = currentTrade.liveExecutionRoute,
+                            profileName = activeProf?.name ?: "Balanced Core"
+                        )
+                    }
+                }
+                _tradeState.update { st ->
+                    st.copy(
+                        executionMode = if (disarmReadOnlyLive) ExecutionMode.PAPER else st.executionMode,
+                        liveConnectors = connectors,
+                        statusBanner = if (disarmReadOnlyLive) {
+                            "${st.liveExecutionRoute.shortBadge} is read-only with these credentials. Switched to Paper Mode."
+                        } else {
+                            st.statusBanner
+                        }
+                    )
+                }
                 _labsState.update { it.copy(homeMine = it.homeMine.copy(hasNiceHashApiKeys = creds.hasNiceHash)) }
                 if (_tradeState.value.executionMode == ExecutionMode.LIVE) {
                     refreshLiveAccountBalance(silent = true)
@@ -1583,7 +1610,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
             )
         }
-        if (isLive || route.isReadOnly) {
+        if (isLive || liveTradingClient.isReadOnlyRoute(route, creds)) {
             refreshLiveAccountBalance(silent = false)
         }
         if (_vaultState.value.account.autopilotRunning || com.example.core.AutopilotForegroundService.isRunning.value) {

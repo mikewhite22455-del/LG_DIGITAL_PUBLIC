@@ -362,7 +362,8 @@ enum class LiveExecutionRoute(
 data class LiveConnectorStatus(
     val route: LiveExecutionRoute,
     val isConfigured: Boolean,
-    val detail: String
+    val detail: String,
+    val isReadOnly: Boolean = route.isReadOnly
 )
 
 data class LiveOrderReceipt(
