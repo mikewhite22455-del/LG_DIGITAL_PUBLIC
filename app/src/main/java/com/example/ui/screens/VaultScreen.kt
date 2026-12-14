@@ -341,21 +341,10 @@ fun VaultScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            ExchangeLogo("Bitstamp", size = 18.dp)
-                            Text("Bitstamp", style = MaterialTheme.typography.labelLarge, color = LgColors.InkPrimary)
-                            ExchangeLogo("KuCoin", size = 18.dp)
-                            Text("KuCoin", style = MaterialTheme.typography.labelLarge, color = LgColors.InkPrimary)
+                            ExchangeLogo("NDAX", size = 18.dp)
+                            Text("NDAX", style = MaterialTheme.typography.labelLarge, color = LgColors.InkPrimary)
                         }
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            ExchangeLogo("Binance", size = 18.dp)
-                            Text("Binance", style = MaterialTheme.typography.labelLarge, color = LgColors.InkPrimary)
-                            ExchangeLogo("Gemini", size = 18.dp)
-                            Text("Gemini", style = MaterialTheme.typography.labelLarge, color = LgColors.InkPrimary)
-                        }
-                        Text("6 Live Spot Venues · Read-Only Feeds & Optional Trade-Only Keys", style = MaterialTheme.typography.labelSmall, color = LgColors.InkSecondary)
+                        Text("3 Spot Venues · Read-Only Feeds & Optional Trade-Only Keys", style = MaterialTheme.typography.labelSmall, color = LgColors.InkSecondary)
                     }
                     StatusPill("Active", LgColors.Turquoise)
                 }
@@ -1223,7 +1212,7 @@ fun HelpWalkthroughContent(
     val steps = remember {
         listOf(
             "1. Practice Risk-Free First" to "LG Digital starts in Paper Mode with simulated USD/CAD funds. Test trades, strategies, and charts with zero real money or API keys.",
-            "2. Search 8 Live Exchanges" to "Tap any coin picker to browse live markets across Kraken Pro, Coinbase Advanced, KuCoin, Bitstamp, Binance Spot, Gemini, NDAX Canada, and dYdX v4.",
+            "2. Search 3 Exchanges" to "Tap any coin picker to browse live markets across Kraken Pro, Coinbase Advanced, and NDAX Canada.",
             "3. Connect Trade-Only Keys" to "Ready for live trading? Create an API key on your exchange with Withdrawals OFF (or connect your dYdX v4 address), then scan its QR code or paste it into our AES-256 hardware vault.",
             "4. Built-In Safety Guards" to "Set your max order size, Stop-Loss / Take-Profit, and Exit-Only Drawdown Lock (pauses new buys during dips while keeping protective exits active).",
             "5. Ask the AI Copilot" to "Tap the floating AI chat button on any tab to ask plain-English questions about a coin, chart trend, or risk setting before you trade.",

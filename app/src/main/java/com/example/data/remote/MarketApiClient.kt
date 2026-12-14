@@ -57,11 +57,7 @@ class MarketApiClient {
 
     suspend fun fetchMarketTickers(): Result<List<MarketTicker>> = withContext(Dispatchers.IO) {
         runCatching {
-            try {
-                fetchFromCoinGecko()
-            } catch (_: Exception) {
-                fetchFromKuCoin()
-            }
+            fetchFromCoinGecko()
         }
     }
 
@@ -106,51 +102,12 @@ class MarketApiClient {
         return list.sortedByDescending { it.marketCapUsd }
     }
 
-    private suspend fun fetchFromKuCoin(): List<MarketTicker> = coroutineScope {
-        val body = fetchString("https://api.kucoin.com/api/v1/market/allTickers")
-        val root = JSONObject(body)
-        val tickerArr = root.getJSONObject("data").getJSONArray("ticker")
-        val targetMap = CoinAssets.catalog.associateBy { "${it.symbol}-USDT" }
-        val baseList = mutableListOf<MarketTicker>()
-        for (i in 0 until tickerArr.length()) {
-            val obj = tickerArr.getJSONObject(i)
-            val pair = obj.optString("symbol")
-            val entry = targetMap[pair] ?: continue
-            baseList += MarketTicker(
-                symbol = entry.symbol,
-                name = entry.name,
-                priceUsd = obj.optString("last", "0").toDoubleOrNull() ?: 0.0,
-                change24hPct = (obj.optString("changeRate", "0").toDoubleOrNull() ?: 0.0) * 100.0,
-                volume24hUsd = obj.optString("volValue", "0").toDoubleOrNull() ?: 0.0,
-                marketCapUsd = 0.0,
-                high24h = obj.optString("high", "0").toDoubleOrNull() ?: 0.0,
-                low24h = obj.optString("low", "0").toDoubleOrNull() ?: 0.0,
-                source = "KuCoin"
-            )
-        }
-        if (baseList.isEmpty()) throw IllegalStateException("KuCoin returned no matching USDT tickers")
-        baseList.map { ticker ->
-            async(Dispatchers.IO) {
-                val hourly = runCatching {
-                    fetchKuCoinCandles(ticker.symbol, ChartTimeframe.H1)
-                        .takeLast(24)
-                        .map { it.close }
-                }.getOrDefault(emptyList())
-                ticker.copy(hourlyPrices = hourly)
-            }
-        }.awaitAll()
-    }
-
     suspend fun fetchCandles(
         symbol: String,
         timeframe: ChartTimeframe
     ): Result<List<Candle>> = withContext(Dispatchers.IO) {
         runCatching {
-            try {
-                fetchKrakenCandles(symbol, timeframe)
-            } catch (_: Exception) {
-                fetchKuCoinCandles(symbol, timeframe)
-            }
+            fetchKrakenCandles(symbol, timeframe)
         }
     }
 
@@ -183,32 +140,6 @@ class MarketApiClient {
         return out
     }
 
-    private fun fetchKuCoinCandles(symbol: String, timeframe: ChartTimeframe): List<Candle> {
-        val kuType = when (timeframe) {
-            ChartTimeframe.M15 -> "15min"
-            ChartTimeframe.H1 -> "1hour"
-            ChartTimeframe.H4 -> "4hour"
-            ChartTimeframe.D1 -> "1day"
-        }
-        val url = "https://api.kucoin.com/api/v1/market/candles?type=$kuType&symbol=${symbol.uppercase()}-USDT"
-        val root = JSONObject(fetchString(url))
-        val arr = root.getJSONArray("data")
-        val out = mutableListOf<Candle>()
-        for (i in 0 until minOf(160, arr.length())) {
-            val row = arr.getJSONArray(i)
-            out += Candle(
-                timestampSec = row.getString(0).toLong(),
-                open = row.getString(1).toDouble(),
-                close = row.getString(2).toDouble(),
-                high = row.getString(3).toDouble(),
-                low = row.getString(4).toDouble(),
-                volume = row.getString(5).toDouble()
-            )
-        }
-        if (out.isEmpty()) throw IllegalStateException("Empty KuCoin candles")
-        return out.sortedBy { it.timestampSec }
-    }
-
     suspend fun fetchAssetHistory(
         symbol: String,
         window: HistoryWindow
@@ -218,12 +149,7 @@ class MarketApiClient {
                 val arr = fetchKrakenCandlesInterval(symbol, window.krakenInterval, window.candleCount)
                 arr.map { PriceHistoryPoint(it.timestampSec, it.close) }
             } catch (_: Exception) {
-                try {
-                    val ku = fetchKuCoinCandlesType(symbol, window.kuType, window.candleCount)
-                    ku.map { PriceHistoryPoint(it.timestampSec, it.close) }
-                } catch (_: Exception) {
-                    fetchCoinGeckoMarketChart(symbol, window)
-                }
+                fetchCoinGeckoMarketChart(symbol, window)
             }
         }
     }
@@ -257,26 +183,6 @@ class MarketApiClient {
         return out
     }
 
-    private fun fetchKuCoinCandlesType(symbol: String, kuType: String, maxBars: Int): List<Candle> {
-        val url = "https://api.kucoin.com/api/v1/market/candles?type=$kuType&symbol=${symbol.uppercase()}-USDT"
-        val root = JSONObject(fetchString(url))
-        val arr = root.getJSONArray("data")
-        val out = mutableListOf<Candle>()
-        for (i in 0 until minOf(maxBars, arr.length())) {
-            val row = arr.getJSONArray(i)
-            out += Candle(
-                timestampSec = row.getString(0).toLong(),
-                open = row.getString(1).toDouble(),
-                close = row.getString(2).toDouble(),
-                high = row.getString(3).toDouble(),
-                low = row.getString(4).toDouble(),
-                volume = row.getString(5).toDouble()
-            )
-        }
-        if (out.isEmpty()) throw IllegalStateException("Empty KuCoin history")
-        return out.sortedBy { it.timestampSec }
-    }
-
     private fun fetchCoinGeckoMarketChart(symbol: String, window: HistoryWindow): List<PriceHistoryPoint> {
         val cgId = CoinAssets.find(symbol)?.coingeckoId ?: symbol.lowercase()
         val url = "https://api.coingecko.com/api/v3/coins/$cgId/market_chart?vs_currency=usd&days=${window.cgDays}"
@@ -303,14 +209,10 @@ class MarketApiClient {
         val krakenPair = com.example.core.KrakenPairRegistry.resolvePair(symbol)
         val baseSymbol = entry?.symbol ?: symbol.uppercase()
         val cbProduct = "$baseSymbol-USD"
-        val bsPair = "${baseSymbol.lowercase()}usd"
-        val cdcInst = "${symbol.uppercase()}_USD"
 
         val tasks = listOf(
             async(Dispatchers.IO) { runCatching { fetchKrakenDepth(symbol, krakenPair) }.getOrNull() },
             async(Dispatchers.IO) { runCatching { fetchCoinbaseDepth(symbol, cbProduct) }.getOrNull() },
-            async(Dispatchers.IO) { runCatching { fetchBitstampDepth(symbol, bsPair) }.getOrNull() },
-            async(Dispatchers.IO) { runCatching { fetchCryptoComDepth(symbol, cdcInst) }.getOrNull() }
         )
         tasks.awaitAll().filterNotNull()
     }
@@ -334,7 +236,7 @@ class MarketApiClient {
         val root = JSONObject(fetchString("https://api.exchange.coinbase.com/products/$product/book?level=2"))
         return OrderBookSnapshot(
             venue = "Coinbase",
-            pair = "$symbol/USD",
+            pair = product.replace('-', '/'),
             timestampMs = System.currentTimeMillis(),
             bids = parseLevelArray(root.getJSONArray("bids"), 12),
             asks = parseLevelArray(root.getJSONArray("asks"), 12),
@@ -645,7 +547,8 @@ class MarketApiClient {
      */
     suspend fun scanEntireExchangeMarket(
         exchange: ConnectedExchange,
-        usdToCadRate: Double = Double.NaN
+        usdToCadRate: Double = Double.NaN,
+        retainQuotes: Boolean = false
     ): Result<ExchangeMarketScanResult> = withContext(Dispatchers.IO) {
         runCatching {
             val venuesScanned = mutableListOf<String>()
@@ -655,19 +558,14 @@ class MarketApiClient {
             // Gemini pricefeed and dYdX oracle lack measured spreads. Keep them out of profit rankings.
             val tasks: List<Pair<String, suspend () -> Pair<Int, List<ExchangeMarketTicker>>>> = when (exchange) {
                 ConnectedExchange.KRAKEN -> listOf("Kraken" to { scanKrakenFullExchange(usdToCadRate) })
-                ConnectedExchange.KUCOIN -> listOf("KuCoin" to { scanKuCoinFullExchange() })
-                ConnectedExchange.BITSTAMP -> listOf("Bitstamp" to { scanBitstampFullExchange() })
-                ConnectedExchange.COINBASE -> listOf("Coinbase" to { scanCoinbaseFullExchange() })
-                ConnectedExchange.BINANCE -> listOf("Binance" to { scanBinanceFullExchange() })
+                ConnectedExchange.COINBASE -> listOf("Coinbase" to { scanCoinbaseFullExchange(usdToCadRate) })
+                ConnectedExchange.KUCOIN, ConnectedExchange.BITSTAMP, ConnectedExchange.BINANCE,
                 ConnectedExchange.GEMINI -> emptyList()
                 ConnectedExchange.NDAX -> listOf("NDAX" to { scanNdaxFullExchange(usdToCadRate) })
                 ConnectedExchange.DYDX -> emptyList()
                 ConnectedExchange.ALL_CONNECTED -> listOf(
                     "Kraken" to { scanKrakenFullExchange(usdToCadRate) },
-                    "Coinbase" to { scanCoinbaseFullExchange() },
-                    "KuCoin" to { scanKuCoinFullExchange() },
-                    "Bitstamp" to { scanBitstampFullExchange() },
-                    "Binance" to { scanBinanceFullExchange() },
+                    "Coinbase" to { scanCoinbaseFullExchange(usdToCadRate) },
                     "NDAX" to { scanNdaxFullExchange(usdToCadRate) },
                 )
             }
@@ -694,7 +592,7 @@ class MarketApiClient {
             // then rank by a momentum + intraday volatility + liquidity discovery score
             val bestPerCoin = allScanned
                 .filter { ExecutionChecks.eligibleTicker(exchange, it) }
-                .groupBy { it.symbol }
+                .groupBy { if (retainQuotes) it.symbol + "/" + it.quoteCurrency else it.symbol }
                 .values
                 .mapNotNull { list -> list.maxByOrNull { it.volume24hUsd } }
                 .sortedByDescending { t ->
@@ -717,7 +615,7 @@ class MarketApiClient {
                 exchange = exchange,
                 totalMarketsScanned = maxOf(totalRawMarkets, bestPerCoin.size),
                 venuesScanned = venuesScanned.ifEmpty { listOf(exchange.shortLabel) },
-                candidates = bestPerCoin.take(24),
+                candidates = if (retainQuotes) bestPerCoin else bestPerCoin.take(24),
                 scannedAtMs = System.currentTimeMillis()
             )
         }
@@ -938,7 +836,7 @@ class MarketApiClient {
             val meta = instruments[instId] ?: return@forEach
             val (base, quote, _) = meta
             if (base in excluded) return@forEach
-            if (quote != "CAD" && quote != "USD" && quote != "USDC" && quote != "USDT") return@forEach
+            if (quote != "CAD" && quote != "USD") return@forEach
 
             val lastQuote = obj.optDouble("lasttradedpx", 0.0).takeIf { it.isFinite() && it > 0.0 }
                 ?: obj.optDouble("bestbid", 0.0).takeIf { it.isFinite() && it > 0.0 }
@@ -972,33 +870,37 @@ class MarketApiClient {
         return maxOf(instruments.size, summaries.size) to out
     }
 
-    private suspend fun scanCoinbaseFullExchange(): Pair<Int, List<ExchangeMarketTicker>> = coroutineScope {
+    private suspend fun scanCoinbaseFullExchange(usdToCadRate: Double): Pair<Int, List<ExchangeMarketTicker>> = coroutineScope {
         val productsArr = JSONArray(fetchString("https://api.exchange.coinbase.com/products"))
         val excluded = setOf("USDT", "USDC", "DAI", "PYUSD", "EURC", "GUSD", "PAX")
-        val usdProducts = mutableListOf<Pair<String, String>>()
+        val fiatProducts = mutableListOf<Triple<String, String, String>>()
         for (i in 0 until productsArr.length()) {
             val obj = productsArr.getJSONObject(i)
             val quote = obj.optString("quote_currency")
             val base = obj.optString("base_currency").uppercase()
             val status = obj.optString("status")
-            if (quote == "USD" && status == "online" && base !in excluded && !obj.optBoolean("trading_disabled", false)) {
-                usdProducts += base to obj.optString("id")
+            if (quote in setOf("USD", "CAD") && status == "online" && base !in excluded && base !in setOf("CAD", "USD", "EUR", "GBP") && !obj.optBoolean("trading_disabled", false)) {
+                val id = obj.optString("id")
+                if (id == "$base-$quote" && ExecutionChecks.quoteDivisor(quote, usdToCadRate) != null)
+                    fiatProducts += Triple(base, id, quote)
             }
         }
-        val prioritized = usdProducts.sortedBy { (base, _) ->
-            if (CoinAssets.find(base) != null) 0 else 1
-        }.take(24)
+        val prioritized = fiatProducts.sortedWith(compareBy(
+            { if (CoinAssets.find(it.first) != null) 0 else 1 },
+            { if (it.third == "CAD") 0 else 1 }
+        )).take(24)
 
-        val tickers = prioritized.map { (base, id) ->
+        val tickers = prioritized.map { (base, id, quote) ->
             async(Dispatchers.IO) {
                 runCatching {
+                    val divisor = ExecutionChecks.quoteDivisor(quote, usdToCadRate) ?: return@runCatching null
                     val st = JSONObject(fetchString("https://api.exchange.coinbase.com/products/$id/stats"))
                     val last = st.optString("last", "0").toDoubleOrNull() ?: 0.0
                     val open = st.optString("open", "0").toDoubleOrNull() ?: 0.0
                     val volBase = st.optString("volume", "0").toDoubleOrNull() ?: 0.0
-                    val high = st.optString("high", "0").toDoubleOrNull() ?: last
-                    val low = st.optString("low", "0").toDoubleOrNull() ?: last
-                    val volUsd = volBase * last
+                    val high = st.optString("high").toDoubleOrNull()?.takeIf { it.isFinite() && it > 0 } ?: last
+                    val low = st.optString("low").toDoubleOrNull()?.takeIf { it.isFinite() && it > 0 } ?: last
+                    val volUsd = volBase * last / divisor
                     if (last <= 0.0 || volUsd < 100_000.0) return@runCatching null
                     val chg = if (open > 0.0) ((last - open) / open) * 100.0 else 0.0
                     val book = fetchCoinbaseDepth(base, id)
@@ -1008,21 +910,21 @@ class MarketApiClient {
                     ) ?: return@runCatching null
                     ExchangeMarketTicker(
                         symbol = base,
-                        quoteCurrency = "USD",
+                        quoteCurrency = quote,
                         exchangeName = "Coinbase",
                         pairLabel = id,
-                        priceUsd = last,
+                        priceUsd = last / divisor,
                         change24hPct = chg,
                         volume24hUsd = volUsd,
-                        high24h = high,
-                        low24h = low,
+                        high24h = high / divisor,
+                        low24h = low / divisor,
                         spreadBps = spread
                     )
                 }.getOrNull()
             }
         }.awaitAll().filterNotNull()
 
-        usdProducts.size to tickers
+        fiatProducts.size to tickers
     }
 
     /**
@@ -1394,9 +1296,9 @@ class MarketApiClient {
         runCatching {
             val targets = exchangeIds
                 .map { it.trim().lowercase() }
-                .filter { it in setOf("kraken", "coinbase", "kucoin", "bitstamp", "binance", "gemini", "ndax", "dydx") }
+                .filter { it in setOf("kraken", "coinbase", "ndax") }
                 .distinct()
-                .ifEmpty { listOf("kraken", "coinbase", "kucoin", "bitstamp", "binance", "gemini", "ndax", "dydx") }
+                .ifEmpty { listOf("kraken", "coinbase", "ndax") }
 
             val (perExchangeResults, coinbaseNames, kuCoinNames) = coroutineScope {
                 val exchangeDeferred = targets.map { exId ->

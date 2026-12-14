@@ -23,7 +23,11 @@ internal class NdaxReadOnlyGateway(
 ) {
     internal data class Position(val symbol: String, val amount: Double, val hold: Double)
 
-    fun readPositions(userId: String, apiKey: String, secret: String): List<Position> {
+    fun readPositions(userId: String, apiKey: String, secret: String): List<Position> =
+        authenticated(userId,apiKey,secret) { _, _, positions, _ -> positions }
+
+    internal fun <T> authenticated(userId:String, apiKey:String, secret:String,
+        block:(Int,Int,List<Position>,(String,JSONObject)->Any)->T):T {
         val numericUserId = userId.toIntOrNull()
         require(userId.matches(Regex("[0-9]+")) && numericUserId != null && numericUserId > 0) {
             "Enter your numeric Ndax User ID, not your email, account number or API key."
@@ -79,7 +83,14 @@ internal class NdaxReadOnlyGateway(
                     .put("UserId", numericUserId)) as? JSONArray
                     ?: error("Ndax returned an invalid account list.")
                 val ids = (0 until accounts.length()).mapNotNull { index ->
-                    accounts.opt(index)?.toString()?.toIntOrNull()?.takeIf { it > 0 }
+                    when (val entry = accounts.opt(index)) {
+                        is JSONObject -> {
+                            check(entry.field("omsId") == null || entry.int("omsId") == oms)
+                            check(entry.field("userId") == null || entry.int("userId") == numericUserId)
+                            entry.int("accountId")
+                        }
+                        else -> entry?.toString()?.toIntOrNull()?.takeIf { it > 0 }
+                    }
                 }.distinct()
                 check(ids.size == 1 && accounts.length() == 1) {
                     "Ndax did not identify a single default account. Check account access in Ndax."
@@ -90,7 +101,7 @@ internal class NdaxReadOnlyGateway(
                 .put("OMSId", oms)
                 .put("AccountId", account)) as? JSONArray
                 ?: error("Ndax did not return an account balance list. Check account-read permission.")
-            return List(positions.length()) { i ->
+            val rows = List(positions.length()) { i ->
                 val row = positions.optJSONObject(i) ?: error("Ndax returned a malformed account balance.")
                 val symbol = row.field("productSymbol")?.toString()?.trim()?.uppercase(Locale.US).orEmpty()
                 val amount = row.field("amount")?.toString()?.toDoubleOrNull()
@@ -103,6 +114,7 @@ internal class NdaxReadOnlyGateway(
                 }
                 Position(symbol, amount, hold)
             }
+            return block(oms, account, rows, session::call)
         } finally {
             // Never reuse or expose an authenticated socket, session token, or raw response.
             socket.cancel()

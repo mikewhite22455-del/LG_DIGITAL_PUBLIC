@@ -134,6 +134,15 @@ class CoinbaseCdpConnectionTest {
         assertFalse(client.isReadOnlyRoute(LiveExecutionRoute.COINBASE_DIRECT, EncryptedExchangeCredentials(
             coinbaseApiKey = "legacy", coinbaseApiSecret = "fixture-legacy"
         )))
+        val cdpStatus = client.getConnectorStatuses(stored())
+            .first { it.route == LiveExecutionRoute.COINBASE_DIRECT }
+        assertTrue(cdpStatus.isConfigured)
+        assertTrue(cdpStatus.isReadOnly)
+        val legacyStatus = client.getConnectorStatuses(EncryptedExchangeCredentials(
+            coinbaseApiKey = "legacy", coinbaseApiSecret = "fixture-legacy"
+        )).first { it.route == LiveExecutionRoute.COINBASE_DIRECT }
+        assertTrue(legacyStatus.isConfigured)
+        assertFalse(legacyStatus.isReadOnly)
         val result = client.executeLiveOrder(
             LiveExecutionRoute.COINBASE_DIRECT, ConnectedExchange.COINBASE, "BTC", true, 25.0, 85000.0,
             "fixture", stored()

@@ -127,14 +127,14 @@ data class ExchangeListedCoin(
 }
 
 data class ExchangeCoinCatalogSnapshot(
-    val activeScopeLabel: String = "Kraken · Coinbase · KuCoin",
+    val activeScopeLabel: String = "Kraken · Coinbase · NDAX",
     val selectedFilter: ConnectedExchange = ConnectedExchange.ALL_CONNECTED,
     val attachedExchangeIds: List<String> = emptyList(),
     val coins: List<ExchangeListedCoin> = defaultSeedCoins(),
     val triExchangeCoins: List<ExchangeListedCoin> = defaultSeedCoins(),
     val krakenCount: Int = 0,
     val coinbaseCount: Int = 0,
-    val kucoinCount: Int = 0,
+    val ndaxCount: Int = 0,
     val isLoading: Boolean = false,
     val isLoadingTriExchange: Boolean = false,
     val lastUpdatedMs: Long = 0L,
@@ -155,7 +155,7 @@ data class ExchangeCoinCatalogSnapshot(
             ExchangeListedCoin(
                 symbol = asset.symbol,
                 name = asset.name,
-                exchanges = listOf("Kraken", "Coinbase", "KuCoin"),
+                exchanges = listOf("Kraken", "Coinbase", "NDAX"),
                 primaryPair = "${asset.symbol}/USD",
                 logoUrl = CoinLogoCache.urlFor(asset.symbol)
             )

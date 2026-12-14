@@ -44,12 +44,7 @@ import com.example.viewmodel.TradeUiState
 private val MobileDirectRoutes = listOf(
     LiveExecutionRoute.KRAKEN_DIRECT,
     LiveExecutionRoute.COINBASE_DIRECT,
-    LiveExecutionRoute.KUCOIN_DIRECT,
-    LiveExecutionRoute.BITSTAMP_DIRECT,
-    LiveExecutionRoute.BINANCE_DIRECT,
-    LiveExecutionRoute.GEMINI_DIRECT,
     LiveExecutionRoute.NDAX_DIRECT,
-    LiveExecutionRoute.DYDX_DIRECT
 )
 
 @Composable
@@ -63,11 +58,13 @@ fun LiveServerAndExecutionCard(
     onOpenExchangeConfig: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    val isLive = state.executionMode == ExecutionMode.LIVE
+    val activeStatus = state.liveConnectors.firstOrNull { it.route == state.liveExecutionRoute }
+    val routeReadOnly = activeStatus?.isReadOnly ?: state.liveExecutionRoute.isReadOnly
+    val liveAvailable = com.example.data.remote.ReviewTrading.enabled && activeStatus?.supportsLiveAutopilot == true
+    val isLive = state.executionMode == ExecutionMode.LIVE && liveAvailable
     val paperAccountRead = !isLive && state.liveExecutionRoute in setOf(
         LiveExecutionRoute.NDAX_DIRECT, LiveExecutionRoute.COINBASE_DIRECT
     )
-    val routeReadOnly = state.liveExecutionRoute.isReadOnly
     val liveSnap = state.liveAccountSnapshot?.takeIf { it.route == state.liveExecutionRoute }
     val fiat = state.baseCurrency
     val fx = state.usdToCadRate
@@ -117,7 +114,7 @@ fun LiveServerAndExecutionCard(
                         color = if (isLive) LgColors.Turquoise else LgColors.BorderHairline,
                         shape = RoundedCornerShape(10.dp)
                     )
-                    .clickable(enabled = !routeReadOnly) { if (!isLive) onRequestArmLive() }
+                    .clickable(enabled = liveAvailable) { if (!isLive) onRequestArmLive() }
                     .testTag("mode_switch_live"),
                 contentAlignment = Alignment.Center
             ) {
@@ -134,6 +131,8 @@ fun LiveServerAndExecutionCard(
                     Text(
                         text = when {
                             routeReadOnly -> "READ ONLY"
+                            activeStatus?.isConfigured != true -> "ADD KEYS"
+                            !liveAvailable -> "PAPER ONLY"
                             isLive -> "LIVE ARMED"
                             else -> "SWITCH TO LIVE"
                         },
@@ -221,7 +220,9 @@ fun LiveServerAndExecutionCard(
 
         // 2. Native Android Direct Exchange Execution Routes
         Text(
-            text = if (RiskProfile.isUnlimited(selectedRisk.maxOrderUsd)) {
+            text = if (!liveAvailable) {
+                "${state.liveExecutionRoute.shortBadge} · PAPER MODE"
+            } else if (RiskProfile.isUnlimited(selectedRisk.maxOrderUsd)) {
                 "LIVE EXCHANGE · ${state.liveExecutionRoute.shortBadge} (NO ORDER CAP)"
             } else {
                 "LIVE EXCHANGE · ${state.liveExecutionRoute.shortBadge} (CAP $${selectedRisk.maxOrderUsd.toInt()}/ORDER)"
@@ -237,6 +238,7 @@ fun LiveServerAndExecutionCard(
                 val selected = route == state.liveExecutionRoute
                 val status = state.liveConnectors.firstOrNull { it.route == route }
                 val ready = status?.isConfigured == true
+                val readOnly = status?.isReadOnly ?: route.isReadOnly
                 Row(
                     modifier = Modifier
                         .heightIn(min = 48.dp)
@@ -260,7 +262,7 @@ fun LiveServerAndExecutionCard(
                     )
                     StatusPill(
                         text = when {
-                            route.isReadOnly && ready -> "READ ONLY"
+                            readOnly && ready -> "READ ONLY"
                             ready -> "KEYS SAVED"
                             route == LiveExecutionRoute.DYDX_DIRECT -> "ADD WALLET"
                             else -> "ADD KEYS"
@@ -271,48 +273,18 @@ fun LiveServerAndExecutionCard(
             }
         }
 
-        val activeStatus = state.liveConnectors.firstOrNull { it.route == state.liveExecutionRoute }
         if (activeStatus != null) {
             val routeName = state.liveExecutionRoute.shortBadge.lowercase()
                 .split(" ").joinToString(" ") { w -> w.replaceFirstChar { it.uppercase() } }
             Text(
                 text = if (activeStatus.isConfigured) {
                     activeStatus.detail
-                } else if (state.liveExecutionRoute == LiveExecutionRoute.DYDX_DIRECT) {
-                    "Add your public dydx1... address in Exchange Configuration (non-custodial, zero seed phrases)"
                 } else {
                     "Configure $routeName keys in Exchange Configuration"
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = if (activeStatus.isConfigured) LgColors.Turquoise else LgColors.InkSecondary
             )
-        }
-
-        if (state.liveExecutionRoute == LiveExecutionRoute.DYDX_DIRECT) {
-            val uriHandler = LocalUriHandler.current
-            val baseSym = state.symbol.uppercase().substringBefore("-").substringBefore("/")
-            OutlinedButton(
-                onClick = {
-                    runCatching { uriHandler.openUri("https://dydx.trade/trade/${baseSym}-USD") }
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 48.dp)
-                    .testTag("trade_open_dydx_web_button")
-            ) {
-                Text(
-                    text = "OPEN DYDX.TRADE ($baseSym-USD) TO SIGN PERPS",
-                    color = LgColors.Turquoise,
-                    fontWeight = FontWeight.Bold
-                )
-                Spacer(modifier = Modifier.size(6.dp))
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.OpenInNew,
-                    contentDescription = "Open dYdX v4 web terminal",
-                    tint = LgColors.Turquoise,
-                    modifier = Modifier.size(16.dp)
-                )
-            }
         }
 
         GoldMetallicButton(

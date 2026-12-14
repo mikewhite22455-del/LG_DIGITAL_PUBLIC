@@ -61,6 +61,55 @@ class NdaxReadOnlyGatewayTest {
     }
 
     @Test
+    fun canResolveOneAccountObjectAndRejectMultipleAccountObjects() {
+        val single = FixtureSocket { method, payload ->
+            when (method) {
+                "AuthenticateUser" -> JSONObject("""{"Authenticated":true,"User":{"UserId":96,"OMSId":1}}""")
+                "GetUserAccounts" -> {
+                    assertEquals(96, payload.getInt("UserId"))
+                    JSONArray("""[{"AccountId":111,"OMSId":1}]""")
+                }
+                "GetAccountPositions" -> {
+                    assertEquals(111, payload.getInt("AccountId"))
+                    JSONArray("""[{"omsId":1,"accountId":111,"productSymbol":"CAD","amount":10.0,"hold":0.0}]""")
+                }
+                else -> error("Unexpected operation")
+            }
+        }
+        assertEquals(
+            listOf(NdaxReadOnlyGateway.Position("CAD", 10.0, 0.0)),
+            gateway(single).readPositions("96", "FixtureKey", "TestSecret")
+        )
+        assertEquals(listOf("AuthenticateUser", "GetUserAccounts", "GetAccountPositions"), single.calls)
+
+        val multiple = FixtureSocket { method, _ ->
+            if (method == "AuthenticateUser") JSONObject("""{"authenticated":true,"user":{"userId":96}}""")
+            else JSONArray("""[{"accountId":111},{"accountId":222}]""")
+        }
+        val failure = assertThrows(IllegalStateException::class.java) {
+            gateway(multiple).readPositions("96", "FixtureKey", "TestSecret")
+        }
+        assertTrue(failure.message.orEmpty().contains("single default account"))
+        assertEquals(listOf("AuthenticateUser", "GetUserAccounts"), multiple.calls)
+    }
+
+    @Test
+    fun rejectsInvalidFallbackBeforePositions() {
+        for (row in listOf("""{"AccountId":0}""", """{"AccountId":1.5}""",
+            """{"accountId":42,"OMSId":2}""", """{"AccountId":42,"UserId":97}""",
+            """{"AccountId":42},42""", "null", "{}")) {
+            val server = FixtureSocket { method, _ ->
+                if (method == "AuthenticateUser") JSONObject("""{"authenticated":true,"user":{"userId":96}}""")
+                else JSONArray("[$row]")
+            }
+            assertThrows(IllegalStateException::class.java) {
+                gateway(server).readPositions("96", "FixtureKey", "TestSecret")
+            }
+            assertEquals(listOf("AuthenticateUser", "GetUserAccounts"), server.calls)
+        }
+    }
+
+    @Test
     fun rejectsAuthWithoutReadingBalancesAndDoesNotExposeServerText() {
         val server = FixtureSocket { _, _ ->
             JSONObject("""{"authenticated":false,"errormsg":"TestSecret"}""")

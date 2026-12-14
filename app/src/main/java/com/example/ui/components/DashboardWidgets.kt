@@ -114,7 +114,7 @@ fun PriceSummaryDashboardCard(
     onSelectPair: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val filters = listOf("ALL", "kraken", "coinbase", "kucoin", "bitstamp", "binance", "gemini")
+    val filters = listOf("ALL", "kraken", "coinbase", "ndax")
     val filtered = if (selectedExchangeFilter == "ALL") {
         rows
     } else {

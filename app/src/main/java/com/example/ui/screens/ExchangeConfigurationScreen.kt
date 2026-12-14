@@ -189,6 +189,10 @@ fun ExchangeConfigurationScreen(
         parsed: ParsedExchangeQrCredentials,
         saveImmediately: Boolean
     ) {
+        if (parsed.exchangeId !in setOf("kraken", "coinbase", "ndax", "lg_server")) {
+            localQrImportNotice = "Unsupported exchange. No credentials imported."
+            return
+        }
         when (parsed.exchangeId) {
             "kraken" -> {
                 if (parsed.apiKey.isNotBlank()) krakenKey = parsed.apiKey
@@ -210,48 +214,6 @@ fun ExchangeConfigurationScreen(
                     )
                 }
             }
-            "kucoin" -> {
-                if (parsed.apiKey.isNotBlank()) kucoinKey = parsed.apiKey
-                if (parsed.apiSecret.isNotBlank()) kucoinSecret = parsed.apiSecret
-                if (parsed.passphrase.isNotBlank()) kucoinPassphrase = parsed.passphrase
-                if (saveImmediately) {
-                    onSaveKuCoin(
-                        parsed.apiKey.ifBlank { kucoinKey },
-                        parsed.apiSecret.ifBlank { kucoinSecret },
-                        parsed.passphrase.ifBlank { kucoinPassphrase }
-                    )
-                }
-            }
-            "bitstamp" -> {
-                if (parsed.apiKey.isNotBlank()) bitstampKey = parsed.apiKey
-                if (parsed.apiSecret.isNotBlank()) bitstampSecret = parsed.apiSecret
-                if (saveImmediately) {
-                    onSaveBitstamp(
-                        parsed.apiKey.ifBlank { bitstampKey },
-                        parsed.apiSecret.ifBlank { bitstampSecret }
-                    )
-                }
-            }
-            "binance" -> {
-                if (parsed.apiKey.isNotBlank()) binanceKey = parsed.apiKey
-                if (parsed.apiSecret.isNotBlank()) binanceSecret = parsed.apiSecret
-                if (saveImmediately) {
-                    onSaveBinance(
-                        parsed.apiKey.ifBlank { binanceKey },
-                        parsed.apiSecret.ifBlank { binanceSecret }
-                    )
-                }
-            }
-            "gemini" -> {
-                if (parsed.apiKey.isNotBlank()) geminiKey = parsed.apiKey
-                if (parsed.apiSecret.isNotBlank()) geminiSecret = parsed.apiSecret
-                if (saveImmediately) {
-                    onSaveGemini(
-                        parsed.apiKey.ifBlank { geminiKey },
-                        parsed.apiSecret.ifBlank { geminiSecret }
-                    )
-                }
-            }
             "ndax" -> {
                 if (parsed.passphrase.isNotBlank()) ndaxUserId = parsed.passphrase
                 if (parsed.apiKey.isNotBlank()) ndaxKey = parsed.apiKey
@@ -261,16 +223,6 @@ fun ExchangeConfigurationScreen(
                         parsed.passphrase.ifBlank { ndaxUserId },
                         parsed.apiKey.ifBlank { ndaxKey },
                         parsed.apiSecret.ifBlank { ndaxSecret }
-                    )
-                }
-            }
-            "dydx" -> {
-                if (parsed.apiKey.isNotBlank()) dydxWalletAddress = parsed.apiKey
-                if (parsed.passphrase.isNotBlank()) dydxSubaccount = parsed.passphrase
-                if (saveImmediately) {
-                    onSaveDydx(
-                        parsed.apiKey.ifBlank { dydxWalletAddress },
-                        parsed.passphrase.ifBlank { dydxSubaccount }.ifBlank { "0" }
                     )
                 }
             }
@@ -339,12 +291,7 @@ fun ExchangeConfigurationScreen(
     val liveOnlineCount = listOf(
         krakenStatus,
         coinbaseStatus,
-        kucoinStatus,
-        bitstampStatus,
-        binanceStatus,
-        geminiStatus,
         ndaxStatus,
-        dydxStatus
     ).count { it.state == ExchangeHealthState.CONNECTED }
 
     LgCircuitBackground(modifier = Modifier.fillMaxSize()) {
@@ -469,7 +416,7 @@ fun ExchangeConfigurationScreen(
                                     )
                                     Column {
                                         Text(
-                                            text = "$liveOnlineCount / 8 EXCHANGES LIVE VERIFIED",
+                                            text = "$liveOnlineCount / 3 CONNECTIONS VERIFIED",
                                             style = TabLabelTextStyle,
                                             color = if (liveOnlineCount > 0) LgColors.Turquoise else LgColors.GoldBright
                                         )
@@ -551,52 +498,6 @@ fun ExchangeConfigurationScreen(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 LiveExchangeStatusTile(
-                                    label = "KuCoin",
-                                    status = kucoinStatus,
-                                    nowMs = nowMs,
-                                    onClick = { onTestConnection("kucoin") },
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .testTag("live_status_tile_kucoin")
-                                )
-                                LiveExchangeStatusTile(
-                                    label = "Bitstamp",
-                                    status = bitstampStatus,
-                                    nowMs = nowMs,
-                                    onClick = { onTestConnection("bitstamp") },
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .testTag("live_status_tile_bitstamp")
-                                )
-                            }
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                LiveExchangeStatusTile(
-                                    label = "Binance Spot",
-                                    status = binanceStatus,
-                                    nowMs = nowMs,
-                                    onClick = { onTestConnection("binance") },
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .testTag("live_status_tile_binance")
-                                )
-                                LiveExchangeStatusTile(
-                                    label = "Gemini",
-                                    status = geminiStatus,
-                                    nowMs = nowMs,
-                                    onClick = { onTestConnection("gemini") },
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .testTag("live_status_tile_gemini")
-                                )
-                            }
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                LiveExchangeStatusTile(
                                     label = "NDAX Canada",
                                     status = ndaxStatus,
                                     nowMs = nowMs,
@@ -604,15 +505,6 @@ fun ExchangeConfigurationScreen(
                                     modifier = Modifier
                                         .weight(1f)
                                         .testTag("live_status_tile_ndax")
-                                )
-                                LiveExchangeStatusTile(
-                                    label = "dYdX v4",
-                                    status = dydxStatus,
-                                    nowMs = nowMs,
-                                    onClick = { onTestConnection("dydx") },
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .testTag("live_status_tile_dydx")
                                 )
                             }
 
@@ -765,12 +657,12 @@ fun ExchangeConfigurationScreen(
                         }
                     }
 
-                    // 8 Compatible Exchanges — Quick Account Signup Hub (Affiliate / Official Partner Links)
+                    // 3 Compatible Exchanges — Quick Account Signup Hub (Affiliate / Official Partner Links)
                     item {
                         val uriHandler = LocalUriHandler.current
                         CyberFrameCard(title = "OPEN A COMPATIBLE EXCHANGE ACCOUNT") {
                             Text(
-                                text = "Don't have an account on one of our 8 supported exchanges yet? Open one directly below, then create a trade-only API key (Withdrawals OFF) or copy your public dydx1... wallet address.",
+                                text = "Don't have an account on one of our 3 supported exchanges yet? Open one below. Keep withdrawals disabled.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = LgColors.InkSecondary
                             )
@@ -919,157 +811,6 @@ fun ExchangeConfigurationScreen(
                         }
                     }
 
-                    // 3. KUCOIN SPOT
-                    item {
-                        ExchangeCredentialCard(
-                            title = "KUCOIN SPOT API",
-                            venueName = "KuCoin",
-                            subtitle = "HMAC-SHA256 v2 Spot Trading · Key + Secret + Passphrase",
-                            isConfigured = credentials.hasKuCoin,
-                            maskedPreview = EncryptedExchangeCredentialStore.maskSecret(credentials.kucoinApiKey),
-                            liveStatus = kucoinStatus,
-                            nowMs = nowMs,
-                            isTesting = testingExchangeId == "kucoin" || kucoinStatus.state == ExchangeHealthState.CHECKING,
-                            testTagPrefix = "kucoin",
-                            onScanQr = { activeQrScannerTarget = QrExchangeTarget.KUCOIN },
-                            onSave = { onSaveKuCoin(kucoinKey, kucoinSecret, kucoinPassphrase) },
-                            onTest = { onTestConnection("kucoin") },
-                            onClear = {
-                                kucoinKey = ""
-                                kucoinSecret = ""
-                                kucoinPassphrase = ""
-                                onClearExchange("kucoin")
-                            }
-                        ) {
-                            SecretCredentialField(
-                                value = kucoinKey,
-                                onValueChange = { kucoinKey = it },
-                                label = "KuCoin API Key",
-                                testTag = "kucoin_api_key_input"
-                            )
-                            SecretCredentialField(
-                                value = kucoinSecret,
-                                onValueChange = { kucoinSecret = it },
-                                label = "KuCoin API Secret",
-                                testTag = "kucoin_api_secret_input"
-                            )
-                            SecretCredentialField(
-                                value = kucoinPassphrase,
-                                onValueChange = { kucoinPassphrase = it },
-                                label = "KuCoin API Passphrase",
-                                testTag = "kucoin_api_passphrase_input"
-                            )
-                        }
-                    }
-
-                    // 4. OPTIONAL: BITSTAMP
-                    item {
-                        ExchangeCredentialCard(
-                            title = "BITSTAMP API (OPTIONAL)",
-                            venueName = "Bitstamp",
-                            subtitle = "Bitstamp v2 HMAC-SHA256 Spot Trading",
-                            isConfigured = credentials.hasBitstamp,
-                            maskedPreview = EncryptedExchangeCredentialStore.maskSecret(credentials.bitstampApiKey),
-                            liveStatus = bitstampStatus,
-                            nowMs = nowMs,
-                            isTesting = testingExchangeId == "bitstamp" || bitstampStatus.state == ExchangeHealthState.CHECKING,
-                            testTagPrefix = "bitstamp",
-                            onScanQr = { activeQrScannerTarget = QrExchangeTarget.BITSTAMP },
-                            onSave = { onSaveBitstamp(bitstampKey, bitstampSecret) },
-                            onTest = { onTestConnection("bitstamp") },
-                            onClear = {
-                                bitstampKey = ""
-                                bitstampSecret = ""
-                                onClearExchange("bitstamp")
-                            }
-                        ) {
-                            SecretCredentialField(
-                                value = bitstampKey,
-                                onValueChange = { bitstampKey = it },
-                                label = "Bitstamp API Key",
-                                testTag = "bitstamp_api_key_input"
-                            )
-                            SecretCredentialField(
-                                value = bitstampSecret,
-                                onValueChange = { bitstampSecret = it },
-                                label = "Bitstamp API Secret",
-                                testTag = "bitstamp_api_secret_input"
-                            )
-                        }
-                    }
-
-                    // 5. BINANCE SPOT
-                    item {
-                        ExchangeCredentialCard(
-                            title = "BINANCE SPOT API",
-                            venueName = "Binance",
-                            subtitle = "HMAC-SHA256 Spot Trading · Trade-Only Key + Secret (Withdrawals OFF)",
-                            isConfigured = credentials.hasBinance,
-                            maskedPreview = EncryptedExchangeCredentialStore.maskSecret(credentials.binanceApiKey),
-                            liveStatus = binanceStatus,
-                            nowMs = nowMs,
-                            isTesting = testingExchangeId == "binance" || binanceStatus.state == ExchangeHealthState.CHECKING,
-                            testTagPrefix = "binance",
-                            onScanQr = { activeQrScannerTarget = QrExchangeTarget.BINANCE },
-                            onSave = { onSaveBinance(binanceKey, binanceSecret) },
-                            onTest = { onTestConnection("binance") },
-                            onClear = {
-                                binanceKey = ""
-                                binanceSecret = ""
-                                onClearExchange("binance")
-                            }
-                        ) {
-                            SecretCredentialField(
-                                value = binanceKey,
-                                onValueChange = { binanceKey = it },
-                                label = "Binance API Key",
-                                testTag = "binance_api_key_input"
-                            )
-                            SecretCredentialField(
-                                value = binanceSecret,
-                                onValueChange = { binanceSecret = it },
-                                label = "Binance API Secret",
-                                testTag = "binance_api_secret_input"
-                            )
-                        }
-                    }
-
-                    // 6. GEMINI SPOT
-                    item {
-                        ExchangeCredentialCard(
-                            title = "GEMINI SPOT API",
-                            venueName = "Gemini",
-                            subtitle = "HMAC-SHA384 Spot Trading · Trader Scope Key + Secret (No Fund Transfer)",
-                            isConfigured = credentials.hasGemini,
-                            maskedPreview = EncryptedExchangeCredentialStore.maskSecret(credentials.geminiApiKey),
-                            liveStatus = geminiStatus,
-                            nowMs = nowMs,
-                            isTesting = testingExchangeId == "gemini" || geminiStatus.state == ExchangeHealthState.CHECKING,
-                            testTagPrefix = "gemini",
-                            onScanQr = { activeQrScannerTarget = QrExchangeTarget.GEMINI },
-                            onSave = { onSaveGemini(geminiKey, geminiSecret) },
-                            onTest = { onTestConnection("gemini") },
-                            onClear = {
-                                geminiKey = ""
-                                geminiSecret = ""
-                                onClearExchange("gemini")
-                            }
-                        ) {
-                            SecretCredentialField(
-                                value = geminiKey,
-                                onValueChange = { geminiKey = it },
-                                label = "Gemini API Key",
-                                testTag = "gemini_api_key_input"
-                            )
-                            SecretCredentialField(
-                                value = geminiSecret,
-                                onValueChange = { geminiSecret = it },
-                                label = "Gemini API Secret",
-                                testTag = "gemini_api_secret_input"
-                            )
-                        }
-                    }
-
                     // 7. NDAX CANADA
                     item {
                         ExchangeCredentialCard(
@@ -1124,91 +865,6 @@ fun ExchangeConfigurationScreen(
                                 label = "NDAX API Secret",
                                 testTag = "ndax_api_secret_input"
                             )
-                        }
-                    }
-
-                    // 8. DYDX V4 PERPETUALS (NON-CUSTODIAL WALLET SYNC)
-                    item {
-                        val uriHandler = LocalUriHandler.current
-                        ExchangeCredentialCard(
-                            title = "DYDX V4 PERPS (NON-CUSTODIAL)",
-                            venueName = "dYdX",
-                            subtitle = "On-Chain Read-Only Sync · Public dydx1... Address + Subaccount (Never Enter Seed Phrases)",
-                            isConfigured = credentials.hasDydx,
-                            maskedPreview = EncryptedExchangeCredentialStore.maskSecret(credentials.dydxWalletAddress),
-                            liveStatus = dydxStatus,
-                            nowMs = nowMs,
-                            isTesting = testingExchangeId == "dydx" || dydxStatus.state == ExchangeHealthState.CHECKING,
-                            testTagPrefix = "dydx",
-                            onScanQr = { activeQrScannerTarget = QrExchangeTarget.DYDX },
-                            onSave = { onSaveDydx(dydxWalletAddress, dydxSubaccount.ifBlank { "0" }) },
-                            onTest = { onTestConnection("dydx") },
-                            onClear = {
-                                dydxWalletAddress = ""
-                                dydxSubaccount = "0"
-                                onClearExchange("dydx")
-                            }
-                        ) {
-                            OutlinedTextField(
-                                value = dydxWalletAddress,
-                                onValueChange = { dydxWalletAddress = it.trim() },
-                                label = { Text("Public dYdX v4 Address (dydx1...)") },
-                                placeholder = { Text("dydx1...") },
-                                singleLine = true,
-                                colors = OutlinedTextFieldDefaults.colors(
-                                    focusedBorderColor = LgColors.Turquoise,
-                                    unfocusedBorderColor = LgColors.BorderHairline,
-                                    focusedLabelColor = LgColors.Turquoise,
-                                    unfocusedLabelColor = LgColors.InkSecondary,
-                                    focusedTextColor = LgColors.InkPrimary,
-                                    unfocusedTextColor = LgColors.InkPrimary,
-                                    cursorColor = LgColors.Turquoise
-                                ),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .circuitTextFieldBackdrop()
-                                    .testTag("dydx_wallet_address_input")
-                            )
-                            OutlinedTextField(
-                                value = dydxSubaccount,
-                                onValueChange = { dydxSubaccount = it.filter { ch -> ch.isDigit() } },
-                                label = { Text("Subaccount Number (default 0)") },
-                                singleLine = true,
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                colors = OutlinedTextFieldDefaults.colors(
-                                    focusedBorderColor = LgColors.GoldBright,
-                                    unfocusedBorderColor = LgColors.BorderHairline,
-                                    focusedLabelColor = LgColors.GoldBright,
-                                    unfocusedLabelColor = LgColors.InkSecondary,
-                                    focusedTextColor = LgColors.InkPrimary,
-                                    unfocusedTextColor = LgColors.InkPrimary,
-                                    cursorColor = LgColors.GoldBright
-                                ),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .circuitTextFieldBackdrop()
-                                    .testTag("dydx_subaccount_input")
-                            )
-                            OutlinedButton(
-                                onClick = { runCatching { uriHandler.openUri("https://dydx.trade/") } },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .heightIn(min = 48.dp)
-                                    .testTag("dydx_open_trade_portal_button")
-                            ) {
-                                Text(
-                                    text = "OPEN DYDX.TRADE TO SIGN PERP ORDERS",
-                                    color = LgColors.Turquoise,
-                                    fontWeight = FontWeight.Bold
-                                )
-                                Spacer(modifier = Modifier.size(6.dp))
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.OpenInNew,
-                                    contentDescription = "Open dYdX v4 web terminal",
-                                    tint = LgColors.Turquoise,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            }
                         }
                     }
 
@@ -1497,7 +1153,7 @@ private fun ExchangeCredentialCard(
         ExchangeHealthState.NOT_CONFIGURED -> LgColors.Gold
     }
     val headerPillText = when (liveStatus.state) {
-        ExchangeHealthState.CONNECTED -> "LIVE · ${liveStatus.latencyMs}ms"
+        ExchangeHealthState.CONNECTED -> "CONNECTED · ${liveStatus.latencyMs}ms"
         ExchangeHealthState.CHECKING -> "VERIFYING"
         ExchangeHealthState.ERROR -> "AUTH ERROR"
         ExchangeHealthState.NOT_CONFIGURED -> if (isConfigured) "ENCRYPTED" else "NOT SET"

@@ -182,6 +182,12 @@ class AutopilotForegroundService : Service() {
                     // Always read the latest persisted LIVE/PAPER mode & route so we NEVER revert to PAPER.
                     val currentMode = AutopilotConfigStore.loadExecutionMode(applicationContext)
                     val route = AutopilotConfigStore.loadLiveExecutionRoute(applicationContext)
+                    if ((currentMode == ExecutionMode.LIVE && !com.example.data.remote.ReviewTrading.enabled) ||
+                        !route.supported || !isAutopilotArmedPref(applicationContext)) {
+                        setAutopilotArmedPref(applicationContext, false)
+                        stopSelfSafely()
+                        return@launch
+                    }
                     val isLive = currentMode == ExecutionMode.LIVE
                     val routeName = route.name
 
@@ -195,8 +201,8 @@ class AutopilotForegroundService : Service() {
                     }
 
                     val creds = credStore.getCredentials()
-                    if (isLive && liveClient.isReadOnlyRoute(route, creds)) {
-                        val message = "${route.shortBadge} is read-only. No live orders sent."
+                    if (isLive && liveClient.getConnectorStatuses(creds).none { it.route == route && it.supportsLiveAutopilot }) {
+                        val message = "${route.shortBadge} is unavailable for live Autopilot. No orders sent."
                         _statusText.value = message
                         updateNotification("READ ONLY", profileName, message)
                         return@runCatching

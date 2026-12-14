@@ -9,7 +9,7 @@ import java.security.interfaces.ECPrivateKey
 import java.security.spec.PKCS8EncodedKeySpec
 import java.util.Base64
 
-/** Request-bound, two-minute Coinbase App JWTs for GET brokerage account reads only. */
+/** Request-bound, two-minute Coinbase App JWTs for explicitly allowed brokerage endpoints. */
 internal object CoinbaseCdpJwt {
     const val ACCOUNT_PATH = "/api/v3/brokerage/accounts"
     const val ACCOUNT_URI = "GET api.coinbase.com" + ACCOUNT_PATH
@@ -28,7 +28,13 @@ internal object CoinbaseCdpJwt {
         keyName: String,
         pem: String,
         nowSeconds: Long = System.currentTimeMillis() / 1000L
-    ): String {
+    ): String = requestToken(keyName, pem, ACCOUNT_URI, nowSeconds)
+
+    internal fun requestToken(keyName: String, pem: String, uri: String,
+                              nowSeconds: Long = System.currentTimeMillis()/1000L): String {
+        require(uri == ACCOUNT_URI || uri == "POST api.coinbase.com/api/v3/brokerage/orders" ||
+            uri == "GET api.coinbase.com/api/v3/brokerage/key_permissions" ||
+            uri.matches(Regex("GET api[.]coinbase[.]com/api/v3/brokerage/orders/historical/[a-zA-Z0-9-]{1,80}")))
         require(keyNamePattern.matches(keyName)) {
             "Enter the full Coinbase CDP API Key Name (organizations/…/apiKeys/…)."
         }
@@ -37,7 +43,7 @@ internal object CoinbaseCdpJwt {
             val nonce = ByteArray(16).also(random::nextBytes).joinToString("") { "%02x".format(it.toInt() and 0xff) }
             val header = JSONObject().put("alg", "ES256").put("typ", "JWT").put("kid", keyName).put("nonce", nonce)
             val payload = JSONObject().put("sub", keyName).put("iss", "cdp").put("nbf", nowSeconds)
-                .put("exp", nowSeconds + 120L).put("uri", ACCOUNT_URI)
+                .put("exp", nowSeconds + 120L).put("uri", uri)
             val data = encode(header.toString().toByteArray(Charsets.UTF_8)) + "." +
                 encode(payload.toString().toByteArray(Charsets.UTF_8))
             val signature = Signature.getInstance("SHA256withECDSA").run {

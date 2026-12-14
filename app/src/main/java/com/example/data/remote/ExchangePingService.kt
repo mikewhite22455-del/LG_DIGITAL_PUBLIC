@@ -187,7 +187,7 @@ class ExchangePingService(
         pingBatch(listOf("kraken", "coinbase"), "Kraken & Coinbase")
 
     suspend fun pingAllExchanges(): ExchangePingBatchReport =
-        pingBatch(listOf("kraken", "coinbase", "kucoin", "bitstamp", "binance", "gemini", "ndax", "dydx"), "All Exchanges")
+        pingBatch(listOf("kraken", "coinbase", "ndax"), "All Exchanges")
 
     private suspend fun pingBatch(ids: List<String>, label: String): ExchangePingBatchReport = coroutineScope {
         val reports = ids.map { id -> async { pingExchange(id) } }.awaitAll()

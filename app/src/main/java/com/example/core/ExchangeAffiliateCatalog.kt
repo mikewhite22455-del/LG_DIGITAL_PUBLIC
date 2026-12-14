@@ -96,7 +96,7 @@ object ExchangeAffiliateCatalog {
             officialSignupUrl = "https://dydx.trade/",
             configuredAffiliateUrl = BuildConfig.DYDX_AFFILIATE_URL
         )
-    )
+    ).filter { it.exchangeId in setOf("kraken", "coinbase", "ndax") }
 
     fun forExchange(exchangeId: String): ExchangeAffiliatePartner? {
         val norm = exchangeId.trim().lowercase()
