@@ -64,12 +64,20 @@ fun LiveServerAndExecutionCard(
     modifier: Modifier = Modifier
 ) {
     val isLive = state.executionMode == ExecutionMode.LIVE
-    val liveSnap = state.liveAccountSnapshot
+    val paperAccountRead = !isLive && state.liveExecutionRoute in setOf(
+        LiveExecutionRoute.NDAX_DIRECT, LiveExecutionRoute.COINBASE_DIRECT
+    )
+    val routeReadOnly = state.liveExecutionRoute.isReadOnly
+    val liveSnap = state.liveAccountSnapshot?.takeIf { it.route == state.liveExecutionRoute }
     val fiat = state.baseCurrency
     val fx = state.usdToCadRate
 
     CyberFrameCard(
-        title = if (isLive) "LIVE EXECUTION ENGINE · ARMED" else "LIVE EXECUTION ROUTE",
+        title = when {
+            routeReadOnly -> "${state.liveExecutionRoute.shortBadge} · READ ONLY"
+            isLive -> "LIVE EXECUTION ENGINE · ARMED"
+            else -> "LIVE EXECUTION ROUTE"
+        },
         modifier = modifier
     ) {
         // 1. PAPER vs LIVE mode switch
@@ -109,7 +117,7 @@ fun LiveServerAndExecutionCard(
                         color = if (isLive) LgColors.Turquoise else LgColors.BorderHairline,
                         shape = RoundedCornerShape(10.dp)
                     )
-                    .clickable { if (!isLive) onRequestArmLive() }
+                    .clickable(enabled = !routeReadOnly) { if (!isLive) onRequestArmLive() }
                     .testTag("mode_switch_live"),
                 contentAlignment = Alignment.Center
             ) {
@@ -124,7 +132,11 @@ fun LiveServerAndExecutionCard(
                         modifier = Modifier.size(16.dp)
                     )
                     Text(
-                        text = if (isLive) "LIVE ARMED" else "SWITCH TO LIVE",
+                        text = when {
+                            routeReadOnly -> "READ ONLY"
+                            isLive -> "LIVE ARMED"
+                            else -> "SWITCH TO LIVE"
+                        },
                         style = TabLabelTextStyle,
                         color = if (isLive) LgColors.Turquoise else LgColors.GoldBright
                     )
@@ -132,8 +144,8 @@ fun LiveServerAndExecutionCard(
             }
         }
 
-        // Immediate Live Exchange Balance & Budget Readout when LIVE is armed
-        if (isLive) {
+        // These account reads can be verified without arming Live.
+        if (isLive || paperAccountRead) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -150,18 +162,18 @@ fun LiveServerAndExecutionCard(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "LIVE ${state.liveExecutionRoute.shortBadge} BALANCE",
+                            text = if (paperAccountRead) "${state.liveExecutionRoute.shortBadge} ACCOUNT BALANCE (READ ONLY)" else "LIVE ${state.liveExecutionRoute.shortBadge} BALANCE",
                             style = MaterialTheme.typography.labelSmall,
                             color = LgColors.Turquoise,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
                             text = when {
-                                state.isSyncingLiveBalance -> "Syncing live account balances..."
+                                state.isSyncingLiveBalance -> "Syncing exchange account balances..."
                                 liveSnap?.isConfigured == false -> liveSnap.statusMessage
                                 state.liveBalanceError != null -> state.liveBalanceError
                                 liveSnap?.isSynced == true -> liveSnap.statusMessage
-                                else -> "Tap refresh to sync live balance"
+                                else -> "Tap refresh to sync the exchange balance"
                             },
                             style = MaterialTheme.typography.labelSmall,
                             color = if (state.liveBalanceError != null || liveSnap?.isConfigured == false) LgColors.GoldBright else LgColors.InkSecondary
@@ -181,7 +193,7 @@ fun LiveServerAndExecutionCard(
                         } else {
                             Icon(
                                 imageVector = Icons.Filled.Refresh,
-                                contentDescription = "Sync live exchange balance",
+                                contentDescription = "Sync exchange account balance",
                                 tint = LgColors.Turquoise
                             )
                         }
@@ -192,14 +204,14 @@ fun LiveServerAndExecutionCard(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     MetricTile(
-                        label = "Live Portfolio",
-                        value = Formatters.formatFiat(state.liveEquityUsd, fiat, fx),
+                        label = if (paperAccountRead) "Account Value" else "Live Portfolio",
+                        value = if (paperAccountRead && liveSnap?.isSynced != true) "—" else Formatters.formatFiat(liveSnap?.totalEquityUsd ?: 0.0, fiat, fx),
                         valueColor = LgColors.CyanGlow,
                         modifier = Modifier.weight(1f)
                     )
                     MetricTile(
-                        label = "Live Trading Budget",
-                        value = Formatters.formatFiat(state.liveAvailableCashUsd, fiat, fx),
+                        label = if (paperAccountRead) "Available Balance" else "Live Trading Budget",
+                        value = if (paperAccountRead && liveSnap?.isSynced != true) "—" else Formatters.formatFiat(liveSnap?.availableCashUsd ?: 0.0, fiat, fx),
                         valueColor = LgColors.GoldBright,
                         modifier = Modifier.weight(1f)
                     )
@@ -248,7 +260,8 @@ fun LiveServerAndExecutionCard(
                     )
                     StatusPill(
                         text = when {
-                            ready -> "READY"
+                            route.isReadOnly && ready -> "READ ONLY"
+                            ready -> "KEYS SAVED"
                             route == LiveExecutionRoute.DYDX_DIRECT -> "ADD WALLET"
                             else -> "ADD KEYS"
                         },

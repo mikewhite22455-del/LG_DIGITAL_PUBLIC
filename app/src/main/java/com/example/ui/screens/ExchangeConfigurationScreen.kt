@@ -734,7 +734,7 @@ fun ExchangeConfigurationScreen(
                                     )
                                 }
                                 Text(
-                                    text = "Every API key, secret, and passphrase is encrypted locally with an AndroidKeyStore AES-256-GCM key before saving to Jetpack DataStore. Always create TRADE-ONLY keys (disable Withdrawals) on Kraken Pro, Coinbase Advanced, KuCoin, Bitstamp, Binance Spot, Gemini, NDAX Canada, or connect your non-custodial dYdX v4 address — then scan a QR code or paste below.",
+                                    text = "API credentials are stored encrypted on this device. Start with a read-only key and test the connection in Paper Mode. Keep withdrawals off. Ndax and dYdX are read-only in LG Digital. Some exchanges and features may not be available in your region.",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = LgColors.InkSecondary
                                 )
@@ -887,7 +887,7 @@ fun ExchangeConfigurationScreen(
                         ExchangeCredentialCard(
                             title = "COINBASE ADVANCED API",
                             venueName = "Coinbase",
-                            subtitle = "Supports Legacy HMAC-SHA256 Secret or CDP Bearer JWT Token",
+                            subtitle = "For account sync: use your Coinbase CDP ECDSA key with View permission only.",
                             isConfigured = credentials.hasCoinbase,
                             maskedPreview = EncryptedExchangeCredentialStore.maskSecret(credentials.coinbaseApiKey),
                             liveStatus = coinbaseStatus,
@@ -912,7 +912,7 @@ fun ExchangeConfigurationScreen(
                             SecretCredentialField(
                                 value = coinbaseSecret,
                                 onValueChange = { coinbaseSecret = it },
-                                label = "Coinbase API Secret or CDP JWT",
+                                label = "Coinbase ECDSA private key (PEM)",
                                 testTag = "coinbase_api_secret_input",
                                 allowPemNewlines = true
                             )
@@ -1075,7 +1075,7 @@ fun ExchangeConfigurationScreen(
                         ExchangeCredentialCard(
                             title = "NDAX CANADA API",
                             venueName = "NDAX",
-                            subtitle = "Canadian CAD & Crypto Spot · AlphaPoint HMAC-SHA256 User ID + API Key + Secret (Withdrawals OFF)",
+                            subtitle = "Read-only CAD & crypto balances · Numeric User ID + API key + secret. Leave trading and withdrawals off.",
                             isConfigured = credentials.hasNdax,
                             maskedPreview = EncryptedExchangeCredentialStore.maskSecret(credentials.ndaxApiKey),
                             liveStatus = ndaxStatus,

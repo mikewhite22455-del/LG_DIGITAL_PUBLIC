@@ -59,6 +59,14 @@ class AutopilotForegroundService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        // Recheck on delivery, including queued scans and sticky process recreation.
+        if (intent?.action != ACTION_PAUSE && intent?.action != ACTION_STOP &&
+            !isBackgroundEnabledPref(applicationContext)
+        ) {
+            stopSelfSafely()
+            _statusText.value = "Background monitoring off. Review orders before enabling it again."
+            return START_NOT_STICKY
+        }
         when (intent?.action) {
             ACTION_PAUSE -> {
                 setAutopilotArmedPref(applicationContext, false)
@@ -119,8 +127,7 @@ class AutopilotForegroundService : Service() {
                 }
             )
         }.onFailure {
-            stopSelfSafely()
-            _statusText.value = "Android could not start background monitoring. Check your orders."
+            suspendBackgroundMonitoring()
             return START_NOT_STICKY
         }
         _isRunning.value = true
@@ -175,6 +182,14 @@ class AutopilotForegroundService : Service() {
                         return@runCatching
                     }
 
+                    val creds = credStore.getCredentials()
+                    if (isLive && liveClient.isReadOnlyRoute(route, creds)) {
+                        val message = "${route.shortBadge} is read-only. No live orders sent."
+                        _statusText.value = message
+                        updateNotification("READ ONLY", profileName, message)
+                        return@runCatching
+                    }
+
                     // Avoid colliding with the in-app live autopilot cycle.
                     if (AutopilotConfigStore.isCycleLocked()) {
                         updateNotification(
@@ -203,7 +218,6 @@ class AutopilotForegroundService : Service() {
                         LiveExecutionRoute.NDAX_DIRECT -> ConnectedExchange.NDAX
                         LiveExecutionRoute.DYDX_DIRECT -> ConnectedExchange.DYDX
                     }
-                    val creds = credStore.getCredentials()
                     val entryPrices = AutopilotConfigStore.loadEntryPrices(applicationContext)
 
                     data class ManagedHolding(val symbol: String, val quantity: Double, val avgEntryPrice: Double)
@@ -234,20 +248,21 @@ class AutopilotForegroundService : Service() {
                             route = route,
                             stored = creds,
                             spotPricesUsd = seedPrices,
-                            usdToCadRate = apiClient.optimizerFxRate()
+                            usdToCadRate = apiClient.optimizerFxRate(),
+                            allowExitOnlyOnMissingCadFx = true
                         ).getOrNull()?.takeIf { it.isSynced }
                         if (liveSnap == null || liveSnap.route != route) {
                             _statusText.value = "Live sync unavailable. Check exchange positions."
                             return@runCatching
                         }
-                        if (liveSnap != null) {
+                        run {
                             liveCashUsd = liveSnap.availableCashUsd
                             syncedBook = liveSnap
                             liveEquityUsd = liveSnap.totalEquityUsd
                             val hasUnpricedHolding = liveSnap.holdings.any { it.quantity > 1e-8 && it.priceUsd <= 0.0 } &&
                                 liveSnap.totalEquityUsd <= liveSnap.availableCashUsd + liveSnap.holdings.sumOf { it.valueUsd } + 1.0
                             val liveEq = liveSnap.totalEquityUsd
-                            if (liveEq > 0.0 && !hasUnpricedHolding) {
+                            if (!liveSnap.exitOnly && liveEq > 0.0 && !hasUnpricedHolding) {
                                 val peak = max(AutopilotConfigStore.loadLivePeakEquityUsd(applicationContext), liveEq)
                                 AutopilotConfigStore.saveLivePeakEquityUsd(applicationContext, peak)
                                 val liveDd = ((peak - liveEq) / peak) * 100.0
@@ -472,11 +487,12 @@ class AutopilotForegroundService : Service() {
                     } else {
                         mutableSetOf()
                     }
-                    val scanFx = apiClient.optimizerFxRate()
-                    val scan = apiClient.scanEntireExchangeMarket(liveExchange, scanFx).getOrNull()
+                    val exitOnly = syncedBook?.exitOnly == true
+                    val scan = if (exitOnly) null else
+                        apiClient.scanEntireExchangeMarket(liveExchange, apiClient.optimizerFxRate()).getOrNull()
                     val scannedMarketsCount = scan?.totalMarketsScanned ?: 0
                     val topScannedSymbol = scan?.candidates?.firstOrNull()?.symbol?.uppercase(Locale.US)
-                    if (exitNotice == null && (!isLive || actionsTaken == 0) && !drawdownLocked && !manualEntriesHalted && openCount < cfg.maxConcurrentCoins && liveCashUsd >= 10.0) {
+                    if (!exitOnly && exitNotice == null && (!isLive || actionsTaken == 0) && !drawdownLocked && !manualEntriesHalted && openCount < cfg.maxConcurrentCoins && liveCashUsd >= 10.0) {
                         val topCand = scan?.candidates?.take(12).orEmpty()
                         for (tk in topCand) {
                             val sym = tk.symbol.uppercase(Locale.US)
@@ -647,8 +663,7 @@ class AutopilotForegroundService : Service() {
                     val scanTag = if (scannedMarketsCount > 0) {
                         " · Scanner: $scannedMarketsCount mkts${topScannedSymbol?.let { " (Top $it)" }.orEmpty()}"
                     } else ""
-                    val detail = when {
-                        exitNotice != null -> exitNotice.orEmpty()
+                    val detail = backgroundProtectiveExitStatus(exitOnly, actionsTaken, exitNotice) ?: when {
                         entryBlock != null -> "Buy skipped. $entryBlock"
                         drawdownLocked -> "Drawdown lock · $openCount slots used; new buys paused.$scanTag"
                         manualEntriesHalted -> "Exit-Only · $openCount slots used; new buys paused.$scanTag"
@@ -735,8 +750,14 @@ class AutopilotForegroundService : Service() {
 
     override fun onTimeout(startId: Int, fgsType: Int) {
         // Android gives dataSync services only a few seconds to stop.
+        suspendBackgroundMonitoring()
+    }
+
+    private fun suspendBackgroundMonitoring() {
+        // apply() updates readers immediately without blocking Android's timeout deadline.
+        disableBackgroundMonitoring(applicationContext)
         stopSelfSafely()
-        _statusText.value = "Android paused background monitoring. Review positions and open orders."
+        _statusText.value = BACKGROUND_WARNING
     }
 
     override fun onDestroy() {
@@ -840,7 +861,16 @@ class AutopilotForegroundService : Service() {
             }
         }
 
+        private const val BACKGROUND_WARNING =
+            "Android stopped background monitoring. Review orders and re-enable background monitoring manually."
+
+        private fun disableBackgroundMonitoring(context: Context) {
+            context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .edit().putBoolean(KEY_BG_ENABLED, false).apply()
+        }
+
         fun start(context: Context, executionMode: ExecutionMode, route: LiveExecutionRoute, profileName: String) {
+            if (!isBackgroundEnabledPref(context)) return
             ensureChannel(context)
             val intent = Intent(context, AutopilotForegroundService::class.java).apply {
                 action = ACTION_START
@@ -853,6 +883,11 @@ class AutopilotForegroundService : Service() {
                     context.startForegroundService(intent)
                 } else {
                     context.startService(intent)
+                }
+            }.onFailure {
+                if (!_isRunning.value) {
+                    disableBackgroundMonitoring(context)
+                    _statusText.value = BACKGROUND_WARNING
                 }
             }
         }

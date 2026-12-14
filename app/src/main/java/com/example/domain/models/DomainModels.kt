@@ -344,16 +344,19 @@ enum class LiveExecutionRoute(
     ),
     NDAX_DIRECT(
         id = "ndax_direct",
-        label = "NDAX Canada Direct API",
+        label = "Ndax Canada Account Sync",
         shortBadge = "NDAX",
-        description = "Direct HMAC-SHA256 signed CAD & crypto spot orders on NDAX"
+        description = "Read-only CAD and crypto balances via the Ndax Canadian WebSocket API"
     ),
     DYDX_DIRECT(
         id = "dydx_direct",
         label = "dYdX v4 On-Chain Sync",
         shortBadge = "DYDX V4",
         description = "Non-custodial on-chain equity, collateral & perp position sync (sign orders on dydx.trade)"
-    )
+    );
+
+    val isReadOnly: Boolean
+        get() = this == NDAX_DIRECT || this == DYDX_DIRECT
 }
 
 data class LiveConnectorStatus(
@@ -390,7 +393,9 @@ data class LiveAccountSnapshot(
     val syncedAtMs: Long = 0L,
     val isConfigured: Boolean = false,
     val isSynced: Boolean = false,
-    val statusMessage: String = ""
+    val statusMessage: String = "",
+    // Quantities may be fresh even when account equity cannot safely be valued.
+    val exitOnly: Boolean = false
 )
 
 data class ExchangeMarketTicker(

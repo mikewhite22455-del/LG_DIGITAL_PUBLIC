@@ -899,14 +899,14 @@ class MarketApiClient {
         val arr = JSONArray(fetchString("https://api.ndax.io:8443/AP/GetInstruments?OMSId=1"))
         val map = LinkedHashMap<Int, Triple<String, String, String>>()
         for (i in 0 until arr.length()) {
-            val obj = arr.optJSONObject(i) ?: continue
-            val id = obj.optInt("InstrumentId", -1)
+            val obj = arr.optJSONObject(i)?.withNdaxMarketKeys() ?: continue
+            val id = obj.optInt("instrumentid", -1)
             if (id <= 0) continue
-            val status = obj.optString("SessionStatus", "Running")
+            val status = obj.optString("sessionstatus", "Running")
             if (status.equals("Stopped", ignoreCase = true)) continue
-            val base = obj.optString("Product1Symbol").trim().uppercase()
-            val quote = obj.optString("Product2Symbol").trim().uppercase()
-            val symbol = obj.optString("Symbol").trim().uppercase().ifBlank { "$base$quote" }
+            val base = obj.optString("product1symbol").trim().uppercase()
+            val quote = obj.optString("product2symbol").trim().uppercase()
+            val symbol = obj.optString("symbol").trim().uppercase().ifBlank { "$base$quote" }
             if (base.isNotBlank() && quote.isNotBlank()) {
                 map[id] = Triple(base, quote, symbol)
             }
@@ -920,8 +920,8 @@ class MarketApiClient {
         for (i in 0 until arr.length()) {
             val item = arr.opt(i) ?: continue
             when (item) {
-                is JSONObject -> out += item
-                is String -> runCatching { JSONObject(item) }.getOrNull()?.let { out += it }
+                is JSONObject -> out += item.withNdaxMarketKeys()
+                is String -> runCatching { JSONObject(item).withNdaxMarketKeys() }.getOrNull()?.let { out += it }
             }
         }
         return out
@@ -934,27 +934,27 @@ class MarketApiClient {
         val out = mutableListOf<ExchangeMarketTicker>()
 
         summaries.forEach { obj ->
-            val instId = obj.optInt("InstrumentId", -1)
+            val instId = obj.optInt("instrumentid", -1)
             val meta = instruments[instId] ?: return@forEach
             val (base, quote, _) = meta
             if (base in excluded) return@forEach
             if (quote != "CAD" && quote != "USD" && quote != "USDC" && quote != "USDT") return@forEach
 
-            val lastQuote = obj.optDouble("LastTradedPx", 0.0).takeIf { it.isFinite() && it > 0.0 }
-                ?: obj.optDouble("BestBid", 0.0).takeIf { it.isFinite() && it > 0.0 }
+            val lastQuote = obj.optDouble("lasttradedpx", 0.0).takeIf { it.isFinite() && it > 0.0 }
+                ?: obj.optDouble("bestbid", 0.0).takeIf { it.isFinite() && it > 0.0 }
                 ?: return@forEach
             val div = ExecutionChecks.quoteDivisor(quote, usdToCadRate) ?: return@forEach
             val priceUsd = lastQuote / div
-            val volBase = obj.optDouble("Rolling24HrVolume", obj.optDouble("Volume", 0.0))
+            val volBase = obj.optDouble("rolling24hrvolume", obj.optDouble("volume", 0.0))
                 .takeIf { it.isFinite() && it > 0.0 } ?: 0.0
             val volUsd = volBase * priceUsd
             if (priceUsd <= 0.0 || volUsd < 10_000.0) return@forEach
 
-            val changePct = obj.optDouble("Rolling24HrPxChange", 0.0).takeIf { it.isFinite() } ?: 0.0
-            val highQuote = obj.optDouble("SessionHigh", lastQuote).takeIf { it.isFinite() && it > 0.0 } ?: lastQuote
-            val lowQuote = obj.optDouble("SessionLow", lastQuote).takeIf { it.isFinite() && it > 0.0 } ?: lastQuote
-            val spreadBps = ExecutionChecks.spread(obj.optDouble("BestBid", Double.NaN),
-                obj.optDouble("BestOffer", Double.NaN)) ?: return@forEach
+            val changePct = obj.optDouble("rolling24hrpxchangepercent", 0.0).takeIf { it.isFinite() } ?: 0.0
+            val highQuote = obj.optDouble("sessionhigh", lastQuote).takeIf { it.isFinite() && it > 0.0 } ?: lastQuote
+            val lowQuote = obj.optDouble("sessionlow", lastQuote).takeIf { it.isFinite() && it > 0.0 } ?: lastQuote
+            val spreadBps = ExecutionChecks.spread(obj.optDouble("bestbid", Double.NaN),
+                obj.optDouble("bestoffer", Double.NaN)) ?: return@forEach
 
             out += ExchangeMarketTicker(
                 symbol = base,
@@ -1313,19 +1313,19 @@ class MarketApiClient {
         val seen = HashSet<String>()
 
         summaries.forEach { obj ->
-            val instId = obj.optInt("InstrumentId", -1)
+            val instId = obj.optInt("instrumentid", -1)
             val (base, quote, _) = instruments[instId] ?: return@forEach
             if (base !in symbolSet || base in seen) return@forEach
             if (quote != "CAD" && quote != "USD" && quote != "USDC") return@forEach
 
-            val lastQuote = obj.optDouble("LastTradedPx", 0.0).takeIf { it.isFinite() && it > 0.0 } ?: return@forEach
+            val lastQuote = obj.optDouble("lasttradedpx", 0.0).takeIf { it.isFinite() && it > 0.0 } ?: return@forEach
             val div = ExecutionChecks.quoteDivisor(quote, cadPerUsd) ?: return@forEach
             val priceUsd = lastQuote / div
-            val highQuote = obj.optDouble("SessionHigh", lastQuote).takeIf { it.isFinite() && it > 0.0 } ?: lastQuote
-            val lowQuote = obj.optDouble("SessionLow", lastQuote).takeIf { it.isFinite() && it > 0.0 } ?: lastQuote
-            val volBase = obj.optDouble("Rolling24HrVolume", obj.optDouble("Volume", 0.0))
+            val highQuote = obj.optDouble("sessionhigh", lastQuote).takeIf { it.isFinite() && it > 0.0 } ?: lastQuote
+            val lowQuote = obj.optDouble("sessionlow", lastQuote).takeIf { it.isFinite() && it > 0.0 } ?: lastQuote
+            val volBase = obj.optDouble("rolling24hrvolume", obj.optDouble("volume", 0.0))
                 .takeIf { it.isFinite() && it > 0.0 } ?: 0.0
-            val changePct = obj.optDouble("Rolling24HrPxChange", 0.0).takeIf { it.isFinite() } ?: 0.0
+            val changePct = obj.optDouble("rolling24hrpxchangepercent", 0.0).takeIf { it.isFinite() } ?: 0.0
 
             seen.add(base)
             out += com.example.viewmodel.ConfiguredExchangePriceRow(
