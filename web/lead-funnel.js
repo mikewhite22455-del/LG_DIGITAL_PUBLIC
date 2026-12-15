@@ -11,8 +11,8 @@ const CHECKLIST_ITEMS = [
   },
   {
     step: "02",
-    title: "Create Trade-Only API Keys (Withdrawals OFF)",
-    detail: "On Kraken, Coinbase, KuCoin, Bitstamp, Binance Spot, or Gemini, enable View + Spot Trade ONLY and leave Withdrawals / Transfers disabled.",
+    title: "Use Read-Only Access for Optional Balance Checks",
+    detail: "For Kraken, Coinbase or Ndax account checks, leave trading, withdrawals and transfers off. Paper Mode needs no exchange keys.",
   },
   {
     step: "03",
@@ -22,12 +22,12 @@ const CHECKLIST_ITEMS = [
   {
     step: "04",
     title: "Set a Strict Per-Order Safety Cap ($25–$100 Starter)",
-    detail: "Start with conservative order caps so a misclick or sudden volatility spike can never oversize a single spot fill.",
+    detail: "Practice with conservative sizes and review simulated fees and slippage.",
   },
   {
     step: "05",
-    title: "Arm Exit-Only Drawdown Lock & Live Spread Guard",
-    detail: "Let LG Digital block fresh buys automatically during sharp drawdowns or wide order-book spreads while keeping exits open.",
+    title: "Practice Exit-Only Drawdown & Spread Checks",
+    detail: "Try drawdown and spread checks in a simulated portfolio, without sending live orders.",
   },
   {
     step: "06",
@@ -166,7 +166,7 @@ function mountFunnel(container) {
   if (!compact) {
     const perks = el("ul", "lead-perks");
     [
-      "Exact trade-only API scopes for Kraken, Coinbase, KuCoin, Bitstamp, Binance & Gemini",
+      "Read-only setup guidance for Kraken, Coinbase and Ndax",
       "Starter position-sizing & Exit-Only Drawdown safety thresholds",
       "Instant .txt download right on this page — unsubscribe anytime",
     ].forEach(txt => perks.appendChild(el("li", "", txt)));

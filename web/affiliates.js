@@ -1,5 +1,5 @@
 /**
- * LG Digital — 8-Exchange, Crypto Tax & Hardware Cold-Storage Partner Hub
+ * LG Digital — Exchange, Crypto Tax & Hardware Cold-Storage Partner Hub
  *
  * HOW TO ACTIVATE YOUR AFFILIATE LINKS ON LG-DIGITAL.CA:
  * Option A (Recommended — Zero Code Edits):
@@ -18,7 +18,7 @@
  */
 
 export const AFFILIATE_DISCLOSURE =
-  "Partner Disclosure: Some exchange signup links on lg-digital.ca may be affiliate partner links. LG Digital may earn a referral commission at no extra cost to you when you open an account. Always create trade-only API keys with Withdrawals disabled.";
+  "Partner Disclosure: Some exchange signup links on lg-digital.ca may be affiliate partner links. LG Digital may earn a referral commission at no extra cost to you when you open an account. For optional Android account checks, use read-only permissions and keep trading, withdrawals and transfers off.";
 
 export const TAX_WALLET_DISCLOSURE =
   "Partner Disclosure: Some crypto tax software and hardware wallet links may be affiliate links. LG Digital may earn a commission at no extra cost to you. Informational tools only — not tax, legal, or financial advice.";
@@ -33,7 +33,7 @@ export const DEFAULT_EXCHANGE_PARTNERS = [
   {
     id: "kraken",
     name: "Kraken Pro",
-    badge: "NATIVE STOP-LOSS · CAD & USD",
+    badge: "CAD & USD SPOT MARKETS",
     highlight: "Supports native exchange stop-loss orders, CAD & USD spot pairs, and deep North American liquidity.",
     scopeHint: "API Scope: Read-only account checks · Withdrawals OFF",
     officialUrl: "https://www.kraken.com/sign-up",
@@ -74,7 +74,7 @@ export const DEFAULT_TAX_PARTNERS = [
     id: "cointracker",
     name: "CoinTracker",
     badge: "AUTO CSV & PORTFOLIO",
-    highlight: "Import spot trades, track cost basis across all 8 exchanges, and preview tax-loss harvesting opportunities.",
+    highlight: "Import spot trades, track cost basis across connected accounts, and preview tax-loss harvesting opportunities.",
     ctaLabel: "Open CoinTracker ↗",
     officialUrl: "https://www.cointracker.io/",
     affiliateUrl: "",
@@ -301,7 +301,7 @@ function renderAffiliateHubs(partners) {
     container.innerHTML = "";
 
     const header = el("div", "affiliate-hub-head");
-    const kicker = el("p", "eyebrow", "OPEN A COMPATIBLE EXCHANGE ACCOUNT · 6 SUPPORTED VENUES");
+    const kicker = el("p", "eyebrow", "OPEN A COMPATIBLE EXCHANGE ACCOUNT · ANDROID EXCHANGE ROLLOUT");
     const title = el(
       mode === "compact" ? "h3" : "h2",
       "",
@@ -310,7 +310,7 @@ function renderAffiliateHubs(partners) {
     const sub = el(
       "p",
       "affiliate-hub-sub",
-      "LG Digital is 100% non-custodial — your funds stay on your own exchange. Open an account on any of the 6 venues below, create a trade-only API key (Withdrawals OFF), and connect in under 60 seconds."
+      "LG Digital is 100% non-custodial — your funds stay on your own exchange. Paper Mode needs no account. These are the three Android setup targets; availability depends on the venue and account."
     );
     header.append(kicker, title, sub);
     container.appendChild(header);

@@ -18,9 +18,9 @@
   <title>Quick Start &amp; Short Video Guides | LG DIGITAL</title>
   <link rel="icon" type="image/png" href="/assets/android/lg_digital_emblem.png">
   <link rel="stylesheet" href="/styles.css?v=20261213a">
-  <script type="module" src="/walkthrough-player.js"></script>
+  <script type="module" src="/walkthrough-player.js?v=20261215-public2"></script>
   <script type="module" src="/screen-recorder.js"></script>
-  <script type="module" src="/affiliates.js"></script>
+  <script type="module" src="/affiliates.js?v=20261215-public2"></script>
   <script type="module" src="/analytics.js"></script>
 </head>
 <body class="legal-page">
@@ -67,7 +67,7 @@
       <article id="beginner-roadmap" class="panel legal-card" style="border-color:var(--teal)">
         <p class="eyebrow">NEW TO CRYPTO? START HERE · 5 PLAIN-ENGLISH STEPS</p>
         <h2>Beginner's 5-Step Start-Here Guide</h2>
-        <p>Follow these five steps in order—from money in your online bank account to connecting a safe <strong>Trade-Only API key (Withdrawals OFF)</strong> to LG Digital:</p>
+        <p>Start with paper trading. You do not need an exchange account or API key to practice.</p>
         <div class="glossary-grid">
           <div class="glossary-item">
             <strong>1. Start With Online Banking</strong>
@@ -86,12 +86,12 @@
             <p>LG Digital is your non-custodial cockpit: practice in free Paper Mode, arm Stop-Loss &amp; Exit-Only Drawdown guards, export tax CSVs, and monitor mining rigs.</p>
           </div>
           <div class="glossary-item">
-            <strong>5. Connect via Trade-Only API</strong>
+            <strong>5. Optional read-only Android connection</strong>
             <p>Paper Mode requires no key. If you connect an account for balance checks on Android, use read-only permissions and leave trading and withdrawals off.</p>
           </div>
         </div>
         <div class="legal-actions">
-          <button type="button" class="btn btn-gold btn-sm" data-walkthrough-id="beginner-5-step">Watch 5-Step API Video Guide (1:15)</button>
+          <button type="button" class="btn btn-gold btn-sm" data-walkthrough-id="beginner-5-step">Watch the 5-Step Paper Mode Guide (1:15)</button>
           <a href="#partner-exchanges" class="btn btn-teal btn-sm">Step 2: Open a Supported Exchange &darr;</a>
           <a href="/#live-desk" class="btn btn-outline btn-sm">Try Free Paper Mode First</a>
         </div>
@@ -137,18 +137,18 @@
 
 
           <article class="video-card">
-            <button type="button" class="video-thumb tone-teal" data-walkthrough-id="autopilot-guards" aria-label="Play Arm Autopilot, Exit-Only Drawdown and Stop-Loss walkthrough">
+            <button type="button" class="video-thumb tone-teal" data-walkthrough-id="autopilot-guards" aria-label="Play Paper Autopilot and simulated exit walkthrough">
               <img class="video-thumb-img" src="/assets/brand-art/command-center.webp" alt="" loading="lazy" decoding="async">
               <span class="video-badge">04 · RISK CONTROLS</span>
               <span class="video-duration">1:00</span>
               <span class="video-play-circle" aria-hidden="true">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
               </span>
-              <span class="video-thumb-caption">EXIT-ONLY LOCK · NATIVE STOP-LOSS</span>
+              <span class="video-thumb-caption">SIMULATED RISK CONTROLS</span>
             </button>
             <div class="video-card-body">
-              <h3>Arm Autopilot &amp; Safety Guards</h3>
-              <p>Set Conservative order caps ($25/order), Exit-Only Drawdown Lock, Live Spread Guard, and optional Kraken Native Stop-Loss orders.</p>
+              <h3>Practice Paper Autopilot</h3>
+              <p>Practice order sizing, drawdown limits and protective exits with simulated funds.</p>
               <button type="button" class="btn btn-teal btn-sm" data-walkthrough-id="autopilot-guards">Watch 60s Guide</button>
             </div>
           </article>
@@ -357,8 +357,8 @@
             <p>Checks the live bid/ask gap before entering a trade and skips buys when sudden market spikes make fills expensive.</p>
           </div>
           <div class="glossary-item">
-            <strong>Kraken Native Stop-Loss</strong>
-            <p>When trading on Kraken Pro, LG Digital can automatically place a protective stop-loss order right on Kraken's order book after a buy fills.</p>
+            <strong>Paper Stop-Loss</strong>
+            <p>Use a simulated stop-loss to practice exits. The public build does not place an order on Kraken or any other exchange.</p>
           </div>
           <div class="glossary-item">
             <strong>Hardware Key Vault (AES-256-GCM)</strong>

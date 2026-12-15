@@ -50,7 +50,7 @@
         <h2>1. Data Stored Locally on Your Device</h2>
         <p>By default, LG Digital operates locally on your device or browser:</p>
         <ul>
-          <li><strong>Exchange API Credentials (Android):</strong> Kraken Pro, Coinbase Advanced, KuCoin, Bitstamp, Binance Spot, Gemini, and NDAX Canada API keys (plus read-only dYdX v4 wallet addresses) are encrypted at rest with hardware-backed Android Keystore <code>AES-256-GCM</code> and used solely to sign direct HTTPS requests from your device to your chosen exchange. We strongly recommend read + trade-only API keys with withdrawals permanently disabled.</li>
+          <li><strong>Exchange API Credentials (Android):</strong> Exchange credentials configured on Android (including credentials retained by users upgrading from older versions) are encrypted at rest with hardware-backed Android Keystore <code>AES-256-GCM</code> and used solely to sign direct HTTPS requests from your device to your chosen exchange. For optional account checks in the public build, use read-only permissions and leave trading, withdrawals and transfers off.</li>
           <li><strong>Paper Trading, CSV Export &amp; Analytics State:</strong> Simulated balances, paper orders, open order queues, price/volatility alerts, custom sub-portfolio profiles, strategy leaderboards, and DCA rules are stored locally in Android Room / DataStore or your browser's local storage. Trade &amp; P&amp;L CSV exports use Android's zero-permission Storage Access Framework (CreateDocument) so LG Digital never requests broad storage permissions.</li>
         </ul>
       </article>

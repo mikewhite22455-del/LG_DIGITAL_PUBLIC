@@ -13,8 +13,8 @@ export const WALKTHROUGH_VIDEOS = [
     id: "beginner-5-step",
     badge: "START HERE · 5 STEPS",
     duration: "1:15",
-    title: "Beginner's 5-Step Guide (Bank → Exchange → API)",
-    summary: "Complete beginner roadmap from online banking to signing up on a regulated exchange, learning how order books work, and connecting a Trade-Only API key safely to LG Digital.",
+    title: "Beginner's 5-Step Guide: Paper Mode First",
+    summary: "Learn how crypto markets work, practice in Paper Mode, and see how optional read-only Android account checks differ from trading.",
     videoUrl: "",
     scenes: [
       {
@@ -33,7 +33,7 @@ export const WALKTHROUGH_VIDEOS = [
       {
         step: "Step 2 of 5",
         screenTitle: "2. OPEN A CRYPTO EXCHANGE",
-        screenBadge: "6 SUPPORTED EXCHANGES",
+        screenBadge: "ANDROID EXCHANGE ROLLOUT",
         accent: "gold",
         uiLines: [
           { label: "Recommended Venues", value: "Kraken Pro · Coinbase Advanced · Ndax", tone: "gold" },
@@ -54,7 +54,7 @@ export const WALKTHROUGH_VIDEOS = [
           { label: "Limit & Market", value: "Buy/Sell Directly With Real Liquidity", tone: "teal" },
         ],
         caption: "A crypto exchange works like a digital stock market: buyers and sellers match on live order books with much lower spreads than basic instant-buy apps.",
-        tip: "Using spot order books (or LG Digital's trade-only API) avoids steep hidden instant-buy spreads.",
+        tip: "Order-book spreads and fees vary. Compare them before deciding whether to use an exchange.",
       },
       {
         step: "Step 4 of 5",
@@ -71,16 +71,16 @@ export const WALKTHROUGH_VIDEOS = [
       },
       {
         step: "Step 5 of 5",
-        screenTitle: "5. CONNECT TRADE-ONLY API",
+        screenTitle: "5. OPTIONAL READ-ONLY CONNECTION",
         screenBadge: "WITHDRAWALS OFF",
         accent: "gold",
         uiLines: [
-          { label: "Enable Permissions", value: "Query Balances + Create/Cancel Spot Orders", tone: "teal" },
-          { label: "Keep UNCHECKED", value: "Withdrawals & Fund Transfers OFF", tone: "crimson" },
+          { label: "Enable Permissions", value: "View / Query Balances Only", tone: "teal" },
+          { label: "Keep UNCHECKED", value: "Trading, Withdrawals & Transfers OFF", tone: "crimson" },
           { label: "Device Encryption", value: "AndroidKeyStore AES-256-GCM Vault", tone: "gold" },
         ],
-        caption: "Generate a Trade-Only API Key on your exchange with Withdrawals OFF, scan the QR code into LG Digital, and verify your live balance in seconds.",
-        tip: "Because Withdrawals are disabled, your API key can never move funds off your exchange.",
+        caption: "Paper Mode needs no key. For Android balance checks, use only the minimum read permissions offered by your exchange.",
+        tip: "Never share a password, recovery phrase or API secret in chat. Read-only access does not place orders.",
       },
     ],
   },
@@ -138,73 +138,11 @@ export const WALKTHROUGH_VIDEOS = [
         accent: "gold",
         uiLines: [
           { label: "Paper Practice", value: "Unlimited · Reset Anytime", tone: "teal" },
-          { label: "Live Trading", value: "Strictly Optional Opt-In", tone: "gold" },
+          { label: "Live Trading", value: "Not available in this public build", tone: "gold" },
           { label: "Non-Custodial", value: "Funds Stay on Your Exchange", tone: "teal" },
         ],
-        caption: "Stay in Paper Mode as long as you want. Only switch to Live Mode once you are comfortable with every guard.",
+        caption: "Practice with simulated funds. The public build does not send real orders.",
         tip: "Next up: learn about paper trading risk controls.",
-      },
-    ],
-  },
-  {
-    id: "connect-exchanges",
-    badge: "GUIDE 02 · 8 EXCHANGES",
-    duration: "1:00",
-    title: "Connect Any of 8 Exchanges Safely",
-    summary: "Create a trade-only API key (Withdrawals OFF) on Kraken, Coinbase, KuCoin, Bitstamp, Binance Spot, Gemini, or NDAX Canada—or sync dYdX v4 read-only.",
-    videoUrl: "",
-    scenes: [
-      {
-        step: "Step 1 of 4",
-        screenTitle: "CREATE TRADE-ONLY KEY",
-        screenBadge: "WITHDRAWALS OFF",
-        accent: "gold",
-        uiLines: [
-          { label: "Supported Venues", value: "Kraken Pro · Coinbase Advanced · Ndax", tone: "teal" },
-          { label: "Enable Permissions", value: "Query Balances + Spot Trade", tone: "teal" },
-          { label: "Keep DISABLED", value: "Withdrawals & Transfers OFF", tone: "crimson" },
-        ],
-        caption: "Log into your exchange portal and create a new API key with Spot Trading enabled and Withdrawals turned OFF.",
-        tip: "Disabling withdrawals ensures an API key can never move funds off your exchange account.",
-      },
-      {
-        step: "Step 2 of 4",
-        screenTitle: "ON-DEVICE QR SCANNER",
-        screenBadge: "100% LOCAL ML KIT",
-        accent: "teal",
-        uiLines: [
-          { label: "Vault → Exchange Config", value: "Tap Scan QR or Paste Keys", tone: "gold" },
-          { label: "Auto-Detection", value: "Recognizes Exchange Format", tone: "teal" },
-          { label: "Privacy Guarantee", value: "Zero Photos Uploaded", tone: "teal" },
-        ],
-        caption: "Open Exchange Configuration inside LG Digital and scan your exchange QR code locally—or paste your API Key and Secret.",
-        tip: "KuCoin also uses an API Passphrase; all other 5 venues only need Key + Secret.",
-      },
-      {
-        step: "Step 3 of 4",
-        screenTitle: "ANDROID HARDWARE VAULT",
-        screenBadge: "AES-256-GCM",
-        accent: "gold",
-        uiLines: [
-          { label: "Encryption Engine", value: "AndroidKeyStore AES-256-GCM", tone: "teal" },
-          { label: "Cloud Backup", value: "Disabled (Device-Only)", tone: "gold" },
-          { label: "Biometric Lock", value: "Fingerprint / Face / PIN", tone: "teal" },
-        ],
-        caption: "Keys are encrypted immediately using your phone's hardware keystore and never leave your device or sync to any cloud.",
-        tip: "Turn on Auto-Lock on Background (15s) in Secure Settings for extra protection.",
-      },
-      {
-        step: "Step 4 of 4",
-        screenTitle: "LIVE PING & VERIFY ALL",
-        screenBadge: "6 / 6 READY",
-        accent: "teal",
-        uiLines: [
-          { label: "Tap Verify All", value: "Tests Signed HTTPS Auth", tone: "teal" },
-          { label: "Latency Telemetry", value: "Real-Time ms Readout", tone: "gold" },
-          { label: "1-Tap Wipe", value: "Clear Any Exchange Anytime", tone: "teal" },
-        ],
-        caption: "Tap Verify All to confirm live latency and signed authentication before routing any real order.",
-        tip: "You can switch your active live execution venue anytime on the Trade Desk.",
       },
     ],
   },
@@ -212,8 +150,8 @@ export const WALKTHROUGH_VIDEOS = [
     id: "autopilot-guards",
     badge: "GUIDE 03 · RISK CONTROLS",
     duration: "1:00",
-    title: "Arm Autopilot, Exit-Only Drawdown & Stop-Loss",
-    summary: "Understand Conservative order caps, Exit-Only Drawdown Lock, Live Spread Guard, and Kraken Native Stop-Loss in plain English.",
+    title: "Practice Paper Autopilot & Exit-Only Controls",
+    summary: "Explore simulated order sizing, drawdown limits, and protective exits in Paper Mode.",
     videoUrl: "",
     scenes: [
       {
@@ -226,7 +164,7 @@ export const WALKTHROUGH_VIDEOS = [
           { label: "Medium", value: "Balanced Cap · Standard Trail", tone: "gold" },
           { label: "Aggressive", value: "Higher Cap · Wider Swing", tone: "gold" },
         ],
-        caption: "Choose a Risk Profile that enforces hard per-order dollar caps. Start on Conservative ($25 cap) for your first live test.",
+        caption: "Choose a Risk Profile that enforces hard per-order dollar caps. Start with a small simulated order cap.",
         tip: "You can also set a Quiet Window schedule to pause entries overnight.",
       },
       {
@@ -244,16 +182,16 @@ export const WALKTHROUGH_VIDEOS = [
       },
       {
         step: "Step 3 of 4",
-        screenTitle: "SPREAD GUARD & NATIVE STOP",
+        screenTitle: "SIMULATED SPREAD GUARD & STOP",
         screenBadge: "EXECUTION SHIELD",
         accent: "teal",
         uiLines: [
           { label: "Live Spread Guard", value: "Skips Wide Bid/Ask Spikes", tone: "teal" },
-          { label: "Kraken Native Stop", value: "Rests Stop-Loss on Exchange", tone: "gold" },
-          { label: "Real Fill Cost Basis", value: "Tracks True Avg Fill Price", tone: "teal" },
+          { label: "Paper Stop-Loss", value: "Simulated Exit Only", tone: "gold" },
+          { label: "Simulated Fill Cost Basis", value: "Tracks Paper Fill Price", tone: "teal" },
         ],
-        caption: "Spread Guard blocks entries during thin liquidity spikes, and on Kraken Pro you can rest a native stop-loss order directly on Kraken's book.",
-        tip: "Native exchange stops remain active even if your phone loses internet.",
+        caption: "Practice spread checks and protective exits on a simulated position.",
+        tip: "Paper exits do not protect real exchange positions.",
       },
       {
         step: "Step 4 of 4",
@@ -874,6 +812,8 @@ export function initWalkthroughPlayer() {
       for (const remote of data.walkthroughVideos) {
         if (!remote?.id || !remote?.affiliateActive || typeof remote.url !== "string") continue;
         if (!/^https:\/\//i.test(remote.url)) continue;
+        // Use reviewed animations for trading guides, not older externally configured videos.
+        if (["beginner-5-step", "paper-start", "autopilot-guards"].includes(remote.id)) continue;
         const target = WALKTHROUGH_VIDEOS.find(v => v.id === remote.id);
         if (target) target.videoUrl = remote.url;
       }

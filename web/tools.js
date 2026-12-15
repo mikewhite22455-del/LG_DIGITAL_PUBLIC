@@ -160,7 +160,7 @@ function recalcPositionSize() {
     "pos-out-note",
     wasCapped
       ? `Spot cap applied: Your stop-loss is very tight (${stopPct.toFixed(2)}%), so unleveraged spot sizing was capped at 100% of account equity (${fmtMoney(account)}). Actual risk at stop is ${fmtMoney(actualRiskUsd)}.`
-      : `Spot safety check: Position (${fmtMoney(cappedNotional)}) fits cleanly inside your account equity with zero leverage. Arm a Kraken Native Stop-Loss and Exit-Only Drawdown Lock in LG Digital to enforce this plan automatically.`
+      : `Spot safety check: Position (${fmtMoney(cappedNotional)}) fits cleanly inside your account equity with zero leverage. Try the settings in Paper Mode. This calculator does not place any order.`
   );
 }
 
