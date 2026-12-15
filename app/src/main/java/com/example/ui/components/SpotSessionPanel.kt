@@ -134,6 +134,7 @@ private fun AccountSession(store:EncryptedExchangeCredentialStore, preselect: Sp
                                             ensureActive()
                                             plans[v]=plan
                                         } catch (e:CancellationException) { throw e }
+                                        catch (e:NdaxCheckFailure) { messages[v] = e.stage.guidance }
                                         catch (_:Exception) { messages[v]="$v unavailable. Check trading permissions, supported pairs and fee access." }
                                     }
                                 }

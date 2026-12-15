@@ -31,6 +31,22 @@ class ParallelSpotTest {
         val done = JSONObject("""{"has_next":true,"cursor":"ignored","pagination":{"has_next":false,"next_cursor":"abc"}}""")
         assertNull(coinbaseProductCursor(done))
     }
+    @Test fun ndaxCadDiscoveryRejectsUnsafeOrUnselectedMarkets() {
+        val valid = JSONObject("""{"InstrumentId":4,"Product1":1,"Product2":2,"Product1Symbol":" btc ",
+            "Product2Symbol":" cad ","SessionStatus":"RUNNING","PriceIncrement":0.01,
+            "QuantityIncrement":0.00000001,"MinimumQuantity":0.00001}""")
+        val row = requireNotNull(readNdaxCadMarket(valid, setOf("BTC")))
+        assertEquals(Fiat.CAD, row.market.quote)
+        assertEquals("BTC", row.market.asset)
+        assertEquals(4, row.id)
+        assertNull(readNdaxCadMarket(valid, setOf("ETH")))
+        assertNull(readNdaxCadMarket(JSONObject(valid.toString()).put("Product2Symbol", "USD"), null))
+        assertNull(readNdaxCadMarket(JSONObject(valid.toString()).put("SessionStatus", 2), null))
+        assertNull(readNdaxCadMarket(JSONObject(valid.toString()).put("PriceIncrement", 0), null))
+        val missingLimit = JSONObject(valid.toString()).apply { remove("MinimumQuantity") }
+        assertNull(readNdaxCadMarket(missingLimit, null))
+    }
+
     @Test fun everyListedBaseStaysEligibleUntilAListIsChosen() {
         assertTrue(tradableBase("ada", null))
         assertFalse(tradableBase("USDC", null))

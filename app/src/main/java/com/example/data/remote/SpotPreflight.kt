@@ -33,6 +33,46 @@ internal class SpotPlan(
     }
 }
 
+internal enum class NdaxCheckStage(val guidance: String) {
+    ACCOUNT("Ndax could not verify the account. In Exchange Settings, check your numeric user ID, saved key and account access."),
+    MARKETS("Ndax did not return a running CAD spot market with valid order limits for this selection."),
+    BOOK("Ndax did not return a usable CAD ask price. Retry or check BTC on its own."),
+    FEE("Ndax did not return a usable trading-fee estimate. Check that Allow Trading is enabled on this key; leave withdrawals off.")
+}
+
+internal class NdaxCheckFailure(val stage: NdaxCheckStage) : IllegalStateException(stage.guidance)
+
+private inline fun <T> ndaxAttempt(block: () -> T): T? = try {
+    block()
+} catch (e: CancellationException) {
+    throw e
+} catch (e: NdaxCheckFailure) {
+    throw e
+} catch (_: Exception) {
+    null
+}
+
+internal data class NdaxCadMarket(val market: VerifiedMarket, val id: Int, val base: Int, val quote: Int)
+
+internal fun readNdaxCadMarket(raw: JSONObject, assets: Set<String>?): NdaxCadMarket? = ndaxAttempt {
+    val row = raw.withNdaxMarketKeys()
+    val asset = row.optString("product1symbol").trim().uppercase()
+    val quoteCode = row.optString("product2symbol").trim().uppercase()
+    val status = row.optString("sessionstatus").trim()
+    if (quoteCode != "CAD" || !tradableBase(asset, assets) ||
+        !(status == "1" || status.equals("Running", ignoreCase = true))) return@ndaxAttempt null
+    val id = row.getInt("instrumentid")
+    val base = row.getInt("product1")
+    val quote = row.getInt("product2")
+    require(id > 0 && base > 0 && quote > 0 && base != quote)
+    val tick = row.money("priceincrement")
+    val step = row.money("quantityincrement")
+    val minimum = row.money("minimumquantity")
+    require(tick > D.ZERO && step > D.ZERO && minimum > D.ZERO)
+    NdaxCadMarket(VerifiedMarket(SpotVenue.NDAX, asset, Fiat.CAD, id.toString(),
+        tick, step, minimum, D.ZERO), id, base, quote)
+}
+
 internal object SpotPreflight {
     private val http = OkHttpClient.Builder().retryOnConnectionFailure(false).followRedirects(false)
         .callTimeout(12,TimeUnit.SECONDS).build()
@@ -90,53 +130,55 @@ internal object SpotPreflight {
                 }
                 SpotVenue.NDAX -> {
                     val user=c.ndaxUserId
-                    NdaxReadOnlyGateway(http,"LG-Digital",8000).authenticated(user,c.ndaxApiKey,c.ndaxApiSecret) {
-                        oms,account,positions,call ->
-                        val products = mutableMapOf<Int,String>()
-                        val markets = mutableListOf<VerifiedMarket>()
-                        val listed = mutableListOf<JSONObject>()
-                        var rate = D.ZERO
-                        var feeKnown = false
-                        val start = System.currentTimeMillis()
-                        val rows=call("GetInstruments",JSONObject().put("OMSId",oms)) as JSONArray
-                        for (raw in rows.rows()) {
-                            val p=raw.withNdaxMarketKeys()
-                            val asset=p.optString("product1symbol")
-                            val q=Fiat.values().find{it.name==p.optString("product2symbol")} ?: continue
-                            if (!tradableBase(asset, assets) || p.optString("sessionstatus") !in setOf("Running","1")) continue
-                            listed += p
+                    val plan = ndaxAttempt {
+                        NdaxReadOnlyGateway(http, "LG-Digital", 12_000).authenticated(user, c.ndaxApiKey, c.ndaxApiSecret) {
+                            oms, account, positions, call ->
+                            val start = System.currentTimeMillis()
+                            val rows = ndaxAttempt { call("GetInstruments", JSONObject().put("OMSId", oms)) as JSONArray }
+                                ?: throw NdaxCheckFailure(NdaxCheckStage.MARKETS)
+                            val listed = (0 until rows.length()).mapNotNull { rows.optJSONObject(it) }
+                                .mapNotNull { readNdaxCadMarket(it, assets) }.distinctBy { it.id }
+                            if (listed.isEmpty()) throw NdaxCheckFailure(NdaxCheckStage.MARKETS)
+                            val preferred = ndaxFeeProbeAssets(listed.map { it.market.asset }, assets == null)
+                            val probes = if (assets == null) {
+                                (preferred.flatMap { asset -> listed.filter { it.market.asset == asset } } + listed)
+                                    .distinctBy { it.id }.take(4)
+                            } else listed
+                            val checked = mutableListOf<Pair<NdaxCadMarket, D>>()
+                            var sawBook = false
+                            for (pair in probes) {
+                                ensureActive()
+                                val price = ndaxAttempt {
+                                    (call("GetLevel1", JSONObject().put("OMSId", oms).put("InstrumentId", pair.id)) as JSONObject)
+                                        .withNdaxMarketKeys().money("bestoffer")
+                                }?.takeIf { it > D.ZERO } ?: continue
+                                sawBook = true
+                                val fee = ndaxAttempt {
+                                    val request = JSONObject().put("OMSId", oms).put("AccountId", account)
+                                        .put("InstrumentId", pair.id).put("ProductId", pair.base)
+                                        .put("Amount", 1).put("Price", price)
+                                        .put("OrderType", 2).put("MakerTaker", 2).put("Side", 0)
+                                    val estimate = (call("GetOrderFee", request) as JSONObject).withNdaxMarketKeys()
+                                    ndaxFeeRate(estimate.getInt("productid"), pair.base, pair.quote,
+                                        estimate.money("orderfee"), price).also { require(it >= D.ZERO && it < D.ONE) }
+                                } ?: continue
+                                checked += pair to fee
+                            }
+                            if (checked.isEmpty() || (assets != null && checked.size != listed.size)) {
+                                throw NdaxCheckFailure(if (sawBook) NdaxCheckStage.FEE else NdaxCheckStage.BOOK)
+                            }
+                            val eligible = if (assets == null) listed else checked.map { it.first }
+                            val products = buildMap {
+                                eligible.forEach { put(it.base, it.market.asset); put(it.quote, "CAD") }
+                            }
+                            val amounts = positions.associate { it.symbol to D.valueOf(it.amount) - D.valueOf(it.hold) }
+                            if (amounts.size != positions.size) throw NdaxCheckFailure(NdaxCheckStage.ACCOUNT)
+                            val binding = "ndax:$user:${c.ndaxApiKey}:$oms:$account".digest()
+                            SpotPlan(venue, binding, eligible.map { it.market }, Funds(amounts, start),
+                                checked.maxOf { it.second }, oms = oms, account = account, products = products)
                         }
-                        val probes = ndaxFeeProbeAssets(listed.map { it.optString("product1symbol") }, assets == null).toSet()
-                        for (p in listed) {
-                            val asset=p.optString("product1symbol")
-                            val q=Fiat.values().find{it.name==p.optString("product2symbol")} ?: continue
-                            val id=p.getInt("instrumentid")
-                            val base=p.getInt("product1")
-                            val quote=p.getInt("product2")
-                            products[base]=asset
-                            products[quote]=q.name
-                            val market = runCatching { VerifiedMarket(venue,asset,q,id.toString(),p.money("priceincrement"),
-                                p.money("quantityincrement"),p.money("minimumquantity"),D.ZERO) }
-                            if (market.isFailure) { if (assets == null) continue else throw market.exceptionOrNull()!! }
-                            if (assets == null && asset !in probes) { markets += market.getOrThrow(); continue }
-                            val level=(call("GetLevel1",JSONObject().put("OMSId",oms).put("InstrumentId",id)) as JSONObject).withNdaxMarketKeys()
-                            val price=runCatching { level.money("bestoffer") }.getOrDefault(D.ZERO)
-                            if (price<=D.ZERO) { if (assets == null) { markets += market.getOrThrow(); continue } else require(price>D.ZERO) }
-                            val request=JSONObject().put("OMSId",oms).put("AccountId",account).put("InstrumentId",id)
-                                .put("ProductId",base).put("Amount",1).put("Price",price)
-                                .put("OrderType",2).put("MakerTaker",2).put("Side",0)
-                            val estimate=runCatching { (call("GetOrderFee",request) as JSONObject).withNdaxMarketKeys() }.getOrNull()
-                            if (estimate == null) { if (assets == null) { markets += market.getOrThrow(); continue } else error("NDAX fee unavailable for $asset") }
-                            rate=maxOf(rate,ndaxFeeRate(estimate.getInt("productid"), base, quote, estimate.money("orderfee"), price))
-                            feeKnown = true
-                            markets += market.getOrThrow()
-                        }
-                        if (assets == null) require(feeKnown) { "NDAX fee unavailable" }
-                        val amounts=positions.associate { it.symbol to D.valueOf(it.amount)-D.valueOf(it.hold) }
-                        require(amounts.size==positions.size)
-                        val binding="ndax:$user:${c.ndaxApiKey}:$oms:$account".digest()
-                        SpotPlan(venue,binding,markets,Funds(amounts,start),rate,oms=oms,account=account,products=products)
                     }
+                    plan ?: throw NdaxCheckFailure(NdaxCheckStage.ACCOUNT)
                 }
             }
         }
