@@ -184,6 +184,25 @@ class ParallelSpotTest {
         assertEquals(SpotResult.SKIPPED,tick(Fiat.CAD,"ETH",1000))
         assertEquals(SpotResult.FILLED,tick(Fiat.USD,"BTC",2000))
     }
+    @Test fun monitorExitsCadEvenWhenStrategyScannerUnavailable() = runBlocking {
+        val ports=SpotVenue.values().map { Fake(it) }
+        run(*ports.toTypedArray())
+        ports.forEach { it.asOf=time+60000; it.cash=mapOf("BTC" to D("20")) }
+        val reports=kotlinx.coroutines.channels.Channel<SpotResult>(3)
+        val monitor=launch {
+            ParallelSpot(folder.root){time+60000}.monitor(ports,caps,{true},
+                {error("scanner unavailable")},{_,r->reports.trySend(r)},
+                {listOf(signal(it).copy(limit=D("90"),timestamp=time+60000,observeOnly=true,hardStopPct=D("5")))})
+        }
+        withTimeout(5000) { repeat(3){ assertEquals(SpotResult.FILLED,reports.receive()) } }
+        monitor.cancelAndJoin()
+        ports.forEach {
+            assertEquals(2,it.sends.size)
+            assertEquals(Action.SELL,it.sends.last().signal.action)
+            assertEquals(Fiat.CAD,it.sends.last().signal.fiat)
+            assertEquals(it.sends.first().size,it.sends.last().size)
+        }
+    }
     @Test fun hardStopOnlySellsLocallyConfirmedSize() {
         val f=Fake(SpotVenue.NDAX)
         run(f)

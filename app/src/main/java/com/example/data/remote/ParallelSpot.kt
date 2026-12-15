@@ -71,13 +71,16 @@ internal class ParallelSpot(
     // A slow market must not determine the next scan time of the other markets.
     suspend fun monitor(ports:List<SpotPort>, caps:Map<Pair<SpotVenue,Fiat>,QuoteLimits>,
                         authorized:suspend (SpotPort)->Boolean, signals:suspend (SpotVenue)->List<SpotSignal>,
-                        report:(SpotVenue,SpotResult)->Unit) = supervisorScope {
+                        report:(SpotVenue,SpotResult)->Unit,
+                        protection:(suspend (SpotVenue)->List<SpotSignal>)?=null) = supervisorScope {
         require(ports.distinctBy { it.venue }.size == ports.size)
         val limits = caps.toMap()
         ports.map { port ->
             launch(Dispatchers.IO) {
                 while (isActive) {
-                    val result = cycle(listOf(port),limits,authorized,signals).getValue(port.venue)
+                    val guard=protection?.let { cycle(listOf(port),limits,authorized,it).getValue(port.venue) }
+                    val result = if(guard==null || guard==SpotResult.SKIPPED)
+                        cycle(listOf(port),limits,authorized,signals).getValue(port.venue) else guard
                     report(port.venue,result)
                     if (result == SpotResult.OFF) break
                     delay(60_000)

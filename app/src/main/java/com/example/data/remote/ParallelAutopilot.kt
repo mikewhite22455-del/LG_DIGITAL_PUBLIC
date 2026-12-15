@@ -67,10 +67,32 @@ internal class ParallelAutopilot(
                 } catch (_:IllegalArgumentException) { report(v,SpotResult.OFF); null }
             }
             val limits = grants.flatMap { (v,g) -> g.limits.map { (q,l) -> (v to q) to l } }.toMap()
+            val covered=java.util.concurrent.ConcurrentHashMap.newKeySet<SpotVenue>()
             ParallelSpot(File(context.noBackupFilesDir,"parallel-spot")).monitor(ports,limits,
                 { p -> authorized(p.venue,p.binding) && same(p.venue,store.getCredentials()) },
-                { v -> scan(v,grants.getValue(v)) },report)
+                { v -> check(v in covered); scan(v,grants.getValue(v)) },report,
+                { v ->
+                    covered.remove(v)
+                    val g=grants.getValue(v)
+                    protection(g).also { if(it.size==g.markets.size) covered.add(v) }
+                })
         } finally { watcher.cancel() }
+    }
+
+    private suspend fun protection(g:SpotGrant):List<SpotSignal> = coroutineScope {
+        val cfg=AutopilotConfigStore.loadConfig(context)
+        val bids=g.markets.map { m -> async(Dispatchers.IO) {
+            val start=System.currentTimeMillis()
+            try {
+                val bid=api.exitBid(m)
+                SpotSignal(m.venue,m.asset,m.quote,Action.BUY,start,bid,m.step,m.minSize,m.minCost,
+                    m.market,null,hardStopPct=D.valueOf(cfg.hardStopLossPct.toDouble()),
+                    trailingPct=D.valueOf(cfg.trailingStopPct.toDouble()),observeOnly=true,
+                    takeProfitPct=D.valueOf(cfg.takeProfitPct))
+            } catch(e:CancellationException) { throw e } catch(_:Exception) { null }
+        } }.awaitAll().filterNotNull().filter { System.currentTimeMillis()-it.timestamp in 0..30000L }
+        check(bids.isNotEmpty())
+        bids
     }
 
     private suspend fun scan(v:SpotVenue,g:SpotGrant):List<SpotSignal> {

@@ -35,8 +35,9 @@ private fun AccountSession(store:EncryptedExchangeCredentialStore, close:()->Uni
     val context = LocalContext.current.applicationContext
     val owner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
-    val allowed = remember { AtomicBoolean(false) }
-    var active by remember { mutableStateOf(false) }
+    val active by SpotMonitorService.active.collectAsState()
+    val monitor by SpotMonitorService.status.collectAsState()
+    var cadOnly by remember { mutableStateOf(true) }
     var checking by remember { mutableStateOf(false) }
     var task by remember { mutableStateOf<Job?>(null) }
     var typed by remember { mutableStateOf("") }
@@ -49,10 +50,10 @@ private fun AccountSession(store:EncryptedExchangeCredentialStore, close:()->Uni
     var notice by remember { mutableStateOf("") }
     val liveBuild = BuildConfig.PARALLEL_DEVICE_SESSION && !BuildConfig.DEBUG
     fun stop() {
-        allowed.set(false)
+
         task?.cancel()
         task=null
-        active=false
+
         checking=false
         checked=null
         plans.clear()
@@ -60,19 +61,12 @@ private fun AccountSession(store:EncryptedExchangeCredentialStore, close:()->Uni
         typed=""
         acknowledged=false
     }
-    DisposableEffect(owner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event==Lifecycle.Event.ON_PAUSE) {
-                stop()
-                notice="Session stopped. Check positions and open orders at each exchange."
-            }
+    DisposableEffect(owner,active) {
+        val observer=LifecycleEventObserver { _, event ->
+            if (!active && event==Lifecycle.Event.ON_PAUSE) stop()
         }
         owner.lifecycle.addObserver(observer)
-        onDispose {
-            allowed.set(false)
-            task?.cancel()
-            owner.lifecycle.removeObserver(observer)
-        }
+        onDispose { task?.cancel(); owner.lifecycle.removeObserver(observer) }
     }
     LaunchedEffect(store) {
         store.credentialsFlow.collect { c ->
@@ -89,8 +83,12 @@ private fun AccountSession(store:EncryptedExchangeCredentialStore, close:()->Uni
         title={Text(if(active) "LIVE · Real orders" else "Spot Autopilot")},
         text={
             Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)) {
-                Text("100% of free CAD and USD eligible per exchange. No order or daily spending caps. Fees and market minimums apply. A single trade can use all available cash.")
+                Text("100% of free ${if(cadOnly) "CAD" else "CAD and USD"} eligible per exchange. No order or daily spending caps. Fees and market minimums apply. A single trade can use all available cash.")
                 if(!active) {
+                    Row {
+                        Checkbox(checked=cadOnly,enabled=!checking,onCheckedChange={stop(); cadOnly=it})
+                        Text("CAD only · leave USD untouched")
+                    }
                     OutlinedTextField(value=symbols,onValueChange={stop(); symbols=it.uppercase()},
                         enabled=!checking,label={Text("Assets, separated by commas")})
                 }
@@ -118,7 +116,7 @@ private fun AccountSession(store:EncryptedExchangeCredentialStore, close:()->Uni
                                 supervisorScope {
                                     for (v in venues) launch {
                                         try {
-                                            val plan=SpotPreflight.inspect(v,c,assets)
+                                            val plan=SpotPreflight.inspect(v,c,assets).let { if(cadOnly) it.cadSession() else it }
                                             ensureActive()
                                             plans[v]=plan
                                         } catch (e:CancellationException) { throw e }
@@ -132,7 +130,7 @@ private fun AccountSession(store:EncryptedExchangeCredentialStore, close:()->Uni
                     }) { Text(if(checking) "Checking…" else "Check selected accounts") }
                     if (!liveBuild) Text("Review build. Live orders are locked.")
                     if (ready && liveBuild) {
-                        Text("Only listed pairs participate. Signals use Kraken candle history. Local exits work only while this screen stays open. No exchange-hosted stops. Stopping does not close positions or cancel submitted orders.")
+                        Text("Only listed pairs participate. Signals use Kraken candle history. Background checks run up to 5 hours. Android, connectivity loss or expiry can interrupt exits. Only confirmed app positions in selected pairs are monitored. No exchange-hosted stops. Stopping does not close positions or cancel submitted orders.")
                         Row {
                             Checkbox(checked=acknowledged,onCheckedChange={acknowledged=it})
                             Text("I verified trade permissions and disabled withdrawals and transfers. I accept software-only exits and the risk of losing all eligible funds.")
@@ -140,12 +138,14 @@ private fun AccountSession(store:EncryptedExchangeCredentialStore, close:()->Uni
                         OutlinedTextField(value=typed,onValueChange={typed=it},singleLine=true,
                             label={Text("Type START LIVE")})
                     }
-                } else Text("Keep this screen open. Leaving stops monitoring and new submissions. Check fills on the exchanges.")
+                } else Text("Background monitoring requested. Check the notification and exchange fills. ERROR or CHECK_ORDER needs immediate review.")
+                if(monitor.isNotBlank()) Text(monitor)
                 if(notice.isNotBlank()) Text(notice)
             }
         },
         confirmButton={
             if(active) Button(onClick={
+                SpotMonitorService.stop(context)
                 stop()
                 notice="Stopped. Check each exchange for pending orders and positions."
             }) { Text("STOP ALL") }
@@ -160,48 +160,16 @@ private fun AccountSession(store:EncryptedExchangeCredentialStore, close:()->Uni
                 }
                 if (owner.lifecycle.currentState!=Lifecycle.State.RESUMED ||
                     AutopilotForegroundService.isAutopilotArmedPref(context) ||
-                    AutopilotForegroundService.isRunning.value || AutopilotConfigStore.isManualEntriesHalted(context) ||
-                    !AutopilotConfigStore.tryAcquireCycleLock("spot_screen")) {
-                    notice="Pause other Autopilot sessions and review risk locks first."
+                    AutopilotForegroundService.isRunning.value || AutopilotConfigStore.isManualEntriesHalted(context)) {
+                    notice="Pause other sessions and review risk locks first."
                     return@Button
                 }
-                allowed.set(true)
-                active=true
-                typed=""
-                acknowledged=false
-                val grants=list.associate { p -> p.venue to SpotGrant(p.binding,now+86_400_000L,p.limits,p.markets,
-                    { allowed.get() && !AutopilotConfigStore.isManualEntriesHalted(context) },{allowed.get()}) }
-                val n=list.find { it.venue==SpotVenue.NDAX }
-                val portfolio=list.find { it.venue==SpotVenue.COINBASE }?.portfolio.orEmpty()
-                notice="Monitoring for up to 24 hours. Checks repeat about once per minute."
-                val runner = scope.launch(start=CoroutineStart.LAZY) {
-                    try {
-                        ParallelAutopilot(context,store,MarketApiClient()) { allowed.get() &&
-                            !AutopilotForegroundService.isAutopilotArmedPref(context) }.run(
-                            grants,portfolio,n?.oms ?: 0,n?.account ?: 0,n?.products.orEmpty(),expected=c
-                        ) { venue,status ->
-                            scope.launch { if(allowed.get()) messages[venue]="$venue · "+when(status) {
-                                SpotResult.CHECK_ORDER,SpotResult.ERROR -> "Check orders and balance on the exchange."
-                                SpotResult.SKIPPED -> "No eligible order this cycle."
-                                else -> status.name
-                            } }
-                        }
-                    } catch(e:CancellationException) { throw e }
-                    catch(_:Exception) { notice="Account check failed. Verify order status." }
-                    finally {
-                        if (allowed.getAndSet(false)) {
-                            active=false
-                            plans.clear()
-                            checked=null
-                            notice="Session ended. Check exchange orders before restarting."
-                        }
-                    }
-                }
-                task=runner
-                runner.invokeOnCompletion { AutopilotConfigStore.releaseCycleLock("spot_screen") }
-                runner.start()
+                if (SpotMonitorService.begin(context,list,c)) {
+                    stop()
+                    notice=""
+                } else notice="Enable Android notifications and check other sessions."
             }) { Text("Start live") }
         },
-        dismissButton={if (!active) TextButton(onClick={stop(); close()}) { Text("Close") }}
+        dismissButton={TextButton(onClick={stop(); close()}) { Text(if(active) "Minimize" else "Close") }}
     )
 }

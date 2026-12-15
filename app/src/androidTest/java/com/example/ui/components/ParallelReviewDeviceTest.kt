@@ -22,6 +22,16 @@ class ParallelReviewDeviceTest {
     )
     private fun start() = ui.onNodeWithText("CHECK ALL THREE BALANCES").performClick()
 
+    @Test fun cadSessionExcludesUsdAndCannotRearmAfterColdStart() {
+        val v=SpotVenue.KRAKEN
+        val markets=Fiat.values().map { VerifiedMarket(v,"BTC",it,"XBT$it",D.ONE,D.ONE,D.ONE,D.ONE) }
+        val p=SpotPlan(v,"test",markets,Funds(mapOf("USD" to D.TEN,"CAD" to D.ONE),1),D.ZERO)
+        val cad=p.cadSession()
+        org.junit.Assert.assertEquals(setOf(Fiat.CAD),cad.limits.keys)
+        org.junit.Assert.assertEquals("XBTCAD",cad.markets.single().market)
+        assertFalse(SpotMonitorService.active.value)
+        assertFalse(runCatching { SpotPlan(v,"test",markets.filter { it.quote==Fiat.USD },p.funds,D.ZERO).cadSession() }.isSuccess)
+    }
     @Test fun androidWorkerBooksStaySeparateAfterRestart() {
         val context = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
         val dir = java.io.File(context.cacheDir,java.util.UUID.randomUUID().toString())

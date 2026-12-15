@@ -217,6 +217,19 @@ class MarketApiClient {
         tasks.awaitAll().filterNotNull()
     }
 
+    internal fun exitBid(m:VerifiedMarket):java.math.BigDecimal {
+        val bid=when(m.venue) {
+            SpotVenue.KRAKEN -> fetchKrakenDepth(m.asset,m.market).bids.first().price.toString()
+            SpotVenue.COINBASE -> fetchCoinbaseDepth(m.asset,m.market).bids.first().price.toString()
+            SpotVenue.NDAX -> {
+                val row=JSONObject(fetchString("https://api.ndax.io:8443/AP/GetLevel1?OMSId=1&InstrumentId=${m.market.toInt()}")).withNdaxMarketKeys()
+                require(row.getInt("instrumentid")==m.market.toInt())
+                row.getString("bestbid")
+            }
+        }
+        return bid.toBigDecimal().also { require(it.signum()>0 && it.remainder(m.tick).signum()==0) }
+    }
+
     private fun fetchKrakenDepth(symbol: String, pair: String): OrderBookSnapshot {
         val root = JSONObject(fetchString("https://api.kraken.com/0/public/Depth?pair=$pair&count=12"))
         val res = root.getJSONObject("result")
