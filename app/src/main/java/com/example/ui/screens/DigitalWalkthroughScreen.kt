@@ -117,7 +117,7 @@ fun DigitalWalkthroughScreen(
                 number = 1,
                 badge = "START HERE · RISK-FREE",
                 title = "Live Markets & 8-Exchange Coin Picker",
-                subtitle = "Browse live prices across Kraken, Coinbase, KuCoin, Bitstamp, Binance Spot, Gemini, NDAX Canada, and dYdX v4 — no API keys required.",
+                subtitle = "Browse markets on Kraken Pro, NDAX and Coinbase Advanced. CAD and USD pairs depend on account availability.",
                 icon = Icons.Filled.Home,
                 accent = LgColors.Turquoise,
                 bullets = listOf(
@@ -146,8 +146,8 @@ fun DigitalWalkthroughScreen(
             WalkthroughStepData(
                 number = 3,
                 badge = "8 COMPATIBLE EXCHANGES",
-                title = "Connect Kraken, Coinbase, KuCoin, Bitstamp, Binance, Gemini, NDAX & dYdX",
-                subtitle = "Link your own exchange account in under 60 seconds using a trade-only API key or dYdX v4 address—manually or via QR scan.",
+                title = "Connect Kraken Pro, NDAX or Coinbase Advanced",
+                subtitle = "Check balances first. Disable withdrawals and transfers. Live Autopilot requires separate confirmation.",
                 icon = Icons.Filled.Key,
                 accent = LgColors.Turquoise,
                 bullets = listOf(

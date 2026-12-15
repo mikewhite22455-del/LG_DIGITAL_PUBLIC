@@ -19,8 +19,8 @@ android {
         minSdk = 26
         targetSdk = 36
         buildConfigField("boolean","PARALLEL_DEVICE_SESSION","false")
-        versionCode = 46
-        versionName = "2.5.19"
+        versionCode = 47
+        versionName = "2.5.20"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -49,6 +49,7 @@ android {
             signingConfig = signingConfigs.getByName("debugConfig")
         }
         release {
+            buildConfigField("boolean","PARALLEL_DEVICE_SESSION","true")
             isMinifyEnabled = true
             isShrinkResources = true
             signingConfig = signingConfigs.getByName("release")
@@ -61,7 +62,6 @@ android {
                 isMinifyEnabled = false
                 applicationIdSuffix = ".autopilot"
                 versionNameSuffix = "-autopilot"
-                buildConfigField("boolean","PARALLEL_DEVICE_SESSION","true")
             }
         }
     }

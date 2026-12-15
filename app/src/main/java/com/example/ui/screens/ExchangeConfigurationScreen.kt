@@ -249,7 +249,7 @@ fun ExchangeConfigurationScreen(
             title = { Text("Wipe All Encrypted API Keys?", fontWeight = FontWeight.Bold) },
             text = {
                 Text(
-                    "This removes all saved Kraken, Coinbase, KuCoin, Bitstamp, Binance, Gemini, NDAX, dYdX, and LG Server credentials from your local AES-256-GCM encrypted DataStore.",
+                    "This removes all saved exchange and LG Server credentials, including legacy keys from your local AES-256-GCM encrypted DataStore.",
                     style = MaterialTheme.typography.bodyMedium
                 )
             },
@@ -626,7 +626,7 @@ fun ExchangeConfigurationScreen(
                                     )
                                 }
                                 Text(
-                                    text = "API credentials are stored encrypted on this device. Start with a read-only key and test the connection in Paper Mode. Keep withdrawals off. Ndax and dYdX are read-only in LG Digital. Some exchanges and features may not be available in your region.",
+                                    text = "API credentials are stored encrypted on this device. Start with a read-only key and test the connection in Paper Mode. Keep withdrawals off. Spot Autopilot requires a separate live session. Some exchanges and features may not be available in your region.",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = LgColors.InkSecondary
                                 )
@@ -816,7 +816,7 @@ fun ExchangeConfigurationScreen(
                         ExchangeCredentialCard(
                             title = "NDAX CANADA API",
                             venueName = "NDAX",
-                            subtitle = "Read-only CAD & crypto balances · Numeric User ID + API key + secret. Leave trading and withdrawals off.",
+                            subtitle = "Numeric user ID, API key and secret. Keep withdrawals off. Use read-only access for balance checks.",
                             isConfigured = credentials.hasNdax,
                             maskedPreview = EncryptedExchangeCredentialStore.maskSecret(credentials.ndaxApiKey),
                             liveStatus = ndaxStatus,

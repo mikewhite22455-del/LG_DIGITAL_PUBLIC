@@ -542,7 +542,7 @@ fun QrCredentialScannerOverlay(
                                 textAlign = TextAlign.Center
                             )
                             Text(
-                                text = "Supports Kraken, Coinbase, KuCoin, Bitstamp, Binance, Gemini, NDAX & dYdX wallet QR codes · 100% On-Device",
+                                text = "Kraken Pro, NDAX and Coinbase Advanced · On-device QR setup",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = LgColors.InkSecondary,
                                 textAlign = TextAlign.Center
@@ -897,12 +897,7 @@ private fun DetectedCredentialConfirmationCard(
                 listOf(
                     QrExchangeTarget.KRAKEN,
                     QrExchangeTarget.COINBASE,
-                    QrExchangeTarget.KUCOIN,
-                    QrExchangeTarget.BITSTAMP,
-                    QrExchangeTarget.BINANCE,
-                    QrExchangeTarget.GEMINI,
                     QrExchangeTarget.NDAX,
-                    QrExchangeTarget.DYDX
                 ).forEach { target ->
                     val active = credentials.exchangeId == target.id
                     Surface(
@@ -1089,7 +1084,7 @@ private fun ManualPayloadImportCard(
                 color = LgColors.GoldBright
             )
             Text(
-                text = "Paste a Coinbase CDP JSON key export, Kraken API URI (kraken://apikey?key=...&secret=...), or KuCoin credential JSON.",
+                text = "Paste a Coinbase CDP JSON key export or a Kraken API URI.",
                 style = MaterialTheme.typography.bodySmall,
                 color = LgColors.InkSecondary
             )
