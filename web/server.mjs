@@ -275,7 +275,7 @@ function getSocialLinks(env = {}) {
   return resolveAffiliateCatalog(SOCIAL_CHANNEL_CATALOG, env);
 }
 
-const DEFAULT_ANDROID_APK_URL = "https://github.com/mikewhite22455-del/LG_DIGITAL_PUBLIC/releases/download/v2.5.19/LG-Digital-2.5.19.apk";
+const DEFAULT_ANDROID_APK_URL = "https://github.com/mikewhite22455-del/LG_DIGITAL_PUBLIC/releases/download/v2.5.20/LG-Digital-2.5.20.apk";
 
 function getPlayStoreUrl(env = {}) {
   const raw = String(env.PLAY_STORE_URL || "").trim();
@@ -682,7 +682,7 @@ export function createApp({
 
     if (path === "/healthz") {
       res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
-      res.end(JSON.stringify({ status: "ok", version: "2.5.19", domain: "lg-digital.ca" }));
+      res.end(JSON.stringify({ status: "ok", version: "2.5.20", domain: "lg-digital.ca" }));
       return;
     }
     if (path === "/api/firebase-web-config") {
@@ -763,7 +763,7 @@ export function createApp({
         founderPassUrl: getFounderPassLink(env),
         playStoreUrl: getPlayStoreUrl(env),
         androidApkUrl: getAndroidApkUrl(env),
-        appVersion: "2.5.19",
+        appVersion: "2.5.20",
         walkthroughVideos: getWalkthroughVideos(env),
         socialLinks: getSocialLinks(env),
         enterpriseCallUrl: getEnterpriseCallUrl(env),

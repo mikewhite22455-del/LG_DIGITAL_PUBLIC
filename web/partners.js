@@ -20,7 +20,7 @@ const FALLBACK_ECOSYSTEM = {
 
 function buildPartnerFactSheet() {
   return [
-    "LG DIGITAL — OFFICIAL ECOSYSTEM & PARTNER FACT SHEET (V2.5.19)",
+    "LG DIGITAL — OFFICIAL ECOSYSTEM & PARTNER FACT SHEET (V2.5.20)",
     "Website: https://lg-digital.ca | Partner Hub: https://lg-digital.ca/partners",
     "Bio Funnel: https://lg-digital.ca/links | Enterprise: https://lg-digital.ca/enterprise",
     "Direct Contact: lyle.gough@lg-digital.ca",
@@ -75,7 +75,7 @@ function downloadFactSheet() {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = "LG-Digital-Partner-Fact-Sheet-v2.5.19.txt";
+  a.download = "LG-Digital-Partner-Fact-Sheet-v2.5.20.txt";
   document.body.appendChild(a);
   a.click();
   a.remove();

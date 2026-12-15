@@ -1,6 +1,6 @@
-# LG Digital — Google Play Store Launch Kit (v2.5.19)
+# LG Digital — Google Play Store Launch Kit (v2.5.20)
 
-Ready-to-paste copy, Play Console form answers, asset specs, and launch checklist for **LG Digital** (`com.aistudio.lgdigital.kxrmqp`, `versionCode 46`, `versionName 2.5.19`).
+Ready-to-paste copy, Play Console form answers, asset specs, and launch checklist for **LG Digital** (`com.aistudio.lgdigital.kxrmqp`, `versionCode 47`, `versionName 2.5.20`).
 
 ---
 
@@ -50,7 +50,7 @@ IMPORTANT DISCLOSURE
 LG Digital is a non-custodial software tool and does not hold, custody, or transmit user funds, perform on-device mining, or provide financial, tax, or investment advice. Cryptocurrency trading and mining involve substantial risk of loss. Always configure exchange API keys with withdrawals disabled.
 ```
 
-### What's New (Release Notes — v2.5.19, 456 / 500 chars)
+### What's New (Release Notes — v2.5.20, 456 / 500 chars)
 ```text
 • Added Beginner's 5-Step Start-Here Guide with interactive walkthroughs and trade-only API setup (Withdrawals OFF).
 • Upgraded Kraken Pro stop-loss safety checks, Coinbase Advanced CDP JWT auth, NDAX live market gateway, and automatic regional-restriction handling.
@@ -172,7 +172,7 @@ Every other required screen under **Policy → App content** in Google Play Cons
 ## 7. Final Pre-Launch Engineering Checklist (Outside This Workspace)
 
 1. **Deploy `web/` to `lg-digital.ca`**
-   - Verify `https://lg-digital.ca/privacy`, `https://lg-digital.ca/terms`, `https://lg-digital.ca/delete-account`, `https://lg-digital.ca/tools`, `https://lg-digital.ca/hashrate-lab`, and `https://lg-digital.ca/healthz` all return HTTP `200` (with `"version": "2.5.19"` on `/healthz`).
+   - Verify `https://lg-digital.ca/privacy`, `https://lg-digital.ca/terms`, `https://lg-digital.ca/delete-account`, `https://lg-digital.ca/tools`, `https://lg-digital.ca/hashrate-lab`, `https://lg-digital.ca/share`, and `https://lg-digital.ca/healthz` all return HTTP `200` (with `"version": "2.5.20"` on `/healthz`).
    - Confirm `support@lg-digital.ca` receives mail cleanly.
    - Keep `/api/live/order` and `/api/live/account` gated by `LG_LIVE_API_TOKEN` or owner auth — do not expose funded server keys publicly.
 2. **Export & Sign Release AAB**
