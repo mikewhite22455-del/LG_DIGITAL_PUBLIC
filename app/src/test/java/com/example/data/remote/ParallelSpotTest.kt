@@ -12,6 +12,20 @@ import java.util.concurrent.CyclicBarrier
 import java.util.concurrent.TimeUnit
 
 class ParallelSpotTest {
+    @Test fun selectedCurrencyPairsSurviveDiscoveryCutoff() {
+        val rows=(1..30).map { Triple("A$it","A$it-USD","USD") } +
+            listOf(Triple("BTC","BTC-CAD","CAD"),Triple("BTC","BTC-USD","USD"))
+        assertEquals(24,selectSpotProducts(rows,null).size)
+        assertEquals(rows.takeLast(2),selectSpotProducts(rows,setOf("BTC-CAD","BTC-USD")))
+        assertTrue(selectSpotProducts(rows,emptySet()).isEmpty())
+    }
+    @Test fun noFallbackToOtherCashOrStablecoins() {
+        val balances=mapOf("CAD" to D.TEN,"USDC" to D.ONE)
+        assertEquals("CAD 10.00 · free cash",cashStatus(Fiat.CAD,true,balances))
+        assertTrue(cashStatus(Fiat.USD,true,balances).endsWith("balance unavailable"))
+        assertTrue(cashStatus(Fiat.CAD,false,balances).endsWith("no verified pair"))
+        assertTrue(cashStatus(Fiat.CAD,true,mapOf("CAD" to D.ZERO)).endsWith("no free cash"))
+    }
     @get:Rule val folder = TemporaryFolder()
     private val time = 1800000000000L
     private val caps = SpotVenue.values().flatMap { v -> Fiat.values().map { q ->

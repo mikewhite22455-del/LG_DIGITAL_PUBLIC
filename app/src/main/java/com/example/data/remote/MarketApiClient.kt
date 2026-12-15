@@ -548,7 +548,8 @@ class MarketApiClient {
     suspend fun scanEntireExchangeMarket(
         exchange: ConnectedExchange,
         usdToCadRate: Double = Double.NaN,
-        retainQuotes: Boolean = false
+        retainQuotes: Boolean = false,
+        selectedCoinbaseProducts: Set<String>? = null
     ): Result<ExchangeMarketScanResult> = withContext(Dispatchers.IO) {
         runCatching {
             val venuesScanned = mutableListOf<String>()
@@ -558,7 +559,7 @@ class MarketApiClient {
             // Gemini pricefeed and dYdX oracle lack measured spreads. Keep them out of profit rankings.
             val tasks: List<Pair<String, suspend () -> Pair<Int, List<ExchangeMarketTicker>>>> = when (exchange) {
                 ConnectedExchange.KRAKEN -> listOf("Kraken" to { scanKrakenFullExchange(usdToCadRate) })
-                ConnectedExchange.COINBASE -> listOf("Coinbase" to { scanCoinbaseFullExchange(usdToCadRate) })
+                ConnectedExchange.COINBASE -> listOf("Coinbase" to { scanCoinbaseFullExchange(usdToCadRate, selectedCoinbaseProducts) })
                 ConnectedExchange.KUCOIN, ConnectedExchange.BITSTAMP, ConnectedExchange.BINANCE,
                 ConnectedExchange.GEMINI -> emptyList()
                 ConnectedExchange.NDAX -> listOf("NDAX" to { scanNdaxFullExchange(usdToCadRate) })
@@ -870,7 +871,7 @@ class MarketApiClient {
         return maxOf(instruments.size, summaries.size) to out
     }
 
-    private suspend fun scanCoinbaseFullExchange(usdToCadRate: Double): Pair<Int, List<ExchangeMarketTicker>> = coroutineScope {
+    private suspend fun scanCoinbaseFullExchange(usdToCadRate: Double, requested: Set<String>? = null): Pair<Int, List<ExchangeMarketTicker>> = coroutineScope {
         val productsArr = JSONArray(fetchString("https://api.exchange.coinbase.com/products"))
         val excluded = setOf("USDT", "USDC", "DAI", "PYUSD", "EURC", "GUSD", "PAX")
         val fiatProducts = mutableListOf<Triple<String, String, String>>()
@@ -885,10 +886,10 @@ class MarketApiClient {
                     fiatProducts += Triple(base, id, quote)
             }
         }
-        val prioritized = fiatProducts.sortedWith(compareBy(
+        val prioritized = selectSpotProducts(fiatProducts.sortedWith(compareBy(
             { if (CoinAssets.find(it.first) != null) 0 else 1 },
             { if (it.third == "CAD") 0 else 1 }
-        )).take(24)
+        )), requested)
 
         val tickers = prioritized.map { (base, id, quote) ->
             async(Dispatchers.IO) {

@@ -21,8 +21,8 @@ internal class SpotPlan(
     }
     val limits = markets.associate { it.quote to QuoteLimits.full(fee) }
     fun summary():String {
-        val fiat = limits.keys.joinToString(" · ") { q ->
-            "$q " + (funds.available[q.name] ?: D.ZERO).setScale(2,java.math.RoundingMode.DOWN).toPlainString()
+        val fiat = Fiat.values().joinToString("\n") { q ->
+            cashStatus(q, q in limits, funds.available)
         }
         return "$venue  $fiat\n" + markets.joinToString(", ") { it.asset+"/"+it.quote } +
             " · fee estimate " + fee.movePointRight(2).stripTrailingZeros().toPlainString()+"%"

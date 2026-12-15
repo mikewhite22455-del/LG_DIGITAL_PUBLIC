@@ -11,6 +11,22 @@ import java.util.UUID
 
 internal enum class SpotVenue { KRAKEN, NDAX, COINBASE }
 internal enum class Fiat { CAD, USD }
+
+internal fun selectSpotProducts(ranked:List<Triple<String,String,String>>, requested:Set<String>?) =
+    if (requested == null) ranked.take(24)
+    else ranked.filter { it.second in requested }.distinctBy { it.second }
+
+internal fun cashStatus(q:Fiat, listed:Boolean, available:Map<String,D>):String {
+    val amount = available[q.name]
+    val state = when {
+        !listed -> "no verified pair"
+        amount == null -> "balance unavailable"
+        amount.signum() <= 0 -> "no free cash"
+        else -> "free cash"
+    }
+    val value = amount?.setScale(2,java.math.RoundingMode.DOWN)?.toPlainString() ?: "—"
+    return "$q $value · $state"
+}
 internal enum class Action { BUY, SELL }
 internal data class SpotSignal(
     val venue: SpotVenue, val asset: String, val fiat: Fiat, val action: Action,
