@@ -20,9 +20,14 @@ internal class KrakenSpot(override val binding:String,
         val permissions = (0 until info.length()).map { info.getString(it) }
         require(permissions.containsAll(listOf("query-funds","query-open-trades","query-closed-trades","modify-trades")) &&
             permissions.none { it.contains("withdraw",true) })
-        val fees = call("TradeVolume",mapOf("pair" to pairs.joinToString(","))).getJSONObject("fees")
-        require(fees.length()==pairs.size)
-        return fees.keys().asSequence().map { fees.getJSONObject(it).money("fee").movePointLeft(2) }.maxOrNull()!!
+        var maxFee = D.ZERO
+        for (chunk in pairs.distinct().chunked(12)) {
+            val fees = call("TradeVolume", mapOf("pair" to chunk.joinToString(","))).getJSONObject("fees")
+            require(fees.length() == chunk.size)
+            val chunkMax = fees.keys().asSequence().map { fees.getJSONObject(it).money("fee").movePointLeft(2) }.maxOrNull()!!
+            if (chunkMax > maxFee) maxFee = chunkMax
+        }
+        return maxFee
     }
     override suspend fun funds():Funds {
         val time = System.currentTimeMillis()

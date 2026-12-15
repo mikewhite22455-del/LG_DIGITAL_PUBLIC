@@ -162,7 +162,11 @@ fun LiveServerAndExecutionCard(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = if (paperAccountRead) "${state.liveExecutionRoute.shortBadge} ACCOUNT BALANCE (READ ONLY)" else "LIVE ${state.liveExecutionRoute.shortBadge} BALANCE",
+                            text = when {
+                                isLive -> "LIVE ${state.liveExecutionRoute.shortBadge} BALANCE"
+                                routeReadOnly -> "${state.liveExecutionRoute.shortBadge} ACCOUNT BALANCE (READ ONLY)"
+                                else -> "${state.liveExecutionRoute.shortBadge} ACCOUNT BALANCE"
+                            },
                             style = MaterialTheme.typography.labelSmall,
                             color = LgColors.Turquoise,
                             fontWeight = FontWeight.Bold
@@ -265,7 +269,6 @@ fun LiveServerAndExecutionCard(
                         text = when {
                             readOnly && ready -> "READ ONLY"
                             ready -> "KEYS SAVED"
-                            route == LiveExecutionRoute.DYDX_DIRECT -> "ADD WALLET"
                             else -> "ADD KEYS"
                         },
                         color = if (ready) LgColors.Turquoise else LgColors.Gold

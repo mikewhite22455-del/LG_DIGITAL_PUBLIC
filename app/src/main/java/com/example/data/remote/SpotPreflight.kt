@@ -65,24 +65,34 @@ internal object SpotPreflight {
                 SpotVenue.COINBASE -> {
                     val profile=factory.coinbase(c.coinbaseApiKey,c.coinbaseApiSecret,"discovery").permittedPortfolio()
                     val port=factory.coinbase(c.coinbaseApiKey,c.coinbaseApiSecret,profile)
-                    val markets=mutableListOf<VerifiedMarket>()
-                    for (asset in assets) for (q in Fiat.values()) {
+                    val requestedPairs = assets.flatMap { asset -> Fiat.values().map { q -> Triple(asset, q, "$asset-$q") } }
+                    val markets = mutableListOf<VerifiedMarket>()
+                    for (batch in requestedPairs.chunked(8)) {
                         ensureActive()
-                        val id="$asset-$q"
-                        val p=runCatching { port.product(id) }.getOrNull() ?: continue
-                        if (p.optString("product_id")!=id || p.optString("product_type")!="SPOT" ||
-                            p.optString("status").lowercase()!="online" ||
-                            listOf("is_disabled","trading_disabled","cancel_only","post_only","view_only","auction_mode")
-                                .any { p.optBoolean(it,false) }) continue
-                        markets += VerifiedMarket(venue,asset,q,id,p.money("price_increment"),
-                            p.money("base_increment"),p.money("base_min_size"),p.money("quote_min_size"))
+                        val batchFound = coroutineScope {
+                            batch.map { (asset, q, id) ->
+                                async(Dispatchers.IO) {
+                                    val p = runCatching { port.product(id) }.getOrNull() ?: return@async null
+                                    if (p.optString("product_id") != id || p.optString("product_type") != "SPOT" ||
+                                        p.optString("status").lowercase() != "online" ||
+                                        listOf("is_disabled","trading_disabled","cancel_only","post_only","view_only","auction_mode")
+                                            .any { p.optBoolean(it, false) }) return@async null
+                                    runCatching {
+                                        VerifiedMarket(venue, asset, q, id, p.money("price_increment"),
+                                            p.money("base_increment"), p.money("base_min_size"), p.money("quote_min_size"))
+                                    }.getOrNull()
+                                }
+                            }.awaitAll().filterNotNull()
+                        }
+                        markets += batchFound
                     }
+                    require(markets.isNotEmpty())
                     val fee = port.tradingFee()
                     SpotPlan(venue,port.binding,markets,port.funds(),fee,portfolio=profile)
                 }
                 SpotVenue.NDAX -> {
                     val user=c.ndaxUserId
-                    NdaxReadOnlyGateway(http,"LG-Digital",8000).authenticated(user,c.ndaxApiKey,c.ndaxApiSecret) {
+                    NdaxReadOnlyGateway(http,"LG-Digital",12_000).authenticated(user,c.ndaxApiKey,c.ndaxApiSecret) {
                         oms,account,positions,call ->
                         val products = mutableMapOf<Int,String>()
                         val markets = mutableListOf<VerifiedMarket>()
@@ -91,30 +101,40 @@ internal object SpotPreflight {
                         val rows=call("GetInstruments",JSONObject().put("OMSId",oms)) as JSONArray
                         for (raw in rows.rows()) {
                             val p=raw.withNdaxMarketKeys()
-                            val asset=p.optString("product1symbol")
-                            val q=Fiat.values().find{it.name==p.optString("product2symbol")} ?: continue
-                            if (asset !in assets || p.optString("sessionstatus") !in setOf("Running","1")) continue
-                            val id=p.getInt("instrumentid")
-                            val base=p.getInt("product1")
-                            val quote=p.getInt("product2")
-                            products[base]=asset
-                            products[quote]=q.name
-                            val level=(call("GetLevel1",JSONObject().put("OMSId",oms).put("InstrumentId",id)) as JSONObject).withNdaxMarketKeys()
-                            val price=level.money("bestoffer")
-                            require(price>D.ZERO)
-                            val request=JSONObject().put("OMSId",oms).put("AccountId",account).put("InstrumentId",id)
-                                .put("ProductId",base).put("Amount",1).put("Price",price)
-                                .put("OrderType",2).put("MakerTaker",2).put("Side",0)
-                            val estimate=(call("GetOrderFee",request) as JSONObject).withNdaxMarketKeys()
-                            val fee=estimate.money("orderfee")
-                            rate=maxOf(rate,when(estimate.getInt("productid")) {
-                                base -> fee
-                                quote -> fee.divide(price,16,java.math.RoundingMode.UP)
-                                else -> error("Unknown fee product")
-                            })
-                            markets += VerifiedMarket(venue,asset,q,id.toString(),p.money("priceincrement"),
-                                p.money("quantityincrement"),p.money("minimumquantity"),D.ZERO)
+                            val asset=p.optString("product1symbol").trim().uppercase()
+                            val q=Fiat.values().find{it.name==p.optString("product2symbol").trim().uppercase()} ?: continue
+                            val status = p.optString("sessionstatus")
+                            if (asset !in assets || (!status.equals("Running", ignoreCase = true) && status != "1")) continue
+                            val verified = runCatching {
+                                val id=p.getInt("instrumentid")
+                                val base=p.getInt("product1")
+                                val quote=p.getInt("product2")
+                                val level=(call("GetLevel1",JSONObject().put("OMSId",oms).put("InstrumentId",id)) as JSONObject).withNdaxMarketKeys()
+                                val price=level.money("bestoffer")
+                                require(price>D.ZERO)
+                                val request=JSONObject().put("OMSId",oms).put("AccountId",account).put("InstrumentId",id)
+                                    .put("ProductId",base).put("Amount",1).put("Price",price)
+                                    .put("OrderType",2).put("MakerTaker",2).put("Side",0)
+                                val estimate=(call("GetOrderFee",request) as JSONObject).withNdaxMarketKeys()
+                                val fee=estimate.money("orderfee")
+                                val pairRate=when(estimate.getInt("productid")) {
+                                    base -> fee
+                                    quote -> fee.divide(price,16,java.math.RoundingMode.UP)
+                                    else -> error("Unknown fee product")
+                                }
+                                Triple(
+                                    Triple(base to asset, quote to q.name, pairRate),
+                                    VerifiedMarket(venue,asset,q,id.toString(),p.money("priceincrement"),
+                                        p.money("quantityincrement"),p.money("minimumquantity"),D.ZERO),
+                                    Unit
+                                )
+                            }.getOrNull() ?: continue
+                            products[verified.first.first.first] = verified.first.first.second
+                            products[verified.first.second.first] = verified.first.second.second
+                            rate = maxOf(rate, verified.first.third)
+                            markets += verified.second
                         }
+                        require(markets.isNotEmpty())
                         val amounts=positions.associate { it.symbol to D.valueOf(it.amount)-D.valueOf(it.hold) }
                         require(amounts.size==positions.size)
                         val binding="ndax:$user:${c.ndaxApiKey}:$oms:$account".digest()

@@ -213,6 +213,7 @@ class MarketApiClient {
         val tasks = listOf(
             async(Dispatchers.IO) { runCatching { fetchKrakenDepth(symbol, krakenPair) }.getOrNull() },
             async(Dispatchers.IO) { runCatching { fetchCoinbaseDepth(symbol, cbProduct) }.getOrNull() },
+            async(Dispatchers.IO) { runCatching { fetchNdaxDepth(baseSymbol) }.getOrNull() },
         )
         tasks.awaitAll().filterNotNull()
     }
@@ -253,6 +254,39 @@ class MarketApiClient {
             timestampMs = System.currentTimeMillis(),
             bids = parseLevelArray(root.getJSONArray("bids"), 12),
             asks = parseLevelArray(root.getJSONArray("asks"), 12),
+            isSynthetic = false
+        )
+    }
+
+    private fun fetchNdaxDepth(symbol: String): OrderBookSnapshot? {
+        val clean = symbol.trim().uppercase()
+        val instruments = fetchNdaxInstrumentMap()
+        val match = instruments.entries.firstOrNull { (_, meta) ->
+            meta.first == clean && meta.second == "USD"
+        } ?: instruments.entries.firstOrNull { (_, meta) ->
+            meta.first == clean && meta.second == "CAD"
+        } ?: return null
+        val (instId, meta) = match
+        val quote = meta.second
+        val fx = if (quote == "CAD") {
+            runCatching {
+                val root = JSONObject(fetchString("https://api.frankfurter.app/latest?from=USD&to=CAD"))
+                root.getJSONObject("rates").getDouble("CAD").takeIf { it in 0.8..2.5 }
+            }.getOrNull() ?: return null
+        } else 1.0
+        val raw = JSONObject(fetchString("https://api.ndax.io:8443/AP/GetLevel1?OMSId=1&InstrumentId=$instId")).withNdaxMarketKeys()
+        val bid = raw.optDouble("bestbid", 0.0).takeIf { it.isFinite() && it > 0.0 } ?: return null
+        val ask = raw.optDouble("bestoffer", 0.0).takeIf { it.isFinite() && it >= bid } ?: return null
+        val bidQty = raw.optDouble("lasttradedqty", 1.0).takeIf { it.isFinite() && it > 0.0 } ?: 1.0
+        val bidUsd = java.math.BigDecimal.valueOf(bid / fx).setScale(6, java.math.RoundingMode.HALF_UP)
+        val askUsd = java.math.BigDecimal.valueOf(ask / fx).setScale(6, java.math.RoundingMode.HALF_UP)
+        val qty = java.math.BigDecimal.valueOf(bidQty).setScale(6, java.math.RoundingMode.HALF_UP)
+        return OrderBookSnapshot(
+            venue = "NDAX",
+            pair = "$clean/$quote",
+            timestampMs = System.currentTimeMillis(),
+            bids = listOf(OrderBookLevel(bidUsd, qty)),
+            asks = listOf(OrderBookLevel(askUsd, qty)),
             isSynthetic = false
         )
     }
@@ -709,7 +743,8 @@ class MarketApiClient {
             val fxDiv = ExecutionChecks.quoteDivisor(quote, usdToCadRate) ?: return@forEach
             val priceUsd = lastQuote / fxDiv
             val volUsd = volBase * priceUsd
-            if (priceUsd <= 0.0 || volUsd < 100_000.0) return@forEach
+            val minVolUsd = if (quote == "CAD") 10_000.0 else 100_000.0
+            if (priceUsd <= 0.0 || volUsd < minVolUsd) return@forEach
 
             val changePct = if (openQuote > 0.0) ((lastQuote - openQuote) / openQuote) * 100.0 else 0.0
             val spreadBps = ExecutionChecks.spread(bidQuote, askQuote) ?: return@forEach
@@ -860,7 +895,7 @@ class MarketApiClient {
             val volBase = obj.optDouble("rolling24hrvolume", obj.optDouble("volume", 0.0))
                 .takeIf { it.isFinite() && it > 0.0 } ?: 0.0
             val volUsd = volBase * priceUsd
-            if (priceUsd <= 0.0 || volUsd < 10_000.0) return@forEach
+            if (priceUsd <= 0.0 || volUsd < 5_000.0) return@forEach
 
             val changePct = obj.optDouble("rolling24hrpxchangepercent", 0.0).takeIf { it.isFinite() } ?: 0.0
             val highQuote = obj.optDouble("sessionhigh", lastQuote).takeIf { it.isFinite() && it > 0.0 } ?: lastQuote
@@ -915,7 +950,8 @@ class MarketApiClient {
                     val high = st.optString("high").toDoubleOrNull()?.takeIf { it.isFinite() && it > 0 } ?: last
                     val low = st.optString("low").toDoubleOrNull()?.takeIf { it.isFinite() && it > 0 } ?: last
                     val volUsd = volBase * last / divisor
-                    if (last <= 0.0 || volUsd < 100_000.0) return@runCatching null
+                    val minVolUsd = if (quote == "CAD") 10_000.0 else 100_000.0
+                    if (last <= 0.0 || volUsd < minVolUsd) return@runCatching null
                     val chg = if (open > 0.0) ((last - open) / open) * 100.0 else 0.0
                     val book = fetchCoinbaseDepth(base, id)
                     val spread = ExecutionChecks.spread(

@@ -1,4 +1,6 @@
 package com.example.data.remote
+import com.example.domain.models.ConnectedExchange
+import com.example.domain.models.ExchangeMarketTicker
 import com.example.domain.models.LiveExecutionRoute
 import com.example.domain.models.ExecutionMode
 import com.example.domain.engine.ExecutionChecks
@@ -48,5 +50,35 @@ class PolicyTest {
         assertEquals(100.0, 140.0 / ExecutionChecks.quoteDivisor("CAD",1.4)!!, 0.00001)
         assertNull(ExecutionChecks.quoteDivisor("CAD", Double.NaN))
         assertEquals(1.0, ExecutionChecks.quoteDivisor("USD", Double.NaN)!!, 0.0)
+    }
+    @Test fun configuredNdaxSupportsLiveAutopilotAndIsNotReadOnly() {
+        val statuses = LiveTradingClient().getConnectorStatuses(
+            EncryptedExchangeCredentials(
+                krakenApiKey = "key",
+                krakenApiSecret = "secret",
+                ndaxUserId = "96",
+                ndaxApiKey = "ndax-key",
+                ndaxApiSecret = "ndax-secret"
+            )
+        )
+        val ndax = statuses.single { it.route == LiveExecutionRoute.NDAX_DIRECT }
+        assertTrue(ndax.isConfigured)
+        assertFalse(ndax.isReadOnly)
+        assertTrue(ndax.supportsLiveAutopilot)
+        assertEquals(
+            setOf(LiveExecutionRoute.KRAKEN_DIRECT, LiveExecutionRoute.NDAX_DIRECT),
+            statuses.filter { it.supportsLiveAutopilot }.map { it.route }.toSet()
+        )
+    }
+    @Test fun ndaxAndCadMarketsPassRealisticVolumeCutoff() {
+        val ndaxTicker = ExchangeMarketTicker(
+            symbol = "XRP", quoteCurrency = "CAD", exchangeName = "NDAX", pairLabel = "XRP/CAD",
+            priceUsd = 2.0, change24hPct = 1.5, volume24hUsd = 6_000.0, high24h = 2.1, low24h = 1.9, spreadBps = 12.0
+        )
+        val krakenCadTicker = ndaxTicker.copy(exchangeName = "Kraken", volume24hUsd = 12_000.0)
+        val krakenUsdLowVolTicker = krakenCadTicker.copy(quoteCurrency = "USD", pairLabel = "XRP/USD")
+        assertTrue(ExecutionChecks.eligibleTicker(ConnectedExchange.NDAX, ndaxTicker))
+        assertTrue(ExecutionChecks.eligibleTicker(ConnectedExchange.KRAKEN, krakenCadTicker))
+        assertFalse(ExecutionChecks.eligibleTicker(ConnectedExchange.KRAKEN, krakenUsdLowVolTicker))
     }
 }

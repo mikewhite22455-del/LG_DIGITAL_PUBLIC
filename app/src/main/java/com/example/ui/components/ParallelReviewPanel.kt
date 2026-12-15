@@ -88,9 +88,20 @@ internal fun ReviewAccountRows(
         Text("AUTOPILOT · THREE EXCHANGES",color=LgColors.GoldBright,style=MaterialTheme.typography.labelLarge)
         Text("Read-only check. Each balance stays on its exchange. A dash means no balance was reported.",
             color=LgColors.InkSecondary,style=MaterialTheme.typography.bodySmall)
+        val catalog = com.example.core.ExchangeCoinCatalogStore.snapshot
         for (v in SpotVenue.values()) {
-            Text(ConnectedExchange.valueOf(v.name).displayName,color=LgColors.Gold,style=MaterialTheme.typography.labelMedium)
-            Text(rows[v] ?: "Not checked",color=LgColors.InkSecondary,style=MaterialTheme.typography.bodySmall)
+            val catalogCount = when (v) {
+                SpotVenue.KRAKEN -> catalog.krakenCount
+                SpotVenue.COINBASE -> catalog.coinbaseCount
+                SpotVenue.NDAX -> catalog.ndaxCount
+            }
+            val header = if (catalogCount > 0) {
+                "${ConnectedExchange.valueOf(v.name).displayName} · $catalogCount coins"
+            } else {
+                ConnectedExchange.valueOf(v.name).displayName
+            }
+            Text(header, color = LgColors.Gold, style = MaterialTheme.typography.labelMedium)
+            Text(rows[v] ?: "Not checked", color = LgColors.InkSecondary, style = MaterialTheme.typography.bodySmall)
         }
         OutlinedButton(enabled=!busy,modifier=Modifier.fillMaxWidth(),onClick={request++}) {
             Text(if(busy) "CHECKING…" else "CHECK ALL THREE BALANCES")

@@ -292,7 +292,17 @@ enum class ConnectedExchange(
     BINANCE("binance", "Binance Spot", "Binance"),
     GEMINI("gemini", "Gemini ActiveTrader", "Gemini"),
     NDAX("ndax", "NDAX Canada", "NDAX"),
-    DYDX("dydx", "dYdX v4 Perps", "dYdX")
+    DYDX("dydx", "dYdX v4 Perps", "dYdX");
+
+    val isSupported: Boolean
+        get() = this == ALL_CONNECTED || this == KRAKEN || this == COINBASE || this == NDAX
+
+    fun coerceSupported(): ConnectedExchange = if (isSupported) this else ALL_CONNECTED
+
+    companion object {
+        val activeEntries: List<ConnectedExchange> = listOf(ALL_CONNECTED, KRAKEN, COINBASE, NDAX)
+        val supportedSingleExchanges: List<ConnectedExchange> = listOf(KRAKEN, COINBASE, NDAX)
+    }
 }
 
 enum class ExecutionMode(val label: String) {
@@ -344,9 +354,9 @@ enum class LiveExecutionRoute(
     ),
     NDAX_DIRECT(
         id = "ndax_direct",
-        label = "Ndax Canada Account Sync",
+        label = "NDAX Canada Direct API",
         shortBadge = "NDAX",
-        description = "Read-only CAD and crypto balances via the Ndax Canadian WebSocket API"
+        description = "Direct signed spot orders & CAD/crypto balances via NDAX WebSocket API"
     ),
     DYDX_DIRECT(
         id = "dydx_direct",
@@ -359,7 +369,7 @@ enum class LiveExecutionRoute(
         get() = this == KRAKEN_DIRECT || this == NDAX_DIRECT || this == COINBASE_DIRECT
 
     val isReadOnly: Boolean
-        get() = !supported || this == NDAX_DIRECT
+        get() = !supported
 }
 
 data class LiveConnectorStatus(
@@ -370,7 +380,8 @@ data class LiveConnectorStatus(
 ) {
     // Order acknowledgement alone is insufficient for unattended execution.
     val supportsLiveAutopilot: Boolean
-        get() = route == LiveExecutionRoute.KRAKEN_DIRECT && isConfigured && !isReadOnly
+        get() = (route == LiveExecutionRoute.KRAKEN_DIRECT || route == LiveExecutionRoute.NDAX_DIRECT) &&
+            isConfigured && !isReadOnly
 
     fun requiresPause(mode: ExecutionMode, credentialsChanged: Boolean): Boolean =
         !route.supported || credentialsChanged || (mode == ExecutionMode.LIVE && !supportsLiveAutopilot)

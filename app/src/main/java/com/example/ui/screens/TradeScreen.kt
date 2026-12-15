@@ -940,7 +940,7 @@ private fun AdaptiveTraderCard(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
-            items(ConnectedExchange.entries, key = { it.id }) { ex ->
+            items(ConnectedExchange.activeEntries, key = { it.id }) { ex ->
                 val selected = ex == tradeState.connectedExchange
                 FilterChip(
                     selected = selected,

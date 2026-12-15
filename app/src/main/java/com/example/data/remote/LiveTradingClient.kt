@@ -169,10 +169,11 @@ class LiveTradingClient(
                 route = LiveExecutionRoute.NDAX_DIRECT,
                 isConfigured = ndaxReady,
                 detail = if (ndaxReady) {
-                    "Ndax read-only credentials configured. Test the connection in Exchange Configuration."
+                    if (stored.hasNdax) "NDAX Canada API active (Encrypted DataStore)" else "NDAX Canada API active (Secrets)"
                 } else {
                     "Configure NDAX User ID, API Key & Secret in Exchange Configuration"
-                }
+                },
+                isReadOnly = false
             ),
 
         )
@@ -569,7 +570,7 @@ class LiveTradingClient(
             resolveSecret(stored.ndaxApiKey, BuildConfig.NDAX_API_KEY),
             resolveSecret(stored.ndaxApiSecret, BuildConfig.NDAX_API_SECRET)
         )
-        return "Ndax read-only balance verified · ${positions.size} assets"
+        return "NDAX Verified · ${positions.size} currency balances active"
     }
 
     private fun testDydxConnection(stored: EncryptedExchangeCredentials): String {
@@ -1339,8 +1340,8 @@ class LiveTradingClient(
         runCatching {
             ReviewTrading.requireEnabled()
             require(route.supported)
-            check(route == LiveExecutionRoute.KRAKEN_DIRECT) {
-                "Read-only route. Other connections support balance reads only. Confirmed execution requires Kraken Pro."
+            check(route == LiveExecutionRoute.KRAKEN_DIRECT || route == LiveExecutionRoute.NDAX_DIRECT) {
+                "Read-only route. Other connections support balance reads only. Confirmed direct execution requires Kraken Pro or NDAX."
             }
             val cleanSymbol = symbol.trim().uppercase(Locale.US)
             require(cleanSymbol.matches(Regex("[A-Z0-9]{2,10}"))) { "Invalid asset symbol." }
@@ -1397,8 +1398,13 @@ class LiveTradingClient(
                     stored = stored,
                     exactBaseQuantity = exactBaseQuantity
                 )
-                LiveExecutionRoute.NDAX_DIRECT -> throw IllegalStateException(
-                    "Ndax is read-only in LG Digital. Use Paper Mode to test strategies, or manage live Ndax orders on Ndax."
+                LiveExecutionRoute.NDAX_DIRECT -> placeNdaxSpotOrder(
+                    symbol = cleanSymbol,
+                    isBuy = isBuy,
+                    notionalUsd = notionalUsd,
+                    priceUsd = priceUsd,
+                    stored = stored,
+                    exactBaseQuantity = exactBaseQuantity
                 )
                 LiveExecutionRoute.DYDX_DIRECT -> {
                     throw IllegalStateException(
@@ -1940,6 +1946,118 @@ class LiveTradingClient(
                 side = side.uppercase(Locale.US),
                 notionalUsd = notionalUsd,
                 statusText = "Gemini IOC $side accepted (${pair.uppercase(Locale.US)})"
+            )
+        }
+    }
+
+    private fun placeNdaxSpotOrder(
+        symbol: String,
+        isBuy: Boolean,
+        notionalUsd: Double,
+        priceUsd: Double,
+        stored: EncryptedExchangeCredentials,
+        exactBaseQuantity: Double? = null
+    ): LiveOrderReceipt {
+        val userId = resolveSecret(stored.ndaxUserId, BuildConfig.NDAX_USER_ID)
+        val apiKey = resolveSecret(stored.ndaxApiKey, BuildConfig.NDAX_API_KEY)
+        val apiSecret = resolveSecret(stored.ndaxApiSecret, BuildConfig.NDAX_API_SECRET)
+        require(userId.isNotBlank() && apiKey.isNotBlank() && apiSecret.isNotBlank()) {
+            "NDAX User ID, API Key, and API Secret are not configured."
+        }
+        val sideLabel = if (isBuy) "BUY" else "SELL"
+        val gateway = NdaxReadOnlyGateway(
+            ndaxSocketFactory ?: client,
+            "LGDigital-Android/${BuildConfig.VERSION_NAME}"
+        )
+        return gateway.authenticated(userId, apiKey, apiSecret) { oms, account, _, call ->
+            val instruments = call("GetInstruments", JSONObject().put("OMSId", oms)) as? JSONArray
+                ?: error("NDAX did not return its instrument directory.")
+            var chosen: JSONObject? = null
+            var chosenQuote = ""
+            for (i in 0 until instruments.length()) {
+                val raw = instruments.optJSONObject(i)?.withNdaxMarketKeys() ?: continue
+                val base = raw.optString("product1symbol").trim().uppercase(Locale.US)
+                val quote = raw.optString("product2symbol").trim().uppercase(Locale.US)
+                val status = raw.optString("sessionstatus")
+                if (base != symbol || (quote != "CAD" && quote != "USD")) continue
+                if (!status.equals("Running", ignoreCase = true) && status != "1") continue
+                if (chosen == null || (chosenQuote != "CAD" && quote == "CAD")) {
+                    chosen = raw
+                    chosenQuote = quote
+                }
+            }
+            val inst = chosen ?: throw IllegalStateException("NDAX does not list an active $symbol/CAD or $symbol/USD spot market.")
+            val instId = inst.getInt("instrumentid")
+            val tick = inst.money("priceincrement")
+            val step = inst.money("quantityincrement")
+            val minQty = inst.money("minimumquantity")
+            require(instId > 0 && tick > java.math.BigDecimal.ZERO && step > java.math.BigDecimal.ZERO) {
+                "NDAX returned invalid market increments for $symbol/$chosenQuote."
+            }
+            val level = (call("GetLevel1", JSONObject().put("OMSId", oms).put("InstrumentId", instId)) as? JSONObject)
+                ?.withNdaxMarketKeys()
+                ?: error("NDAX live quote unavailable for $symbol/$chosenQuote.")
+            val topPrice = if (isBuy) level.money("bestoffer") else level.money("bestbid")
+            require(topPrice > java.math.BigDecimal.ZERO) {
+                "NDAX top-of-book liquidity unavailable for $symbol/$chosenQuote."
+            }
+            val rawQty = if (!isBuy && exactBaseQuantity != null && exactBaseQuantity.isFinite() && exactBaseQuantity > 0.0) {
+                java.math.BigDecimal.valueOf(exactBaseQuantity)
+            } else {
+                java.math.BigDecimal.valueOf(notionalUsd / priceUsd)
+            }
+            val qty = rawQty.divide(step, 0, java.math.RoundingMode.DOWN).multiply(step)
+            require(qty >= minQty && qty > java.math.BigDecimal.ZERO) {
+                "Order quantity $qty is below NDAX minimum ($minQty) for $symbol/$chosenQuote."
+            }
+            val limitRaw = if (isBuy) {
+                topPrice.multiply(java.math.BigDecimal("1.003"))
+            } else {
+                topPrice.multiply(java.math.BigDecimal("0.997"))
+            }
+            val limitPrice = limitRaw.divide(
+                tick,
+                0,
+                if (isBuy) java.math.RoundingMode.UP else java.math.RoundingMode.DOWN
+            ).multiply(tick)
+            val clientOrderId = (UUID.randomUUID().leastSignificantBits and 0x1fffffffffffffL).coerceAtLeast(1L)
+            val sent = call(
+                "SendOrder",
+                JSONObject()
+                    .put("OMSId", oms)
+                    .put("AccountId", account)
+                    .put("InstrumentId", instId)
+                    .put("TimeInForce", 3)
+                    .put("ClientOrderId", clientOrderId)
+                    .put("OrderIdOCO", 0)
+                    .put("UseDisplayQuantity", false)
+                    .put("Side", if (isBuy) 0 else 1)
+                    .put("Quantity", qty)
+                    .put("OrderType", 2)
+                    .put("PegPriceType", 3)
+                    .put("LimitPrice", limitPrice)
+            ) as? JSONObject ?: error("NDAX returned an invalid order reply.")
+            check(sent.optString("status").equals("Accepted", ignoreCase = true)) {
+                "NDAX rejected the $sideLabel order for $symbol/$chosenQuote."
+            }
+            val orderId = ExecutionChecks.confirmedId(sent.opt("OrderId")?.toString())
+            val statusObj = runCatching {
+                call(
+                    "GetOrderStatus",
+                    JSONObject().put("OMSId", oms).put("AccountId", account).put("OrderId", orderId.toLong())
+                ) as? JSONObject
+            }.getOrNull()?.withNdaxMarketKeys()
+            val executedQty = statusObj?.optString("quantityexecuted")?.toDoubleOrNull()?.takeIf { it > 0.0 }
+            val orderState = statusObj?.optString("orderstate").orEmpty().ifBlank { "Accepted" }
+            LiveOrderReceipt(
+                route = LiveExecutionRoute.NDAX_DIRECT,
+                exchangeOrderId = orderId,
+                symbol = symbol,
+                side = sideLabel,
+                notionalUsd = notionalUsd,
+                statusText = "NDAX IOC $sideLabel $orderState ($symbol/$chosenQuote)",
+                filledQuantity = executedQty,
+                fillPriceUsd = priceUsd
             )
         }
     }

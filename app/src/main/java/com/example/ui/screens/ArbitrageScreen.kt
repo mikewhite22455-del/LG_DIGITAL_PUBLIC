@@ -290,7 +290,8 @@ fun ArbitrageScreen(
         }
 
         item {
-            val usdBalances = vaultState.arbitrageInventory.filter { it.asset == "USD" }
+            val supportedVenues = setOf("Kraken", "Coinbase", "NDAX")
+            val usdBalances = vaultState.arbitrageInventory.filter { it.asset == "USD" && it.venue in supportedVenues }
             CyberFrameCard(title = "VENUE PAPER INVENTORY") {
                 SectionHeader(
                     title = "${usdBalances.size} Active Exchanges",

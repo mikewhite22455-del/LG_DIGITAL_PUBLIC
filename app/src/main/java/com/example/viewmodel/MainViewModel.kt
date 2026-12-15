@@ -328,7 +328,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                             }
                         }
                     } else {
-                        "All 8 Exchanges"
+                        "Kraken · Coinbase · NDAX"
                     }
                 }
                 else -> effectiveFilter.shortLabel
@@ -753,8 +753,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun selectConnectedExchange(exchange: ConnectedExchange) {
-        _tradeState.update { it.copy(connectedExchange = exchange) }
-        refreshExchangeCoinCatalog(overrideExchange = exchange)
+        val safeExchange = exchange.coerceSupported()
+        _tradeState.update { it.copy(connectedExchange = safeExchange) }
+        refreshExchangeCoinCatalog(overrideExchange = safeExchange)
         scanEntireExchangeForProfit(autoApplyBest = false)
     }
 
@@ -1587,7 +1588,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val creds = _exchangeConfigState.value.credentials
         if (_tradeState.value.executionMode == ExecutionMode.LIVE && liveTradingClient.getConnectorStatuses(creds).none { it.route == route && it.supportsLiveAutopilot }) {
             _tradeState.update {
-                it.copy(statusBanner = "Switch to Paper Mode before selecting ${route.shortBadge} read-only sync.")
+                it.copy(statusBanner = "Switch to Paper Mode before changing to ${route.shortBadge}.")
             }
             return
         }
@@ -1624,7 +1625,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
             )
         }
-        if (isLive || liveTradingClient.isReadOnlyRoute(route, creds)) {
+        if (isLive || liveTradingClient.isReadOnlyRoute(route, creds) || route == LiveExecutionRoute.NDAX_DIRECT) {
             refreshLiveAccountBalance(silent = false)
         }
         if (com.example.core.AutopilotForegroundService.isAutopilotArmedPref(ctx) &&

@@ -531,7 +531,7 @@ fun ExchangeConfigurationScreen(
                                 )
                             }
 
-                            // Recent Exchange Ping Service Telemetry Log (Kraken, Coinbase, KuCoin, Bitstamp)
+                            // Recent Exchange Ping Service Telemetry Log (Kraken Pro, Coinbase, NDAX)
                             if (pingHistory.isNotEmpty()) {
                                 HorizontalDivider(color = LgColors.Gold.copy(alpha = 0.3f), thickness = 1.dp)
                                 Column(
@@ -816,7 +816,7 @@ fun ExchangeConfigurationScreen(
                         ExchangeCredentialCard(
                             title = "NDAX CANADA API",
                             venueName = "NDAX",
-                            subtitle = "Numeric user ID, API key and secret. Keep withdrawals off. Use read-only access for balance checks.",
+                            subtitle = "AlphaPoint WebSocket Spot Trading · Numeric User ID, API Key & Secret · Withdrawals OFF",
                             isConfigured = credentials.hasNdax,
                             maskedPreview = EncryptedExchangeCredentialStore.maskSecret(credentials.ndaxApiKey),
                             liveStatus = ndaxStatus,

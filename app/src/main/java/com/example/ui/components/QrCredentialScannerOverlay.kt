@@ -338,7 +338,13 @@ fun QrCredentialScannerOverlay(
                         .horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    QrExchangeTarget.entries.forEach { target ->
+                    listOf(
+                        QrExchangeTarget.AUTO,
+                        QrExchangeTarget.KRAKEN,
+                        QrExchangeTarget.COINBASE,
+                        QrExchangeTarget.NDAX,
+                        QrExchangeTarget.LG_SERVER
+                    ).forEach { target ->
                         val isSelected = selectedTarget == target
                         Surface(
                             shape = RoundedCornerShape(20.dp),

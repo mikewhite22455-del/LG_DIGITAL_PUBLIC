@@ -9,6 +9,7 @@ import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -18,12 +19,17 @@ class NdaxConnectionTest {
     )
 
     @Test
-    fun exchangeConfigurationVerificationAndBalanceUseAuthenticatedReadOnlySocket() = runBlocking {
+    fun exchangeConfigurationVerificationAndBalanceUseAuthenticatedSocket() = runBlocking {
         val socket = fakeNdax()
         val client = LiveTradingClient(ndaxSocketFactory = socket)
         val status = client.verifyExchangeConnectivity("ndax", stored)
         assertEquals(ExchangeHealthState.CONNECTED, status.state)
-        assertTrue(status.detail.contains("read-only balance verified", ignoreCase = true))
+        assertTrue(status.detail.contains("NDAX Verified", ignoreCase = true))
+
+        val connector = client.getConnectorStatuses(stored).single { it.route == LiveExecutionRoute.NDAX_DIRECT }
+        assertFalse(LiveExecutionRoute.NDAX_DIRECT.isReadOnly)
+        assertFalse(connector.isReadOnly)
+        assertTrue(connector.supportsLiveAutopilot)
 
         val snapshot = client.fetchLiveAccountBalance(
             route = LiveExecutionRoute.NDAX_DIRECT,

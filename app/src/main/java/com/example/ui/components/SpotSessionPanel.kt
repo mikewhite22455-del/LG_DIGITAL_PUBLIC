@@ -1,31 +1,41 @@
 package com.example.ui.components
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.BuildConfig
 import com.example.core.AutopilotForegroundService
+import com.example.core.ExchangeCoinCatalogStore
 import com.example.data.local.EncryptedExchangeCredentialStore
 import com.example.data.local.EncryptedExchangeCredentials
 import com.example.data.remote.*
 import com.example.domain.engine.AutopilotConfigStore
+import com.example.ui.theme.LgColors
 import kotlinx.coroutines.*
-import kotlinx.coroutines.flow.first
-import java.util.concurrent.atomic.AtomicBoolean
+
+private const val DEFAULT_AUTOPILOT_COINS =
+    "BTC, ETH, SOL, XRP, ADA, DOGE, LTC, LINK, AVAX, DOT, XLM, HBAR, SUI, UNI, AAVE, SHIB"
 
 @Composable
 internal fun SpotSessionPanel(store:EncryptedExchangeCredentialStore) {
     var show by remember { mutableStateOf(false) }
-    OutlinedButton(onClick={show=true},modifier=Modifier.fillMaxWidth()) {
-        Text("REVIEW LIVE AUTOPILOT")
+    OutlinedButton(
+        onClick={show=true},
+        modifier=Modifier.fillMaxWidth().testTag("open_spot_autopilot_button")
+    ) {
+        Text("SPOT AUTOPILOT · MARKETS & COINS")
     }
     if (show) AccountSession(store) { show=false }
 }
@@ -37,23 +47,57 @@ private fun AccountSession(store:EncryptedExchangeCredentialStore, close:()->Uni
     val scope = rememberCoroutineScope()
     val active by SpotMonitorService.active.collectAsState()
     val monitor by SpotMonitorService.status.collectAsState()
+    val catalog = ExchangeCoinCatalogStore.snapshot
     var cadOnly by remember { mutableStateOf(true) }
     var checking by remember { mutableStateOf(false) }
     var task by remember { mutableStateOf<Job?>(null) }
     var typed by remember { mutableStateOf("") }
     var acknowledged by remember { mutableStateOf(false) }
-    var symbols by remember { mutableStateOf("BTC, ETH, SOL") }
+    var symbols by remember { mutableStateOf(DEFAULT_AUTOPILOT_COINS) }
+    var showCoinPicker by remember { mutableStateOf(false) }
     var checked by remember { mutableStateOf<EncryptedExchangeCredentials?>(null) }
     val plans = remember { mutableStateMapOf<SpotVenue,SpotPlan>() }
     val messages = remember { mutableStateMapOf<SpotVenue,String>() }
     val selected = remember { mutableStateMapOf<SpotVenue,Boolean>() }
     var notice by remember { mutableStateOf("") }
     val liveBuild = BuildConfig.PARALLEL_DEVICE_SESSION && !BuildConfig.DEBUG
-    fun stop() {
 
+    LaunchedEffect(Unit) {
+        if (catalog.triExchangeUpdatedMs == 0L && !catalog.isLoadingTriExchange) {
+            ExchangeCoinCatalogStore.requestTriExchangeRefresh()
+        }
+        val initialCreds = runCatching { store.getCredentials() }.getOrNull()
+        if (initialCreds != null && selected.isEmpty()) {
+            if (initialCreds.hasKraken) selected[SpotVenue.KRAKEN] = true
+            if (initialCreds.hasCoinbase) selected[SpotVenue.COINBASE] = true
+            if (initialCreds.hasNdax) selected[SpotVenue.NDAX] = true
+        }
+    }
+
+    fun coinsForVenue(venueName: String, limit: Int): List<String> {
+        val fromCatalog = (catalog.triExchangeCoins + catalog.coins)
+            .filter { coin -> coin.exchanges.any { it.equals(venueName, ignoreCase = true) } }
+            .map { it.symbol.uppercase() }
+            .filter { it !in setOf("USD", "CAD", "USDC", "USDT", "EUR", "GBP", "DAI") }
+            .distinct()
+            .take(limit)
+        return fromCatalog.ifEmpty {
+            DEFAULT_AUTOPILOT_COINS.split(',').map { it.trim() }.filter { it.isNotBlank() }
+        }
+    }
+
+    fun countForVenue(v: SpotVenue): Int = when (v) {
+        SpotVenue.KRAKEN -> catalog.krakenCount.takeIf { it > 0 }
+            ?: catalog.triExchangeCoins.count { c -> c.exchanges.any { it.equals("Kraken", true) } }
+        SpotVenue.COINBASE -> catalog.coinbaseCount.takeIf { it > 0 }
+            ?: catalog.triExchangeCoins.count { c -> c.exchanges.any { it.equals("Coinbase", true) } }
+        SpotVenue.NDAX -> catalog.ndaxCount.takeIf { it > 0 }
+            ?: catalog.triExchangeCoins.count { c -> c.exchanges.any { it.equals("NDAX", true) } }
+    }
+
+    fun stop() {
         task?.cancel()
         task=null
-
         checking=false
         checked=null
         plans.clear()
@@ -76,38 +120,91 @@ private fun AccountSession(store:EncryptedExchangeCredentialStore, close:()->Uni
             }
         }
     }
+    val parsedAssets = remember(symbols) {
+        symbols.split(',', ' ', '\n').map { it.trim().uppercase() }.filter { it.isNotBlank() }.distinct()
+    }
     val venues = SpotVenue.values().filter { selected[it]==true }
     val ready = venues.isNotEmpty() && venues.all { plans.containsKey(it) } && !active && !checking
     val canStart = liveBuild && ready && acknowledged && typed=="START LIVE"
     AlertDialog(onDismissRequest={ if (!active) { stop(); close() } },
-        title={Text(if(active) "LIVE · Real orders" else "Spot Autopilot")},
+        title={Text(if(active) "LIVE · Real orders" else "Spot Autopilot · 3 Exchanges")},
         text={
             Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)) {
                 Text("100% of free ${if(cadOnly) "CAD" else "CAD and USD"} eligible per exchange. No order or daily spending caps. Fees and market minimums apply. A single trade can use all available cash.")
                 if(!active) {
-                    Row {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(checked=cadOnly,enabled=!checking,onCheckedChange={stop(); cadOnly=it})
                         Text("CAD only · leave USD untouched")
                     }
-                    OutlinedTextField(value=symbols,onValueChange={stop(); symbols=it.uppercase()},
-                        enabled=!checking,label={Text("Assets, separated by commas")})
+                    OutlinedTextField(
+                        value=symbols,
+                        onValueChange={stop(); symbols=it.uppercase()},
+                        enabled=!checking,
+                        label={Text("Autopilot Markets / Coins (${parsedAssets.size} loaded)")},
+                        modifier=Modifier.fillMaxWidth().testTag("spot_autopilot_symbols_input")
+                    )
+                    val presets = listOf(
+                        "TOP 16" to { DEFAULT_AUTOPILOT_COINS },
+                        "KRAKEN TOP 25" to { coinsForVenue("Kraken", 25).joinToString(", ") },
+                        "COINBASE TOP 25" to { coinsForVenue("Coinbase", 25).joinToString(", ") },
+                        "ALL NDAX" to { coinsForVenue("NDAX", 60).joinToString(", ") }
+                    )
+                    LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        items(presets, key = { it.first }) { (label, buildList) ->
+                            AssistChip(
+                                onClick = {
+                                    stop()
+                                    symbols = buildList()
+                                },
+                                enabled = !checking,
+                                label = { Text(label, style = MaterialTheme.typography.labelSmall) },
+                                modifier = Modifier.testTag("spot_preset_${label.lowercase().replace(' ', '_')}")
+                            )
+                        }
+                        item(key = "add_coin_picker") {
+                            AssistChip(
+                                onClick = { showCoinPicker = true },
+                                enabled = !checking,
+                                label = { Text("+ PICK COIN", style = MaterialTheme.typography.labelSmall) },
+                                modifier = Modifier.testTag("spot_autopilot_add_coin_button")
+                            )
+                        }
+                    }
                 }
                 for(v in SpotVenue.values()) {
-                    if (!active) Row {
+                    val venueLabel = when (v) {
+                        SpotVenue.KRAKEN -> "Kraken Pro"
+                        SpotVenue.COINBASE -> "Coinbase"
+                        SpotVenue.NDAX -> "NDAX Canada"
+                    }
+                    val listedCount = countForVenue(v)
+                    if (!active) Row(verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(checked=selected[v]==true,enabled=!checking,onCheckedChange={value ->
                             stop()
                             selected[v]=value
                         })
-                        Text(v.name,Modifier.padding(top=12.dp))
+                        Column {
+                            Text(venueLabel, style = MaterialTheme.typography.titleSmall)
+                            if (listedCount > 0) {
+                                Text(
+                                    text = "$listedCount live markets loaded",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = LgColors.Turquoise
+                                )
+                            }
+                        }
                     }
                     plans[v]?.let { Text(it.summary()) }
                     messages[v]?.let { Text(it) }
                 }
                 if (!active) {
-                    Button(enabled=!checking && venues.isNotEmpty(),onClick={
+                    Button(enabled=!checking && venues.isNotEmpty() && parsedAssets.isNotEmpty(),onClick={
                         stop()
                         notice=""
-                        val assets=symbols.split(',').map { it.trim() }.filter { it.isNotBlank() }.toSet()
+                        val assets=parsedAssets.toSet()
                         checking=true
                         task=scope.launch {
                             try {
@@ -127,7 +224,7 @@ private fun AccountSession(store:EncryptedExchangeCredentialStore, close:()->Uni
                             catch(_:Exception) { notice="Could not read exchange settings." }
                             finally { if (isActive) checking=false }
                         }
-                    }) { Text(if(checking) "Checking…" else "Check selected accounts") }
+                    }) { Text(if(checking) "Checking ${parsedAssets.size} coins…" else "Check selected accounts") }
                     if (!liveBuild) Text("Review build. Live orders are locked.")
                     if (ready && liveBuild) {
                         Text("Only listed pairs participate. Signals use Kraken candle history. Background checks run up to 5 hours. Android, connectivity loss or expiry can interrupt exits. Only confirmed app positions in selected pairs are monitored. No exchange-hosted stops. Stopping does not close positions or cancel submitted orders.")
@@ -172,4 +269,22 @@ private fun AccountSession(store:EncryptedExchangeCredentialStore, close:()->Uni
         },
         dismissButton={TextButton(onClick={stop(); close()}) { Text(if(active) "Minimize" else "Close") }}
     )
+
+    if (showCoinPicker) {
+        ExchangeCoinPickerDialog(
+            selectedSymbol = parsedAssets.firstOrNull() ?: "BTC",
+            extraSymbols = parsedAssets,
+            title = "Add Autopilot Coin",
+            displayLabelFor = { it },
+            onSelectSymbol = { picked ->
+                val clean = picked.trim().uppercase()
+                if (clean.isNotBlank() && clean !in parsedAssets) {
+                    stop()
+                    symbols = (parsedAssets + clean).joinToString(", ")
+                }
+                showCoinPicker = false
+            },
+            onDismiss = { showCoinPicker = false }
+        )
+    }
 }

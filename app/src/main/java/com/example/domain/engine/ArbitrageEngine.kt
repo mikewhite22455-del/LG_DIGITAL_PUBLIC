@@ -18,8 +18,7 @@ object ArbitrageEngine {
         val venues = listOf(
             "Kraken" to -0.0028,
             "Coinbase" to 0.0034,
-            "KuCoin" to -0.0012,
-            "Bitstamp" to 0.0021
+            "NDAX" to 0.0018
         )
         return venues.map { (venue, offsetFrac) ->
             val mid = ref * (1.0 + offsetFrac)

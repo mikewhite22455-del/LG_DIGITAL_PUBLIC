@@ -12,12 +12,18 @@ internal object ExecutionChecks {
     fun venue(route: LiveExecutionRoute) =
         ConnectedExchange.valueOf(route.name.removeSuffix("_DIRECT"))
 
-    fun eligibleTicker(exchange: ConnectedExchange, t: ExchangeMarketTicker): Boolean =
-        (exchange == ConnectedExchange.ALL_CONNECTED || exchange.shortLabel.equals(t.exchangeName, true)) &&
-            t.symbol.isNotBlank() && t.volume24hUsd.isFinite() && t.volume24hUsd >= 150_000.0 &&
+    fun eligibleTicker(exchange: ConnectedExchange, t: ExchangeMarketTicker): Boolean {
+        val minVolumeUsd = when {
+            t.exchangeName.equals("NDAX", ignoreCase = true) -> 5_000.0
+            t.quoteCurrency.equals("CAD", ignoreCase = true) -> 10_000.0
+            else -> 100_000.0
+        }
+        return (exchange == ConnectedExchange.ALL_CONNECTED || exchange.shortLabel.equals(t.exchangeName, true)) &&
+            t.symbol.isNotBlank() && t.volume24hUsd.isFinite() && t.volume24hUsd >= minVolumeUsd &&
             t.priceUsd.isFinite() && t.priceUsd > 0 && t.change24hPct.isFinite() &&
             t.low24h.isFinite() && t.low24h > 0 && t.high24h.isFinite() && t.high24h >= t.low24h &&
             t.spreadBps.isFinite() && t.spreadBps >= 0
+    }
 
     fun currentScan(startMs: Long, nowMs: Long) =
         startMs > 0 && nowMs >= startMs && nowMs - startMs <= 75_000L

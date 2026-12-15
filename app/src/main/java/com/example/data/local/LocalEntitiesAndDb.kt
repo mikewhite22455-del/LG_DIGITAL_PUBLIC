@@ -452,7 +452,9 @@ class TradingRepository(private val dao: AppDao) {
         if (dao.getPayoutRule() == null) {
             dao.upsertPayoutRule(PayoutRuleEntity())
         }
-        if (dao.getArbitrageInventoryItem("Kraken_USD") == null) {
+        if (dao.getArbitrageInventoryItem("Kraken_USD") == null ||
+            dao.getArbitrageInventoryItem("NDAX_USD") == null
+        ) {
             seedArbitrageInventory()
         }
         if (dao.getPriceTriggersOnce().isEmpty()) {
@@ -463,7 +465,7 @@ class TradingRepository(private val dao: AppDao) {
     }
 
     private suspend fun seedArbitrageInventory() {
-        val venues = listOf("Kraken", "Coinbase", "KuCoin", "Bitstamp")
+        val venues = listOf("Kraken", "Coinbase", "NDAX")
         venues.forEach { venue ->
             dao.upsertArbitrageInventory(ArbitrageInventoryEntity("${venue}_USD", venue, "USD", 2500.0))
             dao.upsertArbitrageInventory(ArbitrageInventoryEntity("${venue}_BTC", venue, "BTC", 0.08))
