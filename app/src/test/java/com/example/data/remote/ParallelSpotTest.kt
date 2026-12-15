@@ -31,6 +31,18 @@ class ParallelSpotTest {
         val done = JSONObject("""{"has_next":true,"cursor":"ignored","pagination":{"has_next":false,"next_cursor":"abc"}}""")
         assertNull(coinbaseProductCursor(done))
     }
+    @Test fun ndaxBalanceCheckSeparatesAmbiguityFromAccountCredentials() {
+        val cad = NdaxReadOnlyGateway.Position("CAD", 100.0, 25.0)
+        val btc = NdaxReadOnlyGateway.Position("BTC", 0.5, 0.0)
+        val funds = checkedNdaxFunds(listOf(cad, btc), 123L)
+        assertEquals(0, D("75").compareTo(funds.available.getValue("CAD")))
+        assertEquals(123L, funds.timestamp)
+        val failure = assertThrows(NdaxCheckFailure::class.java) {
+            checkedNdaxFunds(listOf(cad, btc, cad), 123L)
+        }
+        assertEquals(NdaxCheckStage.BALANCES, failure.stage)
+    }
+
     @Test fun ndaxCadDiscoveryRejectsUnsafeOrUnselectedMarkets() {
         val valid = JSONObject("""{"InstrumentId":4,"Product1":1,"Product2":2,"Product1Symbol":" btc ",
             "Product2Symbol":" cad ","SessionStatus":"RUNNING","PriceIncrement":0.01,

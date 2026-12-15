@@ -1,5 +1,7 @@
 package com.example.data.remote
 
+import com.example.BuildConfig
+import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
 import okhttp3.WebSocket
@@ -13,6 +15,19 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
 import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
+
+private val ndaxAccountSocketClient: OkHttpClient by lazy {
+    OkHttpClient.Builder()
+        .retryOnConnectionFailure(false)
+        .followRedirects(false)
+        .connectTimeout(15, TimeUnit.SECONDS)
+        .readTimeout(35, TimeUnit.SECONDS)
+        .writeTimeout(15, TimeUnit.SECONDS)
+        .build()
+}
+
+internal fun ndaxAccountGateway(sockets: WebSocket.Factory = ndaxAccountSocketClient): NdaxReadOnlyGateway =
+    NdaxReadOnlyGateway(sockets, "LGDigital-Android/${BuildConfig.VERSION_NAME}")
 
 /** The Canadian Ndax AlphaPoint gateway: auth and balance reads on the same authenticated socket. */
 internal class NdaxReadOnlyGateway(

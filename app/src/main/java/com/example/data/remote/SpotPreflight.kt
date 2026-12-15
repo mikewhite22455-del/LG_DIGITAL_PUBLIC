@@ -35,6 +35,7 @@ internal class SpotPlan(
 
 internal enum class NdaxCheckStage(val guidance: String) {
     ACCOUNT("Ndax could not verify the account. In Exchange Settings, check your numeric user ID, saved key and account access."),
+    BALANCES("Ndax authenticated, but its balance response was ambiguous. No live session can start from those balances."),
     MARKETS("Ndax did not return a running CAD spot market with valid order limits for this selection."),
     BOOK("Ndax did not return a usable CAD ask price. Retry or check BTC on its own."),
     FEE("Ndax did not return a usable trading-fee estimate. Check that Allow Trading is enabled on this key; leave withdrawals off.")
@@ -50,6 +51,16 @@ private inline fun <T> ndaxAttempt(block: () -> T): T? = try {
     throw e
 } catch (_: Exception) {
     null
+}
+
+internal fun checkedNdaxFunds(positions: List<NdaxReadOnlyGateway.Position>, at: Long): Funds {
+    val amounts = linkedMapOf<String, D>()
+    for ((symbol, amount, hold) in positions) {
+        if (symbol.isBlank() || !amount.isFinite() || !hold.isFinite() || amount < 0 || hold < 0 ||
+            amounts.containsKey(symbol)) throw NdaxCheckFailure(NdaxCheckStage.BALANCES)
+        amounts[symbol] = D.valueOf(amount) - D.valueOf(hold)
+    }
+    return Funds(amounts, at)
 }
 
 internal data class NdaxCadMarket(val market: VerifiedMarket, val id: Int, val base: Int, val quote: Int)
@@ -131,9 +142,9 @@ internal object SpotPreflight {
                 SpotVenue.NDAX -> {
                     val user=c.ndaxUserId
                     val plan = ndaxAttempt {
-                        NdaxReadOnlyGateway(http, "LG-Digital", 12_000).authenticated(user, c.ndaxApiKey, c.ndaxApiSecret) {
+                        ndaxAccountGateway().authenticated(user, c.ndaxApiKey, c.ndaxApiSecret) {
                             oms, account, positions, call ->
-                            val start = System.currentTimeMillis()
+                            val funds = checkedNdaxFunds(positions, System.currentTimeMillis())
                             val rows = ndaxAttempt { call("GetInstruments", JSONObject().put("OMSId", oms)) as JSONArray }
                                 ?: throw NdaxCheckFailure(NdaxCheckStage.MARKETS)
                             val listed = (0 until rows.length()).mapNotNull { rows.optJSONObject(it) }
@@ -171,10 +182,8 @@ internal object SpotPreflight {
                             val products = buildMap {
                                 eligible.forEach { put(it.base, it.market.asset); put(it.quote, "CAD") }
                             }
-                            val amounts = positions.associate { it.symbol to D.valueOf(it.amount) - D.valueOf(it.hold) }
-                            if (amounts.size != positions.size) throw NdaxCheckFailure(NdaxCheckStage.ACCOUNT)
                             val binding = "ndax:$user:${c.ndaxApiKey}:$oms:$account".digest()
-                            SpotPlan(venue, binding, eligible.map { it.market }, Funds(amounts, start),
+                            SpotPlan(venue, binding, eligible.map { it.market }, funds,
                                 checked.maxOf { it.second }, oms = oms, account = account, products = products)
                         }
                     }
