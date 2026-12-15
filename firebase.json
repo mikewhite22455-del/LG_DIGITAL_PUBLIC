@@ -38,6 +38,10 @@
         "destination": "/links.html"
       },
       {
+        "source": "/share",
+        "destination": "/share.html"
+      },
+      {
         "source": "/enterprise",
         "destination": "/enterprise.html"
       },
