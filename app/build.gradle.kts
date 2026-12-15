@@ -10,6 +10,8 @@ if (file("google-services.json").exists()) {
     apply(plugin = "com.google.gms.google-services")
 }
 
+val parallelReviewBuild = providers.environmentVariable("LG_PARALLEL_REVIEW").orNull == "1"
+
 android {
     namespace = "com.example"
     compileSdk = 36
@@ -42,14 +44,13 @@ android {
 
     buildTypes {
         debug {
-            if (System.getenv("LG_PARALLEL_REVIEW") == "1") {
+            if (parallelReviewBuild) {
                 applicationIdSuffix = ".review"
                 versionNameSuffix = "-review"
             }
             signingConfig = signingConfigs.getByName("debugConfig")
         }
         release {
-            buildConfigField("boolean","PARALLEL_DEVICE_SESSION","true")
             isMinifyEnabled = true
             isShrinkResources = true
             signingConfig = signingConfigs.getByName("release")
@@ -57,7 +58,9 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            if (System.getenv("LG_PARALLEL_REVIEW") == "1") {
+            if (parallelReviewBuild) {
+                // Only the separately installed device-test APK can arm parallel spot.
+                buildConfigField("boolean", "PARALLEL_DEVICE_SESSION", "true")
                 isShrinkResources = false
                 isMinifyEnabled = false
                 applicationIdSuffix = ".autopilot"

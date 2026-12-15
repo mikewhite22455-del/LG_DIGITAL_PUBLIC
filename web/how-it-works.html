@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#020A0D">
-  <meta name="description" content="Learn LG Digital in 3 minutes — short interactive video guides, 8-exchange trade-only API setup (Kraken, Coinbase, KuCoin, Bitstamp, Binance Spot, Gemini, NDAX Canada, dYdX v4), and plain-English risk guard explanations.">
+  <meta name="description" content="Learn LG Digital in 3 minutes — short interactive video guides, Paper Mode and Android account setup, and plain-English risk guard explanations.">
   <link rel="canonical" href="https://lg-digital.ca/how-it-works">
   <meta property="og:title" content="Quick Start &amp; Short Video Guides | LG DIGITAL">
   <meta property="og:description" content="5-Step Beginner's Guide, 9 interactive walkthroughs, and built-in WebRTC browser screen recorder for LG Digital.">
@@ -52,7 +52,7 @@
         <div>
           <p class="eyebrow">5-STEP BEGINNER ROADMAP + 9 SHORT INTERACTIVE VIDEO WALKTHROUGHS</p>
           <h1>How LG Digital Works</h1>
-          <p class="legal-meta">Start from scratch with our <strong>5-Step Beginner's Guide</strong> (online banking → crypto exchange → trade-only API), practice risk-free in Paper Mode, connect any of <strong>8 compatible exchanges</strong>, or record your own walkthrough videos directly in the browser.</p>
+          <p class="legal-meta">Start with Paper Mode, view public market quotes, or compare estimated mining earnings. Paper trades do not touch real funds.</p>
           <div class="legal-actions">
             <a href="#screen-recorder" class="btn btn-teal btn-sm">Open WebRTC Screen Recorder &darr;</a>
             <a href="#videos" class="btn btn-outline btn-sm">Browse 9 Video Guides</a>
@@ -75,7 +75,7 @@
           </div>
           <div class="glossary-item">
             <strong>2. Sign Up for a Crypto Exchange</strong>
-            <p>Open a verified account on a regulated exchange below (Kraken, Coinbase, KuCoin, Bitstamp, Binance, Gemini, or NDAX in Canada) and turn ON authenticator 2FA.</p>
+            <p>Paper Mode needs no exchange account. The Android rollout covers Kraken Pro, Coinbase Advanced and Ndax, with features varying by venue.</p>
           </div>
           <div class="glossary-item">
             <strong>3. Understand How Exchanges Work</strong>
@@ -87,7 +87,7 @@
           </div>
           <div class="glossary-item">
             <strong>5. Connect via Trade-Only API</strong>
-            <p>Create an API key on your exchange with <strong>Spot Trade ON</strong> and <strong>Withdrawals OFF</strong>, then scan the QR code into LG Digital's encrypted hardware vault.</p>
+            <p>Paper Mode requires no key. If you connect an account for balance checks on Android, use read-only permissions and leave trading and withdrawals off.</p>
           </div>
         </div>
         <div class="legal-actions">
@@ -129,27 +129,12 @@
             </button>
             <div class="video-card-body">
               <h3>Start Risk-Free in Paper Mode</h3>
-              <p>Browse live prices across 8 exchanges, search 350+ coins, and place simulated USD/CAD orders with zero real money or API keys.</p>
+              <p>Browse public market prices, search 350+ coins, and place simulated USD/CAD orders with zero real money or API keys.</p>
               <button type="button" class="btn btn-teal btn-sm" data-walkthrough-id="paper-start">Watch 45s Guide</button>
             </div>
           </article>
 
-          <article class="video-card">
-            <button type="button" class="video-thumb tone-gold" data-walkthrough-id="connect-exchanges" aria-label="Play Connect Any of 8 Exchanges Safely walkthrough">
-              <img class="video-thumb-img" src="/assets/app/img_trading_banner.jpg" alt="" loading="lazy" decoding="async">
-              <span class="video-badge">03 · 8 EXCHANGES</span>
-              <span class="video-duration">1:00</span>
-              <span class="video-play-circle" aria-hidden="true">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
-              </span>
-              <span class="video-thumb-caption">QR SCAN · AES-256-GCM VAULT</span>
-            </button>
-            <div class="video-card-body">
-              <h3>Connect Any of 8 Exchanges Safely</h3>
-              <p>Create a trade-only API key (Withdrawals OFF) on Kraken, Coinbase, KuCoin, Bitstamp, Binance Spot, Gemini, or NDAX Canada—or sync a read-only dYdX v4 address.</p>
-              <button type="button" class="btn btn-gold btn-sm" data-walkthrough-id="connect-exchanges">Watch 60s Guide</button>
-            </div>
-          </article>
+
 
           <article class="video-card">
             <button type="button" class="video-thumb tone-teal" data-walkthrough-id="autopilot-guards" aria-label="Play Arm Autopilot, Exit-Only Drawdown and Stop-Loss walkthrough">
@@ -285,7 +270,7 @@
         </div>
       </article>
 
-      <!-- 8 Compatible Exchanges — Partner Signup Hub -->
+      <!-- Android exchange rollout -->
       <section id="partner-exchanges" class="panel legal-card" aria-label="Open a compatible exchange account">
         <div data-affiliate-hub="full"></div>
       </section>
@@ -305,9 +290,9 @@
         <div data-mining-hub="full"></div>
       </section>
 
-      <!-- 8 Compatible Exchanges Table -->
+      <!-- Android exchange setup table -->
       <article class="panel legal-card">
-        <h2>8 Compatible Exchanges (Non-Custodial)</h2>
+        <h2>Android exchange setup targets</h2>
         <p>LG Digital connects directly from your phone to your own exchange account using encrypted, hardware-backed keys. Always leave <strong>Withdrawals / Fund Transfers OFF</strong> when generating API credentials.</p>
         <div class="table-wrap">
           <table class="legal-table">
@@ -324,50 +309,25 @@
                 <td><strong>Kraken Pro</strong></td>
                 <td>HMAC-SHA512</td>
                 <td>API Key + Base64 Secret</td>
-                <td>Query Funds, Query/Create/Cancel Orders (Supports Native Stop-Loss). <strong>Withdrawals OFF.</strong></td>
+                <td>Query Funds for read-only balance checks. <strong>Withdrawals OFF.</strong></td>
               </tr>
               <tr>
                 <td><strong>Coinbase Advanced</strong></td>
                 <td>HMAC-SHA256 or CDP JWT</td>
                 <td>API Key + Secret / JWT</td>
-                <td>View Accounts + Spot Trade. <strong>Transfers/Withdrawals OFF.</strong></td>
+                <td>Use View permissions for read-only account checks. <strong>Transfers/Withdrawals OFF.</strong></td>
               </tr>
-              <tr>
-                <td><strong>KuCoin Spot</strong></td>
-                <td>HMAC-SHA256 v2</td>
-                <td>API Key + Secret + Passphrase</td>
-                <td>General + Spot Trade. <strong>Transfer/Withdrawals OFF.</strong></td>
-              </tr>
-              <tr>
-                <td><strong>Bitstamp</strong></td>
-                <td>HMAC-SHA256 v2</td>
-                <td>API Key + Secret</td>
-                <td>Account Balance + Buy/Sell Market Orders. <strong>Withdrawals OFF.</strong></td>
-              </tr>
-              <tr>
-                <td><strong>Binance Spot</strong></td>
-                <td>HMAC-SHA256</td>
-                <td>API Key + Secret</td>
-                <td>Enable Reading + Enable Spot &amp; Margin Trading. <strong>Enable Withdrawals OFF.</strong></td>
-              </tr>
-              <tr>
-                <td><strong>Gemini</strong></td>
-                <td>HMAC-SHA384</td>
-                <td>API Key + Secret</td>
-                <td>Auditor + Trader scope only. <strong>Fund Management / Withdrawals OFF.</strong></td>
-              </tr>
+
+
+
+
               <tr>
                 <td><strong>NDAX Canada</strong></td>
                 <td>HMAC-SHA256</td>
                 <td>User ID + API Key + Secret</td>
-                <td>Canadian CAD Spot Trading &amp; Account Balance (Interac e-Transfer on-ramp). <strong>Withdrawals OFF.</strong></td>
+                <td>Account balance checks and CAD paper practice. Live orders are not confirmed. <strong>Withdrawals OFF.</strong></td>
               </tr>
-              <tr>
-                <td><strong>dYdX v4</strong></td>
-                <td>On-Chain Indexer (Read-Only)</td>
-                <td>Public <code>dydx1...</code> Address</td>
-                <td>Non-custodial on-chain position &amp; equity sync. <strong>Zero private key or custody required.</strong></td>
-              </tr>
+
             </tbody>
           </table>
         </div>

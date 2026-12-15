@@ -36,7 +36,7 @@ export const WALKTHROUGH_VIDEOS = [
         screenBadge: "6 SUPPORTED EXCHANGES",
         accent: "gold",
         uiLines: [
-          { label: "Recommended Venues", value: "Kraken · Coinbase · KuCoin · Bitstamp · Gemini", tone: "gold" },
+          { label: "Recommended Venues", value: "Kraken Pro · Coinbase Advanced · Ndax", tone: "gold" },
           { label: "Canadian On-Ramp", value: "NDAX (Interac e-Transfer CAD)", tone: "teal" },
           { label: "Security Lock", value: "Turn ON Authenticator App 2FA", tone: "teal" },
         ],
@@ -89,7 +89,7 @@ export const WALKTHROUGH_VIDEOS = [
     badge: "GUIDE 01 · BEGINNER",
     duration: "0:45",
     title: "Start Risk-Free in Paper Mode",
-    summary: "Launch the app, explore live 8-exchange prices, and test simulated trades without risking a dollar or adding API keys.",
+    summary: "Launch the app, explore public market prices, and test simulated trades without risking a dollar or adding API keys.",
     videoUrl: "",
     scenes: [
       {
@@ -100,22 +100,22 @@ export const WALKTHROUGH_VIDEOS = [
         uiLines: [
           { label: "Execution Mode", value: "PAPER (No Real Funds)", tone: "teal" },
           { label: "Display Currency", value: "USD / CAD Live Switch", tone: "gold" },
-          { label: "Live Market Feeds", value: "8 Exchanges Streaming", tone: "teal" },
+          { label: "Live Market Feeds", value: "Public Quotes", tone: "teal" },
         ],
         caption: "LG Digital automatically starts in Paper Mode so you can explore real charts, prices, and strategies with simulated funds.",
         tip: "Zero API keys and zero exchange sign-in are required to explore the app.",
       },
       {
         step: "Step 2 of 4",
-        screenTitle: "8-EXCHANGE COIN PICKER",
+        screenTitle: "PAPER MODE COIN PICKER",
         screenBadge: "350+ LIVE PAIRS",
         accent: "gold",
         uiLines: [
           { label: "Search Coins", value: "BTC · ETH · SOL · KAS · XRP", tone: "gold" },
-          { label: "Filter Venues", value: "Kraken · Coinbase · KuCoin · Bitstamp · Binance · Gemini · NDAX · dYdX v4", tone: "teal" },
+          { label: "Filter Venues", value: "Kraken Pro · Coinbase Advanced · Ndax", tone: "teal" },
           { label: "One-Tap Actions", value: "Open Chart · Ask AI · Watchlist", tone: "teal" },
         ],
-        caption: "Tap any coin picker to search live pairs across all 8 compatible exchanges and filter by venue.",
+        caption: "Tap any coin picker to search live pairs and filter by quote source.",
         tip: "Tap the AI sparkle icon next to any coin to ask plain-English questions with live price context.",
       },
       {
@@ -142,7 +142,7 @@ export const WALKTHROUGH_VIDEOS = [
           { label: "Non-Custodial", value: "Funds Stay on Your Exchange", tone: "teal" },
         ],
         caption: "Stay in Paper Mode as long as you want. Only switch to Live Mode once you are comfortable with every guard.",
-        tip: "Next up: see how to connect any of our 8 compatible exchanges in under 60 seconds.",
+        tip: "Next up: learn about paper trading risk controls.",
       },
     ],
   },
@@ -160,7 +160,7 @@ export const WALKTHROUGH_VIDEOS = [
         screenBadge: "WITHDRAWALS OFF",
         accent: "gold",
         uiLines: [
-          { label: "Supported Venues", value: "Kraken · Coinbase · KuCoin · Bitstamp · Binance · Gemini · NDAX · dYdX v4", tone: "teal" },
+          { label: "Supported Venues", value: "Kraken Pro · Coinbase Advanced · Ndax", tone: "teal" },
           { label: "Enable Permissions", value: "Query Balances + Spot Trade", tone: "teal" },
           { label: "Keep DISABLED", value: "Withdrawals & Transfers OFF", tone: "crimson" },
         ],

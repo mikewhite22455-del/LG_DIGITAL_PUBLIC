@@ -112,20 +112,6 @@ async function initLinksHub() {
     if (!res.ok) return;
     const data = await res.json();
 
-    const playUrl = safeHttps(data?.playStoreUrl);
-    if (playUrl) {
-      const cta = document.getElementById("links-play-cta");
-      const title = document.getElementById("links-play-title");
-      const sub = document.getElementById("links-play-sub");
-      if (cta) {
-        cta.href = playUrl;
-        cta.target = "_blank";
-        cta.rel = "noopener noreferrer";
-      }
-      if (title) title.textContent = "Download LG Digital on Google Play ↗";
-      if (sub) sub.textContent = "Free Paper Mode built in · AndroidKeyStore AES-256-GCM trade-only keys";
-    }
-
     renderPartnerPills("links-exchanges", mergeById(DEFAULT_EXCHANGE_PARTNERS, data?.partners), "teal");
     renderPartnerPills(
       "links-tax-wallets",

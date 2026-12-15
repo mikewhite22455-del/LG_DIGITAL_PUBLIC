@@ -110,7 +110,7 @@ const state = {
   },
   volatilityAlert: { ...DEFAULT_VOLATILITY_ALERT_CONFIG },
   rebalanceTargets: {},
-  simulationMode: "live_exchange",
+  simulationMode: "live",
   feedSource: "aggregated",
   exchanges: {
     kucoin: { status: "connecting", error: null, quotes: {} },
@@ -479,7 +479,7 @@ function loadDeskModePrefs() {
     if (!raw) return;
     const parsed = JSON.parse(raw);
     if (parsed && typeof parsed === "object") {
-      if (parsed.simulationMode === "live_exchange" || parsed.simulationMode === "historic" || parsed.simulationMode === "live") {
+      if (parsed.simulationMode === "historic" || parsed.simulationMode === "live") {
         state.simulationMode = parsed.simulationMode;
       }
       if (typeof parsed.venue === "string") {
@@ -491,7 +491,7 @@ function loadDeskModePrefs() {
       }
     }
   } catch {
-    // Keep Live Kraken defaults if storage is unavailable
+    // Keep Paper Mode defaults if storage is unavailable
   }
 }
 
@@ -1472,7 +1472,7 @@ function isHistoricMode() {
 }
 
 function isLiveExchangeMode() {
-  return state.simulationMode === "live_exchange";
+  return false; // The public desk is simulation only.
 }
 
 function normalizeLiveVenue(raw) {
@@ -1690,6 +1690,7 @@ function closeLiveOrderConfirmModal() {
 }
 
 async function confirmAndDispatchLiveOrders() {
+  if (!isLiveExchangeMode()) return;
   const orders = state.liveExchange.pendingOrders;
   if (!Array.isArray(orders) || !orders.length || !$("live-confirm-ack")?.checked) return;
 
@@ -2015,7 +2016,7 @@ function resetReplaySession(scenarioId = state.replay.scenarioId) {
 }
 
 function setSimulationMode(mode) {
-  const nextMode = mode === "historic" ? "historic" : (mode === "live_exchange" ? "live_exchange" : "live");
+  const nextMode = mode === "historic" ? "historic" : "live";
   if (state.simulationMode === nextMode) return;
   stopReplayPlayback();
   state.simulationMode = nextMode;
@@ -4835,13 +4836,6 @@ bindEvents();
 initAppScreenGallery();
 const webConfigReady = loadFirebaseWebConfig();
 fetchConciergeBookingUrls();
-fetchLiveExchangeStatus().then(() => {
-  if (isLiveExchangeMode() && getSelectedLiveVenueInfo().configured) {
-    syncLiveExchangeAccount({ silent: true });
-  } else {
-    renderPaperDesk();
-  }
-});
 refreshMarkets();
 setInterval(refreshMarkets, 60_000);
 setInterval(renderPaperDesk, 10_000);

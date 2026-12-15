@@ -1,6 +1,6 @@
 # LG Digital — Google Play Store Launch Kit (v2.5.20)
 
-Ready-to-paste copy, Play Console form answers, asset specs, and launch checklist for **LG Digital** (`com.aistudio.lgdigital.kxrmqp`, `versionCode 47`, `versionName 2.5.20`).
+Draft listing copy, declarations to verify against the signed build, asset specs, and launch checklist for **LG Digital** (`com.aistudio.lgdigital.kxrmqp`, `versionCode 47`, `versionName 2.5.20`).
 
 ---
 
@@ -18,21 +18,17 @@ Non-custodial crypto portfolio desk with adaptive risk controls & paper trading
 
 ### Full Description
 ```text
-LG Digital is a non-custodial cryptocurrency portfolio desk and automated risk-management companion for Android. Practice strategies in Paper Simulation mode with live market prices, or connect your own read-and-trade-only exchange API keys (Kraken Pro, Coinbase Advanced, KuCoin, Bitstamp, Binance Spot, Gemini, NDAX Canada, or non-custodial dYdX v4) directly from your device.
-
+LG Digital is a non-custodial cryptocurrency portfolio and mining analysis app for Android. Use Paper Simulation to practice with market data without sending orders. The public release does not place real trades. Exchange connection and market coverage vary by venue and account.
 KEY CAPABILITIES
 
 • Paper Simulation & Strategy Backtesting
 Test moving-average crossovers, momentum, RSI, Bollinger, and adaptive strategy profiles against real-time spot feeds before risking capital. Track realized and unrealized P&L across custom sub-portfolios.
 
-• Adaptive Autopilot & Protective Exit Controls
-Configure per-asset stop-loss, trailing stop, take-profit, and portfolio drawdown limits. When a max-drawdown guard is reached, LG Digital enters Exit-Only mode—blocking new buy entries while keeping protective exit monitoring active for existing holdings.
+• Paper Autopilot & Simulated Risk Controls
+Explore simulated stop-loss, trailing stop, take-profit, and portfolio drawdown controls. These are paper safeguards, not orders held at an exchange.
 
-• Exchange-Native Risk & Execution Safeguards
-Arm optional exchange-native resting stop-loss orders on Kraken Pro so downside protection remains active even if your device loses power or connectivity. Pre-trade live spread checks help guard entries against wide order-book slippage.
-
-• Hardware-Backed Local Security
-Your exchange API credentials stay encrypted locally on your device using Android Keystore AES-256-GCM and are never uploaded to LG Digital servers. Optional biometric lock protects live order controls.
+• Optional Exchange Connections
+Kraken Pro, Coinbase Advanced, and Ndax Canada are the supported setup targets. Use read-only permissions for balance checks. Do not enable withdrawals.
 
 • AI Market Research & Portfolio Insights
 Use built-in AI briefings to review technical structure, volatility regimes, and risk exposure across your watchlist and holdings.
@@ -52,10 +48,10 @@ LG Digital is a non-custodial software tool and does not hold, custody, or trans
 
 ### What's New (Release Notes — v2.5.20, 456 / 500 chars)
 ```text
-• Added Beginner's 5-Step Start-Here Guide with interactive walkthroughs and trade-only API setup (Withdrawals OFF).
-• Upgraded Kraken Pro stop-loss safety checks, Coinbase Advanced CDP JWT auth, NDAX live market gateway, and automatic regional-restriction handling.
-• Added Built-in NiceHash Web Portal, live pool & ASIC calculators, and live AI Market Desk chat.
-• Hardened on-device AES-256 vault backup exclusion rules for Android 12–16.
+• Updated the supported exchange catalog to Kraken Pro, Coinbase Advanced, and Ndax Canada.
+• Practice with Paper Mode and simulated risk controls.
+• Explore mining profitability and pool comparison tools.
+• The public build does not enable live order execution.
 ```
 
 ---
@@ -67,7 +63,7 @@ LG Digital is a non-custodial software tool and does not hold, custody, or trans
 - **Privacy Policy URL:** `https://lg-digital.ca/privacy`
 - **Account Deletion URL:** `https://lg-digital.ca/delete-account`
 - **Terms & Risk Disclosure URL:** `https://lg-digital.ca/terms`
-- **Support Email:** `support@lg-digital.ca`
+- **Support Email:** `lyle.gough@lg-digital.ca`
 - **Feature Graphic Asset:** `play_store/feature_graphic_1024x500.png` (exact `1024 × 500` 24-bit PNG, no alpha)
 - **App Icon Asset:** `play_store/app_icon_512x512.png` (exact `512 × 512` 32-bit PNG)
 
@@ -98,9 +94,10 @@ Answer from **actual app behavior**, not aspirational marketing copy.
 
 ## 4. Play Console — Financial Features Declaration
 
-- **Financial Features Selection:** Select **Cryptocurrency exchange / trading software** (non-custodial client). Do **not** claim “no financial features” — the app supports paper trading, live trade-only API execution, subscriptions, and portfolio analytics.
-- **Pasteable Explanation (if prompted for details):**
-  > LG Digital is a **non-custodial** cryptocurrency portfolio and risk-management desk. It does not hold, custody, pool, transmit, or exchange user funds, and does not provide custodial wallets, lending, credit, or investment advice. Users may practice in Paper Simulation mode or connect their own pre-existing Kraken Pro, Coinbase Advanced, KuCoin, Bitstamp, Binance Spot, Gemini, NDAX Canada, or non-custodial dYdX v4 accounts via trade-only API keys (withdrawals disabled) or read-only wallet addresses stored only in local Android Keystore encryption on the device. Optional Google Play subscriptions unlock membership tiers. Adaptive Miner provides remote read-only pool/hardware monitoring and educational calculators only — LG Digital never mines cryptocurrency on the phone. Authorized NiceHash checkout (when enabled) opens official NiceHash URLs after quote/spend-cap checks; LG never calls NiceHash private order, pool-switch, or withdrawal APIs.
+- **Financial Features:** Complete the [Google Play Financial Features declaration](https://support.google.com/googleplay/android-developer/answer/13849271) using the exact signed public build and its actual features. Do not claim live execution for this candidate, and do not treat simulation or balance display as exchange execution.
+- **Description for review (verify before submission):**
+  > LG Digital is a non-custodial cryptocurrency portfolio and mining analysis app. The public build provides Paper Simulation, market data and mining calculators; it does not place live orders or hold or transmit users’ funds. Any exchange connections in this build are read-only. The app does not mine cryptocurrency on the device.
+
 
 ---
 
@@ -111,7 +108,7 @@ Answer from **actual app behavior**, not aspirational marketing copy.
 - **Foreground Service Type:** `dataSync`
 - **User-Initiated & Visible:** Yes — starts **only** when the user explicitly toggles Background Autopilot ON, displays a persistent notification showing live status, and includes a 1-tap **Pause** action directly on the notification.
 - **Pasteable Justification:**
-  > Users can explicitly enable Background Adaptive Autopilot so the app continuously fetches live exchange market quotes and monitors existing cryptocurrency holdings against user-configured stop-loss, trailing-stop, take-profit, and drawdown thresholds while the screen is off or another app is open. Deferrable schedulers (such as WorkManager's 15-minute minimum interval) cannot execute timely protective exits during sudden crypto market volatility. A persistent notification stays visible at all times with live status and a one-tap Pause control so the user remains in full control.
+  > Users can explicitly enable Background Adaptive Autopilot so the app continuously fetches live exchange market quotes and monitors existing cryptocurrency holdings against user-configured stop-loss, trailing-stop, take-profit, and drawdown thresholds while the screen is off or another app is open, if supported by the verified public build. This monitors simulated activity; it does not execute exchange exits. A persistent notification stays visible at all times with live status and a one-tap Pause control so the user remains in full control.
 - **Demo Video Checklist (15–30 seconds if Play Console requests a video link):**
   1. Open LG Digital → switch to **Trade** or **Dashboard** in Paper Mode.
   2. Tap the **Background Autopilot** toggle ON.
@@ -143,7 +140,7 @@ PREMIUM / BILLING:
 3. No real exchange API keys are required for premium UI review.
 
 LIVE EXCHANGE TRADING:
-Locked until the reviewer enters their own trade-only API keys in Exchange Configuration (withdrawals off). Do not require funded accounts for approval — Paper Mode is sufficient for functional review.
+Not available in the public candidate. Do not enter a trade-enabled key or fund an account for the review.
 ```
 
 **Also attach:** a short Internal Testing video covering Paper Mode entry, one paper order, Autopilot notification Pause, membership screen, and Delete Account confirmation dialog.
@@ -173,7 +170,7 @@ Every other required screen under **Policy → App content** in Google Play Cons
 
 1. **Deploy `web/` to `lg-digital.ca`**
    - Verify `https://lg-digital.ca/privacy`, `https://lg-digital.ca/terms`, `https://lg-digital.ca/delete-account`, `https://lg-digital.ca/tools`, `https://lg-digital.ca/hashrate-lab`, `https://lg-digital.ca/share`, and `https://lg-digital.ca/healthz` all return HTTP `200` (with `"version": "2.5.20"` on `/healthz`).
-   - Confirm `support@lg-digital.ca` receives mail cleanly.
+   - Confirm `lyle.gough@lg-digital.ca` receives mail cleanly.
    - Keep `/api/live/order` and `/api/live/account` gated by `LG_LIVE_API_TOKEN` or owner auth — do not expose funded server keys publicly.
 2. **Export & Sign Release AAB**
    - Build `bundleRelease` with your **Play upload keystore** (never commit keystores).
@@ -200,7 +197,7 @@ Every other required screen under **Policy → App content** in Google Play Cons
    - Background Autopilot notification + Pause
    - Adaptive Miner calculators (confirm no on-device mining claims in UI)
 6. **Organization profile**
-   - D-U-N-S, business address, `https://lg-digital.ca`, `support@lg-digital.ca`, Payments profile.
+   - D-U-N-S, business address, `https://lg-digital.ca`, `lyle.gough@lg-digital.ca`, Payments profile.
 
 ---
 
