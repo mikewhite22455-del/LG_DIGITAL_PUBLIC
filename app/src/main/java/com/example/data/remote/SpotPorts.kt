@@ -10,6 +10,15 @@ internal fun JSONObject.identifier(key:String) = get(key).toString().also {
     require(it != "null" && it.matches(Regex("[A-Za-z0-9-]{1,80}")))
 }
 internal fun JSONArray.rows() = List(length()) { getJSONObject(it) }
+
+/** Coinbase puts the page token under pagination, not on the response root. */
+internal fun coinbaseProductCursor(page: JSONObject): String? {
+    val pagination = page.optJSONObject("pagination") ?: return null
+    if (!pagination.optBoolean("has_next", false)) return null
+    val next = pagination.optString("next_cursor")
+    if (next.isBlank()) error("Coinbase product list did not include the next page")
+    return next
+}
 internal fun SpotSignal.product(separator:String) = asset + separator + fiat.name
 
 internal class KrakenSpot(override val binding:String,
@@ -79,22 +88,25 @@ internal class CoinbaseSpot(override val binding:String, private val portfolio:S
     fun onlineFiatSpot(): List<JSONObject> {
         val out = mutableListOf<JSONObject>()
         val seen = mutableSetOf<String>()
-        var path = "products?product_type=SPOT&limit=250"
+        var cursor: String? = null
         repeat(20) {
+            val path = buildString {
+                append("products?product_type=SPOT&limit=250")
+                if (!cursor.isNullOrBlank()) append("&cursor=").append(java.net.URLEncoder.encode(cursor, "UTF-8"))
+            }
             val page = call("GET", path, null)
-            val products = page.optJSONArray("products") ?: return out
+            val products = page.optJSONArray("products") ?: error("Coinbase product list was empty")
             for (p in products.rows()) {
                 val quote = p.optString("quote_currency_id").ifBlank { p.optString("quote_currency") }
                 if (quote !in setOf("CAD", "USD")) continue
                 val id = p.optString("product_id")
                 if (id.isNotBlank() && seen.add(id)) out += p
             }
-            if (!page.optBoolean("has_next", false)) return out
-            val cursor = page.optString("cursor")
-            if (cursor.isBlank() || !seen.add("cursor:$cursor")) return out
-            path = "products?product_type=SPOT&limit=250&cursor=" + java.net.URLEncoder.encode(cursor, "UTF-8")
+            val next = coinbaseProductCursor(page) ?: return out
+            if (!seen.add("cursor:$next")) error("Coinbase product list repeated a page")
+            cursor = next
         }
-        return out
+        error("Coinbase product list was longer than expected")
     }
     override suspend fun funds():Funds {
         val time = System.currentTimeMillis()

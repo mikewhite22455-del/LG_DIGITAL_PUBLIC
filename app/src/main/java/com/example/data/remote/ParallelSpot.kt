@@ -16,6 +16,21 @@ internal fun selectSpotProducts(ranked:List<Triple<String,String,String>>, reque
     if (requested == null) ranked.take(24)
     else ranked.filter { it.second in requested }.distinctBy { it.second }
 
+/** Full-catalog checks price one liquid pair. A typed list still prices every requested asset. */
+internal fun ndaxFeeProbeAssets(listed: List<String>, everyMarket: Boolean): List<String> {
+    val unique = listed.distinct()
+    if (!everyMarket) return unique
+    val preferred = listOf("BTC", "ETH", "SOL").filter { it in unique }
+    if (preferred.isNotEmpty()) return preferred
+    return unique.take(1)
+}
+
+internal fun ndaxFeeRate(productId: Int, base: Int, quote: Int, fee: D, price: D): D = when (productId) {
+    base -> fee
+    quote -> fee.divide(price, 16, java.math.RoundingMode.UP)
+    else -> error("Unknown fee product")
+}
+
 /** Null selection means every listed base. Fiat and stablecoin symbols are never bases. */
 internal fun tradableBase(asset: String, selected: Set<String>?): Boolean {
     val clean = asset.trim().uppercase()

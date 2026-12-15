@@ -94,7 +94,9 @@ internal object SpotPreflight {
                         oms,account,positions,call ->
                         val products = mutableMapOf<Int,String>()
                         val markets = mutableListOf<VerifiedMarket>()
+                        val listed = mutableListOf<JSONObject>()
                         var rate = D.ZERO
+                        var feeKnown = false
                         val start = System.currentTimeMillis()
                         val rows=call("GetInstruments",JSONObject().put("OMSId",oms)) as JSONArray
                         for (raw in rows.rows()) {
@@ -102,28 +104,34 @@ internal object SpotPreflight {
                             val asset=p.optString("product1symbol")
                             val q=Fiat.values().find{it.name==p.optString("product2symbol")} ?: continue
                             if (!tradableBase(asset, assets) || p.optString("sessionstatus") !in setOf("Running","1")) continue
+                            listed += p
+                        }
+                        val probes = ndaxFeeProbeAssets(listed.map { it.optString("product1symbol") }, assets == null).toSet()
+                        for (p in listed) {
+                            val asset=p.optString("product1symbol")
+                            val q=Fiat.values().find{it.name==p.optString("product2symbol")} ?: continue
                             val id=p.getInt("instrumentid")
                             val base=p.getInt("product1")
                             val quote=p.getInt("product2")
                             products[base]=asset
                             products[quote]=q.name
+                            val market = runCatching { VerifiedMarket(venue,asset,q,id.toString(),p.money("priceincrement"),
+                                p.money("quantityincrement"),p.money("minimumquantity"),D.ZERO) }
+                            if (market.isFailure) { if (assets == null) continue else throw market.exceptionOrNull()!! }
+                            if (assets == null && asset !in probes) { markets += market.getOrThrow(); continue }
                             val level=(call("GetLevel1",JSONObject().put("OMSId",oms).put("InstrumentId",id)) as JSONObject).withNdaxMarketKeys()
                             val price=runCatching { level.money("bestoffer") }.getOrDefault(D.ZERO)
-                            if (assets == null) { if (price<=D.ZERO) continue } else require(price>D.ZERO)
+                            if (price<=D.ZERO) { if (assets == null) { markets += market.getOrThrow(); continue } else require(price>D.ZERO) }
                             val request=JSONObject().put("OMSId",oms).put("AccountId",account).put("InstrumentId",id)
                                 .put("ProductId",base).put("Amount",1).put("Price",price)
                                 .put("OrderType",2).put("MakerTaker",2).put("Side",0)
                             val estimate=runCatching { (call("GetOrderFee",request) as JSONObject).withNdaxMarketKeys() }.getOrNull()
-                            if (estimate == null) { if (assets == null) continue else error("NDAX fee unavailable for $asset") }
-                            val fee=estimate.money("orderfee")
-                            rate=maxOf(rate,when(estimate.getInt("productid")) {
-                                base -> fee
-                                quote -> fee.divide(price,16,java.math.RoundingMode.UP)
-                                else -> error("Unknown fee product")
-                            })
-                            markets += VerifiedMarket(venue,asset,q,id.toString(),p.money("priceincrement"),
-                                p.money("quantityincrement"),p.money("minimumquantity"),D.ZERO)
+                            if (estimate == null) { if (assets == null) { markets += market.getOrThrow(); continue } else error("NDAX fee unavailable for $asset") }
+                            rate=maxOf(rate,ndaxFeeRate(estimate.getInt("productid"), base, quote, estimate.money("orderfee"), price))
+                            feeKnown = true
+                            markets += market.getOrThrow()
                         }
+                        if (assets == null) require(feeKnown) { "NDAX fee unavailable" }
                         val amounts=positions.associate { it.symbol to D.valueOf(it.amount)-D.valueOf(it.hold) }
                         require(amounts.size==positions.size)
                         val binding="ndax:$user:${c.ndaxApiKey}:$oms:$account".digest()

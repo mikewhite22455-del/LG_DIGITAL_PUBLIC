@@ -19,6 +19,18 @@ class ParallelSpotTest {
         assertEquals(rows.takeLast(2),selectSpotProducts(rows,setOf("BTC-CAD","BTC-USD")))
         assertTrue(selectSpotProducts(rows,emptySet()).isEmpty())
     }
+    @Test fun fullCatalogPricesALiquidPairAndFollowsTheCoinbasePageToken() {
+        val listed = listOf("DOGE", "BTC", "SHIB", "ETH")
+        assertEquals(listOf("BTC", "ETH"), ndaxFeeProbeAssets(listed, true))
+        assertEquals(listOf("DOGE"), ndaxFeeProbeAssets(listOf("DOGE", "SHIB"), true))
+        assertEquals(listed, ndaxFeeProbeAssets(listed, false))
+        assertEquals(D("0.002"), ndaxFeeRate(1, 1, 2, D("0.002"), D("100")))
+        assertEquals(D("0.0100000000000000"), ndaxFeeRate(2, 1, 2, D.ONE, D("100")))
+        val more = JSONObject("""{"pagination":{"has_next":true,"next_cursor":"abc"}}""")
+        assertEquals("abc", coinbaseProductCursor(more))
+        val done = JSONObject("""{"has_next":true,"cursor":"ignored","pagination":{"has_next":false,"next_cursor":"abc"}}""")
+        assertNull(coinbaseProductCursor(done))
+    }
     @Test fun everyListedBaseStaysEligibleUntilAListIsChosen() {
         assertTrue(tradableBase("ada", null))
         assertFalse(tradableBase("USDC", null))
