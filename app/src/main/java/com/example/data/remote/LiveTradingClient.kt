@@ -558,10 +558,9 @@ class LiveTradingClient(
     private fun readNdaxPositions(
         userId: String,
         apiKey: String,
-        apiSecret: String
+        secret: String
     ): List<NdaxReadOnlyGateway.Position> =
-        NdaxReadOnlyGateway(ndaxSocketFactory ?: client, "LGDigital-Android/${BuildConfig.VERSION_NAME}")
-            .readPositions(userId, apiKey, apiSecret)
+        ndaxAccountGateway(ndaxSocketFactory ?: client).readPositions(userId, apiKey, secret)
 
     private fun testNdaxConnection(stored: EncryptedExchangeCredentials): String {
         val positions = readNdaxPositions(

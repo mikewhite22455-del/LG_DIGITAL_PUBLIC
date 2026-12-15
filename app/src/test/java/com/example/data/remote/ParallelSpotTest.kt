@@ -19,6 +19,34 @@ class ParallelSpotTest {
         assertEquals(rows.takeLast(2),selectSpotProducts(rows,setOf("BTC-CAD","BTC-USD")))
         assertTrue(selectSpotProducts(rows,emptySet()).isEmpty())
     }
+    @Test fun ndaxBalanceCheckSeparatesAmbiguityFromAccountCredentials() {
+        val cad = NdaxReadOnlyGateway.Position("CAD", 100.0, 25.0)
+        val btc = NdaxReadOnlyGateway.Position("BTC", 0.5, 0.0)
+        val funds = checkedNdaxFunds(listOf(cad, btc), 123L)
+        assertEquals(0, D("75").compareTo(funds.available.getValue("CAD")))
+        assertEquals(123L, funds.timestamp)
+        val failure = assertThrows(NdaxCheckFailure::class.java) {
+            checkedNdaxFunds(listOf(cad, btc, cad), 123L)
+        }
+        assertEquals(NdaxCheckStage.BALANCES, failure.stage)
+    }
+
+    @Test fun ndaxCadDiscoveryRejectsUnsafeOrUnselectedMarkets() {
+        val valid = JSONObject("""{"InstrumentId":4,"Product1":1,"Product2":2,"Product1Symbol":" btc ",
+            "Product2Symbol":" cad ","SessionStatus":"RUNNING","PriceIncrement":0.01,
+            "QuantityIncrement":0.00000001,"MinimumQuantity":0.00001}""")
+        val row = requireNotNull(readNdaxCadMarket(valid, setOf("BTC")))
+        assertEquals(Fiat.CAD, row.market.quote)
+        assertEquals("BTC", row.market.asset)
+        assertEquals(4, row.id)
+        assertNull(readNdaxCadMarket(valid, setOf("ETH")))
+        assertNull(readNdaxCadMarket(JSONObject(valid.toString()).put("Product2Symbol", "USD"), setOf("BTC")))
+        assertNull(readNdaxCadMarket(JSONObject(valid.toString()).put("SessionStatus", 2), setOf("BTC")))
+        assertNull(readNdaxCadMarket(JSONObject(valid.toString()).put("PriceIncrement", 0), setOf("BTC")))
+        val missingLimit = JSONObject(valid.toString()).apply { remove("MinimumQuantity") }
+        assertNull(readNdaxCadMarket(missingLimit, setOf("BTC")))
+    }
+
     @Test fun noFallbackToOtherCashOrStablecoins() {
         val balances=mapOf("CAD" to D.TEN,"USDC" to D.ONE)
         assertEquals("CAD 10.00 · free cash",cashStatus(Fiat.CAD,true,balances))
