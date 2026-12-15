@@ -26,11 +26,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.Gavel
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.MailOutline
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Warning
@@ -65,6 +67,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.BuildConfig
 import com.example.R
+import com.example.core.SupportDiagnostics
 import com.example.domain.models.ConnectedExchange
 import com.example.ui.components.GlassPanelCard
 import com.example.ui.components.GoldMetallicButton
@@ -104,6 +107,7 @@ fun SecureSettingsScreen(
     }
     val supportedExchangeNames = supportedExchanges.joinToString(", ") { it.displayName }
     var updateOpenError by remember { mutableStateOf<String?>(null) }
+    var diagnosticsFeedback by remember { mutableStateOf<String?>(null) }
 
     var showLegalDisclosureDialog by remember { mutableStateOf(false) }
     var legalInitialTab by remember { mutableStateOf(LegalDisclosureTab.PRIVACY) }
@@ -385,6 +389,101 @@ fun SecureSettingsScreen(
                                     style = MaterialTheme.typography.bodySmall,
                                     color = LgColors.Crimson,
                                     modifier = Modifier.testTag("secure_settings_update_error")
+                                )
+                            }
+                        }
+                    }
+
+                    // 2B. 1-Tap Support & Diagnostics
+                    GlassPanelCard(
+                        highlightBorder = LgColors.Gold.copy(alpha = 0.45f),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.settings_support_diagnostics_title),
+                                style = TabLabelTextStyle,
+                                color = LgColors.GoldBright
+                            )
+                            Text(
+                                text = stringResource(R.string.settings_support_diagnostics_body),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = LgColors.InkSecondary
+                            )
+                            GoldMetallicButton(
+                                text = stringResource(R.string.settings_send_diagnostics_button),
+                                onClick = {
+                                    val snapshot = SupportDiagnostics.collect(
+                                        context = context,
+                                        configuredExchangeCount = configuredExchangeCount,
+                                        cloudSyncSignedIn = isSignedIn,
+                                        biometricLockEnabled = biometricLockEnabled,
+                                        autoVerifyExchangesEnabled = autoVerifyExchangesEnabled,
+                                        lastStatusNote = statusMessage
+                                    )
+                                    val openedMail = SupportDiagnostics.openDiagnosticsEmail(context, snapshot)
+                                    diagnosticsFeedback = if (openedMail) {
+                                        "Opened email draft to support@lg-digital.ca (no API secrets included)."
+                                    } else {
+                                        "No email app found — diagnostics copied to clipboard. Paste into an email to support@lg-digital.ca."
+                                    }
+                                },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 48.dp)
+                                    .testTag("secure_settings_send_diagnostics_button")
+                            )
+                            OutlinedButton(
+                                onClick = {
+                                    val snapshot = SupportDiagnostics.collect(
+                                        context = context,
+                                        configuredExchangeCount = configuredExchangeCount,
+                                        cloudSyncSignedIn = isSignedIn,
+                                        biometricLockEnabled = biometricLockEnabled,
+                                        autoVerifyExchangesEnabled = autoVerifyExchangesEnabled,
+                                        lastStatusNote = statusMessage
+                                    )
+                                    val copied = SupportDiagnostics.copyReportToClipboard(
+                                        context = context,
+                                        reportText = SupportDiagnostics.buildReportText(snapshot)
+                                    )
+                                    diagnosticsFeedback = if (copied) {
+                                        "Diagnostics copied to clipboard (version, Android OS, and connection state only)."
+                                    } else {
+                                        "Unable to access clipboard on this device."
+                                    }
+                                },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 48.dp)
+                                    .testTag("secure_settings_copy_diagnostics_button")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.ContentCopy,
+                                    contentDescription = stringResource(R.string.settings_copy_diagnostics_cd),
+                                    tint = LgColors.Turquoise,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.size(8.dp))
+                                Text(
+                                    text = stringResource(R.string.settings_copy_diagnostics_button),
+                                    color = LgColors.Turquoise,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            diagnosticsFeedback?.let { feedback ->
+                                Text(
+                                    text = feedback,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = LgColors.Turquoise,
+                                    modifier = Modifier.testTag("secure_settings_diagnostics_feedback")
                                 )
                             }
                         }

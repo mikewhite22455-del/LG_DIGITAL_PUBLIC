@@ -33,4 +33,9 @@
     <string name="widget_portfolio_desc">Live portfolio equity, 24h P&amp;L, and pinned Kraken prices.</string>
     <string name="widget_ticker_label">LG Kraken Ticker Strip</string>
     <string name="widget_ticker_desc">Live 4-coin Kraken price ticker bar for your Android home screen.</string>
+    <string name="settings_support_diagnostics_title">SUPPORT &amp; DIAGNOSTICS</string>
+    <string name="settings_support_diagnostics_body">Need help or spotted a bug? Send a 1-tap diagnostic summary (app version, Android model, and connection status) to support@lg-digital.ca. Your API keys, balances, and wallet addresses are never included.</string>
+    <string name="settings_send_diagnostics_button">SEND SUPPORT DIAGNOSTICS</string>
+    <string name="settings_copy_diagnostics_button">COPY DIAGNOSTICS SUMMARY</string>
+    <string name="settings_copy_diagnostics_cd">Copy support diagnostics summary</string>
 </resources>

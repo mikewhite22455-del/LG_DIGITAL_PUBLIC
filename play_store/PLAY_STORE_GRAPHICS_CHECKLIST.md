@@ -1,16 +1,17 @@
-# LG Digital — Google Play Store Graphics & Screenshots Checklist (v2.5.14)
+# LG Digital — Google Play Store Graphics & Screenshots Checklist (v2.5.19)
 
-Your two core Play Store branding assets are already generated and verified in `/play_store/`:
-- **App Icon (`512 × 512` PNG):** `play_store/app_icon_512x512.png` — Brushed gold `LG` monogram on a dark obsidian cyan-circuit hex emblem. Ready to upload as-is.
-- **Feature Graphic (`1024 × 500` PNG):** `play_store/feature_graphic_1024x500.png` — Dark obsidian canvas, gold `LG DIGITAL` wordmark, Risk-Guard shield, and candlestick trend art. Ready to upload as-is.
+Your Play Store branding assets and all 8 framed phone screenshots are generated and verified in `/play_store/`:
+- **App Icon (`512 × 512` 8-bit RGBA PNG):** `play_store/app_icon_512x512.png` — Brushed gold `LG` monogram on a dark obsidian cyan-circuit hex emblem. Ready to upload as-is.
+- **Feature Graphic (`1024 × 500` 8-bit RGB PNG):** `play_store/feature_graphic_1024x500.png` — Dark obsidian canvas, gold `LG DIGITAL` wordmark, Risk-Guard shield, and candlestick trend art. Ready to upload as-is.
+- **8 Framed Phone Screenshots (`1080 × 1920` 8-bit RGB PNG):** Ready in `play_store/screenshots/framed/01_...` through `08_...`.
 
 ---
 
-## 1. The Exact 8 Phone Screenshots to Capture (In Recommended Order)
+## 1. The Exact 8 Phone Screenshots (Verified & Ready in `play_store/screenshots/framed/`)
 
-Google Play allows up to **8 phone screenshots** (`9:16` portrait, recommended `1080 × 1920 px` or `1242 × 2208 px`, PNG or JPEG, max 8 MB each). The **first 3 screenshots** appear directly in search results and drive ~80% of installs—make them your strongest value props.
+Google Play allows up to **8 phone screenshots** (`9:16` portrait, recommended `1080 × 1920 px`, PNG or JPEG, max 8 MB each). The **first 3 screenshots** appear directly in search results and drive ~80% of installs—make them your strongest value props.
 
-| # | Screen in LG Digital (v2.5.14) | Top Headline Overlay (Short & Punchy) | Sub-Caption Overlay | Capture Checklist |
+| # | Screen in LG Digital (v2.5.19) | Top Headline Overlay (Short & Punchy) | Sub-Caption Overlay | Capture Checklist |
 |---|---|---|---|---|
 | **1** | **Dashboard (Paper Mode ON)** | `Practice Before You Risk` | `Live market quotes & Paper Simulation — zero API keys needed` | Show Paper Mode badge clearly, live BTC/ETH/SOL prices, and the clean dark theme. |
 | **2** | **Beginner's 5-Step Start-Here Guide** | `New to Crypto? Start Here` | `5 guided steps from online banking to Trade-Only APIs` | Expand Step 2 (Supported Exchanges) or Step 5 (API Video) so users immediately see the structured beginner roadmap. |
@@ -48,9 +49,9 @@ Google Play increasingly promotes apps with large-screen screenshots:
 ## 4. Google Play Graphics Compliance Audit (Before Uploading)
 
 Check every single screenshot against these strict Play Policy rules so review passes on the first try:
-- [ ] **No guaranteed profit or ROI promises** (e.g., never write *"Make $500/day"*, *"Guaranteed wins"*, or *"100% profitable"*).
-- [ ] **No banned Play Store buzzwords** in image text (`#1`, `Best`, `Free`, `Top Rated`, `Download Now`, `Limited Time`).
-- [ ] **No real personal account data, real API keys, email addresses, or live fiat balances** visible anywhere in screenshots—capture everything in **Paper Mode** or blank demo states.
-- [ ] **No "Phone Mining" implication**—on Miner/NiceHash screenshots, keep copy focused on *remote pool tracking, calculators, and official web portal* (never imply the phone mines crypto).
-- [ ] **No third-party trademarks implying official ownership**—frame exchange and NiceHash names accurately as *"Compatible with..."* or *"Connect your existing account"*.
+- [x] **No guaranteed profit or ROI promises** (e.g., never write *"Make $500/day"*, *"Guaranteed wins"*, or *"100% profitable"*).
+- [x] **No banned Play Store buzzwords** in image text (`#1`, `Best`, `Free`, `Top Rated`, `Download Now`, `Limited Time`).
+- [x] **No real personal account data, real API keys, email addresses, or live fiat balances** visible anywhere in screenshots—captured in **Paper Mode** / clean demo states.
+- [x] **No "Phone Mining" implication**—on Miner/NiceHash screenshots, copy focuses on *remote pool tracking, calculators, and official web portal*.
+- [x] **No third-party trademarks implying official ownership**—exchange and NiceHash names framed accurately as *"Compatible with..."* / *"Connect your existing account"*.
 - [ ] **Video Preview (Optional YouTube link):** If you add a Play Store promo video later, upload a 30–45 second landscape (`16:9`) walkthrough to YouTube with ads disabled and zero copyrighted background music.

@@ -4771,8 +4771,50 @@ function bindEvents() {
       closeRebalanceModal();
       closeOrderDetailModal();
       closeLiveOrderConfirmModal();
-      $("specs-modal").hidden = true;
+      const specsModal = $("specs-modal");
+      if (specsModal) specsModal.hidden = true;
+      const lightbox = $("screen-lightbox");
+      if (lightbox) lightbox.hidden = true;
     }
+  });
+}
+
+function initAppScreenGallery() {
+  const cards = Array.from(document.querySelectorAll(".app-screen-card"));
+  const lightbox = $("screen-lightbox");
+  const img = $("screen-lightbox-img");
+  const title = $("screen-lightbox-title");
+  const prevBtn = $("screen-lightbox-prev");
+  const nextBtn = $("screen-lightbox-next");
+  const closeBtn = $("screen-lightbox-close");
+  if (!cards.length || !lightbox || !img || !title) return;
+
+  let activeIdx = 0;
+
+  function showIndex(idx) {
+    activeIdx = ((idx % cards.length) + cards.length) % cards.length;
+    const card = cards[activeIdx];
+    img.src = card.dataset.screenSrc || "";
+    img.alt = card.querySelector("img")?.alt || card.dataset.screenTitle || "LG Digital screenshot";
+    title.textContent = card.dataset.screenTitle || "";
+    lightbox.hidden = false;
+  }
+
+  cards.forEach((card, idx) => {
+    card.addEventListener("click", () => showIndex(idx));
+  });
+  prevBtn?.addEventListener("click", () => showIndex(activeIdx - 1));
+  nextBtn?.addEventListener("click", () => showIndex(activeIdx + 1));
+  closeBtn?.addEventListener("click", () => {
+    lightbox.hidden = true;
+  });
+  lightbox.addEventListener("click", event => {
+    if (event.target === lightbox) lightbox.hidden = true;
+  });
+  document.addEventListener("keydown", event => {
+    if (lightbox.hidden) return;
+    if (event.key === "ArrowLeft") showIndex(activeIdx - 1);
+    else if (event.key === "ArrowRight") showIndex(activeIdx + 1);
   });
 }
 
@@ -4790,6 +4832,7 @@ renderMinerCategories();
 renderAllPricing();
 renderPaperDesk();
 bindEvents();
+initAppScreenGallery();
 const webConfigReady = loadFirebaseWebConfig();
 fetchConciergeBookingUrls();
 fetchLiveExchangeStatus().then(() => {
