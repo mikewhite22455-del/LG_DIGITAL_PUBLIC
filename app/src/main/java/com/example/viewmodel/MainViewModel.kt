@@ -4214,15 +4214,23 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             try {
                 val ctx = getApplication<Application>().applicationContext
                 val rebalanceGeneration = credentialGeneration
+                val targetRoute = _tradeState.value.liveExecutionRoute
+                val targetExchange = when (targetRoute) {
+                    LiveExecutionRoute.KRAKEN_DIRECT -> ConnectedExchange.KRAKEN
+                    LiveExecutionRoute.COINBASE_DIRECT -> ConnectedExchange.COINBASE
+                    LiveExecutionRoute.NDAX_DIRECT -> ConnectedExchange.NDAX
+                    else -> ConnectedExchange.KRAKEN
+                }
                 fun canRebalance(): Boolean {
                     val current = _tradeState.value
                     return rebalanceGeneration == credentialGeneration && current.executionMode == ExecutionMode.LIVE &&
-                        current.liveExecutionRoute == LiveExecutionRoute.KRAKEN_DIRECT &&
+                        current.liveExecutionRoute == targetRoute &&
+                        targetRoute.supported &&
                         !AutopilotConfigStore.isManualEntriesHalted(ctx) &&
                         !current.autopilotTelemetry.drawdownLockActive &&
                         !_vaultState.value.account.autopilotRunning
                 }
-                check(canRebalance()) { "Rebalance unavailable. Check live Kraken mode, Autopilot and risk locks." }
+                check(canRebalance()) { "Rebalance unavailable. Check live ${targetRoute.shortBadge} mode, Autopilot and risk locks." }
                 val creds = credentialStore.getCredentials()
                 val targets = _labsState.value.rebalanceTargets
                 require(ExecutionChecks.validTargets(targets.map { it.symbol to it.targetPct })) {
@@ -4247,7 +4255,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
                 val spotPriceMap = mergedMap.mapValues { it.value.priceUsd }
                 val freshSnap = liveTradingClient.fetchLiveAccountBalance(
-                    route = LiveExecutionRoute.KRAKEN_DIRECT,
+                    route = targetRoute,
                     stored = creds,
                     spotPricesUsd = spotPriceMap,
                     usdToCadRate = apiClient.optimizerFxRate()
@@ -4255,17 +4263,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     _labsState.update {
                         it.copy(
                             rebalanceInProgress = false,
-                            rebalanceStatusMessage = "Live Kraken sync failed: ${err.message ?: "Check Kraken API keys in Exchange Configuration."}"
+                            rebalanceStatusMessage = "Live ${targetRoute.shortBadge} sync failed: ${err.message ?: "Check API keys in Exchange Configuration."}"
                         )
                     }
                     return@launch
                 }
 
-                if (!freshSnap.isConfigured || !freshSnap.isSynced || freshSnap.route != LiveExecutionRoute.KRAKEN_DIRECT) {
+                if (!freshSnap.isConfigured || !freshSnap.isSynced || freshSnap.route != targetRoute) {
                     _labsState.update {
                         it.copy(
                             rebalanceInProgress = false,
-                            rebalanceStatusMessage = "Connect Kraken Pro API keys in Exchange Configuration to execute Live Rebalance."
+                            rebalanceStatusMessage = "Connect ${targetRoute.shortBadge} API keys in Exchange Configuration to execute Live Rebalance."
                         )
                     }
                     return@launch
@@ -4273,7 +4281,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
                 check(freshSnap.totalEquityUsd.isFinite() && freshSnap.totalEquityUsd > 0 &&
                     freshSnap.holdings.all { it.quantity == 0.0 || it.priceUsd.isFinite() && it.priceUsd > 0 }) {
-                    "Incomplete Kraken valuation. No rebalance submitted."
+                    "Incomplete ${targetRoute.shortBadge} valuation. No rebalance submitted."
                 }
                 check(canRebalance() && creds == _exchangeConfigState.value.credentials) { "Account changed. Refresh balances." }
                 _tradeState.update { it.copy(liveAccountSnapshot = freshSnap) }
@@ -4292,7 +4300,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     _labsState.update {
                         it.copy(
                             rebalanceInProgress = false,
-                            rebalanceStatusMessage = "Live Kraken portfolio is already within your ${driftPct.toInt()}% drift threshold."
+                            rebalanceStatusMessage = "Live ${targetRoute.shortBadge} portfolio is already within your ${driftPct.toInt()}% drift threshold."
                         )
                     }
                     return@launch
@@ -4303,7 +4311,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 var cashAvailable = freshSnap.availableCashUsd
                 val receipts = mutableListOf<com.example.domain.models.LiveOrderReceipt>()
 
-                // 1. Execute LIVE SELL legs first to unlock USD cash on Kraken
+                // 1. Execute LIVE SELL legs first to unlock cash on the selected exchange
                 for (sell in sells) {
                     if (failedCount > 0) break
                     val notional = if (RiskProfile.isUnlimited(risk.maxOrderUsd)) {
@@ -4317,8 +4325,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         break
                     }
                     val res = liveTradingClient.executeLiveOrder(
-                        route = LiveExecutionRoute.KRAKEN_DIRECT,
-                        connectedExchange = ConnectedExchange.KRAKEN,
+                        route = targetRoute,
+                        connectedExchange = targetExchange,
                         symbol = sell.symbol,
                         isBuy = false,
                         notionalUsd = notional,
@@ -4338,7 +4346,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 // Never spend projected sale proceeds. A later review must use a fresh balance.
                 val deferBuys = sells.isNotEmpty() && buys.isNotEmpty()
 
-                // 2. Execute LIVE BUY legs second using unlocked + existing USD cash
+                // 2. Execute LIVE BUY legs second using unlocked + existing cash
                 for (buy in buys) {
                     if (deferBuys || failedCount > 0) break
                     val requested = if (RiskProfile.isUnlimited(risk.maxOrderUsd)) {
@@ -4353,8 +4361,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         break
                     }
                     val res = liveTradingClient.executeLiveOrder(
-                        route = LiveExecutionRoute.KRAKEN_DIRECT,
-                        connectedExchange = ConnectedExchange.KRAKEN,
+                        route = targetRoute,
+                        connectedExchange = targetExchange,
                         symbol = buy.symbol,
                         isBuy = true,
                         notionalUsd = spend,
