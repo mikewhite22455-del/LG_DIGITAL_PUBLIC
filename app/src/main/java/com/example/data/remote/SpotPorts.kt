@@ -4,6 +4,7 @@ import org.json.JSONObject
 import org.json.JSONArray
 import java.math.BigDecimal as D
 import java.util.UUID
+import java.util.Locale
 
 internal fun JSONObject.money(key:String) = D(get(key).toString()).also { require(it >= D.ZERO) }
 internal fun JSONObject.identifier(key:String) = get(key).toString().also {
@@ -63,6 +64,24 @@ internal class KrakenSpot(override val binding:String,
     }
 }
 
+internal class CoinbaseHttpStatus(val code: Int) : IllegalStateException("Coinbase HTTP $code")
+
+internal data class CoinbaseSpotRules(val tick: D, val step: D, val minSize: D, val minCost: D)
+
+/** The order pair must be native: a USD alias mapped to a USDC book is not CAD or USD buying power. */
+internal fun coinbaseSpotRules(p: JSONObject, asset: String, quote: Fiat): CoinbaseSpotRules? {
+    if (p.optString("product_id") != "$asset-${quote.name}" ||
+        p.optString("product_type") != "SPOT" ||
+        p.optString("base_currency_id") != asset || p.optString("quote_currency_id") != quote.name ||
+        !p.optString("status").equals("online", ignoreCase = true) ||
+        listOf("is_disabled", "trading_disabled", "cancel_only", "post_only", "view_only", "auction_mode")
+            .any { p.optBoolean(it, false) }) return null
+    return CoinbaseSpotRules(p.money("price_increment"), p.money("base_increment"),
+        p.money("base_min_size"), p.money("quote_min_size")).also {
+        require(it.tick > D.ZERO && it.step > D.ZERO && it.minSize > D.ZERO)
+    }
+}
+
 internal class CoinbaseSpot(override val binding:String, private val portfolio:String,
     private val call:(String,String,JSONObject?)->JSONObject) : SpotPort {
     override val venue = SpotVenue.COINBASE
@@ -72,7 +91,11 @@ internal class CoinbaseSpot(override val binding:String, private val portfolio:S
         return p.identifier("portfolio_uuid")
     }
     fun tradingFee() = call("GET","transaction_summary",null).getJSONObject("fee_tier").money("taker_fee_rate")
-    fun product(id:String) = call("GET","products/$id",null)
+    fun product(id:String): JSONObject? = try {
+        call("GET","products/$id",null)
+    } catch (e: CoinbaseHttpStatus) {
+        if (e.code == 404) null else throw e
+    }
     override suspend fun funds():Funds {
         val time = System.currentTimeMillis()
         val permissions = call("GET","key_permissions",null)
@@ -131,7 +154,7 @@ internal class NdaxSpot(override val binding:String, private val oms:Int, privat
         val time = System.currentTimeMillis()
         val rows = positions()
         require(rows.distinctBy { it.symbol }.size==rows.size)
-        return Funds(rows.associate { it.symbol to D.valueOf(it.amount)-D.valueOf(it.hold) },time)
+        return Funds(rows.associate { it.symbol to it.available },time)
     }
     override suspend fun send(ticket:Ticket):String {
         val s = ticket.signal
@@ -151,30 +174,59 @@ internal class NdaxSpot(override val binding:String, private val oms:Int, privat
             o.getString("Side").uppercase()==ticket.signal.action.name)
         if(o.getString("OrderState") !in setOf("FullyExecuted","Canceled","Cancelled","Expired","Rejected")) return null
         val qty = o.money("QuantityExecuted")
+        require(qty <= ticket.size)
+        if (o.getString("OrderState") == "FullyExecuted") require(qty.compareTo(ticket.size) == 0)
         if(qty.signum()==0) return Settlement(D.ZERO,D.ZERO,D.ZERO,D.ZERO)
-        // Never infer the fee currency from the side of the order.
-        val fills = trades(params().put("StartIndex",0).put("Count",100)).rows()
-            .map { row -> JSONObject().apply { for(k in row.keys()) put(k.lowercase(),row.get(k)) } }
-            .filter { it.getLong("orderid")==orderId.toLong() }
-        if (fills.isEmpty()) return null
-        require(fills.distinctBy { it.getLong("tradeid") }.size==fills.size)
+        // Walk recent history in bounded pages. A page may overlap if new trades arrive.
+        // Never report a fill until the deduplicated quantities agree with order status.
+        var offset = 0
+        val pageSize = 100
+        val seen = mutableMapOf<Long, List<Any>>()
         var cost = D.ZERO
         var executed = D.ZERO
         var base = D.ZERO
         var quote = D.ZERO
-        for (f in fills) {
-            require(f.getInt("accountid")==account && f.getInt("omsid")==oms &&
-                f.getLong("clientorderid")==client(ticket) && f.getInt("instrumentid").toString()==ticket.signal.market)
-            executed += f.money("quantity")
-            cost += f.money("value")
-            val fee = f.money("fee")
-            if (fee.signum()>0) when (products.getValue(f.getInt("feeproductid"))) {
-                ticket.signal.asset -> base += fee
-                ticket.signal.fiat.name -> quote += fee
-                else -> error("Unrecognized fee currency")
+        repeat(5) {
+            val rows = trades(params().put("StartIndex",offset).put("Count",pageSize)).rows()
+            require(rows.size <= pageSize)
+            for (row in rows) {
+                val f = JSONObject()
+                for (k in row.keys()) {
+                    val key = k.lowercase(Locale.ROOT)
+                    require(!f.has(key))
+                    f.put(key, row.get(k))
+                }
+                if (f.getLong("orderid") != orderId.toLong()) continue
+                require(f.getInt("accountid") == account && f.getInt("omsid") == oms &&
+                    f.getLong("clientorderid") == client(ticket) &&
+                    f.getInt("instrumentid").toString() == ticket.signal.market &&
+                    f.getInt("side") == if (ticket.signal.action == Action.BUY) 0 else 1)
+                val tradeId = f.getLong("tradeid").also { require(it > 0) }
+                val quantity = f.money("quantity").also { require(it > D.ZERO) }
+                val value = f.money("value").also { require(it > D.ZERO) }
+                val fee = f.money("fee")
+                val currency = if (fee.signum() > 0) products.getValue(f.getInt("feeproductid")) else ""
+                val fingerprint = listOf(quantity.stripTrailingZeros(), value.stripTrailingZeros(),
+                    fee.stripTrailingZeros(), currency)
+                val prior = seen.putIfAbsent(tradeId, fingerprint)
+                if (prior != null) {
+                    require(prior == fingerprint)
+                    continue
+                }
+                executed += quantity
+                require(executed <= qty)
+                cost += value
+                when (currency) {
+                    ticket.signal.asset -> base += fee
+                    ticket.signal.fiat.name -> quote += fee
+                    "" -> Unit
+                    else -> error("Unrecognized fee currency")
+                }
             }
+            if (qty.compareTo(executed) == 0) return Settlement(qty,cost,quote,base)
+            if (rows.size < pageSize) return null
+            offset += rows.size
         }
-        if (qty.compareTo(executed)!=0) return null
-        return Settlement(qty,cost,quote,base)
+        return null
     }
 }

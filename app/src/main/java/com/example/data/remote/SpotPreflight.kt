@@ -18,6 +18,8 @@ internal class SpotPlan(
         require(markets.isNotEmpty() && markets.all { it.venue==venue && it.tick>D.ZERO &&
             it.step>D.ZERO && it.minSize>D.ZERO && it.minCost>=D.ZERO })
         require(fee >= D.ZERO && fee < D.ONE)
+        require(markets.distinctBy { it.asset to it.quote }.size == markets.size)
+        require(markets.distinctBy { it.market }.size == markets.size)
     }
     val limits = markets.associate { it.quote to QuoteLimits.full(fee) }
     fun summary():String {
@@ -67,13 +69,9 @@ internal object SpotPreflight {
                     for (asset in assets) for (q in Fiat.values()) {
                         ensureActive()
                         val id="$asset-$q"
-                        val p=runCatching { port.product(id) }.getOrNull() ?: continue
-                        if (p.optString("product_id")!=id || p.optString("product_type")!="SPOT" ||
-                            p.optString("status").lowercase()!="online" ||
-                            listOf("is_disabled","trading_disabled","cancel_only","post_only","view_only","auction_mode")
-                                .any { p.optBoolean(it,false) }) continue
-                        markets += VerifiedMarket(venue,asset,q,id,p.money("price_increment"),
-                            p.money("base_increment"),p.money("base_min_size"),p.money("quote_min_size"))
+                        val p = port.product(id) ?: continue
+                        val rules = coinbaseSpotRules(p, asset, q) ?: continue
+                        markets += VerifiedMarket(venue,asset,q,id,rules.tick,rules.step,rules.minSize,rules.minCost)
                     }
                     val fee = port.tradingFee()
                     SpotPlan(venue,port.binding,markets,port.funds(),fee,portfolio=profile)
@@ -95,8 +93,9 @@ internal object SpotPreflight {
                             val id=p.getInt("instrumentid")
                             val base=p.getInt("product1")
                             val quote=p.getInt("product2")
-                            products[base]=asset
-                            products[quote]=q.name
+                            require(id > 0 && base > 0 && quote > 0 && base != quote)
+                            require(products.putIfAbsent(base, asset).let { it == null || it == asset })
+                            require(products.putIfAbsent(quote, q.name).let { it == null || it == q.name })
                             val level=(call("GetLevel1",JSONObject().put("OMSId",oms).put("InstrumentId",id)) as JSONObject).withNdaxMarketKeys()
                             val price=level.money("bestoffer")
                             require(price>D.ZERO)
@@ -113,7 +112,7 @@ internal object SpotPreflight {
                             markets += VerifiedMarket(venue,asset,q,id.toString(),p.money("priceincrement"),
                                 p.money("quantityincrement"),p.money("minimumquantity"),D.ZERO)
                         }
-                        val amounts=positions.associate { it.symbol to D.valueOf(it.amount)-D.valueOf(it.hold) }
+                        val amounts=positions.associate { it.symbol to it.available }
                         require(amounts.size==positions.size)
                         val binding="ndax:$user:${c.ndaxApiKey}:$oms:$account".digest()
                         SpotPlan(venue,binding,markets,Funds(amounts,start),rate,oms=oms,account=account,products=products)

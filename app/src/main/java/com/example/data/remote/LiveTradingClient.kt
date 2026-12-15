@@ -1224,7 +1224,10 @@ class LiveTradingClient(
         val positions = readNdaxPositions(userId, apiKey, apiSecret)
         val availMap = mutableMapOf<String, Double>()
         val totalMap = mutableMapOf<String, Double>()
-        for ((symbol, amount, hold) in positions) {
+        for (position in positions) {
+            val symbol = position.symbol
+            val amount = position.amount
+            val hold = position.hold
             val asset = normalizeExchangeAsset(symbol)
             if (asset.isBlank() || amount <= 0.0) continue
             val avail = (amount - hold).coerceAtLeast(0.0)

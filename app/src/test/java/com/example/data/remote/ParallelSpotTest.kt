@@ -151,7 +151,7 @@ class ParallelSpotTest {
                     JSONObject("""{"status":"Accepted","OrderId":123}""")
                 }else JSONObject("""{"Account":2,"Instrument":5,"OrderId":123,"ClientOrderId":$client,"Side":"Buy","OrderState":"FullyExecuted","QuantityExecuted":"0.1"}""")
             },mapOf("BTCCAD" to 5),mapOf(6 to "BTC")){
-                JSONArray("""[{"orderId":123,"clientOrderId":$client,"accountId":2,"omsId":1,"instrumentId":5,"tradeId":4,"quantity":"0.1","value":"10","feeProductId":6,"fee":"0.0002"}]""")
+                JSONArray("""[{"orderId":123,"clientOrderId":$client,"accountId":2,"omsId":1,"instrumentId":5,"tradeId":4,"side":0,"quantity":"0.1","value":"10","feeProductId":6,"fee":"0.0002"}]""")
             }
         assertEquals(D("25.0"),n.funds().available["CAD"])
         assertEquals(D("0.0002"),n.terminal(t,n.send(t))!!.baseFee)

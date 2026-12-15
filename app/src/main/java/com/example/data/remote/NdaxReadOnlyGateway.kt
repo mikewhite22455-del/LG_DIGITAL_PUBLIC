@@ -6,7 +6,8 @@ import okhttp3.WebSocket
 import okhttp3.WebSocketListener
 import org.json.JSONArray
 import org.json.JSONObject
-import org.json.JSONTokener
+import kotlinx.serialization.json.*
+import java.math.BigDecimal
 import java.util.Locale
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
@@ -21,7 +22,14 @@ internal class NdaxReadOnlyGateway(
     private val timeoutMs: Long = 15_000L,
     private val nonce: () -> String = { nextNonce() }
 ) {
-    internal data class Position(val symbol: String, val amount: Double, val hold: Double)
+    internal data class Position(val symbol: String, val exactAmount: BigDecimal, val exactHold: BigDecimal) {
+        constructor(symbol: String, amount: Double, hold: Double) :
+            this(symbol, BigDecimal.valueOf(amount), BigDecimal.valueOf(hold))
+
+        val amount: Double get() = exactAmount.toDouble()
+        val hold: Double get() = exactHold.toDouble()
+        val available: BigDecimal get() = (exactAmount - exactHold).max(BigDecimal.ZERO)
+    }
 
     fun readPositions(userId: String, apiKey: String, secret: String): List<Position> =
         authenticated(userId,apiKey,secret) { _, _, positions, _ -> positions }
@@ -104,12 +112,12 @@ internal class NdaxReadOnlyGateway(
             val rows = List(positions.length()) { i ->
                 val row = positions.optJSONObject(i) ?: error("Ndax returned a malformed account balance.")
                 val symbol = row.field("productSymbol")?.toString()?.trim()?.uppercase(Locale.US).orEmpty()
-                val amount = row.field("amount")?.toString()?.toDoubleOrNull()
-                val hold = row.field("hold")?.toString()?.toDoubleOrNull()
+                val amount = row.field("amount")?.toString()?.toBigDecimalOrNull()
+                val hold = row.field("hold")?.toString()?.toBigDecimalOrNull()
                 check(row.int("accountId").let { it == null || it == account } &&
                     row.int("omsId").let { it == null || it == oms } &&
-                    symbol.isNotBlank() && amount != null && amount.isFinite() && amount >= 0 &&
-                    hold != null && hold.isFinite() && hold >= 0) {
+                    symbol.isNotBlank() && amount != null && amount.toDouble().isFinite() && amount.signum() >= 0 &&
+                    hold != null && hold.toDouble().isFinite() && hold.signum() >= 0) {
                     "Ndax returned a malformed or mismatched account balance."
                 }
                 Position(symbol, amount, hold)
@@ -146,7 +154,7 @@ internal class NdaxReadOnlyGateway(
                     Incoming.Closed -> error("Could not reach Ndax over its secure WebSocket. Check the connection and try again.")
                     is Incoming.Message -> item.text
                 }
-                val envelope = runCatching { JSONObject(message) }.getOrNull()
+                val envelope = runCatching { parseExactJson(message) as? JSONObject }.getOrNull()
                     ?: error("Ndax returned an invalid WebSocket response.")
                 val kind = envelope.optInt("m", -1)
                 if (envelope.optInt("i", -1) != sequence || (kind != 1 && kind != 5)) continue
@@ -155,10 +163,7 @@ internal class NdaxReadOnlyGateway(
                     "Ndax replied to an unexpected request."
                 }
                 val value = when (val raw = envelope.opt("o")) {
-                    is String -> runCatching {
-                        val body = JSONTokener(raw)
-                        body.nextValue().also { check(body.nextClean() == '\u0000') }
-                    }.getOrNull()
+                    is String -> runCatching { parseExactJson(raw) }.getOrNull()
                     is JSONObject, is JSONArray -> raw
                     else -> null
                 } ?: error("Ndax returned an invalid response body.")
@@ -172,6 +177,18 @@ internal class NdaxReadOnlyGateway(
     }
 
     private companion object {
+        // Android's org.json can coerce decimal JSON numbers to Double on parsing.
+        // Preserve the lexeme from the authenticated response before converting for display.
+        private fun parseExactJson(raw: String): Any = jsonValue(Json.parseToJsonElement(raw))
+
+        private fun jsonValue(value: JsonElement): Any = when (value) {
+            JsonNull -> JSONObject.NULL
+            is JsonObject -> JSONObject().apply { value.forEach { (key, child) -> put(key, jsonValue(child)) } }
+            is JsonArray -> JSONArray().apply { value.forEach { put(jsonValue(it)) } }
+            is JsonPrimitive -> if (value.isString) value.content
+                else value.booleanOrNull ?: value.content.toBigDecimal()
+        }
+
         private val lastNonce = AtomicLong()
 
         private fun nextNonce(): String = lastNonce.updateAndGet {

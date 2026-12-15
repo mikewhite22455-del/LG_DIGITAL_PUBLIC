@@ -68,7 +68,10 @@ internal class SpotConnections(private val stillAuthorized:(SpotVenue,String)->B
                 .header("Authorization","Bearer $jwt")
                 .method(method,json?.toString()?.toRequestBody("application/json".toMediaType())).build()
             check(stillAuthorized(SpotVenue.COINBASE,binding))
-            execute(request)
+            http.newCall(request).execute().use {
+                if (!it.isSuccessful) throw CoinbaseHttpStatus(it.code)
+                JSONObject(checkNotNull(it.body).string())
+            }
         }
     }
 

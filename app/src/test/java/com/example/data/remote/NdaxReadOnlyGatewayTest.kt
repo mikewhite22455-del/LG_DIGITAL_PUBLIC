@@ -37,7 +37,10 @@ class NdaxReadOnlyGatewayTest {
             }
         }
         val balances = gateway(server).readPositions("96", "FixtureKey", "TestSecret")
-        assertEquals(listOf(NdaxReadOnlyGateway.Position("CAD", 22.5, 7.0)), balances)
+        val position = balances.single()
+        assertEquals("CAD", position.symbol)
+        assertEquals(22.5, position.amount, 0.0)
+        assertEquals(7.0, position.hold, 0.0)
         assertEquals(listOf("AuthenticateUser", "GetAccountPositions"), server.calls)
         assertEquals(1, server.connects)
         assertTrue(server.closed)
@@ -76,10 +79,10 @@ class NdaxReadOnlyGatewayTest {
                 else -> error("Unexpected operation")
             }
         }
-        assertEquals(
-            listOf(NdaxReadOnlyGateway.Position("CAD", 10.0, 0.0)),
-            gateway(single).readPositions("96", "FixtureKey", "TestSecret")
-        )
+        val position = gateway(single).readPositions("96", "FixtureKey", "TestSecret").single()
+        assertEquals("CAD", position.symbol)
+        assertEquals(10.0, position.amount, 0.0)
+        assertEquals(0.0, position.hold, 0.0)
         assertEquals(listOf("AuthenticateUser", "GetUserAccounts", "GetAccountPositions"), single.calls)
 
         val multiple = FixtureSocket { method, _ ->
@@ -171,6 +174,17 @@ class NdaxReadOnlyGatewayTest {
         assertTrue(failure.message.orEmpty().contains("did not respond in time"))
         assertEquals(listOf("AuthenticateUser"), server.calls)
         assertTrue(server.closed)
+    }
+
+    @Test
+    fun keepsExactSpendableBalanceFromTheWire() {
+        val server = FixtureSocket { method, _ -> when (method) {
+            "AuthenticateUser" -> JSONObject("""{"authenticated":true,"user":{"userId":96,"accountId":111,"omsId":3}}""")
+            "GetAccountPositions" -> """[{"accountId":111,"productSymbol":"CAD","amount":9007199254740992.11,"hold":9007199254740992.10}]"""
+            else -> error("Unexpected operation")
+        } }
+        val position = gateway(server).readPositions("96", "FixtureKey", "TestSecret").single()
+        assertEquals(java.math.BigDecimal("0.01"), position.available)
     }
 
     private fun gateway(server: FixtureSocket, timeoutMs: Long = 1_000) =
