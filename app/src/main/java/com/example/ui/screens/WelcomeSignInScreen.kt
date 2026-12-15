@@ -72,7 +72,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.BuildConfig
 import com.example.R
 import com.example.ui.components.CyberFrameCard
 import com.example.ui.components.GoldMetallicButton
@@ -299,7 +298,7 @@ private fun ClassicWelcomeContent(
         Spacer(modifier = Modifier.height(6.dp))
 
         StatusPill(
-            text = "LG DIGITAL v${BuildConfig.VERSION_NAME} · LIVE QUANT TERMINAL",
+            text = "LG DIGITAL · LIVE QUANT TERMINAL",
             color = LgColors.Turquoise
         )
 
@@ -338,7 +337,7 @@ private fun ClassicWelcomeContent(
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Text(
-                text = "WELCOME TO · VERSION ${BuildConfig.VERSION_NAME}",
+                text = "WELCOME TO",
                 style = TabLabelTextStyle,
                 color = LgColors.Turquoise,
                 letterSpacing = 2.4.sp
@@ -363,7 +362,7 @@ private fun ClassicWelcomeContent(
 
         // Updated v2.4.0 Feature Matrix Card
         CyberFrameCard(
-            title = "COMMAND SUITE · v${BuildConfig.VERSION_NAME}",
+            title = "COMMAND SUITE",
             modifier = Modifier.fillMaxWidth()
         ) {
             Row(

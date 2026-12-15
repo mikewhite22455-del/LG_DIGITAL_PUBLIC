@@ -425,7 +425,7 @@ suspend fun diagnoseAppCheckTokenFailure(): String {
     val header = buildString {
         append("Provider=").append(activeAppCheckProviderLabel)
         if (activeAppCheckMeta.isNotBlank()) {
-            append(" · ").append(activeAppCheckMeta)
+            append(" · ").append(activeAppCheckMeta.removePrefix("v${BuildConfig.VERSION_NAME} · "))
         }
     }
 

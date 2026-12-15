@@ -65,7 +65,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.BuildConfig
 import com.example.R
 import com.example.core.SupportDiagnostics
 import com.example.domain.models.ConnectedExchange
@@ -335,7 +334,7 @@ fun SecureSettingsScreen(
                         }
                     }
 
-                    // App version and public release downloads
+                    // Public release downloads
                     GlassPanelCard(
                         highlightBorder = LgColors.Gold.copy(alpha = 0.55f),
                         modifier = Modifier.fillMaxWidth()
@@ -347,15 +346,9 @@ fun SecureSettingsScreen(
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             Text(
-                                text = "APP VERSION & UPDATES",
+                                text = "APP UPDATES",
                                 style = TabLabelTextStyle,
                                 color = LgColors.GoldBright
-                            )
-                            Text(
-                                text = "LG Digital ${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = LgColors.InkPrimary,
-                                modifier = Modifier.testTag("secure_settings_app_version")
                             )
                             Text(
                                 text = "View the latest public Android release and download instructions in your browser.",
