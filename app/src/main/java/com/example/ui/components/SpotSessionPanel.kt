@@ -22,22 +22,29 @@ import kotlinx.coroutines.flow.first
 import java.util.concurrent.atomic.AtomicBoolean
 
 @Composable
-internal fun SpotSessionPanel(store:EncryptedExchangeCredentialStore) {
+internal fun SpotSessionPanel(
+    store:EncryptedExchangeCredentialStore,
+    openRequest: Int = 0,
+    preselect: SpotVenue? = null
+) {
     var show by remember { mutableStateOf(false) }
+    val liveBuild = BuildConfig.PARALLEL_DEVICE_SESSION && !BuildConfig.DEBUG
+    LaunchedEffect(openRequest) { if (openRequest > 0) show = true }
     OutlinedButton(onClick={show=true},modifier=Modifier.fillMaxWidth()) {
-        Text("REVIEW LIVE AUTOPILOT")
+        Text(if (liveBuild) "START LIVE AUTOPILOT" else "REVIEW LIVE AUTOPILOT")
     }
-    if (show) AccountSession(store) { show=false }
+    if (show) AccountSession(store, preselect) { show=false }
 }
 
 @Composable
-private fun AccountSession(store:EncryptedExchangeCredentialStore, close:()->Unit) {
+private fun AccountSession(store:EncryptedExchangeCredentialStore, preselect: SpotVenue?, close:()->Unit) {
     val context = LocalContext.current.applicationContext
     val owner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
     val active by SpotMonitorService.active.collectAsState()
     val monitor by SpotMonitorService.status.collectAsState()
     var cadOnly by remember { mutableStateOf(true) }
+    var allMarkets by remember { mutableStateOf(true) }
     var checking by remember { mutableStateOf(false) }
     var task by remember { mutableStateOf<Job?>(null) }
     var typed by remember { mutableStateOf("") }
@@ -46,7 +53,9 @@ private fun AccountSession(store:EncryptedExchangeCredentialStore, close:()->Uni
     var checked by remember { mutableStateOf<EncryptedExchangeCredentials?>(null) }
     val plans = remember { mutableStateMapOf<SpotVenue,SpotPlan>() }
     val messages = remember { mutableStateMapOf<SpotVenue,String>() }
-    val selected = remember { mutableStateMapOf<SpotVenue,Boolean>() }
+    val selected = remember {
+        mutableStateMapOf<SpotVenue,Boolean>().apply { if (preselect != null) put(preselect, true) }
+    }
     var notice by remember { mutableStateOf("") }
     val liveBuild = BuildConfig.PARALLEL_DEVICE_SESSION && !BuildConfig.DEBUG
     fun stop() {
@@ -89,7 +98,11 @@ private fun AccountSession(store:EncryptedExchangeCredentialStore, close:()->Uni
                         Checkbox(checked=cadOnly,enabled=!checking,onCheckedChange={stop(); cadOnly=it})
                         Text("CAD only · leave USD untouched")
                     }
-                    OutlinedTextField(value=symbols,onValueChange={stop(); symbols=it.uppercase()},
+                    Row {
+                        Checkbox(checked=allMarkets,enabled=!checking,onCheckedChange={stop(); allMarkets=it})
+                        Text("Every listed market on the selected exchanges")
+                    }
+                    if (!allMarkets) OutlinedTextField(value=symbols,onValueChange={stop(); symbols=it.uppercase()},
                         enabled=!checking,label={Text("Assets, separated by commas")})
                 }
                 for(v in SpotVenue.values()) {
@@ -107,7 +120,8 @@ private fun AccountSession(store:EncryptedExchangeCredentialStore, close:()->Uni
                     Button(enabled=!checking && venues.isNotEmpty(),onClick={
                         stop()
                         notice=""
-                        val assets=symbols.split(',').map { it.trim() }.filter { it.isNotBlank() }.toSet()
+                        val assets=if (allMarkets) null else symbols.split(',').map { it.trim() }.filter { it.isNotBlank() }.toSet()
+                        if (assets != null && assets.isEmpty()) { notice="Enter at least one asset, or turn every listed market back on."; return@Button }
                         checking=true
                         task=scope.launch {
                             try {

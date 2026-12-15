@@ -19,6 +19,14 @@ class ParallelSpotTest {
         assertEquals(rows.takeLast(2),selectSpotProducts(rows,setOf("BTC-CAD","BTC-USD")))
         assertTrue(selectSpotProducts(rows,emptySet()).isEmpty())
     }
+    @Test fun everyListedBaseStaysEligibleUntilAListIsChosen() {
+        assertTrue(tradableBase("ada", null))
+        assertFalse(tradableBase("USDC", null))
+        assertFalse(tradableBase("CAD", null))
+        assertFalse(tradableBase("USD", null))
+        assertTrue(tradableBase("ETH", setOf("ETH", "BTC")))
+        assertFalse(tradableBase("SOL", setOf("ETH", "BTC")))
+    }
     @Test fun noFallbackToOtherCashOrStablecoins() {
         val balances=mapOf("CAD" to D.TEN,"USDC" to D.ONE)
         assertEquals("CAD 10.00 · free cash",cashStatus(Fiat.CAD,true,balances))

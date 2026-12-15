@@ -16,6 +16,14 @@ internal fun selectSpotProducts(ranked:List<Triple<String,String,String>>, reque
     if (requested == null) ranked.take(24)
     else ranked.filter { it.second in requested }.distinctBy { it.second }
 
+/** Null selection means every listed base. Fiat and stablecoin symbols are never bases. */
+internal fun tradableBase(asset: String, selected: Set<String>?): Boolean {
+    val clean = asset.trim().uppercase()
+    if (!clean.matches(Regex("[A-Z0-9]{2,12}"))) return false
+    if (clean in setOf("USD", "CAD", "USDC", "USDT", "EUR", "GBP")) return false
+    return selected == null || clean in selected
+}
+
 internal fun cashStatus(q:Fiat, listed:Boolean, available:Map<String,D>):String {
     val amount = available[q.name]
     val state = when {

@@ -20,10 +20,10 @@ import java.math.RoundingMode
 
 /** Deliberately read-only. The user initiates each check, and keys stay in the encrypted store. */
 @Composable
-internal fun ParallelReviewPanel() {
+internal fun ParallelReviewPanel(openRequest: Int = 0, preselect: SpotVenue? = null) {
     val context = LocalContext.current.applicationContext
     val store = remember(context) { EncryptedExchangeCredentialStore(context) }
-    SpotSessionPanel(store)
+    SpotSessionPanel(store, openRequest, preselect)
     ReviewAccountRows(store.credentialsFlow,::readAccount)
 }
 

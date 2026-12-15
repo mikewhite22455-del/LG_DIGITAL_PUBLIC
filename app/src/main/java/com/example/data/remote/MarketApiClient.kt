@@ -562,7 +562,8 @@ class MarketApiClient {
         exchange: ConnectedExchange,
         usdToCadRate: Double = Double.NaN,
         retainQuotes: Boolean = false,
-        selectedCoinbaseProducts: Set<String>? = null
+        selectedCoinbaseProducts: Set<String>? = null,
+        includeThinMarkets: Boolean = false
     ): Result<ExchangeMarketScanResult> = withContext(Dispatchers.IO) {
         runCatching {
             val venuesScanned = mutableListOf<String>()
@@ -571,11 +572,11 @@ class MarketApiClient {
 
             // Gemini pricefeed and dYdX oracle lack measured spreads. Keep them out of profit rankings.
             val tasks: List<Pair<String, suspend () -> Pair<Int, List<ExchangeMarketTicker>>>> = when (exchange) {
-                ConnectedExchange.KRAKEN -> listOf("Kraken" to { scanKrakenFullExchange(usdToCadRate) })
-                ConnectedExchange.COINBASE -> listOf("Coinbase" to { scanCoinbaseFullExchange(usdToCadRate, selectedCoinbaseProducts) })
+                ConnectedExchange.KRAKEN -> listOf("Kraken" to { scanKrakenFullExchange(usdToCadRate, if (includeThinMarkets) 0.0 else 100_000.0) })
+                ConnectedExchange.COINBASE -> listOf("Coinbase" to { scanCoinbaseFullExchange(usdToCadRate, selectedCoinbaseProducts, if (includeThinMarkets) 0.0 else 100_000.0) })
                 ConnectedExchange.KUCOIN, ConnectedExchange.BITSTAMP, ConnectedExchange.BINANCE,
                 ConnectedExchange.GEMINI -> emptyList()
-                ConnectedExchange.NDAX -> listOf("NDAX" to { scanNdaxFullExchange(usdToCadRate) })
+                ConnectedExchange.NDAX -> listOf("NDAX" to { scanNdaxFullExchange(usdToCadRate, if (includeThinMarkets) 0.0 else 10_000.0) })
                 ConnectedExchange.DYDX -> emptyList()
                 ConnectedExchange.ALL_CONNECTED -> listOf(
                     "Kraken" to { scanKrakenFullExchange(usdToCadRate) },
@@ -605,7 +606,7 @@ class MarketApiClient {
             // Merge across venues by base coin, picking the highest-volume/tightest venue per coin,
             // then rank by a momentum + intraday volatility + liquidity discovery score
             val bestPerCoin = allScanned
-                .filter { ExecutionChecks.eligibleTicker(exchange, it) }
+                .filter { ExecutionChecks.eligibleTicker(exchange, it, if (includeThinMarkets) 0.0 else 150_000.0) }
                 .groupBy { if (retainQuotes) it.symbol + "/" + it.quoteCurrency else it.symbol }
                 .values
                 .mapNotNull { list -> list.maxByOrNull { it.volume24hUsd } }
@@ -676,7 +677,7 @@ class MarketApiClient {
         return totalCount to out
     }
 
-    private fun scanKrakenFullExchange(usdToCadRate: Double): Pair<Int, List<ExchangeMarketTicker>> {
+    private fun scanKrakenFullExchange(usdToCadRate: Double, minVolumeUsd: Double = 100_000.0): Pair<Int, List<ExchangeMarketTicker>> {
         val root = JSONObject(fetchString("https://api.kraken.com/0/public/Ticker"))
         val res = root.getJSONObject("result")
         val excluded = setOf("USDT", "USDC", "DAI", "USD", "CAD", "EUR", "GBP", "ZUSD", "ZCAD", "ZEUR", "PYUSD", "USDG")
@@ -709,7 +710,7 @@ class MarketApiClient {
             val fxDiv = ExecutionChecks.quoteDivisor(quote, usdToCadRate) ?: return@forEach
             val priceUsd = lastQuote / fxDiv
             val volUsd = volBase * priceUsd
-            if (priceUsd <= 0.0 || volUsd < 100_000.0) return@forEach
+            if (priceUsd <= 0.0 || volUsd < minVolumeUsd) return@forEach
 
             val changePct = if (openQuote > 0.0) ((lastQuote - openQuote) / openQuote) * 100.0 else 0.0
             val spreadBps = ExecutionChecks.spread(bidQuote, askQuote) ?: return@forEach
@@ -839,7 +840,7 @@ class MarketApiClient {
         return out
     }
 
-    private fun scanNdaxFullExchange(usdToCadRate: Double): Pair<Int, List<ExchangeMarketTicker>> {
+    private fun scanNdaxFullExchange(usdToCadRate: Double, minVolumeUsd: Double = 10_000.0): Pair<Int, List<ExchangeMarketTicker>> {
         val instruments = fetchNdaxInstrumentMap()
         val summaries = parseNdaxLevel1Array(fetchString("https://api.ndax.io:8443/AP/GetLevel1Summary?OMSId=1"))
         val excluded = setOf("CAD", "USD", "USDT", "USDC", "EUR", "GBP")
@@ -860,7 +861,7 @@ class MarketApiClient {
             val volBase = obj.optDouble("rolling24hrvolume", obj.optDouble("volume", 0.0))
                 .takeIf { it.isFinite() && it > 0.0 } ?: 0.0
             val volUsd = volBase * priceUsd
-            if (priceUsd <= 0.0 || volUsd < 10_000.0) return@forEach
+            if (priceUsd <= 0.0 || volUsd < minVolumeUsd) return@forEach
 
             val changePct = obj.optDouble("rolling24hrpxchangepercent", 0.0).takeIf { it.isFinite() } ?: 0.0
             val highQuote = obj.optDouble("sessionhigh", lastQuote).takeIf { it.isFinite() && it > 0.0 } ?: lastQuote
@@ -884,7 +885,7 @@ class MarketApiClient {
         return maxOf(instruments.size, summaries.size) to out
     }
 
-    private suspend fun scanCoinbaseFullExchange(usdToCadRate: Double, requested: Set<String>? = null): Pair<Int, List<ExchangeMarketTicker>> = coroutineScope {
+    private suspend fun scanCoinbaseFullExchange(usdToCadRate: Double, requested: Set<String>? = null, minVolumeUsd: Double = 100_000.0): Pair<Int, List<ExchangeMarketTicker>> = coroutineScope {
         val productsArr = JSONArray(fetchString("https://api.exchange.coinbase.com/products"))
         val excluded = setOf("USDT", "USDC", "DAI", "PYUSD", "EURC", "GUSD", "PAX")
         val fiatProducts = mutableListOf<Triple<String, String, String>>()
@@ -915,7 +916,7 @@ class MarketApiClient {
                     val high = st.optString("high").toDoubleOrNull()?.takeIf { it.isFinite() && it > 0 } ?: last
                     val low = st.optString("low").toDoubleOrNull()?.takeIf { it.isFinite() && it > 0 } ?: last
                     val volUsd = volBase * last / divisor
-                    if (last <= 0.0 || volUsd < 100_000.0) return@runCatching null
+                    if (last <= 0.0 || volUsd < minVolumeUsd) return@runCatching null
                     val chg = if (open > 0.0) ((last - open) / open) * 100.0 else 0.0
                     val book = fetchCoinbaseDepth(base, id)
                     val spread = ExecutionChecks.spread(

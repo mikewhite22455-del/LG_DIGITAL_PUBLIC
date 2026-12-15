@@ -20,9 +20,11 @@ internal class KrakenSpot(override val binding:String,
         val permissions = (0 until info.length()).map { info.getString(it) }
         require(permissions.containsAll(listOf("query-funds","query-open-trades","query-closed-trades","modify-trades")) &&
             permissions.none { it.contains("withdraw",true) })
-        val fees = call("TradeVolume",mapOf("pair" to pairs.joinToString(","))).getJSONObject("fees")
-        require(fees.length()==pairs.size)
-        return fees.keys().asSequence().map { fees.getJSONObject(it).money("fee").movePointLeft(2) }.maxOrNull()!!
+        return pairs.chunked(20).maxOf { chunk ->
+            val fees = call("TradeVolume",mapOf("pair" to chunk.joinToString(","))).getJSONObject("fees")
+            require(fees.length()==chunk.size)
+            fees.keys().asSequence().map { fees.getJSONObject(it).money("fee").movePointLeft(2) }.max()
+        }
     }
     override suspend fun funds():Funds {
         val time = System.currentTimeMillis()
@@ -73,6 +75,27 @@ internal class CoinbaseSpot(override val binding:String, private val portfolio:S
     }
     fun tradingFee() = call("GET","transaction_summary",null).getJSONObject("fee_tier").money("taker_fee_rate")
     fun product(id:String) = call("GET","products/$id",null)
+    /** Every online CAD and USD spot product returned by the brokerage catalog. */
+    fun onlineFiatSpot(): List<JSONObject> {
+        val out = mutableListOf<JSONObject>()
+        val seen = mutableSetOf<String>()
+        var path = "products?product_type=SPOT&limit=250"
+        repeat(20) {
+            val page = call("GET", path, null)
+            val products = page.optJSONArray("products") ?: return out
+            for (p in products.rows()) {
+                val quote = p.optString("quote_currency_id").ifBlank { p.optString("quote_currency") }
+                if (quote !in setOf("CAD", "USD")) continue
+                val id = p.optString("product_id")
+                if (id.isNotBlank() && seen.add(id)) out += p
+            }
+            if (!page.optBoolean("has_next", false)) return out
+            val cursor = page.optString("cursor")
+            if (cursor.isBlank() || !seen.add("cursor:$cursor")) return out
+            path = "products?product_type=SPOT&limit=250&cursor=" + java.net.URLEncoder.encode(cursor, "UTF-8")
+        }
+        return out
+    }
     override suspend fun funds():Funds {
         val time = System.currentTimeMillis()
         val permissions = call("GET","key_permissions",null)

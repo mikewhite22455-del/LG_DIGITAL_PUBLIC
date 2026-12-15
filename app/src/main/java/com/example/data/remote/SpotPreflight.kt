@@ -26,7 +26,9 @@ internal class SpotPlan(
         val fiat = Fiat.values().joinToString("\n") { q ->
             cashStatus(q, q in limits, funds.available)
         }
-        return "$venue  $fiat\n" + markets.joinToString(", ") { it.asset+"/"+it.quote } +
+        val book = if (markets.size <= 8) markets.joinToString(", ") { it.asset+"/"+it.quote }
+            else markets.groupingBy { it.quote }.eachCount().entries.joinToString(" · ") { "${it.value} ${it.key}" } + " markets"
+        return "$venue  $fiat\n" + book +
             " · fee estimate " + fee.movePointRight(2).stripTrailingZeros().toPlainString()+"%"
     }
 }
@@ -39,10 +41,10 @@ internal object SpotPreflight {
         JSONObject(checkNotNull(it.body).string())
     }
 
-    suspend fun inspect(venue:SpotVenue,c:EncryptedExchangeCredentials,assets:Set<String>):SpotPlan =
+    /** Null assets means every online CAD and USD market. A set limits the check to those bases. */
+    suspend fun inspect(venue:SpotVenue,c:EncryptedExchangeCredentials,assets:Set<String>?):SpotPlan =
         withContext(Dispatchers.IO) {
-            require(assets.isNotEmpty() && assets.all { it.matches(Regex("[A-Z0-9]{2,12}")) &&
-                it !in setOf("USD","CAD","USDC","USDT") })
+            require(assets == null || assets.isNotEmpty() && assets.all { tradableBase(it, null) })
             val factory = SpotConnections { v,_ -> v==venue }
             when(venue) {
                 SpotVenue.KRAKEN -> {
@@ -54,7 +56,7 @@ internal object SpotPreflight {
                         if(parts.size!=2 || row.optString("status")!="online") return@mapNotNull null
                         val asset=if(parts[0]=="XBT") "BTC" else parts[0]
                         val q=Fiat.values().find{it.name==parts[1]} ?: return@mapNotNull null
-                        if(asset !in assets || row.optString("altname")!=parts.joinToString("")) return@mapNotNull null
+                        if(!tradableBase(asset, assets) || row.optString("altname")!=parts.joinToString("")) return@mapNotNull null
                         VerifiedMarket(venue,asset,q,row.getString("altname"),row.money("tick_size"),
                             D.ONE.movePointLeft(row.getInt("lot_decimals")),row.money("ordermin"),row.money("costmin"))
                     }.toList()
@@ -66,10 +68,16 @@ internal object SpotPreflight {
                     val profile=factory.coinbase(c.coinbaseApiKey,c.coinbaseApiSecret,"discovery").permittedPortfolio()
                     val port=factory.coinbase(c.coinbaseApiKey,c.coinbaseApiSecret,profile)
                     val markets=mutableListOf<VerifiedMarket>()
-                    for (asset in assets) for (q in Fiat.values()) {
+                    val catalog = if (assets == null) port.onlineFiatSpot() else assets.flatMap { asset ->
+                        Fiat.values().mapNotNull { q -> runCatching { port.product("$asset-$q") }.getOrNull() }
+                    }
+                    for (p in catalog) {
                         ensureActive()
-                        val id="$asset-$q"
-                        val p=runCatching { port.product(id) }.getOrNull() ?: continue
+                        val asset = p.optString("base_currency_id").ifBlank { p.optString("base_currency") }.uppercase()
+                        val quoteName = p.optString("quote_currency_id").ifBlank { p.optString("quote_currency") }
+                        val q = Fiat.values().find { it.name == quoteName } ?: continue
+                        val id = "$asset-$q"
+                        if (!tradableBase(asset, assets) || p.optString("product_id") != id) continue
                         if (p.optString("product_id")!=id || p.optString("product_type")!="SPOT" ||
                             p.optString("status").lowercase()!="online" ||
                             listOf("is_disabled","trading_disabled","cancel_only","post_only","view_only","auction_mode")
@@ -93,19 +101,20 @@ internal object SpotPreflight {
                             val p=raw.withNdaxMarketKeys()
                             val asset=p.optString("product1symbol")
                             val q=Fiat.values().find{it.name==p.optString("product2symbol")} ?: continue
-                            if (asset !in assets || p.optString("sessionstatus") !in setOf("Running","1")) continue
+                            if (!tradableBase(asset, assets) || p.optString("sessionstatus") !in setOf("Running","1")) continue
                             val id=p.getInt("instrumentid")
                             val base=p.getInt("product1")
                             val quote=p.getInt("product2")
                             products[base]=asset
                             products[quote]=q.name
                             val level=(call("GetLevel1",JSONObject().put("OMSId",oms).put("InstrumentId",id)) as JSONObject).withNdaxMarketKeys()
-                            val price=level.money("bestoffer")
-                            require(price>D.ZERO)
+                            val price=runCatching { level.money("bestoffer") }.getOrDefault(D.ZERO)
+                            if (assets == null) { if (price<=D.ZERO) continue } else require(price>D.ZERO)
                             val request=JSONObject().put("OMSId",oms).put("AccountId",account).put("InstrumentId",id)
                                 .put("ProductId",base).put("Amount",1).put("Price",price)
                                 .put("OrderType",2).put("MakerTaker",2).put("Side",0)
-                            val estimate=(call("GetOrderFee",request) as JSONObject).withNdaxMarketKeys()
+                            val estimate=runCatching { (call("GetOrderFee",request) as JSONObject).withNdaxMarketKeys() }.getOrNull()
+                            if (estimate == null) { if (assets == null) continue else error("NDAX fee unavailable for $asset") }
                             val fee=estimate.money("orderfee")
                             rate=maxOf(rate,when(estimate.getInt("productid")) {
                                 base -> fee

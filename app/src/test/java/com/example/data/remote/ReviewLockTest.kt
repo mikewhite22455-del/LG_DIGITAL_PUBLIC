@@ -7,6 +7,9 @@ class ReviewLockTest {
     @Test fun noTradingInReviewBuild() {
         assertFalse(ReviewTrading.enabled)
         assertThrows(IllegalStateException::class.java) { ReviewTrading.requireEnabled() }
+        assertFalse(ReviewTrading.deviceSpotLive(deviceSession = false, debug = false))
+        assertFalse(ReviewTrading.deviceSpotLive(deviceSession = true, debug = true))
+        assertTrue(ReviewTrading.deviceSpotLive(deviceSession = true, debug = false))
     }
 
     @Test fun noSignedOrderCanLeaveAnyAdapter() {

@@ -26,6 +26,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -33,7 +37,10 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.BuildConfig
 import com.example.core.Formatters
+import com.example.data.remote.ReviewTrading
+import com.example.data.remote.SpotVenue
 import com.example.domain.models.ExecutionMode
 import com.example.domain.models.LiveExecutionRoute
 import com.example.domain.models.RiskProfile
@@ -59,8 +66,17 @@ fun LiveServerAndExecutionCard(
     modifier: Modifier = Modifier
 ) {
     val activeStatus = state.liveConnectors.firstOrNull { it.route == state.liveExecutionRoute }
-    val routeReadOnly = activeStatus?.isReadOnly ?: state.liveExecutionRoute.isReadOnly
-    val liveAvailable = com.example.data.remote.ReviewTrading.enabled && activeStatus?.supportsLiveAutopilot == true
+    val deviceLive = ReviewTrading.deviceSpotLive(BuildConfig.PARALLEL_DEVICE_SESSION, BuildConfig.DEBUG)
+    val deviceVenue = when (state.liveExecutionRoute) {
+        LiveExecutionRoute.KRAKEN_DIRECT -> SpotVenue.KRAKEN
+        LiveExecutionRoute.COINBASE_DIRECT -> SpotVenue.COINBASE
+        LiveExecutionRoute.NDAX_DIRECT -> SpotVenue.NDAX
+        else -> null
+    }
+    val deviceSpot = deviceLive && deviceVenue != null && activeStatus?.isConfigured == true
+    var openSpot by remember { mutableIntStateOf(0) }
+    val routeReadOnly = !deviceSpot && (activeStatus?.isReadOnly ?: state.liveExecutionRoute.isReadOnly)
+    val liveAvailable = (ReviewTrading.enabled && activeStatus?.supportsLiveAutopilot == true) || deviceSpot
     val isLive = state.executionMode == ExecutionMode.LIVE && liveAvailable
     val paperAccountRead = !isLive && state.liveExecutionRoute in setOf(
         LiveExecutionRoute.NDAX_DIRECT, LiveExecutionRoute.COINBASE_DIRECT
@@ -77,7 +93,7 @@ fun LiveServerAndExecutionCard(
         },
         modifier = modifier
     ) {
-        ParallelReviewPanel()
+        ParallelReviewPanel(openRequest = openSpot, preselect = deviceVenue)
         // 1. PAPER vs LIVE mode switch
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -115,7 +131,12 @@ fun LiveServerAndExecutionCard(
                         color = if (isLive) LgColors.Turquoise else LgColors.BorderHairline,
                         shape = RoundedCornerShape(10.dp)
                     )
-                    .clickable(enabled = liveAvailable) { if (!isLive) onRequestArmLive() }
+                    .clickable(enabled = liveAvailable) {
+                        when {
+                            deviceSpot -> openSpot += 1
+                            !isLive -> onRequestArmLive()
+                        }
+                    }
                     .testTag("mode_switch_live"),
                 contentAlignment = Alignment.Center
             ) {
@@ -132,6 +153,7 @@ fun LiveServerAndExecutionCard(
                     Text(
                         text = when {
                             routeReadOnly -> "READ ONLY"
+                            deviceSpot && !isLive -> "START LIVE"
                             activeStatus?.isConfigured != true -> "ADD KEYS"
                             !liveAvailable -> "PAPER ONLY"
                             isLive -> "LIVE ARMED"
@@ -239,7 +261,8 @@ fun LiveServerAndExecutionCard(
                 val selected = route == state.liveExecutionRoute
                 val status = state.liveConnectors.firstOrNull { it.route == route }
                 val ready = status?.isConfigured == true
-                val readOnly = status?.isReadOnly ?: route.isReadOnly
+                val readOnly = (status?.isReadOnly ?: route.isReadOnly) &&
+                    !(deviceLive && route in MobileDirectRoutes && status?.isConfigured == true)
                 Row(
                     modifier = Modifier
                         .heightIn(min = 48.dp)

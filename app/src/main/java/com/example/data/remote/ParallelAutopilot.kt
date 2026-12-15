@@ -102,7 +102,8 @@ internal class ParallelAutopilot(
         val started = System.currentTimeMillis()
         val fx = api.optimizerFxRate()
         val markets = api.scanEntireExchangeMarket(ConnectedExchange.valueOf(v.name),fx,retainQuotes=true,
-            selectedCoinbaseProducts=if (v==SpotVenue.COINBASE) g.markets.map { it.market }.toSet() else null).getOrThrow()
+            selectedCoinbaseProducts=if (v==SpotVenue.COINBASE) g.markets.map { it.market }.toSet() else null,
+            includeThinMarkets=true).getOrThrow()
         val signals = mutableListOf<SpotSignal>()
         for (ticker in markets.candidates) {
             val m = g.markets.singleOrNull { it.asset==ticker.symbol && it.quote.name==ticker.quoteCurrency } ?: continue

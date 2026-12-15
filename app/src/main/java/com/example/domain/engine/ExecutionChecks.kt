@@ -12,9 +12,9 @@ internal object ExecutionChecks {
     fun venue(route: LiveExecutionRoute) =
         ConnectedExchange.valueOf(route.name.removeSuffix("_DIRECT"))
 
-    fun eligibleTicker(exchange: ConnectedExchange, t: ExchangeMarketTicker): Boolean =
+    fun eligibleTicker(exchange: ConnectedExchange, t: ExchangeMarketTicker, minVolumeUsd: Double = 150_000.0): Boolean =
         (exchange == ConnectedExchange.ALL_CONNECTED || exchange.shortLabel.equals(t.exchangeName, true)) &&
-            t.symbol.isNotBlank() && t.volume24hUsd.isFinite() && t.volume24hUsd >= 150_000.0 &&
+            t.symbol.isNotBlank() && t.volume24hUsd.isFinite() && t.volume24hUsd >= minVolumeUsd &&
             t.priceUsd.isFinite() && t.priceUsd > 0 && t.change24hPct.isFinite() &&
             t.low24h.isFinite() && t.low24h > 0 && t.high24h.isFinite() && t.high24h >= t.low24h &&
             t.spreadBps.isFinite() && t.spreadBps >= 0
