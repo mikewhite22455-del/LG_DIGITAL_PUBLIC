@@ -7460,6 +7460,115 @@ table,
   font-size: 12px;
 }
 
+/* Android 8-Screenshot Showcase Gallery & Lightbox */
+.app-screens-section {
+  background: radial-gradient(circle at 20% 20%, rgba(66, 217, 213, 0.08), transparent 55%),
+              radial-gradient(circle at 82% 80%, rgba(237, 197, 106, 0.08), transparent 52%);
+}
+.app-screens-rail {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(205px, 240px);
+  gap: 16px;
+  overflow-x: auto;
+  padding: 6px 4px 18px;
+  scroll-snap-type: x proximity;
+  scrollbar-color: rgba(66, 217, 213, 0.45) rgba(2, 10, 13, 0.6);
+}
+.app-screen-card {
+  scroll-snap-align: start;
+  display: flex;
+  flex-direction: column;
+  padding: 8px;
+  border-radius: 16px;
+  border: 1px solid rgba(66, 217, 213, 0.28);
+  background: rgba(3, 15, 20, 0.88);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+.app-screen-card:hover,
+.app-screen-card:focus-visible {
+  transform: translateY(-4px);
+  border-color: var(--gold-bright);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(244, 198, 99, 0.35);
+  outline: none;
+}
+.app-screen-card img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 9 / 16;
+  object-fit: cover;
+  border-radius: 11px;
+  display: block;
+  background: #020a0d;
+}
+.app-screen-caption {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 4px 4px;
+}
+.app-screen-caption strong {
+  font-size: 13px;
+  color: var(--gold-bright);
+}
+.app-screen-caption small {
+  font-size: 11.5px;
+  color: var(--ink-dim);
+}
+.screen-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  background: rgba(1, 8, 12, 0.88);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.screen-lightbox[hidden] {
+  display: none;
+}
+.screen-lightbox-panel {
+  width: min(520px, 94vw);
+  max-height: 92vh;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 18px;
+  border: 1px solid rgba(66, 217, 213, 0.45);
+  background: rgba(3, 15, 20, 0.96);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+}
+.screen-lightbox-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.screen-lightbox-bar strong {
+  color: var(--gold-bright);
+  font-size: 14px;
+}
+.screen-lightbox-controls {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.screen-lightbox-img {
+  width: 100%;
+  max-height: 76vh;
+  object-fit: contain;
+  border-radius: 12px;
+  background: #01070a;
+}
+
+
 
 
 

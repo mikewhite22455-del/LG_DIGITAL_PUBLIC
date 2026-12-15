@@ -118,6 +118,7 @@ import com.example.core.BiometricCapability
 import com.example.core.Formatters
 import com.example.core.PlayBillingConnectionState
 import com.example.core.PlayBillingManager
+import com.example.core.PlayInAppReviewManager
 import com.example.core.attemptAutoSignIn
 import com.example.core.authStateFlow
 import com.example.core.configureAppCheck
@@ -563,6 +564,17 @@ fun LgDigitalAppShell(
     val labsState by viewModel.labsState.collectAsStateWithLifecycle()
     val vaultState by viewModel.vaultState.collectAsStateWithLifecycle()
     val advisorState by viewModel.advisorState.collectAsStateWithLifecycle()
+
+    // Trigger Google Play In-App Review gently after users complete real in-session trades.
+    var previousTradeLogCount by remember { mutableStateOf<Int?>(null) }
+    LaunchedEffect(vaultState.tradeLog.size) {
+        val currentCount = vaultState.tradeLog.size
+        val prior = previousTradeLogCount
+        previousTradeLogCount = currentCount
+        if (prior != null && currentCount > prior) {
+            PlayInAppReviewManager.recordPositiveMilestoneAndMaybePrompt(activity)
+        }
+    }
 
     var selectedLabsTool by remember { mutableStateOf(LabsTool.ANALYSIS) }
     var selectedTradeWorkspace by remember { mutableStateOf(TradeSubWorkspace.ORDER) }

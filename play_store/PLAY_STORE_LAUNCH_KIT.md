@@ -1,6 +1,6 @@
-# LG Digital — Google Play Store Launch Kit (v2.5.14)
+# LG Digital — Google Play Store Launch Kit (v2.5.19)
 
-Ready-to-paste copy, Play Console form answers, asset specs, and launch checklist for **LG Digital** (`com.aistudio.lgdigital.kxrmqp`, `versionCode 41`, `versionName 2.5.14`).
+Ready-to-paste copy, Play Console form answers, asset specs, and launch checklist for **LG Digital** (`com.aistudio.lgdigital.kxrmqp`, `versionCode 46`, `versionName 2.5.19`).
 
 ---
 
@@ -50,11 +50,12 @@ IMPORTANT DISCLOSURE
 LG Digital is a non-custodial software tool and does not hold, custody, or transmit user funds, perform on-device mining, or provide financial, tax, or investment advice. Cryptocurrency trading and mining involve substantial risk of loss. Always configure exchange API keys with withdrawals disabled.
 ```
 
-### What's New (Release Notes — v2.5.14, 460 / 500 chars)
+### What's New (Release Notes — v2.5.19, 456 / 500 chars)
 ```text
-• Added a 5-Step Beginner's Start-Here Guide (from online banking to signing up on an exchange, how exchanges work, what LG Digital does, and connecting a Trade-Only API key with Withdrawals disabled) with interactive animated video walkthroughs.
-• Added Built-in NiceHash Web Portal (Desktop/Mobile toggle & bookmarks), Live Links & Ping diagnostics, Online Setup & How-To Video Snippets, and live AI Support chat.
-• Streamlined Miner & Pool hub for any hardware.
+• Added Beginner's 5-Step Start-Here Guide with interactive walkthroughs and trade-only API setup (Withdrawals OFF).
+• Upgraded Kraken Pro stop-loss safety checks, Coinbase Advanced CDP JWT auth, NDAX live market gateway, and automatic regional-restriction handling.
+• Added Built-in NiceHash Web Portal, live pool & ASIC calculators, and live AI Market Desk chat.
+• Hardened on-device AES-256 vault backup exclusion rules for Android 12–16.
 ```
 
 ---
@@ -66,7 +67,7 @@ LG Digital is a non-custodial software tool and does not hold, custody, or trans
 - **Privacy Policy URL:** `https://lg-digital.ca/privacy`
 - **Account Deletion URL:** `https://lg-digital.ca/delete-account`
 - **Terms & Risk Disclosure URL:** `https://lg-digital.ca/terms`
-- **Support Email:** `lyle.gough@lg-digital.ca`
+- **Support Email:** `support@lg-digital.ca`
 - **Feature Graphic Asset:** `play_store/feature_graphic_1024x500.png` (exact `1024 × 500` 24-bit PNG, no alpha)
 - **App Icon Asset:** `play_store/app_icon_512x512.png` (exact `512 × 512` 32-bit PNG)
 
@@ -149,12 +150,30 @@ Locked until the reviewer enters their own trade-only API keys in Exchange Confi
 
 ---
 
+## 6B. Play Console — Remaining App Content Declarations (Quick-Click Reference)
+
+Every other required screen under **Policy → App content** in Google Play Console:
+
+| Play Console Screen | Exact Selection / Answer |
+| :--- | :--- |
+| **Ads** | **No, my app does not contain ads** (zero ad SDKs or ad networks). |
+| **Advertising ID (`AD_ID`)** | **No** — verified from the merged release manifest (`com.google.android.gms.permission.AD_ID` is NOT present). |
+| **Target Audience & Content** | **18 and over ONLY** *(Critical: never select under-18 for a cryptocurrency app—selecting children triggers Families Policy review).* |
+| **Content Rating (IARC)** | Category: **Utility, Productivity, Communication, or Other** (or Finance). Answer **No** to Violence, Sexuality, Language, Controlled Substances, Gambling/Simulated Gambling, and Public User-Generated Social Feeds. Answer **Yes** to **Digital Purchases** (optional Google Play subscriptions) and **Shares location** = **No**. |
+| **News Apps** | **No** (market prices and AI briefings are portfolio tools, not a news publisher). |
+| **COVID-19 Contact Tracing / Status** | **No** — my app is not a publicly available COVID-19 contact tracing or status app. |
+| **Health Apps** | **No** — my app does not have any health features. |
+| **Government Apps** | **No** — not affiliated with or developed on behalf of any government entity. |
+| **Merged Release Permissions (Verified)** | Only `INTERNET`, `ACCESS_NETWORK_STATE`, `CAMERA` (optional QR scan), `USE_BIOMETRIC`, `POST_NOTIFICATIONS`, `FOREGROUND_SERVICE` + `FOREGROUND_SERVICE_DATA_SYNC`, and `com.android.vending.BILLING`. Zero broad storage, location, overlay, or `AD_ID` permissions. |
+| **Android 12–16 Backup Security (Verified)** | `allowBackup="false"` + `@xml/data_extraction_rules` + `@xml/backup_rules` strictly exclude Keystore/SharedPreferences/Room DB from cloud backup and device-to-device transfer. |
+
+---
 
 ## 7. Final Pre-Launch Engineering Checklist (Outside This Workspace)
 
 1. **Deploy `web/` to `lg-digital.ca`**
-   - Verify `https://lg-digital.ca/privacy`, `https://lg-digital.ca/terms`, `https://lg-digital.ca/delete-account`, `https://lg-digital.ca/tools`, `https://lg-digital.ca/hashrate-lab`, and `https://lg-digital.ca/healthz` all return HTTP `200` (with `"version": "2.5.14"` on `/healthz`).
-   - Confirm `lyle.gough@lg-digital.ca` receives mail cleanly.
+   - Verify `https://lg-digital.ca/privacy`, `https://lg-digital.ca/terms`, `https://lg-digital.ca/delete-account`, `https://lg-digital.ca/tools`, `https://lg-digital.ca/hashrate-lab`, and `https://lg-digital.ca/healthz` all return HTTP `200` (with `"version": "2.5.19"` on `/healthz`).
+   - Confirm `support@lg-digital.ca` receives mail cleanly.
    - Keep `/api/live/order` and `/api/live/account` gated by `LG_LIVE_API_TOKEN` or owner auth — do not expose funded server keys publicly.
 2. **Export & Sign Release AAB**
    - Build `bundleRelease` with your **Play upload keystore** (never commit keystores).
@@ -181,7 +200,7 @@ Locked until the reviewer enters their own trade-only API keys in Exchange Confi
    - Background Autopilot notification + Pause
    - Adaptive Miner calculators (confirm no on-device mining claims in UI)
 6. **Organization profile**
-   - D-U-N-S, business address, `https://lg-digital.ca`, `lyle.gough@lg-digital.ca`, Payments profile.
+   - D-U-N-S, business address, `https://lg-digital.ca`, `support@lg-digital.ca`, Payments profile.
 
 ---
 

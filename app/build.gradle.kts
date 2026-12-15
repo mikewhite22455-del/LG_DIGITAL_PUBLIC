@@ -130,6 +130,7 @@ dependencies {
     implementation(libs.androidx.credentials.play.services)
     implementation(libs.googleid)
     implementation(libs.play.billing.ktx)
+    implementation(libs.play.review.ktx)
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")
