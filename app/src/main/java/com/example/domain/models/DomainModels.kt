@@ -292,7 +292,21 @@ enum class ConnectedExchange(
     BINANCE("binance", "Binance Spot", "Binance"),
     GEMINI("gemini", "Gemini ActiveTrader", "Gemini"),
     NDAX("ndax", "NDAX Canada", "NDAX"),
-    DYDX("dydx", "dYdX v4 Perps", "dYdX")
+    DYDX("dydx", "dYdX v4 Perps", "dYdX");
+
+    companion object {
+        val supported: List<ConnectedExchange> = listOf(KRAKEN, COINBASE, NDAX)
+        val supportedIds: Set<String> = supported.map { it.id }.toSet()
+        val scannerChoices: List<ConnectedExchange> = listOf(ALL_CONNECTED) + supported
+
+        fun marketVenue(name: String): ConnectedExchange? = supported.firstOrNull {
+            it.id.equals(name.trim(), ignoreCase = true) ||
+                it.shortLabel.equals(name.trim(), ignoreCase = true) ||
+                it.displayName.equals(name.trim(), ignoreCase = true)
+        }
+
+        fun supportsMarketVenue(name: String): Boolean = marketVenue(name) != null
+    }
 }
 
 enum class ExecutionMode(val label: String) {

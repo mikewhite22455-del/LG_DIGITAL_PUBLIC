@@ -94,6 +94,19 @@ class MarketRecoveryTest {
         assertEquals("kSol/s",client.parseMarketSnapshot("{}",quotes,null,null,100L,10).buyerTop10.single().unit)
     }
 
+    @Test fun profitScannerOffersAndRanksOnlySupportedExchanges() {
+        assertEquals(listOf("all", "kraken", "coinbase", "ndax"),
+            ConnectedExchange.scannerChoices.map { it.id })
+        val t = ExchangeMarketTicker("BTC", "USD", "Kraken", "BTC/USD", 100.0, 1.0, 250000.0, 103.0, 94.0, 10.0)
+        val all = ConnectedExchange.ALL_CONNECTED
+        listOf("Kraken", "Kraken Pro", "Coinbase", "Coinbase Advanced", "NDAX", "NDAX Canada").forEach { venue ->
+            assertTrue(ExecutionChecks.eligibleTicker(all, t.copy(exchangeName = venue)))
+        }
+        listOf("KuCoin", "Bitstamp", "Binance", "Gemini", "dYdX", "Crypto.com").forEach { venue ->
+            assertFalse(ExecutionChecks.eligibleTicker(all, t.copy(exchangeName = venue)))
+        }
+    }
+
     @Test fun scansRejectOtherVenuesMissingSpreadsAndBadVolume() {
         for (route in LiveExecutionRoute.entries) {
             val venue = ExecutionChecks.venue(route)

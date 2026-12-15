@@ -119,9 +119,9 @@ object SetupSupportCatalog {
             stepNumber = 2,
             id = "beg_step_2_exchange_signup",
             title = "Sign Up for a Crypto Exchange",
-            shortSummary = "Open and verify an account on a regulated exchange like Kraken, Coinbase, KuCoin, or Bitstamp.",
+            shortSummary = "Open and verify an account on a regulated exchange like Kraken Pro, Coinbase Advanced, or Ndax.",
             detailedBullets = listOf(
-                "Download or visit an official regulated exchange (Kraken Pro is LG Digital's primary live partner; Coinbase, KuCoin, and Bitstamp are also supported).",
+                "Download or visit an official regulated exchange (Kraken Pro is one supported exchange; Coinbase Advanced and Ndax are also supported).",
                 "Complete standard ID verification (government photo ID + quick selfie) — required by banking regulations.",
                 "Turn on an Authenticator App for 2FA (more secure than SMS text messages), then send a small test deposit from your online banking."
             ),
@@ -319,7 +319,7 @@ object SetupSupportCatalog {
                 ),
                 VideoSnippetScene(
                     title = "4. Paste or Scan Into LG Digital",
-                    caption = "Inside LG Digital, open Menu -> Vault & Account -> 'Exchange API Keys'. Pick your exchange (Kraken, Coinbase, KuCoin, or Bitstamp), paste or scan the keys, and tap Save & Test.",
+                    caption = "Inside LG Digital, open Menu -> Vault & Account -> 'Exchange API Keys'. Pick your exchange (Kraken Pro, Coinbase Advanced, or Ndax), paste or scan the keys, and tap Save & Test.",
                     actionHint = "TAP 'Open API Setup' below -> Paste Key & Secret -> Tap 'Verify Connection'.",
                     highlightChip = "Encrypted Android Keystore",
                     visualType = SnippetVisualType.API_KEY_CONNECT
@@ -352,7 +352,7 @@ object SetupSupportCatalog {
                 ),
                 VideoSnippetScene(
                     title = "2. Create Your Exchange Account",
-                    caption = "Register on a regulated exchange supported by LG Digital (Kraken, Coinbase, KuCoin, or Bitstamp) using a strong unique password you don't use anywhere else.",
+                    caption = "Register on a regulated exchange supported by LG Digital (Kraken Pro, Coinbase Advanced, or Ndax) using a strong unique password you don't use anywhere else.",
                     actionHint = "EXCHANGE: Sign up with your real legal name -> Confirm your email address.",
                     highlightChip = "Step 2 · Exchange Signup",
                     visualType = SnippetVisualType.EXCHANGE_SIGNUP

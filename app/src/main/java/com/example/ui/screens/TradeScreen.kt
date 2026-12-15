@@ -940,7 +940,7 @@ private fun AdaptiveTraderCard(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
-            items(ConnectedExchange.entries, key = { it.id }) { ex ->
+            items(ConnectedExchange.scannerChoices, key = { it.id }) { ex ->
                 val selected = ex == tradeState.connectedExchange
                 FilterChip(
                     selected = selected,
@@ -1085,14 +1085,17 @@ private fun AdaptiveTraderCard(
                 }
             }
 
-            if (tradeState.adaptiveOpportunities.isEmpty() && !tradeState.isScanningExchange) {
+            val supportedOpportunities = tradeState.adaptiveOpportunities.filter {
+                ConnectedExchange.supportsMarketVenue(it.exchangeName)
+            }
+            if (supportedOpportunities.isEmpty() && !tradeState.isScanningExchange) {
                 Text(
                     text = "Tap Scan All to analyze every coin across ${tradeState.connectedExchange.displayName} across all quant strategies.",
                     style = MaterialTheme.typography.bodySmall,
                     color = LgColors.InkSecondary
                 )
             } else {
-                tradeState.adaptiveOpportunities.take(4).forEachIndexed { idx, opp ->
+                supportedOpportunities.take(4).forEachIndexed { idx, opp ->
                     val isCurrent = opp.symbol == tradeState.symbol && opp.recommendedStrategy == tradeState.strategy
                     Row(
                         modifier = Modifier

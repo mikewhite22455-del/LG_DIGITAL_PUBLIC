@@ -128,7 +128,8 @@ class ExchangePingService(
     }
 
     suspend fun pingExchange(exchangeId: String): ExchangePingReport = withContext(Dispatchers.IO) {
-        val id = exchangeId.lowercase(Locale.US)
+        val id = exchangeId.trim().lowercase(Locale.US)
+        require(id in com.example.domain.models.ConnectedExchange.supportedIds) { "Unsupported exchange" }
         val name = displayNameFor(id)
         val creds = credentialStore.getCredentials()
 
@@ -187,7 +188,7 @@ class ExchangePingService(
         pingBatch(listOf("kraken", "coinbase"), "Kraken & Coinbase")
 
     suspend fun pingAllExchanges(): ExchangePingBatchReport =
-        pingBatch(listOf("kraken", "coinbase", "ndax"), "All Exchanges")
+        pingBatch(com.example.domain.models.ConnectedExchange.supportedIds.toList(), "All Exchanges")
 
     private suspend fun pingBatch(ids: List<String>, label: String): ExchangePingBatchReport = coroutineScope {
         val reports = ids.map { id -> async { pingExchange(id) } }.awaitAll()

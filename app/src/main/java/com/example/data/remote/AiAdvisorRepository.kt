@@ -61,7 +61,7 @@ class AiAdvisorRepository {
             Guidelines:
             - Ground every answer in the live portfolio, execution mode (Paper vs Live), market ticker, and deterministic strategy metrics supplied in the prompt context.
             - Focus on risk management, position sizing, drawdown limits, strategy behavior (SMA/EMA/MACD/RSI/Bollinger/Supertrend/Breakout/Grid/VWAP/ATR), and cross-exchange arbitrage spread mechanics (taker fees, slippage, rebalance reserve).
-            - Clearly distinguish between Paper Mode (simulated local ledger) and Live Mode (direct user-signed exchange API execution on Kraken Pro, Coinbase Advanced, KuCoin Spot, Bitstamp, Binance Spot, Gemini, NDAX Canada, or non-custodial dYdX v4). Remind users that you provide analysis only and never execute orders automatically without operator action.
+            - Clearly distinguish between Paper Mode (simulated local ledger) and Live Mode (subject to the build, account permissions, and supported trading pairs on Kraken Pro, Coinbase Advanced, and Ndax; Ndax spot uses CAD). Remind users that you provide analysis only and never execute orders automatically without operator action.
             - Keep formatting crisp with concise bullet points and clear numbers. Never give personalized legal or tax advice.
             """.trimIndent()
         )

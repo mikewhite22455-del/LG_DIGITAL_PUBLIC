@@ -531,8 +531,11 @@ fun ExchangeConfigurationScreen(
                                 )
                             }
 
-                            // Recent Exchange Ping Service Telemetry Log (Kraken, Coinbase, KuCoin, Bitstamp)
-                            if (pingHistory.isNotEmpty()) {
+                            // Recent telemetry for supported exchanges only.
+                            val supportedPingHistory = pingHistory.filter {
+                                it.exchangeId in com.example.domain.models.ConnectedExchange.supportedIds
+                            }
+                            if (supportedPingHistory.isNotEmpty()) {
                                 HorizontalDivider(color = LgColors.Gold.copy(alpha = 0.3f), thickness = 1.dp)
                                 Column(
                                     modifier = Modifier
@@ -546,7 +549,7 @@ fun ExchangeConfigurationScreen(
                                         color = LgColors.GoldBright,
                                         fontWeight = FontWeight.Bold
                                     )
-                                    pingHistory.take(4).forEach { entry ->
+                                    supportedPingHistory.take(4).forEach { entry ->
                                         val entryColor = when (entry.state) {
                                             ExchangeHealthState.CONNECTED -> LgColors.Turquoise
                                             ExchangeHealthState.CHECKING -> LgColors.CyanGlow

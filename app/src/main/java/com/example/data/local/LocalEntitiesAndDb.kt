@@ -463,7 +463,7 @@ class TradingRepository(private val dao: AppDao) {
     }
 
     private suspend fun seedArbitrageInventory() {
-        val venues = listOf("Kraken", "Coinbase", "KuCoin", "Bitstamp")
+        val venues = com.example.domain.models.ConnectedExchange.supported.map { it.shortLabel }
         venues.forEach { venue ->
             dao.upsertArbitrageInventory(ArbitrageInventoryEntity("${venue}_USD", venue, "USD", 2500.0))
             dao.upsertArbitrageInventory(ArbitrageInventoryEntity("${venue}_BTC", venue, "BTC", 0.08))

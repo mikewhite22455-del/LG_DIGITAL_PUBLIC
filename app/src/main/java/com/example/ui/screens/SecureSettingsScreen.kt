@@ -103,7 +103,7 @@ fun SecureSettingsScreen(
 
     val context = LocalContext.current
     val supportedExchanges = remember {
-        ConnectedExchange.entries.filter { it != ConnectedExchange.ALL_CONNECTED }
+        ConnectedExchange.supported
     }
     val supportedExchangeNames = supportedExchanges.joinToString(", ") { it.displayName }
     var updateOpenError by remember { mutableStateOf<String?>(null) }

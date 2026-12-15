@@ -49,38 +49,6 @@ object ExchangeAffiliateCatalog {
             configuredAffiliateUrl = BuildConfig.COINBASE_AFFILIATE_URL
         ),
         ExchangeAffiliatePartner(
-            exchangeId = "kucoin",
-            displayName = "KuCoin Spot",
-            tagline = "700+ Altcoins Including KAS · Global Spot Pairs",
-            keyScopeHint = "General + Spot Trade · Withdrawals OFF",
-            officialSignupUrl = "https://www.kucoin.com/ucenter/signup",
-            configuredAffiliateUrl = BuildConfig.KUCOIN_AFFILIATE_URL
-        ),
-        ExchangeAffiliatePartner(
-            exchangeId = "bitstamp",
-            displayName = "Bitstamp",
-            tagline = "Long-Running Regulated Exchange · USD & EUR Spot",
-            keyScopeHint = "Balance + Market Orders · Withdrawals OFF",
-            officialSignupUrl = "https://www.bitstamp.net/onboarding/register/account-type",
-            configuredAffiliateUrl = BuildConfig.BITSTAMP_AFFILIATE_URL
-        ),
-        ExchangeAffiliatePartner(
-            exchangeId = "binance",
-            displayName = "Binance Spot",
-            tagline = "High Global Volume · Tight USDT/USDC Spreads",
-            keyScopeHint = "Read + Spot Trading · Withdrawals OFF",
-            officialSignupUrl = "https://accounts.binance.com/register",
-            configuredAffiliateUrl = BuildConfig.BINANCE_AFFILIATE_URL
-        ),
-        ExchangeAffiliatePartner(
-            exchangeId = "gemini",
-            displayName = "Gemini",
-            tagline = "US & Canada Regulated Spot · SOC 2 Custody",
-            keyScopeHint = "Auditor + Trader Scope · Fund Management OFF",
-            officialSignupUrl = "https://exchange.gemini.com/register",
-            configuredAffiliateUrl = BuildConfig.GEMINI_AFFILIATE_URL
-        ),
-        ExchangeAffiliatePartner(
             exchangeId = "ndax",
             displayName = "NDAX Canada",
             tagline = "FINTRAC-Registered CAD Spot · 0.2% Flat Fee · Interac",
@@ -88,15 +56,7 @@ object ExchangeAffiliateCatalog {
             officialSignupUrl = "https://ndax.io/",
             configuredAffiliateUrl = BuildConfig.NDAX_AFFILIATE_URL
         ),
-        ExchangeAffiliatePartner(
-            exchangeId = "dydx",
-            displayName = "dYdX v4",
-            tagline = "Decentralized Perpetuals Chain · Non-Custodial Wallet Sync",
-            keyScopeHint = "Public dydx1... Address Only · Never Share Seed Phrases",
-            officialSignupUrl = "https://dydx.trade/",
-            configuredAffiliateUrl = BuildConfig.DYDX_AFFILIATE_URL
-        )
-    ).filter { it.exchangeId in setOf("kraken", "coinbase", "ndax") }
+    )
 
     fun forExchange(exchangeId: String): ExchangeAffiliatePartner? {
         val norm = exchangeId.trim().lowercase()

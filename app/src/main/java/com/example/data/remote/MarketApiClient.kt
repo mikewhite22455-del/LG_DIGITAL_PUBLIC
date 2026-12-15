@@ -952,7 +952,8 @@ class MarketApiClient {
         symbols: List<String> = DEFAULT_PRIMARY_PAIRS
     ): Result<List<com.example.viewmodel.ConfiguredExchangePriceRow>> = withContext(Dispatchers.IO) {
         runCatching {
-            val targets = exchangeIds.map { it.lowercase() }.distinct()
+            val targets = exchangeIds.map { it.trim().lowercase() }
+                .filter { it in ConnectedExchange.supportedIds }.distinct()
             val symbolOrder = symbols.withIndex().associate { it.value to it.index }
             val fetched = coroutineScope {
                 targets.map { exId ->

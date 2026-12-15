@@ -334,7 +334,7 @@ object PnlShareCardRenderer {
             textAlign = Paint.Align.CENTER
         }
         canvas.drawText(
-            "AES-256 VAULT · TRADE-ONLY API · EXIT-ONLY LOCK · 6 EXCHANGES",
+            "AES-256 VAULT · TRADE-ONLY API · EXIT-ONLY LOCK · 3 EXCHANGES",
             riskRect.centerX(),
             riskRect.centerY() + 8f,
             riskPaint

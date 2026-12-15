@@ -13,7 +13,8 @@ internal object ExecutionChecks {
         ConnectedExchange.valueOf(route.name.removeSuffix("_DIRECT"))
 
     fun eligibleTicker(exchange: ConnectedExchange, t: ExchangeMarketTicker, minVolumeUsd: Double = 150_000.0): Boolean =
-        (exchange == ConnectedExchange.ALL_CONNECTED || exchange.shortLabel.equals(t.exchangeName, true)) &&
+        ConnectedExchange.supportsMarketVenue(t.exchangeName) &&
+            (exchange == ConnectedExchange.ALL_CONNECTED || exchange == ConnectedExchange.marketVenue(t.exchangeName)) &&
             t.symbol.isNotBlank() && t.volume24hUsd.isFinite() && t.volume24hUsd >= minVolumeUsd &&
             t.priceUsd.isFinite() && t.priceUsd > 0 && t.change24hPct.isFinite() &&
             t.low24h.isFinite() && t.low24h > 0 && t.high24h.isFinite() && t.high24h >= t.low24h &&

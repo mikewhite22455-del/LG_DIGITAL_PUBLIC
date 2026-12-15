@@ -70,8 +70,8 @@ import kotlin.math.sin
 
 object TradingViewLinks {
     fun tvSymbolFor(symbol: String): String =
-        "BINANCE:" + symbol.trim().uppercase(Locale.ROOT)
-            .removeSuffix("USD").removeSuffix("-USD").removeSuffix("/USD") + "USDT"
+        "CRYPTO:" + symbol.trim().uppercase(Locale.ROOT)
+            .removeSuffix("-USD").removeSuffix("/USD").removeSuffix("USD") + "USD"
 
     fun chartUrlFor(symbol: String): String =
         "https://www.tradingview.com/chart/?symbol=CRYPTO%3A" + symbol.trim().uppercase(Locale.ROOT)

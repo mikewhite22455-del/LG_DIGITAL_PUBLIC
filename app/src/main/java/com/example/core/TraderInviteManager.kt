@@ -324,7 +324,7 @@ object TraderInviteManager {
         // 7. 4 Feature Highlights Grid (2x2)
         val features = listOf(
             "PAPER SANDBOX" to "$10,000 live-price practice desk",
-            "6 SPOT EXCHANGES" to "Kraken, Coinbase, KuCoin + 3 more",
+            "3 SPOT EXCHANGES" to "Kraken Pro, Coinbase Advanced, and Ndax",
             "EXIT-ONLY LOCK" to "Drawdown & stop-loss risk guards",
             "1-TAP CSV TAXES" to "Hardware AES-256 vault · No custody"
         )

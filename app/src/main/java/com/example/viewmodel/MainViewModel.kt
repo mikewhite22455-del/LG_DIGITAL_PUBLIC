@@ -328,7 +328,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                             }
                         }
                     } else {
-                        "All 8 Exchanges"
+                        "Kraken Pro + Coinbase Advanced + Ndax"
                     }
                 }
                 else -> effectiveFilter.shortLabel
@@ -497,8 +497,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun testExchangeConnection(exchangeId: String) {
+        val id = exchangeId.trim().lowercase()
+        if (id !in ConnectedExchange.supportedIds) return
         viewModelScope.launch {
-            val id = exchangeId.lowercase()
             _exchangeConfigState.update { st ->
                 st.copy(
                     testingExchangeId = id,
@@ -753,6 +754,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun selectConnectedExchange(exchange: ConnectedExchange) {
+        if (exchange !in ConnectedExchange.scannerChoices) return
         _tradeState.update { it.copy(connectedExchange = exchange) }
         refreshExchangeCoinCatalog(overrideExchange = exchange)
         scanEntireExchangeForProfit(autoApplyBest = false)
@@ -915,7 +917,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 repository.arbitrageTrades,
                 _marketsState
             ) { wallets, arbInv, arbTrades, mkts ->
-                MarketArbTuple(wallets, arbInv, arbTrades, mkts)
+                MarketArbTuple(wallets, arbInv.filter {
+                    ConnectedExchange.supportsMarketVenue(it.venue)
+                }, arbTrades, mkts)
             }
             val alertsFlow = combine(
                 repository.priceTriggers,

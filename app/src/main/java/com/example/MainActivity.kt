@@ -524,12 +524,7 @@ fun LgDigitalAppShell(
         val linkedExchanges = listOf(
             creds.hasKraken,
             creds.hasCoinbase,
-            creds.hasKuCoin,
-            creds.hasBitstamp,
-            creds.hasBinance,
-            creds.hasGemini,
-            creds.hasNdax,
-            creds.hasDydx
+            creds.hasNdax
         ).count { it }
         SecureSettingsScreen(
             configuredExchangeCount = linkedExchanges,
