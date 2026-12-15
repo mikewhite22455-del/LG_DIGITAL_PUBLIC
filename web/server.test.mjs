@@ -140,26 +140,11 @@ test("NiceHash profit optimizer scans public APIs and returns top-10 boards", as
   });
 });
 
-test("exchanges endpoint aggregates live KuCoin and Coinbase API quotes with caching and partial outage resilience", async () => {
-  let kcCalls = 0;
+test("exchanges endpoint returns only Coinbase API quotes with caching and partial symbol outage resilience", async () => {
   let cbCalls = 0;
   let clock = 5_000;
   const app = createApp({
     now: () => clock,
-    fetchKuCoin: async () => {
-      kcCalls++;
-      return {
-        ok: true,
-        json: async () => ({
-          data: {
-            ticker: [
-              { symbol: "BTC-USDT", last: "95120.5", changeRate: "0.025", volValue: "1450000000", high: "96000", low: "92500", buy: "95119", sell: "95121" },
-              { symbol: "KAS-USDT", last: "0.158", changeRate: "-0.012", volValue: "42000000", high: "0.165", low: "0.151" },
-            ],
-          },
-        }),
-      };
-    },
     fetchCoinbase: async url => {
       cbCalls++;
       if (String(url).includes("BTC-USD")) {
@@ -182,32 +167,27 @@ test("exchanges endpoint aggregates live KuCoin and Coinbase API quotes with cac
     const res = await fetch(`${base}/api/exchanges`);
     assert.equal(res.status, 200);
     const body = await res.json();
-    assert.equal(body.venues.kucoin.status, "live");
+    assert.deepEqual(Object.keys(body.venues), ["coinbase"]);
     assert.equal(body.venues.coinbase.status, "live");
-    assert.equal(body.venues.kucoin.quotes.bitcoin.price, 95120.5);
-    assert.equal(body.venues.kucoin.quotes.bitcoin.volume24h, 1_450_000_000);
-    assert.equal(body.venues.kucoin.quotes.kaspa.price, 0.158);
     assert.equal(body.venues.coinbase.quotes.bitcoin.price, 95250);
     assert.equal(body.venues.coinbase.quotes.bitcoin.volume24h, 1_143_000_000);
     assert.equal(body.venues.coinbase.quotes.bitcoin.change, 2.42);
 
     // Cached within 30 seconds
-    const kcBefore = kcCalls;
     const cbBefore = cbCalls;
     await fetch(`${base}/api/exchanges`);
-    assert.equal(kcCalls, kcBefore);
     assert.equal(cbCalls, cbBefore);
   });
 });
 
-test("live exchange routes enforce server secrets, explicit confirmation, safety cap, and sign Coinbase/KuCoin calls", async () => {
+test("live exchange routes enforce server secrets, explicit confirmation, safety cap, sign Coinbase calls, and reject removed venues", async () => {
   const seenRequests = [];
   const appUnconfigured = createApp({ env: {} });
   await usingServer(appUnconfigured, async base => {
     assert.equal((await fetch(`${base}/qr.mjs`)).status, 200);
     const statusBody = await (await fetch(`${base}/api/live/status`)).json();
     assert.equal(statusBody.venues.coinbase.configured, false);
-    assert.equal(statusBody.venues.kucoin.configured, false);
+    assert.equal(statusBody.venues.kucoin, undefined);
 
     const accResUnauth = await fetch(`${base}/api/live/account?venue=coinbase`);
     assert.equal(accResUnauth.status, 503);
@@ -243,28 +223,10 @@ test("live exchange routes enforce server secrets, explicit confirmation, safety
           }),
         };
       }
-      if (String(url).includes("api.kucoin.com/api/v1/accounts")) {
-        return {
-          ok: true,
-          json: async () => ({
-            code: "200000",
-            data: [
-              { currency: "USDT", available: "1200.00" },
-              { currency: "KAS", available: "5000" },
-            ],
-          }),
-        };
-      }
       if (String(url).includes("api.coinbase.com/api/v3/brokerage/orders")) {
         return {
           ok: true,
           json: async () => ({ success: true, success_response: { order_id: "cb-ord-777" } }),
-        };
-      }
-      if (String(url).includes("api.kucoin.com/api/v1/orders")) {
-        return {
-          ok: true,
-          json: async () => ({ code: "200000", data: { orderId: "kc-ord-888" } }),
         };
       }
       return { ok: false, status: 404 };
@@ -274,15 +236,14 @@ test("live exchange routes enforce server secrets, explicit confirmation, safety
   await usingServer(appConfigured, async base => {
     const st = await (await fetch(`${base}/api/live/status`)).json();
     assert.equal(st.venues.coinbase.configured, true);
-    assert.equal(st.venues.kucoin.configured, true);
+    assert.equal(st.venues.kucoin, undefined);
 
     const cbAcc = await (await fetch(`${base}/api/live/account?venue=coinbase`, { headers: liveAuth })).json();
     assert.equal(cbAcc.cash, 2500.5);
     assert.equal(cbAcc.holdings.bitcoin, 25_000_000);
 
-    const kcAcc = await (await fetch(`${base}/api/live/account?venue=kucoin`, { headers: liveAuth })).json();
-    assert.equal(kcAcc.cash, 1200);
-    assert.equal(kcAcc.holdings.kaspa, 500_000_000_000);
+    const removedAccount = await fetch(`${base}/api/live/account?venue=kucoin`, { headers: liveAuth });
+    assert.equal(removedAccount.status, 400);
 
     // Reject unconfirmed order
     const unconfirmed = await fetch(`${base}/api/live/order`, {
@@ -312,20 +273,18 @@ test("live exchange routes enforce server secrets, explicit confirmation, safety
     assert.equal(cbReceipt.orderId, "cb-ord-777");
     assert.equal(cbReceipt.pair, "BTC-USD");
 
-    // Execute confirmed KuCoin order (including KAS)
+    // Even an authenticated request with old credentials cannot place a removed-venue order.
     const kcOrd = await fetch(`${base}/api/live/order`, {
       method: "POST",
       headers: { "Content-Type": "application/json", ...liveAuth },
       body: JSON.stringify({ venue: "kucoin", side: "BUY", coinId: "kaspa", amountUsd: 50, price: 0.15, maxOrderUsd: 100, confirmed: true }),
     });
-    assert.equal(kcOrd.status, 200);
-    const kcReceipt = await kcOrd.json();
-    assert.equal(kcReceipt.orderId, "kc-ord-888");
-    assert.equal(kcReceipt.pair, "KAS-USDT");
+    assert.equal(kcOrd.status, 400);
+    assert.match((await kcOrd.json()).error, /unsupported/i);
 
     // Verify signed headers were sent
     assert.ok(seenRequests.some(r => r.headers["CB-ACCESS-SIGN"]));
-    assert.ok(seenRequests.some(r => r.headers["KC-API-SIGN"] && r.headers["KC-API-PASSPHRASE"]));
+    assert.ok(seenRequests.every(r => new URL(r.url).hostname === "api.coinbase.com"));
   });
 });
 
@@ -402,19 +361,13 @@ test("compliance pages, SEO files, healthz, security headers, and Kraken Pro liv
     const affRes = await fetch(`${base}/api/affiliates`);
     assert.equal(affRes.status, 200);
     const affBody = await affRes.json();
-    assert.equal(affBody.partners.length, 8);
+    assert.deepEqual(affBody.partners.map(p => p.id).sort(), ["coinbase", "kraken", "ndax"]);
     const krkAff = affBody.partners.find(p => p.id === "kraken");
     assert.equal(krkAff.url, "https://kraken.pxf.io/lg-digital-test");
     assert.equal(krkAff.affiliateActive, true);
-    const bnbAff = affBody.partners.find(p => p.id === "binance");
-    assert.equal(bnbAff.url, "https://accounts.binance.com/register");
-    assert.equal(bnbAff.affiliateActive, false);
     const ndaxExAff = affBody.partners.find(p => p.id === "ndax");
     assert.equal(ndaxExAff.url, "https://refer.ndax.io/lgdigital");
     assert.equal(ndaxExAff.affiliateActive, true);
-    const dydxAff = affBody.partners.find(p => p.id === "dydx");
-    assert.equal(dydxAff.url, "https://dydx.trade/");
-    assert.equal(dydxAff.affiliateActive, false);
 
     assert.equal(affBody.taxPartners.length, 3);
     const koinlyAff = affBody.taxPartners.find(p => p.id === "koinly");
@@ -501,7 +454,8 @@ test("compliance pages, SEO files, healthz, security headers, and Kraken Pro liv
     assert.ok(sharePage.includes('/assets/lg-digital-share-hero.webp'));
     assert.ok(!sharePage.includes(affBody.androidApkUrl));
     assert.match(sharePage, /href="\/#download"/);
-    assert.equal(affBody.walkthroughVideos.length, 9);
+    assert.equal(affBody.walkthroughVideos.length, 8);
+    assert.ok(!affBody.walkthroughVideos.some(v => v.id === "connect-exchanges"));
     const beginnerVid = affBody.walkthroughVideos.find(v => v.id === "beginner-5-step");
     assert.equal(beginnerVid.url, "https://youtube.com/shorts/beginner5step");
     assert.equal(beginnerVid.affiliateActive, true);
@@ -719,7 +673,7 @@ test("lead capture funnel, click/UTM analytics, SSRF webhook guard, CSV formula 
   });
 });
 
-test("exchange broker tags attach Kraken userref, KuCoin KC-API-PARTNER headers, and Coinbase client_order_id prefix while rejecting placeholders", async () => {
+test("exchange broker tags attach Kraken userref and Coinbase client_order_id prefix while rejecting placeholders", async () => {
   const seen = [];
   const krakenSecretBase64 = Buffer.from("kraken-broker-test-secret-bytes").toString("base64");
   const app = createApp({
@@ -742,9 +696,6 @@ test("exchange broker tags attach Kraken userref, KuCoin KC-API-PARTNER headers,
       if (String(url).includes("api.kraken.com")) {
         return { ok: true, json: async () => ({ error: [], result: { txid: ["O-KRK-BRK"] } }) };
       }
-      if (String(url).includes("api.kucoin.com")) {
-        return { ok: true, json: async () => ({ code: "200000", data: { orderId: "kc-ord-brk" } }) };
-      }
       if (String(url).includes("api.coinbase.com")) {
         return { ok: true, json: async () => ({ success: true, success_response: { order_id: "cb-ord-brk" } }) };
       }
@@ -756,7 +707,7 @@ test("exchange broker tags attach Kraken userref, KuCoin KC-API-PARTNER headers,
     const status = await (await fetch(`${base}/api/live/status`)).json();
     assert.equal(status.venues.kraken.brokerTagActive, true);
     assert.equal(status.venues.coinbase.brokerTagActive, true);
-    assert.equal(status.venues.kucoin.brokerTagActive, true);
+    assert.equal(status.venues.kucoin, undefined);
 
     const krkRes = await (await fetch(`${base}/api/live/order`, {
       method: "POST",
@@ -767,18 +718,6 @@ test("exchange broker tags attach Kraken userref, KuCoin KC-API-PARTNER headers,
     const krkReq = seen.find(r => r.url.includes("api.kraken.com"));
     assert.match(krkReq.body, /(?:^|&)userref=777001(?:&|$)/);
     assert.match(krkReq.headers["User-Agent"], /Broker\/777001/);
-
-    const kcRes = await (await fetch(`${base}/api/live/order`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", ...liveAuth },
-      body: JSON.stringify({ venue: "kucoin", side: "BUY", coinId: "kaspa", amountUsd: 40, price: 0.15, maxOrderUsd: 100, confirmed: true }),
-    })).json();
-    assert.equal(kcRes.brokerTagApplied, true);
-    const kcReq = seen.find(r => r.url.includes("api.kucoin.com"));
-    assert.equal(kcReq.headers["KC-API-PARTNER"], "LGDIGITAL_BROKER");
-    assert.equal(kcReq.headers["KC-API-PARTNER-VERIFY"], "true");
-    assert.ok(kcReq.headers["KC-API-PARTNER-SIGN"] && kcReq.headers["KC-API-PARTNER-SIGN"].length > 20);
-    assert.match(JSON.parse(kcReq.body).clientOid, /^LGDIGITAL_BROKER-/);
 
     const cbRes = await (await fetch(`${base}/api/live/order`, {
       method: "POST",
@@ -803,7 +742,7 @@ test("exchange broker tags attach Kraken userref, KuCoin KC-API-PARTNER headers,
     const status = await (await fetch(`${base}/api/live/status`)).json();
     assert.equal(status.venues.kraken.brokerTagActive, false);
     assert.equal(status.venues.coinbase.brokerTagActive, false);
-    assert.equal(status.venues.kucoin.brokerTagActive, false);
+    assert.equal(status.venues.kucoin, undefined);
   });
 });
 

@@ -48,8 +48,7 @@ Once deployed to `https://lg-digital.ca`, paste these live URLs directly into Go
 ---
 
 ## Optional Server-Side Live Exchange Environment Variables
-Add only trade + read-only API keys (never withdrawal permissions) in Render Environment Variables if you want server-signed Live Exchange Mode on the desktop owner desk:
+The public site remains Paper Mode only. The separate authenticated Node.js backend retains optional private integrations for these venues; do not add credentials to static hosting:
 - **Kraken Pro**: `KRAKEN_API_KEY`, `KRAKEN_API_SECRET`
 - **Coinbase Advanced**: `COINBASE_API_KEY`, `COINBASE_API_SECRET`
-- **KuCoin Spot**: `KUCOIN_API_KEY`, `KUCOIN_API_SECRET`, `KUCOIN_API_PASSPHRASE`
 

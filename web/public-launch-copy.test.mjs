@@ -34,3 +34,22 @@ test('public landing and partner pages serve cache-versioned guides without stal
   }
   assert.doesNotMatch(await read('partners.html'), /8 Venues|GOOGLE PLAY COMPLIANT/);
 });
+
+test('public exchange copy and code exclude retired venues while leaving mining and AI available', async () => {
+  const retired = /kucoin|bitstamp|binance|gemini activetrader|exchange\.gemini\.com|dydx|(?:8|eight)[ -]exchange/i;
+  for (const file of [
+    'index.html', 'tools.html', 'how-it-works.html', 'partners.html', 'delete-account.html',
+    'privacy.html', 'app.js', 'tools.js', 'affiliates.js', 'trading.mjs', 'server.mjs', 'live-exchange.mjs',
+  ]) {
+    assert.doesNotMatch(await read(file), retired, file);
+  }
+  const tools = await read('tools.js');
+  const fees = tools.slice(tools.indexOf('const EXCHANGE_FEE_TIERS = ['),
+    tools.indexOf('let liveCoinPrices'));
+  assert.deepEqual([...fees.matchAll(/id: "([a-z]+)"/g)].map(match => match[1]).sort(),
+    ['coinbase', 'kraken', 'ndax']);
+  const home = await read('index.html');
+  assert.match(home, /NiceHash/);
+  assert.match(home, /Gemini briefings/);
+  assert.match(await read('app.js'), /return false; \/\/ The public desk is simulation only\./);
+});

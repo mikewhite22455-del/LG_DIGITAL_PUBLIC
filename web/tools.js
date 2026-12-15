@@ -2,34 +2,10 @@
  * LG Digital — Free Public SEO Crypto Calculators (/tools)
  * 1. Spot Position Size & Stop-Loss Risk Calculator (with live /api/markets price quick-fill)
  * 2. Canadian Crypto Capital Gains & ACB Tax Estimator (CRA)
- * 3. 8-Exchange Fee & Annual Savings Comparator (hydrated with /api/affiliates links)
+ * 3. 3-Exchange Fee & Annual Savings Comparator (hydrated with /api/affiliates links)
  */
 
 const EXCHANGE_FEE_TIERS = [
-  {
-    id: "binance",
-    name: "Binance Spot",
-    makerPct: 0.10,
-    takerPct: 0.10,
-    officialUrl: "https://accounts.binance.com/register",
-    note: "Global USDT/USDC pairs",
-  },
-  {
-    id: "kucoin",
-    name: "KuCoin Spot",
-    makerPct: 0.10,
-    takerPct: 0.10,
-    officialUrl: "https://www.kucoin.com/ucenter/signup",
-    note: "700+ altcoins incl. KAS",
-  },
-  {
-    id: "gemini",
-    name: "Gemini ActiveTrader",
-    makerPct: 0.20,
-    takerPct: 0.40,
-    officialUrl: "https://exchange.gemini.com/register",
-    note: "US & Canada regulated",
-  },
   {
     id: "kraken",
     name: "Kraken Pro",
@@ -37,22 +13,6 @@ const EXCHANGE_FEE_TIERS = [
     takerPct: 0.40,
     officialUrl: "https://www.kraken.com/sign-up",
     note: "CAD/USD · Native Stop-Loss",
-  },
-  {
-    id: "bitstamp",
-    name: "Bitstamp",
-    makerPct: 0.30,
-    takerPct: 0.40,
-    officialUrl: "https://www.bitstamp.net/onboarding/register/account-type",
-    note: "Est. 2011 · USD/EUR spot",
-  },
-  {
-    id: "dydx",
-    name: "dYdX v4",
-    makerPct: 0.01,
-    takerPct: 0.05,
-    officialUrl: "https://dydx.trade/",
-    note: "Non-custodial on-chain perps",
   },
   {
     id: "ndax",

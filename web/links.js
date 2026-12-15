@@ -12,7 +12,7 @@ import {
   DEFAULT_OPSEC_PARTNERS,
   DEFAULT_TAX_PARTNERS,
   DEFAULT_WALLET_PARTNERS,
-} from "./affiliates.js?v=20261215-public2";
+} from "./affiliates.js?v=20261215-venues3";
 
 function safeHttps(candidate, fallback = "") {
   const trimmed = String(candidate || "").trim();
