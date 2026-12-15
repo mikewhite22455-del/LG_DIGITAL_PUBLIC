@@ -1,12 +1,10 @@
 /**
- * LG Digital — 8-Exchange, Crypto Tax & Hardware Cold-Storage Partner Hub
+ * LG Digital — 3-Exchange, Crypto Tax & Hardware Cold-Storage Partner Hub
  *
  * HOW TO ACTIVATE YOUR AFFILIATE LINKS ON LG-DIGITAL.CA:
  * Option A (Recommended — Zero Code Edits):
  *   Set any of these environment variables in Render -> lg-digital-ca -> Environment:
- *     Exchanges: KRAKEN_AFFILIATE_URL, COINBASE_AFFILIATE_URL, KUCOIN_AFFILIATE_URL,
- *                BITSTAMP_AFFILIATE_URL, BINANCE_AFFILIATE_URL, GEMINI_AFFILIATE_URL,
- *                NDAX_AFFILIATE_URL, DYDX_AFFILIATE_URL
+ *     Exchanges: KRAKEN_AFFILIATE_URL, COINBASE_AFFILIATE_URL, NDAX_AFFILIATE_URL
  *     Tax:       KOINLY_AFFILIATE_URL, COINTRACKER_AFFILIATE_URL, AWAKEN_AFFILIATE_URL
  *     Wallets:   LEDGER_AFFILIATE_URL, TREZOR_AFFILIATE_URL
  *     Mining:    F2POOL_AFFILIATE_URL, VIABTC_AFFILIATE_URL, BRAIINS_AFFILIATE_URL,
@@ -49,57 +47,12 @@ export const DEFAULT_EXCHANGE_PARTNERS = [
     affiliateUrl: "",
   },
   {
-    id: "kucoin",
-    name: "KuCoin Spot",
-    badge: "700+ ALTCOINS · INCLUDES KAS",
-    highlight: "Huge altcoin catalog including Kaspa (KAS/USDT) and fast global spot liquidity.",
-    scopeHint: "API Scope: General + Spot Trade · Withdrawals OFF",
-    officialUrl: "https://www.kucoin.com/ucenter/signup",
-    affiliateUrl: "",
-  },
-  {
-    id: "bitstamp",
-    name: "Bitstamp",
-    badge: "EST. 2011 · REGULATED SPOT",
-    highlight: "One of the longest-running regulated exchanges with transparent USD & EUR spot books.",
-    scopeHint: "API Scope: Balance + Market Orders · Withdrawals OFF",
-    officialUrl: "https://www.bitstamp.net/onboarding/register/account-type",
-    affiliateUrl: "",
-  },
-  {
-    id: "binance",
-    name: "Binance Spot",
-    badge: "HIGH GLOBAL VOLUME",
-    highlight: "Tightest global USDT/USDC spot spreads and hundreds of high-liquidity trading pairs.",
-    scopeHint: "API Scope: Read + Spot Trading · Withdrawals OFF",
-    officialUrl: "https://accounts.binance.com/register",
-    affiliateUrl: "",
-  },
-  {
-    id: "gemini",
-    name: "Gemini",
-    badge: "SOC 2 CUSTODY · US & CANADA",
-    highlight: "Regulated spot exchange with strict Trader-only API scopes and clean USD spot pairs.",
-    scopeHint: "API Scope: Auditor + Trader · Fund Management OFF",
-    officialUrl: "https://exchange.gemini.com/register",
-    affiliateUrl: "",
-  },
-  {
     id: "ndax",
     name: "NDAX Canada",
     badge: "CANADIAN CAD · 0.2% SPOT",
     highlight: "FINTRAC-registered Canadian exchange with fast Interac e-Transfer CAD deposits and AlphaPoint spot API.",
     scopeHint: "API Scope: User ID + Trading Key/Secret · Withdrawals OFF",
     officialUrl: "https://ndax.io/",
-    affiliateUrl: "",
-  },
-  {
-    id: "dydx",
-    name: "dYdX v4",
-    badge: "ON-CHAIN PERPS · NON-CUSTODIAL",
-    highlight: "Decentralized Cosmos perpetuals orderbook with read-only dydx1... on-chain equity sync (zero seed phrases).",
-    scopeHint: "Wallet Sync: Public dydx1... Address + Subaccount # (Sign on dydx.trade)",
-    officialUrl: "https://dydx.trade/",
     affiliateUrl: "",
   },
 ];
@@ -118,7 +71,7 @@ export const DEFAULT_TAX_PARTNERS = [
     id: "cointracker",
     name: "CoinTracker",
     badge: "AUTO CSV & PORTFOLIO",
-    highlight: "Import spot trades, track cost basis across all 8 exchanges, and preview tax-loss harvesting opportunities.",
+    highlight: "Import spot trades, track cost basis across Kraken Pro, Coinbase, and NDAX, and preview tax-loss harvesting opportunities.",
     ctaLabel: "Open CoinTracker ↗",
     officialUrl: "https://www.cointracker.io/",
     affiliateUrl: "",
@@ -345,7 +298,7 @@ function renderAffiliateHubs(partners) {
     container.innerHTML = "";
 
     const header = el("div", "affiliate-hub-head");
-    const kicker = el("p", "eyebrow", "OPEN A COMPATIBLE EXCHANGE ACCOUNT · 6 SUPPORTED VENUES");
+    const kicker = el("p", "eyebrow", "OPEN A COMPATIBLE EXCHANGE ACCOUNT · 3 SUPPORTED VENUES");
     const title = el(
       mode === "compact" ? "h3" : "h2",
       "",
@@ -354,7 +307,7 @@ function renderAffiliateHubs(partners) {
     const sub = el(
       "p",
       "affiliate-hub-sub",
-      "LG Digital is 100% non-custodial — your funds stay on your own exchange. Open an account on any of the 6 venues below, create a trade-only API key (Withdrawals OFF), and connect in under 60 seconds."
+      "LG Digital is 100% non-custodial — your funds stay on your own exchange. Open an account on Kraken Pro, Coinbase, or NDAX below, create a trade-only API key (Withdrawals OFF), and connect in under 60 seconds."
     );
     header.append(kicker, title, sub);
     container.appendChild(header);

@@ -402,19 +402,16 @@ test("compliance pages, SEO files, healthz, security headers, and Kraken Pro liv
     const affRes = await fetch(`${base}/api/affiliates`);
     assert.equal(affRes.status, 200);
     const affBody = await affRes.json();
-    assert.equal(affBody.partners.length, 8);
+    assert.equal(affBody.partners.length, 3);
     const krkAff = affBody.partners.find(p => p.id === "kraken");
     assert.equal(krkAff.url, "https://kraken.pxf.io/lg-digital-test");
     assert.equal(krkAff.affiliateActive, true);
-    const bnbAff = affBody.partners.find(p => p.id === "binance");
-    assert.equal(bnbAff.url, "https://accounts.binance.com/register");
-    assert.equal(bnbAff.affiliateActive, false);
+    const cbAff = affBody.partners.find(p => p.id === "coinbase");
+    assert.equal(cbAff.url, "https://www.coinbase.com/signup");
+    assert.equal(cbAff.affiliateActive, false);
     const ndaxExAff = affBody.partners.find(p => p.id === "ndax");
     assert.equal(ndaxExAff.url, "https://refer.ndax.io/lgdigital");
     assert.equal(ndaxExAff.affiliateActive, true);
-    const dydxAff = affBody.partners.find(p => p.id === "dydx");
-    assert.equal(dydxAff.url, "https://dydx.trade/");
-    assert.equal(dydxAff.affiliateActive, false);
 
     assert.equal(affBody.taxPartners.length, 3);
     const koinlyAff = affBody.taxPartners.find(p => p.id === "koinly");

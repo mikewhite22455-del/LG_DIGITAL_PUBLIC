@@ -122,7 +122,7 @@ export const CONCIERGE_SESSIONS = [
     ctaLabel: "Book Quick-Start ($49)",
     features: [
       "Guided Android app & Paper Mode walkthrough",
-      "Create trade-only API keys (Withdrawals OFF) on any of our 8 exchanges",
+      "Create trade-only API keys (Withdrawals OFF) on Kraken Pro, Coinbase, or NDAX",
       "Verify live balance sync, Spread Guard & Stop-Loss defaults",
       "Written post-call setup summary sent to your email",
     ],

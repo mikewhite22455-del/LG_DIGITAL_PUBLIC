@@ -60,7 +60,7 @@ private fun AccountSession(store:EncryptedExchangeCredentialStore, close:()->Uni
     val messages = remember { mutableStateMapOf<SpotVenue,String>() }
     val selected = remember { mutableStateMapOf<SpotVenue,Boolean>() }
     var notice by remember { mutableStateOf("") }
-    val liveBuild = BuildConfig.PARALLEL_DEVICE_SESSION && !BuildConfig.DEBUG
+    val liveBuild = ReviewTrading.enabled
 
     LaunchedEffect(Unit) {
         if (catalog.triExchangeUpdatedMs == 0L && !catalog.isLoadingTriExchange) {

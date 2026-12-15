@@ -33,10 +33,10 @@ export const WALKTHROUGH_VIDEOS = [
       {
         step: "Step 2 of 5",
         screenTitle: "2. OPEN A CRYPTO EXCHANGE",
-        screenBadge: "6 SUPPORTED EXCHANGES",
+        screenBadge: "3 SUPPORTED EXCHANGES",
         accent: "gold",
         uiLines: [
-          { label: "Recommended Venues", value: "Kraken · Coinbase · KuCoin · Bitstamp · Gemini", tone: "gold" },
+          { label: "Recommended Venues", value: "Kraken Pro · Coinbase Advanced · NDAX", tone: "gold" },
           { label: "Canadian On-Ramp", value: "NDAX (Interac e-Transfer CAD)", tone: "teal" },
           { label: "Security Lock", value: "Turn ON Authenticator App 2FA", tone: "teal" },
         ],
@@ -89,7 +89,7 @@ export const WALKTHROUGH_VIDEOS = [
     badge: "GUIDE 01 · BEGINNER",
     duration: "0:45",
     title: "Start Risk-Free in Paper Mode",
-    summary: "Launch the app, explore live 8-exchange prices, and test simulated trades without risking a dollar or adding API keys.",
+    summary: "Launch the app, explore live Kraken Pro, Coinbase, and NDAX prices, and test simulated trades without risking a dollar or adding API keys.",
     videoUrl: "",
     scenes: [
       {
@@ -100,22 +100,22 @@ export const WALKTHROUGH_VIDEOS = [
         uiLines: [
           { label: "Execution Mode", value: "PAPER (No Real Funds)", tone: "teal" },
           { label: "Display Currency", value: "USD / CAD Live Switch", tone: "gold" },
-          { label: "Live Market Feeds", value: "8 Exchanges Streaming", tone: "teal" },
+          { label: "Live Market Feeds", value: "3 Exchanges Streaming", tone: "teal" },
         ],
         caption: "LG Digital automatically starts in Paper Mode so you can explore real charts, prices, and strategies with simulated funds.",
         tip: "Zero API keys and zero exchange sign-in are required to explore the app.",
       },
       {
         step: "Step 2 of 4",
-        screenTitle: "8-EXCHANGE COIN PICKER",
+        screenTitle: "3-EXCHANGE COIN PICKER",
         screenBadge: "350+ LIVE PAIRS",
         accent: "gold",
         uiLines: [
-          { label: "Search Coins", value: "BTC · ETH · SOL · KAS · XRP", tone: "gold" },
-          { label: "Filter Venues", value: "Kraken · Coinbase · KuCoin · Bitstamp · Binance · Gemini · NDAX · dYdX v4", tone: "teal" },
+          { label: "Search Coins", value: "BTC · ETH · SOL · XRP · ADA", tone: "gold" },
+          { label: "Filter Venues", value: "Kraken Pro · Coinbase · NDAX Canada", tone: "teal" },
           { label: "One-Tap Actions", value: "Open Chart · Ask AI · Watchlist", tone: "teal" },
         ],
-        caption: "Tap any coin picker to search live pairs across all 8 compatible exchanges and filter by venue.",
+        caption: "Tap any coin picker to search live pairs across Kraken Pro, Coinbase, and NDAX and filter by venue.",
         tip: "Tap the AI sparkle icon next to any coin to ask plain-English questions with live price context.",
       },
       {
@@ -142,16 +142,16 @@ export const WALKTHROUGH_VIDEOS = [
           { label: "Non-Custodial", value: "Funds Stay on Your Exchange", tone: "teal" },
         ],
         caption: "Stay in Paper Mode as long as you want. Only switch to Live Mode once you are comfortable with every guard.",
-        tip: "Next up: see how to connect any of our 8 compatible exchanges in under 60 seconds.",
+        tip: "Next up: see how to connect Kraken Pro, Coinbase, or NDAX in under 60 seconds.",
       },
     ],
   },
   {
     id: "connect-exchanges",
-    badge: "GUIDE 02 · 8 EXCHANGES",
+    badge: "GUIDE 02 · 3 EXCHANGES",
     duration: "1:00",
-    title: "Connect Any of 8 Exchanges Safely",
-    summary: "Create a trade-only API key (Withdrawals OFF) on Kraken, Coinbase, KuCoin, Bitstamp, Binance Spot, Gemini, or NDAX Canada—or sync dYdX v4 read-only.",
+    title: "Connect Kraken Pro, Coinbase & NDAX Safely",
+    summary: "Create a trade-only API key (Withdrawals OFF) on Kraken Pro, Coinbase Advanced, or NDAX Canada and verify live connectivity.",
     videoUrl: "",
     scenes: [
       {
@@ -160,7 +160,7 @@ export const WALKTHROUGH_VIDEOS = [
         screenBadge: "WITHDRAWALS OFF",
         accent: "gold",
         uiLines: [
-          { label: "Supported Venues", value: "Kraken · Coinbase · KuCoin · Bitstamp · Binance · Gemini · NDAX · dYdX v4", tone: "teal" },
+          { label: "Supported Venues", value: "Kraken Pro · Coinbase Advanced · NDAX Canada", tone: "teal" },
           { label: "Enable Permissions", value: "Query Balances + Spot Trade", tone: "teal" },
           { label: "Keep DISABLED", value: "Withdrawals & Transfers OFF", tone: "crimson" },
         ],
@@ -178,7 +178,7 @@ export const WALKTHROUGH_VIDEOS = [
           { label: "Privacy Guarantee", value: "Zero Photos Uploaded", tone: "teal" },
         ],
         caption: "Open Exchange Configuration inside LG Digital and scan your exchange QR code locally—or paste your API Key and Secret.",
-        tip: "KuCoin also uses an API Passphrase; all other 5 venues only need Key + Secret.",
+        tip: "NDAX also requires your numeric User ID alongside your API Key and Secret; Kraken Pro and Coinbase only need Key + Secret.",
       },
       {
         step: "Step 3 of 4",
@@ -196,7 +196,7 @@ export const WALKTHROUGH_VIDEOS = [
       {
         step: "Step 4 of 4",
         screenTitle: "LIVE PING & VERIFY ALL",
-        screenBadge: "6 / 6 READY",
+        screenBadge: "3 / 3 READY",
         accent: "teal",
         uiLines: [
           { label: "Tap Verify All", value: "Tests Signed HTTPS Auth", tone: "teal" },

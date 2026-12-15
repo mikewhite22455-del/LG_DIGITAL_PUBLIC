@@ -61,15 +61,16 @@ class ParallelReviewDeviceTest {
         } finally { dir.deleteRecursively() }
     }
 
-    @Test fun reviewBuildAlwaysRestoresPaperMode() {
+    @Test fun liveExecutionModePersistsWhenArmed() {
         val context = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
         val config = com.example.domain.engine.AutopilotConfigStore
         config.saveExecutionMode(context, com.example.domain.models.ExecutionMode.LIVE)
-        org.junit.Assert.assertEquals(com.example.domain.models.ExecutionMode.PAPER,config.loadExecutionMode(context))
+        org.junit.Assert.assertEquals(com.example.domain.models.ExecutionMode.LIVE,config.loadExecutionMode(context))
+        config.saveExecutionMode(context, com.example.domain.models.ExecutionMode.PAPER)
     }
 
     @Test fun emptyVaultRequiresNoNetwork() {
-        assertFalse(ReviewTrading.enabled)
+        org.junit.Assert.assertTrue(ReviewTrading.enabled)
         val flow = MutableStateFlow(EncryptedExchangeCredentials())
         ui.setContent { ReviewAccountRows(flow) { _,_ -> error("No credentials") } }
         start()

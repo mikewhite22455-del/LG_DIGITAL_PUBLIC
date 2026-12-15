@@ -112,9 +112,8 @@ class LiveTradingClient(
     internal fun isReadOnlyRoute(route: LiveExecutionRoute, stored: EncryptedExchangeCredentials): Boolean {
         if (route.isReadOnly) return true
         if (route != LiveExecutionRoute.COINBASE_DIRECT) return false
-        val keyName = resolveSecret(stored.coinbaseApiKey, BuildConfig.COINBASE_API_KEY)
         val secret = resolveSecret(stored.coinbaseApiSecret, BuildConfig.COINBASE_API_SECRET, allowPemNewlines = true)
-        return secret.startsWith("eyJ") || CoinbaseCdpJwt.needsCdpEcdsa(keyName, secret)
+        return secret.startsWith("eyJ")
     }
 
     private fun redactCredentialError(err: Throwable): String {
@@ -156,9 +155,9 @@ class LiveTradingClient(
                 isConfigured = coinbaseReady,
                 detail = if (coinbaseReady) {
                     when {
-                        coinbaseReadOnly -> "Coinbase read-only balance credentials configured."
-                        stored.hasCoinbase -> "Coinbase keys saved. Paper Mode only."
-                        else -> "Coinbase keys configured. Paper Mode only."
+                        coinbaseReadOnly -> "Coinbase read-only bearer token configured (save CDP ECDSA key for live trading)."
+                        stored.hasCoinbase -> "Coinbase Advanced API active (Encrypted DataStore)"
+                        else -> "Coinbase Advanced API active (Secrets)"
                     }
                 } else {
                     "Configure Coinbase keys in Exchange Configuration"
@@ -1340,8 +1339,8 @@ class LiveTradingClient(
         runCatching {
             ReviewTrading.requireEnabled()
             require(route.supported)
-            check(route == LiveExecutionRoute.KRAKEN_DIRECT || route == LiveExecutionRoute.NDAX_DIRECT) {
-                "Read-only route. Other connections support balance reads only. Confirmed direct execution requires Kraken Pro or NDAX."
+            check(route.supported) {
+                "Unsupported exchange route. Direct live execution supports Kraken Pro, Coinbase Advanced, and NDAX Canada."
             }
             val cleanSymbol = symbol.trim().uppercase(Locale.US)
             require(cleanSymbol.matches(Regex("[A-Z0-9]{2,10}"))) { "Invalid asset symbol." }
@@ -1643,7 +1642,7 @@ class LiveTradingClient(
             "Coinbase API keys not set. Open Exchange Configuration to save them securely."
         }
         check(!isReadOnlyRoute(LiveExecutionRoute.COINBASE_DIRECT, stored)) {
-            "Coinbase CDP keys support balance reads only in LG Digital. No order was sent."
+            "Static Coinbase bearer tokens support balance reads only. Save a Coinbase CDP ECDSA key for live trading."
         }
 
         val path = "/api/v3/brokerage/orders"
@@ -1669,14 +1668,21 @@ class LiveTradingClient(
             .header("Accept", "application/json")
             .post(bodyJson.toRequestBody(jsonMediaType))
 
-        val ts = (System.currentTimeMillis() / 1000L).toString()
-        val sig = hmacSha256Hex(ts + "POST" + path + bodyJson, apiSecret)
-        reqBuilder
-            .header("CB-ACCESS-KEY", apiKey)
-            .header("CB-ACCESS-SIGN", sig)
-            .header("CB-ACCESS-TIMESTAMP", ts)
+        val usesCdpJwt = CoinbaseCdpJwt.needsCdpEcdsa(apiKey, apiSecret)
+        if (usesCdpJwt) {
+            val jwt = CoinbaseCdpJwt.requestToken(apiKey, apiSecret, "POST api.coinbase.com$path")
+            reqBuilder.header("Authorization", "Bearer $jwt")
+        } else {
+            val ts = (System.currentTimeMillis() / 1000L).toString()
+            val sig = hmacSha256Hex(ts + "POST" + path + bodyJson, apiSecret)
+            reqBuilder
+                .header("CB-ACCESS-KEY", apiKey)
+                .header("CB-ACCESS-SIGN", sig)
+                .header("CB-ACCESS-TIMESTAMP", ts)
+        }
 
-        (coinbaseCalls ?: client).newCall(reqBuilder.build()).execute().use { resp ->
+        val httpClient = coinbaseCalls ?: client
+        httpClient.newCall(reqBuilder.build()).execute().use { resp ->
             val raw = resp.body?.string().orEmpty()
             val json = runCatching { JSONObject(raw) }.getOrNull()
             if (!resp.isSuccessful || json?.optBoolean("success", true) == false) {
@@ -1687,13 +1693,49 @@ class LiveTradingClient(
             }
             val orderId = ExecutionChecks.confirmedId(json?.optJSONObject("success_response")
                 ?.optString("order_id")?.takeIf { it.isNotBlank() } ?: json?.optString("order_id"))
+
+            var filledQty: Double? = null
+            var fillPrice: Double? = null
+            var effectiveNotional = notionalUsd
+            runCatching {
+                val detailPath = "/api/v3/brokerage/orders/historical/$orderId"
+                val detailReq = Request.Builder()
+                    .url("https://api.coinbase.com$detailPath")
+                    .header("User-Agent", "LGDigital-Android/${BuildConfig.VERSION_NAME}")
+                    .header("Accept", "application/json")
+                    .get()
+                if (usesCdpJwt) {
+                    val detailJwt = CoinbaseCdpJwt.requestToken(apiKey, apiSecret, "GET api.coinbase.com$detailPath")
+                    detailReq.header("Authorization", "Bearer $detailJwt")
+                } else {
+                    val ts = (System.currentTimeMillis() / 1000L).toString()
+                    detailReq
+                        .header("CB-ACCESS-KEY", apiKey)
+                        .header("CB-ACCESS-SIGN", hmacSha256Hex(ts + "GET" + detailPath, apiSecret))
+                        .header("CB-ACCESS-TIMESTAMP", ts)
+                }
+                httpClient.newCall(detailReq.build()).execute().use { dResp ->
+                    if (dResp.isSuccessful) {
+                        val orderObj = JSONObject(dResp.body?.string().orEmpty()).optJSONObject("order")
+                        val qty = orderObj?.optString("filled_size")?.toDoubleOrNull()?.takeIf { it > 0.0 }
+                        val value = orderObj?.optString("filled_value")?.toDoubleOrNull()?.takeIf { it > 0.0 }
+                        val avgPx = orderObj?.optString("average_filled_price")?.toDoubleOrNull()?.takeIf { it > 0.0 }
+                        if (qty != null) filledQty = qty
+                        if (avgPx != null) fillPrice = avgPx else if (qty != null && value != null) fillPrice = value / qty
+                        if (value != null) effectiveNotional = value
+                    }
+                }
+            }
+
             return LiveOrderReceipt(
                 route = LiveExecutionRoute.COINBASE_DIRECT,
                 exchangeOrderId = orderId,
                 symbol = symbol,
                 side = side,
-                notionalUsd = notionalUsd,
-                statusText = "Coinbase Advanced market $side accepted ($productId)"
+                notionalUsd = effectiveNotional,
+                statusText = "Coinbase Advanced market $side accepted ($productId)",
+                filledQuantity = filledQty,
+                fillPriceUsd = fillPrice
             )
         }
     }
@@ -2021,7 +2063,7 @@ class LiveTradingClient(
                 if (isBuy) java.math.RoundingMode.UP else java.math.RoundingMode.DOWN
             ).multiply(tick)
             val clientOrderId = (UUID.randomUUID().leastSignificantBits and 0x1fffffffffffffL).coerceAtLeast(1L)
-            val sent = call(
+            val sent = (call(
                 "SendOrder",
                 JSONObject()
                     .put("OMSId", oms)
@@ -2036,11 +2078,12 @@ class LiveTradingClient(
                     .put("OrderType", 2)
                     .put("PegPriceType", 3)
                     .put("LimitPrice", limitPrice)
-            ) as? JSONObject ?: error("NDAX returned an invalid order reply.")
+            ) as? JSONObject)?.withNdaxMarketKeys() ?: error("NDAX returned an invalid order reply.")
             check(sent.optString("status").equals("Accepted", ignoreCase = true)) {
-                "NDAX rejected the $sideLabel order for $symbol/$chosenQuote."
+                val errDetail = sent.optString("errormsg").ifBlank { sent.optString("status") }
+                "NDAX rejected the $sideLabel order for $symbol/$chosenQuote${if (errDetail.isNotBlank()) ": $errDetail" else "."}"
             }
-            val orderId = ExecutionChecks.confirmedId(sent.opt("OrderId")?.toString())
+            val orderId = ExecutionChecks.confirmedId(sent.opt("orderid")?.toString())
             val statusObj = runCatching {
                 call(
                     "GetOrderStatus",

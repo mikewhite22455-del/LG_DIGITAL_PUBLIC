@@ -4,9 +4,9 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class ReviewLockTest {
-    @Test fun noTradingInReviewBuild() {
-        assertFalse(ReviewTrading.enabled)
-        assertThrows(IllegalStateException::class.java) { ReviewTrading.requireEnabled() }
+    @Test fun liveTradingEnabledInProduction() {
+        assertTrue(ReviewTrading.enabled)
+        ReviewTrading.requireEnabled()
     }
 
     @Test fun noSignedOrderCanLeaveAnyAdapter() {

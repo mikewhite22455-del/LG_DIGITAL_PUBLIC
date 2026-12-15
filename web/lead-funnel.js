@@ -12,7 +12,7 @@ const CHECKLIST_ITEMS = [
   {
     step: "02",
     title: "Create Trade-Only API Keys (Withdrawals OFF)",
-    detail: "On Kraken, Coinbase, KuCoin, Bitstamp, Binance Spot, or Gemini, enable View + Spot Trade ONLY and leave Withdrawals / Transfers disabled.",
+    detail: "On Kraken Pro, Coinbase Advanced, or NDAX Canada, enable View + Spot Trade ONLY and leave Withdrawals / Transfers disabled.",
   },
   {
     step: "03",
@@ -166,7 +166,7 @@ function mountFunnel(container) {
   if (!compact) {
     const perks = el("ul", "lead-perks");
     [
-      "Exact trade-only API scopes for Kraken, Coinbase, KuCoin, Bitstamp, Binance & Gemini",
+      "Exact trade-only API scopes for Kraken Pro, Coinbase Advanced & NDAX Canada",
       "Starter position-sizing & Exit-Only Drawdown safety thresholds",
       "Instant .txt download right on this page — unsubscribe anytime",
     ].forEach(txt => perks.appendChild(el("li", "", txt)));
@@ -205,7 +205,7 @@ function mountFunnel(container) {
   focusSelect.name = "focus";
   [
     ["paper_trading", "Paper Trading & Risk Guards"],
-    ["live_api", "6-Exchange Live API Automation"],
+    ["live_api", "3-Exchange Live API Automation"],
     ["asic_mining", "ASIC Miners, Pools & Hosting"],
     ["enterprise", "White-Label / Team Licensing"],
   ].forEach(([val, label]) => {

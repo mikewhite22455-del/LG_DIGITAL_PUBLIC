@@ -1524,7 +1524,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val route = _tradeState.value.liveExecutionRoute
         val creds = _exchangeConfigState.value.credentials
         if (mode == ExecutionMode.LIVE && liveTradingClient.getConnectorStatuses(creds).none { it.route == route && it.supportsLiveAutopilot }) {
-            _tradeState.update { it.copy(statusBanner = "Live Autopilot requires configured Kraken Pro keys. Verify permissions first.") }
+            _tradeState.update { it.copy(statusBanner = "Live Autopilot requires configured ${route.shortBadge} trade-only API keys. Verify permissions first.") }
             return
         }
         val ctx = getApplication<Application>().applicationContext

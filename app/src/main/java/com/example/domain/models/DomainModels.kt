@@ -378,10 +378,8 @@ data class LiveConnectorStatus(
     val detail: String,
     val isReadOnly: Boolean = route.isReadOnly
 ) {
-    // Order acknowledgement alone is insufficient for unattended execution.
     val supportsLiveAutopilot: Boolean
-        get() = (route == LiveExecutionRoute.KRAKEN_DIRECT || route == LiveExecutionRoute.NDAX_DIRECT) &&
-            isConfigured && !isReadOnly
+        get() = route.supported && isConfigured && !isReadOnly
 
     fun requiresPause(mode: ExecutionMode, credentialsChanged: Boolean): Boolean =
         !route.supported || credentialsChanged || (mode == ExecutionMode.LIVE && !supportsLiveAutopilot)

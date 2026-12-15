@@ -18,7 +18,7 @@ Non-custodial crypto portfolio desk with adaptive risk controls & paper trading
 
 ### Full Description
 ```text
-LG Digital is a non-custodial cryptocurrency portfolio desk and automated risk-management companion for Android. Practice strategies in Paper Simulation mode with live market prices, or connect your own read-and-trade-only exchange API keys (Kraken Pro, Coinbase Advanced, KuCoin, Bitstamp, Binance Spot, Gemini, NDAX Canada, or non-custodial dYdX v4) directly from your device.
+LG Digital is a non-custodial cryptocurrency portfolio desk and automated risk-management companion for Android. Practice strategies in Paper Simulation mode with live market prices, or connect your own trade-only exchange API keys (Kraken Pro, Coinbase Advanced, and NDAX Canada) directly from your device.
 
 KEY CAPABILITIES
 
@@ -52,9 +52,9 @@ LG Digital is a non-custodial software tool and does not hold, custody, or trans
 
 ### What's New (Release Notes — v2.5.20, 456 / 500 chars)
 ```text
+• Focused direct spot execution & Adaptive Autopilot on 3 exchanges: Kraken Pro, Coinbase Advanced (CDP ECDSA JWT), and NDAX Canada.
 • Added Beginner's 5-Step Start-Here Guide with interactive walkthroughs and trade-only API setup (Withdrawals OFF).
-• Upgraded Kraken Pro stop-loss safety checks, Coinbase Advanced CDP JWT auth, NDAX live market gateway, and automatic regional-restriction handling.
-• Added Built-in NiceHash Web Portal, live pool & ASIC calculators, and live AI Market Desk chat.
+• Added full exchange coin/market catalogs for Autopilot, Built-in NiceHash Web Portal, live pool & ASIC calculators, and Gemini AI Market Desk chat.
 • Hardened on-device AES-256 vault backup exclusion rules for Android 12–16.
 ```
 
@@ -67,7 +67,7 @@ LG Digital is a non-custodial software tool and does not hold, custody, or trans
 - **Privacy Policy URL:** `https://lg-digital.ca/privacy`
 - **Account Deletion URL:** `https://lg-digital.ca/delete-account`
 - **Terms & Risk Disclosure URL:** `https://lg-digital.ca/terms`
-- **Support Email:** `support@lg-digital.ca`
+- **Support Email:** `lyle.gough@lg-digital.ca` (Legal Entity: **Seal It Inc.**, Canada)
 - **Feature Graphic Asset:** `play_store/feature_graphic_1024x500.png` (exact `1024 × 500` 24-bit PNG, no alpha)
 - **App Icon Asset:** `play_store/app_icon_512x512.png` (exact `512 × 512` 32-bit PNG)
 
@@ -100,16 +100,16 @@ Answer from **actual app behavior**, not aspirational marketing copy.
 
 - **Financial Features Selection:** Select **Cryptocurrency exchange / trading software** (non-custodial client). Do **not** claim “no financial features” — the app supports paper trading, live trade-only API execution, subscriptions, and portfolio analytics.
 - **Pasteable Explanation (if prompted for details):**
-  > LG Digital is a **non-custodial** cryptocurrency portfolio and risk-management desk. It does not hold, custody, pool, transmit, or exchange user funds, and does not provide custodial wallets, lending, credit, or investment advice. Users may practice in Paper Simulation mode or connect their own pre-existing Kraken Pro, Coinbase Advanced, KuCoin, Bitstamp, Binance Spot, Gemini, NDAX Canada, or non-custodial dYdX v4 accounts via trade-only API keys (withdrawals disabled) or read-only wallet addresses stored only in local Android Keystore encryption on the device. Optional Google Play subscriptions unlock membership tiers. Adaptive Miner provides remote read-only pool/hardware monitoring and educational calculators only — LG Digital never mines cryptocurrency on the phone. Authorized NiceHash checkout (when enabled) opens official NiceHash URLs after quote/spend-cap checks; LG never calls NiceHash private order, pool-switch, or withdrawal APIs.
+  > LG Digital (operated by Seal It Inc.) is a **non-custodial** cryptocurrency portfolio and risk-management desk. It does not hold, custody, pool, transmit, or exchange user funds, and does not provide custodial wallets, lending, credit, or investment advice. Users may practice in Paper Simulation mode or connect their own pre-existing Kraken Pro, Coinbase Advanced, or NDAX Canada accounts via trade-only API keys (withdrawals disabled) stored only in local Android Keystore encryption on the device. Optional Google Play subscriptions unlock membership tiers. Adaptive Miner provides remote read-only pool/hardware monitoring and educational calculators only — LG Digital never mines cryptocurrency on the phone. Authorized NiceHash checkout (when enabled) opens official NiceHash URLs after quote/spend-cap checks; LG never calls NiceHash private order, pool-switch, or withdrawal APIs.
 
 ---
 
 ## 5. Play Console — Foreground Service (`dataSync`) Declaration
 
-`AndroidManifest.xml` declares `AutopilotForegroundService` with `android:foregroundServiceType="dataSync"`.
+`AndroidManifest.xml` declares `AutopilotForegroundService` and `SpotMonitorService` with `android:foregroundServiceType="dataSync"`.
 
 - **Foreground Service Type:** `dataSync`
-- **User-Initiated & Visible:** Yes — starts **only** when the user explicitly toggles Background Autopilot ON, displays a persistent notification showing live status, and includes a 1-tap **Pause** action directly on the notification.
+- **User-Initiated & Visible:** Yes — starts **only** when the user explicitly toggles Background Autopilot or Spot Autopilot ON, displays a persistent notification showing live status, and includes a 1-tap **Pause / Stop all** action directly on the notification.
 - **Pasteable Justification:**
   > Users can explicitly enable Background Adaptive Autopilot so the app continuously fetches live exchange market quotes and monitors existing cryptocurrency holdings against user-configured stop-loss, trailing-stop, take-profit, and drawdown thresholds while the screen is off or another app is open. Deferrable schedulers (such as WorkManager's 15-minute minimum interval) cannot execute timely protective exits during sudden crypto market volatility. A persistent notification stays visible at all times with live status and a one-tap Pause control so the user remains in full control.
 - **Demo Video Checklist (15–30 seconds if Play Console requests a video link):**
@@ -173,7 +173,7 @@ Every other required screen under **Policy → App content** in Google Play Cons
 
 1. **Deploy `web/` to `lg-digital.ca`**
    - Verify `https://lg-digital.ca/privacy`, `https://lg-digital.ca/terms`, `https://lg-digital.ca/delete-account`, `https://lg-digital.ca/tools`, `https://lg-digital.ca/hashrate-lab`, `https://lg-digital.ca/share`, and `https://lg-digital.ca/healthz` all return HTTP `200` (with `"version": "2.5.20"` on `/healthz`).
-   - Confirm `support@lg-digital.ca` receives mail cleanly.
+   - Confirm `lyle.gough@lg-digital.ca` receives mail cleanly.
    - Keep `/api/live/order` and `/api/live/account` gated by `LG_LIVE_API_TOKEN` or owner auth — do not expose funded server keys publicly.
 2. **Export & Sign Release AAB**
    - Build `bundleRelease` with your **Play upload keystore** (never commit keystores).
@@ -200,7 +200,7 @@ Every other required screen under **Policy → App content** in Google Play Cons
    - Background Autopilot notification + Pause
    - Adaptive Miner calculators (confirm no on-device mining claims in UI)
 6. **Organization profile**
-   - D-U-N-S, business address, `https://lg-digital.ca`, `support@lg-digital.ca`, Payments profile.
+   - Seal It Inc. D-U-N-S, business address, `https://lg-digital.ca`, `lyle.gough@lg-digital.ca`, Payments profile.
 
 ---
 
@@ -238,7 +238,7 @@ Upload in this exact order under *Main store listing → Phone screenshots*:
 | **1** | `01_live_telemetry_scanner_1080x1920.png` | Home dashboard, Paper Mode telemetry, live spot quotes & scanner |
 | **2** | `02_live_spot_markets_1080x1920.png` | Live spot market feeds & price action across supported venues |
 | **3** | `03_automated_risk_controls_1080x1920.png` | Adaptive Autopilot risk guards, Exit-Only & trailing stop controls |
-| **4** | `04_eight_exchanges_qr_setup_1080x1920.png` | 8 supported exchanges with Trade-Only API & QR setup (Withdrawals OFF) |
+| **4** | *(Retake needed — do NOT upload old `04_eight_exchanges...`)* | 3 supported exchanges (Kraken Pro, Coinbase Advanced, NDAX Canada) with Trade-Only API & QR setup (Withdrawals OFF) |
 | **5** | `05_aes256_hardware_vault_1080x1920.png` | On-device AES-256-GCM hardware vault & biometric security |
 | **6** | `06_beginner_5_step_guide_1080x1920.png` | Beginner's 5-Step Start-Here Guide & interactive walkthroughs |
 | **7** | `07_paper_portfolio_analytics_1080x1920.png` | Paper Mode portfolio analytics, P&L ledger & CSV export |

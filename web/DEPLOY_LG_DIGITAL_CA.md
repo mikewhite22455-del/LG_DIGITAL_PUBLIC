@@ -51,5 +51,5 @@ Once deployed to `https://lg-digital.ca`, paste these live URLs directly into Go
 Add only trade + read-only API keys (never withdrawal permissions) in Render Environment Variables if you want server-signed Live Exchange Mode on the desktop owner desk:
 - **Kraken Pro**: `KRAKEN_API_KEY`, `KRAKEN_API_SECRET`
 - **Coinbase Advanced**: `COINBASE_API_KEY`, `COINBASE_API_SECRET`
-- **KuCoin Spot**: `KUCOIN_API_KEY`, `KUCOIN_API_SECRET`, `KUCOIN_API_PASSPHRASE`
+- **NDAX Canada** (Android Direct API): Numeric User ID, API Key & Secret stored locally in AndroidKeyStore AES-256-GCM
 

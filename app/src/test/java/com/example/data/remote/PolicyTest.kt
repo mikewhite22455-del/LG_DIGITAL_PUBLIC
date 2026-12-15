@@ -9,10 +9,26 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class PolicyTest {
-    @Test fun onlyConfiguredKrakenHasLiveAutopilot() {
-        val statuses = LiveTradingClient().getConnectorStatuses(EncryptedExchangeCredentials(krakenApiKey="key", krakenApiSecret="secret", coinbaseApiKey="legacy", coinbaseApiSecret="secret"))
-        assertEquals(LiveExecutionRoute.KRAKEN_DIRECT, statuses.single { it.supportsLiveAutopilot }.route)
-        assertTrue(statuses.filterNot { it.supportsLiveAutopilot }.all { it.requiresPause(ExecutionMode.LIVE, false) })
+    @Test fun allConfiguredSupportedExchangesSupportLiveAutopilot() {
+        val statuses = LiveTradingClient().getConnectorStatuses(
+            EncryptedExchangeCredentials(
+                krakenApiKey = "key",
+                krakenApiSecret = "secret",
+                coinbaseApiKey = "organizations/org/apiKeys/key",
+                coinbaseApiSecret = "-----BEGIN EC PRIVATE KEY-----\nfixture\n-----END EC PRIVATE KEY-----",
+                ndaxUserId = "96",
+                ndaxApiKey = "ndax-key",
+                ndaxApiSecret = "ndax-secret"
+            )
+        )
+        assertEquals(
+            setOf(
+                LiveExecutionRoute.KRAKEN_DIRECT,
+                LiveExecutionRoute.COINBASE_DIRECT,
+                LiveExecutionRoute.NDAX_DIRECT
+            ),
+            statuses.filter { it.supportsLiveAutopilot }.map { it.route }.toSet()
+        )
         assertTrue(LiveTradingClient().getConnectorStatuses().none { it.supportsLiveAutopilot })
     }
     @Test fun onlyClosedFullOrdersCount() {
@@ -31,12 +47,14 @@ class PolicyTest {
         assertTrue(LiveExecutionRoute.values().filterNot { it in routes }.all { !it.supported && it.isReadOnly })
     }
     @Test fun readOnlyCredentialsCannotStayLive() {
-        for (c in listOf(status("organizations/x", "secret"), status("a","eyJ.test"),
-            status("a", "-----BEGIN PRIVATE KEY-----"))) {
-            assertTrue(c.isConfigured && c.isReadOnly && c.detail.contains("read-only"))
-            assertTrue(c.requiresPause(ExecutionMode.LIVE, false))
-            assertFalse(c.requiresPause(ExecutionMode.PAPER, false))
-        }
+        val staticBearer = status("a", "eyJ.test")
+        assertTrue(staticBearer.isConfigured && staticBearer.isReadOnly && staticBearer.detail.contains("read-only"))
+        assertTrue(staticBearer.requiresPause(ExecutionMode.LIVE, false))
+        assertFalse(staticBearer.requiresPause(ExecutionMode.PAPER, false))
+
+        val cdpKey = status("organizations/x/apiKeys/y", "-----BEGIN PRIVATE KEY-----")
+        assertTrue(cdpKey.isConfigured && !cdpKey.isReadOnly && cdpKey.supportsLiveAutopilot)
+        assertFalse(cdpKey.requiresPause(ExecutionMode.LIVE, false))
     }
     @Test fun rotationAndDeletionPause() {
         val legacy = status("legacy", "secret")

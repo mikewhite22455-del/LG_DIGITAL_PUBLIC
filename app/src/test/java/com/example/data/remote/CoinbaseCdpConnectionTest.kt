@@ -128,26 +128,43 @@ class CoinbaseCdpConnectionTest {
     }
 
     @Test
-    fun cdpFundsCannotBeUsedForAnOrderViaReadOnlyRoute() = runBlocking {
-        val client = httpClient(mutableListOf()) { error("Account endpoint should not be called") }
-        assertTrue(client.isReadOnlyRoute(LiveExecutionRoute.COINBASE_DIRECT, stored()))
-        assertFalse(client.isReadOnlyRoute(LiveExecutionRoute.COINBASE_DIRECT, EncryptedExchangeCredentials(
-            coinbaseApiKey = "legacy", coinbaseApiSecret = "fixture-legacy"
-        )))
+    fun cdpEcdsaKeysSignLiveMarketOrdersAndStaticBearerStaysReadOnly() = runBlocking {
+        val requests = mutableListOf<Request>()
+        val client = httpClient(requests) { req ->
+            when {
+                req.method == "POST" && req.url.encodedPath == "/api/v3/brokerage/orders" ->
+                    200 to """{"success":true,"success_response":{"order_id":"cb-ord-9001"}}"""
+                req.method == "GET" && req.url.encodedPath == "/api/v3/brokerage/orders/historical/cb-ord-9001" ->
+                    200 to """{"order":{"order_id":"cb-ord-9001","filled_size":"0.0005","filled_value":"42.50","average_filled_price":"85000.0"}}"""
+                else -> error("Unexpected Coinbase request: ${req.method} ${req.url}")
+            }
+        }
+        assertFalse(client.isReadOnlyRoute(LiveExecutionRoute.COINBASE_DIRECT, stored()))
+        val staticBearer = EncryptedExchangeCredentials(coinbaseApiKey = name, coinbaseApiSecret = "eyJ.static.token")
+        assertTrue(client.isReadOnlyRoute(LiveExecutionRoute.COINBASE_DIRECT, staticBearer))
+
         val cdpStatus = client.getConnectorStatuses(stored())
             .first { it.route == LiveExecutionRoute.COINBASE_DIRECT }
         assertTrue(cdpStatus.isConfigured)
-        assertTrue(cdpStatus.isReadOnly)
-        val legacyStatus = client.getConnectorStatuses(EncryptedExchangeCredentials(
-            coinbaseApiKey = "legacy", coinbaseApiSecret = "fixture-legacy"
-        )).first { it.route == LiveExecutionRoute.COINBASE_DIRECT }
-        assertTrue(legacyStatus.isConfigured)
-        assertFalse(legacyStatus.isReadOnly)
-        val result = client.executeLiveOrder(
+        assertFalse(cdpStatus.isReadOnly)
+        assertTrue(cdpStatus.supportsLiveAutopilot)
+
+        val liveReceipt = client.executeLiveOrder(
+            LiveExecutionRoute.COINBASE_DIRECT, ConnectedExchange.COINBASE, "BTC", true, 42.50, 85000.0,
+            "autopilot_test", stored()
+        ).getOrThrow()
+        assertEquals("cb-ord-9001", liveReceipt.exchangeOrderId)
+        assertEquals(0.0005, liveReceipt.filledQuantity ?: 0.0, 1e-8)
+        assertEquals(85000.0, liveReceipt.fillPriceUsd ?: 0.0, 0.01)
+        assertEquals(2, requests.size)
+        assertEquals("POST api.coinbase.com/api/v3/brokerage/orders", verifySignature(bearer(requests[0])).second.getString("uri"))
+        assertEquals("GET api.coinbase.com/api/v3/brokerage/orders/historical/cb-ord-9001", verifySignature(bearer(requests[1])).second.getString("uri"))
+
+        val staticResult = client.executeLiveOrder(
             LiveExecutionRoute.COINBASE_DIRECT, ConnectedExchange.COINBASE, "BTC", true, 25.0, 85000.0,
-            "fixture", stored()
+            "fixture", staticBearer
         )
-        assertTrue(result.exceptionOrNull()?.message.orEmpty().contains("balance reads only"))
+        assertTrue(staticResult.exceptionOrNull()?.message.orEmpty().contains("balance reads only"))
     }
 
     private fun newKey(name: String) = KeyPairGenerator.getInstance("EC").run {

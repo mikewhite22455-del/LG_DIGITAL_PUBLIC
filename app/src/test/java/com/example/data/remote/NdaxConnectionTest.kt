@@ -45,27 +45,35 @@ class NdaxConnectionTest {
     }
 
     @Test
-    fun autoOrdersCannotGoOutThroughReadOnlyRoute() = runBlocking {
+    fun liveNdaxOrderExecutesViaAuthenticatedSocket() = runBlocking {
         val socket = fakeNdax()
-        val result = LiveTradingClient(ndaxSocketFactory = socket).executeLiveOrder(
+        val receipt = LiveTradingClient(ndaxSocketFactory = socket).executeLiveOrder(
             route = LiveExecutionRoute.NDAX_DIRECT,
             connectedExchange = ConnectedExchange.NDAX,
             symbol = "BTC",
             isBuy = true,
-            notionalUsd = 20.0,
+            notionalUsd = 90.0,
             priceUsd = 90_000.0,
-            strategyId = "test",
+            strategyId = "autopilot_test",
             stored = stored
-        )
-        assertTrue(result.exceptionOrNull()?.message.orEmpty().contains("read-only"))
-        assertEquals(0, socket.connects)
+        ).getOrThrow()
+        assertEquals(LiveExecutionRoute.NDAX_DIRECT, receipt.route)
+        assertEquals("77421", receipt.exchangeOrderId)
+        assertEquals("BUY", receipt.side)
+        assertEquals(0.001, receipt.filledQuantity ?: 0.0, 1e-8)
+        assertTrue(socket.calls.contains("SendOrder"))
+        assertTrue(socket.calls.contains("GetOrderStatus"))
     }
 
     private fun fakeNdax() = NdaxReadOnlyGatewayTest.FixtureSocket("LGDigital-Android/${BuildConfig.VERSION_NAME}") { method, _ ->
         when (method) {
             "AuthenticateUser" -> JSONObject("""{"authenticated":true,"user":{"userId":96,"accountId":111,"omsId":1}}""")
             "GetAccountPositions" -> JSONArray("""[{"accountId":111,"productSymbol":"CAD","amount":30,"hold":6}]""")
-            else -> error("Unexpected Ndax operation")
+            "GetInstruments" -> JSONArray("""[{"InstrumentId":1,"Product1Symbol":"BTC","Product2Symbol":"CAD","SessionStatus":"Running","PriceIncrement":1.0,"QuantityIncrement":0.0001,"MinimumQuantity":0.0001}]""")
+            "GetLevel1" -> JSONObject("""{"InstrumentId":1,"BestBid":125000.0,"BestOffer":125100.0}""")
+            "SendOrder" -> JSONObject("""{"status":"Accepted","OrderId":77421}""")
+            "GetOrderStatus" -> JSONObject("""{"OrderId":77421,"OrderState":"FullyExecuted","QuantityExecuted":0.001}""")
+            else -> error("Unexpected Ndax operation: $method")
         }
     }
 }
