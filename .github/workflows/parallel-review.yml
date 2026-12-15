@@ -1,0 +1,147 @@
+name: Parallel Autopilot Android review
+on:
+  push:
+    branches: ["review/parallel-autopilot-20261214"]
+permissions:
+  contents: read
+concurrency:
+  group: parallel-autopilot-review
+  cancel-in-progress: true
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    env:
+      LG_PARALLEL_REVIEW: '1'
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.3.1"
+      - name: Install Android SDK
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0"
+      - name: Prepare placeholder Firebase project
+        run: |
+          cat <<'EOF' > app/google-services.json
+          {
+            "project_info": {
+              "project_number": "000000000000",
+              "project_id": "lg-digital-ci-placeholder",
+              "storage_bucket": "lg-digital-ci-placeholder.firebasestorage.app"
+            },
+            "client": [
+              {
+                "client_info": {
+                  "mobilesdk_app_id": "1:000000000000:android:0000000000000000000000",
+                  "android_client_info": {
+                    "package_name": "com.aistudio.lgdigital.kxrmqp.review"
+                  }
+                },
+                "oauth_client": [
+                  {
+                    "client_id": "000000000000-placeholder.apps.googleusercontent.com",
+                    "client_type": 3
+                  }
+                ],
+                "api_key": [
+                  {
+                    "current_key": "AIzaSyPlaceholderKeyForCiCompileOnly0000"
+                  }
+                ],
+                "services": {
+                  "appinvite_service": {
+                    "other_platform_oauth_client": [
+                      {
+                        "client_id": "000000000000-placeholder.apps.googleusercontent.com",
+                        "client_type": 3
+                      }
+                    ]
+                  }
+                }
+              }
+            ],
+            "configuration_version": "1"
+          }
+          EOF
+          python3 - <<'PYTHON'
+          import json, copy
+          path = "app/google-services.json"
+          f = json.load(open(path))
+          c = copy.deepcopy(f["client"][0])
+          c["client_info"]["android_client_info"]["package_name"] = "com.aistudio.lgdigital.kxrmqp.autopilot"
+          f["client"].append(c)
+          json.dump(f,open(path,"w"))
+          PYTHON
+      - name: Prepare test-only debug signing
+        run: |
+          keytool -genkeypair -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
+      - name: Assemble test-only debug APK
+        run: gradle :app:tasks --all --no-daemon && gradle :app:test :app:assembleRelease :app:assembleDebug --no-daemon --continue
+      - uses: actions/upload-artifact@v4
+        with:
+          name: parallel-review-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: parallel-review-test-results
+          path: app/build/test-results/testDebugUnitTest/*.xml
+          if-no-files-found: warn
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        with:
+          name: autopilot-device
+          path: app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: autopilot-device-tests
+          path: app/build/test-results/testReleaseUnitTest/*.xml
+          if-no-files-found: warn
+      - name: Run account panel tests on Android 34
+        timeout-minutes: 12
+        run: |
+          set -eu
+          export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          export ANDROID_USER_HOME="$HOME/.android"
+          mkdir -p "$ANDROID_AVD_HOME"
+          sudo setfacl -m "u:$USER:rw" /dev/kvm || sudo chown "$USER" /dev/kvm
+          sdkmanager "platform-tools" "emulator" "system-images;android-34;default;x86_64"
+          echo no | avdmanager create avd --path "$ANDROID_AVD_HOME/review.avd" --force --name review --package "system-images;android-34;default;x86_64"
+          test -f "$ANDROID_AVD_HOME/review.avd/config.ini"
+          printf "avd.ini.encoding=UTF-8\npath=%s/review.avd\ntarget=android-34\n" "$ANDROID_AVD_HOME" > "$ANDROID_AVD_HOME/review.ini"
+          emulator -list-avds
+          emulator -avd review -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -no-metrics > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 100); do
+            if ! kill -0 "$pid"; then tail -40 "$RUNNER_TEMP/emulator.log"; exit 1; fi
+            if adb shell getprop sys.boot_completed 2>/dev/null | grep -q 1; then break; fi
+            sleep 3
+          done
+          adb shell getprop sys.boot_completed | grep -q 1
+          adb shell input keyevent 82
+          adb install app/build/outputs/apk/release/*.apk
+          adb shell am start -W -n com.aistudio.lgdigital.kxrmqp.autopilot/com.example.MainActivity
+          sleep 6
+          adb shell pidof com.aistudio.lgdigital.kxrmqp.autopilot
+          adb shell am force-stop com.aistudio.lgdigital.kxrmqp.autopilot
+          gradle :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.example.ui.components.ParallelReviewDeviceTest --no-daemon
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: parallel-review-device-results
+          path: app/build/outputs/androidTest-results/connected/**/*.xml
+          if-no-files-found: ignore
+          retention-days: 14

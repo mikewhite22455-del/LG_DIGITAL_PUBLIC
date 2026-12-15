@@ -18,8 +18,9 @@ android {
         applicationId = "com.aistudio.lgdigital.kxrmqp"
         minSdk = 26
         targetSdk = 36
-        versionCode = 46
-        versionName = "2.5.19"
+        buildConfigField("boolean","PARALLEL_DEVICE_SESSION","false")
+        versionCode = 47
+        versionName = "2.5.20"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -41,9 +42,14 @@ android {
 
     buildTypes {
         debug {
+            if (System.getenv("LG_PARALLEL_REVIEW") == "1") {
+                applicationIdSuffix = ".review"
+                versionNameSuffix = "-review"
+            }
             signingConfig = signingConfigs.getByName("debugConfig")
         }
         release {
+            buildConfigField("boolean","PARALLEL_DEVICE_SESSION","true")
             isMinifyEnabled = true
             isShrinkResources = true
             signingConfig = signingConfigs.getByName("release")
@@ -51,6 +57,12 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            if (System.getenv("LG_PARALLEL_REVIEW") == "1") {
+                isShrinkResources = false
+                isMinifyEnabled = false
+                applicationIdSuffix = ".autopilot"
+                versionNameSuffix = "-autopilot"
+            }
         }
     }
 
@@ -124,4 +136,9 @@ dependencies {
     testImplementation("org.json:json:20240303")
 
     debugImplementation(libs.androidx.compose.ui.tooling)
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
+    androidTestImplementation(platform(libs.androidx.compose.bom))
+    androidTestImplementation("androidx.compose.ui:ui-test-junit4")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    androidTestImplementation("androidx.test:runner:1.6.2")
 }

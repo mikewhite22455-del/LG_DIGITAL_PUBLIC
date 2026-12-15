@@ -107,7 +107,7 @@ class AutopilotForegroundService : Service() {
 
         val persistedMode = AutopilotConfigStore.loadExecutionMode(applicationContext)
         val persistedRoute = AutopilotConfigStore.loadLiveExecutionRoute(applicationContext)
-        val isLive = if (intent?.hasExtra(EXTRA_IS_LIVE) == true) {
+        val isLive = if (!com.example.data.remote.ReviewTrading.enabled) false else if (intent?.hasExtra(EXTRA_IS_LIVE) == true) {
             intent.getBooleanExtra(EXTRA_IS_LIVE, persistedMode == ExecutionMode.LIVE)
         } else {
             persistedMode == ExecutionMode.LIVE || loadSavedLiveFlag(applicationContext)
@@ -182,6 +182,12 @@ class AutopilotForegroundService : Service() {
                     // Always read the latest persisted LIVE/PAPER mode & route so we NEVER revert to PAPER.
                     val currentMode = AutopilotConfigStore.loadExecutionMode(applicationContext)
                     val route = AutopilotConfigStore.loadLiveExecutionRoute(applicationContext)
+                    if ((currentMode == ExecutionMode.LIVE && !com.example.data.remote.ReviewTrading.enabled) ||
+                        !route.supported || !isAutopilotArmedPref(applicationContext)) {
+                        setAutopilotArmedPref(applicationContext, false)
+                        stopSelfSafely()
+                        return@launch
+                    }
                     val isLive = currentMode == ExecutionMode.LIVE
                     val routeName = route.name
 
@@ -195,8 +201,8 @@ class AutopilotForegroundService : Service() {
                     }
 
                     val creds = credStore.getCredentials()
-                    if (isLive && liveClient.isReadOnlyRoute(route, creds)) {
-                        val message = "${route.shortBadge} is read-only. No live orders sent."
+                    if (isLive && liveClient.getConnectorStatuses(creds).none { it.route == route && it.supportsLiveAutopilot }) {
+                        val message = "${route.shortBadge} is unavailable for live Autopilot. No orders sent."
                         _statusText.value = message
                         updateNotification("READ ONLY", profileName, message)
                         return@runCatching
@@ -883,6 +889,7 @@ class AutopilotForegroundService : Service() {
 
         fun start(context: Context, executionMode: ExecutionMode, route: LiveExecutionRoute, profileName: String) {
             if (!isBackgroundEnabledPref(context)) return
+            if (executionMode == ExecutionMode.LIVE && !com.example.data.remote.ReviewTrading.enabled) return
             ensureChannel(context)
             val intent = Intent(context, AutopilotForegroundService::class.java).apply {
                 action = ACTION_START

@@ -94,17 +94,18 @@ object AutopilotConfigStore {
     private const val DEFAULT_RESTRICTION_TTL_MS = 7L * 24L * 60L * 60L * 1000L
 
     fun loadExecutionMode(context: Context): ExecutionMode {
+        if (!com.example.data.remote.ReviewTrading.enabled) return ExecutionMode.PAPER
         val raw = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .getString(KEY_EXECUTION_MODE, ExecutionMode.LIVE.name)
+            .getString(KEY_EXECUTION_MODE, ExecutionMode.PAPER.name)
         return ExecutionMode.entries.firstOrNull { it.name.equals(raw, ignoreCase = true) }
-            ?: ExecutionMode.LIVE
+            ?: ExecutionMode.PAPER
     }
 
     fun saveExecutionMode(context: Context, mode: ExecutionMode) {
-        // Use commit() so switching to LIVE mode is flushed to disk immediately even if app is closed right away.
+        val safeMode = if (com.example.data.remote.ReviewTrading.enabled) mode else ExecutionMode.PAPER
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit()
-            .putString(KEY_EXECUTION_MODE, mode.name)
+            .putString(KEY_EXECUTION_MODE, safeMode.name)
             .commit()
     }
 

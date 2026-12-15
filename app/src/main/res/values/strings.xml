@@ -5,7 +5,7 @@
     <string name="qr_scanner_subtitle">ON-DEVICE CAMERAX · ML KIT BARCODE</string>
     <string name="qr_scanner_scan_button">SCAN API QR</string>
     <string name="qr_scanner_permission_title">Camera Access Required</string>
-    <string name="qr_scanner_permission_body">Grant camera permission to scan API key QR codes directly from Kraken Pro, Coinbase Advanced, KuCoin, or Bitstamp portals. Camera frames are processed strictly on-device and never leave your phone.</string>
+    <string name="qr_scanner_permission_body">Grant camera permission to scan API key QR codes directly from Kraken Pro, Coinbase Advanced, or NDAX portals. Camera frames are processed strictly on-device and never leave your phone.</string>
     <string name="qr_scanner_grant_permission">GRANT CAMERA ACCESS</string>
     <string name="qr_scanner_open_settings">OPEN APP SETTINGS</string>
     <string name="qr_scanner_hint">Align your exchange portal API QR code inside the frame</string>
@@ -20,12 +20,12 @@
     <string name="settings_close_content_desc">Close secure settings</string>
     <string name="settings_open_content_desc">Open secure settings</string>
     <string name="dashboard_coin_search_title">GLOBAL EXCHANGE COIN SEARCH</string>
-    <string name="dashboard_coin_search_placeholder">Search Kraken, Coinbase &amp; KuCoin coins…</string>
-    <string name="dashboard_coin_search_cd">Search supported coins across Kraken, Coinbase, and KuCoin</string>
+    <string name="dashboard_coin_search_placeholder">Search Kraken, Coinbase &amp; NDAX coins…</string>
+    <string name="dashboard_coin_search_cd">Search supported coins across Kraken, Coinbase, and NDAX</string>
     <string name="dashboard_coin_search_clear_cd">Clear coin search</string>
     <string name="dashboard_coin_search_toggle_cd">Toggle coin autocomplete dropdown</string>
-    <string name="dashboard_coin_search_refresh_cd">Refresh Kraken, Coinbase, and KuCoin coin directory</string>
-    <string name="dashboard_coin_search_syncing">Syncing live listings from Kraken, Coinbase &amp; KuCoin…</string>
+    <string name="dashboard_coin_search_refresh_cd">Refresh Kraken, Coinbase, and NDAX coin directory</string>
+    <string name="dashboard_coin_search_syncing">Syncing live listings from Kraken, Coinbase &amp; NDAX…</string>
     <string name="dashboard_coin_search_empty_title">No matching coins found</string>
     <string name="dashboard_coin_search_empty_subtitle">Try another ticker, coin name, or switch exchange filter.</string>
     <string name="dashboard_coin_search_open_trade">Open in Trade Desk</string>

@@ -79,12 +79,12 @@ private enum class AutocompleteExchangeFilter(val label: String, val exchangeNam
     ALL("All 3", null),
     KRAKEN("Kraken", "Kraken"),
     COINBASE("Coinbase", "Coinbase"),
-    KUCOIN("KuCoin", "KuCoin")
+    NDAX("NDAX", "NDAX")
 }
 
 /**
  * Dashboard global coin search input with an anchored auto-complete dropdown containing
- * the full live list of coins supported by Kraken, Coinbase, and KuCoin, complete with
+ * the full live list of coins supported by Kraken, Coinbase, and NDAX, complete with
  * each coin's logo and the logos of every supporting exchange.
  */
 @Composable
@@ -119,7 +119,7 @@ fun DashboardCoinSearchAutocomplete(
                     map[sym] = ExchangeListedCoin(
                         symbol = sym,
                         name = ticker.name,
-                        exchanges = listOf("Kraken", "Coinbase", "KuCoin"),
+                        exchanges = listOf("Kraken", "Coinbase", "NDAX"),
                         primaryPair = "$sym/USD"
                     )
                 }
@@ -171,9 +171,9 @@ fun DashboardCoinSearchAutocomplete(
         if (catalog.coinbaseCount > 0) catalog.coinbaseCount
         else allSupportedCoins.count { c -> c.exchanges.any { it.equals("Coinbase", ignoreCase = true) } }
     }
-    val kucoinTotal = remember(allSupportedCoins, catalog.kucoinCount) {
-        if (catalog.kucoinCount > 0) catalog.kucoinCount
-        else allSupportedCoins.count { c -> c.exchanges.any { it.equals("KuCoin", ignoreCase = true) } }
+    val ndaxTotal = remember(allSupportedCoins, catalog.ndaxCount) {
+        if (catalog.ndaxCount > 0) catalog.ndaxCount
+        else allSupportedCoins.count { c -> c.exchanges.any { it.equals("NDAX", ignoreCase = true) } }
     }
 
     fun selectAndClose(coin: ExchangeListedCoin) {
@@ -204,10 +204,10 @@ fun DashboardCoinSearchAutocomplete(
                 ) {
                     ExchangeLogo("Kraken", size = 18.dp)
                     ExchangeLogo("Coinbase", size = 18.dp)
-                    ExchangeLogo("KuCoin", size = 18.dp)
+                    ExchangeLogo("NDAX", size = 18.dp)
                     Spacer(modifier = Modifier.width(2.dp))
                     Text(
-                        text = "Kraken · Coinbase · KuCoin",
+                        text = "Kraken · Coinbase · NDAX",
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
                         color = LgColors.InkPrimary,
@@ -374,7 +374,7 @@ fun DashboardCoinSearchAutocomplete(
                                     AutocompleteExchangeFilter.ALL -> allSupportedCoins.size
                                     AutocompleteExchangeFilter.KRAKEN -> krakenTotal
                                     AutocompleteExchangeFilter.COINBASE -> coinbaseTotal
-                                    AutocompleteExchangeFilter.KUCOIN -> kucoinTotal
+                                    AutocompleteExchangeFilter.NDAX -> ndaxTotal
                                 }
                                 FilterChip(
                                     selected = selected,

@@ -494,8 +494,8 @@ private fun StrategyDiagnosticsCard(
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     ExchangeLogo("Kraken", size = 18.dp)
-                    ExchangeLogo("KuCoin", size = 18.dp)
-                    Text("Feeds: 8 Live Exchanges", style = MaterialTheme.typography.labelMedium, color = LgColors.Turquoise)
+                    ExchangeLogo("NDAX", size = 18.dp)
+                    Text("Kraken Pro · Coinbase · NDAX", style = MaterialTheme.typography.labelMedium, color = LgColors.Turquoise)
                 }
                 Text(
                     text = "Signal: ${tradeState.liveSignal?.action?.name ?: "LOADING"} · Backtest ${tradeState.backtestResult?.let { Formatters.formatPct(it.totalReturnPct) } ?: "--"}",

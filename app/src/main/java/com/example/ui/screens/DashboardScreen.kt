@@ -646,9 +646,8 @@ fun DashboardScreen(
                                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                                     ) {
                                         ExchangeLogo("CoinGecko", size = 16.dp)
-                                        ExchangeLogo("KuCoin", size = 16.dp)
                                         Text(
-                                            text = "CoinGecko & KuCoin USD spot quotes",
+                                            text = "CoinGecko USD spot quotes",
                                             style = MaterialTheme.typography.bodyMedium,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             maxLines = 1,

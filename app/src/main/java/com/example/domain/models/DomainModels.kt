@@ -355,15 +355,26 @@ enum class LiveExecutionRoute(
         description = "Non-custodial on-chain equity, collateral & perp position sync (sign orders on dydx.trade)"
     );
 
+    val supported: Boolean
+        get() = this == KRAKEN_DIRECT || this == NDAX_DIRECT || this == COINBASE_DIRECT
+
     val isReadOnly: Boolean
-        get() = this == NDAX_DIRECT || this == DYDX_DIRECT
+        get() = !supported || this == NDAX_DIRECT
 }
 
 data class LiveConnectorStatus(
     val route: LiveExecutionRoute,
     val isConfigured: Boolean,
-    val detail: String
-)
+    val detail: String,
+    val isReadOnly: Boolean = route.isReadOnly
+) {
+    // Order acknowledgement alone is insufficient for unattended execution.
+    val supportsLiveAutopilot: Boolean
+        get() = route == LiveExecutionRoute.KRAKEN_DIRECT && isConfigured && !isReadOnly
+
+    fun requiresPause(mode: ExecutionMode, credentialsChanged: Boolean): Boolean =
+        !route.supported || credentialsChanged || (mode == ExecutionMode.LIVE && !supportsLiveAutopilot)
+}
 
 data class LiveOrderReceipt(
     val route: LiveExecutionRoute,

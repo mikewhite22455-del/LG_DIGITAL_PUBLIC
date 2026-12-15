@@ -137,21 +137,10 @@ class LiveTradingClient(
             resolveSecret(stored.krakenApiSecret, BuildConfig.KRAKEN_API_SECRET).isNotBlank()
         val coinbaseReady = resolveSecret(stored.coinbaseApiKey, BuildConfig.COINBASE_API_KEY).isNotBlank() &&
             resolveSecret(stored.coinbaseApiSecret, BuildConfig.COINBASE_API_SECRET, allowPemNewlines = true).isNotBlank()
-        val kucoinReady = resolveSecret(stored.kucoinApiKey, BuildConfig.KUCOIN_API_KEY).isNotBlank() &&
-            resolveSecret(stored.kucoinApiSecret, BuildConfig.KUCOIN_API_SECRET).isNotBlank() &&
-            resolveSecret(stored.kucoinPassphrase, BuildConfig.KUCOIN_API_PASSPHRASE).isNotBlank()
-        val bitstampReady = resolveSecret(stored.bitstampApiKey, BuildConfig.BITSTAMP_API_KEY).isNotBlank() &&
-            resolveSecret(stored.bitstampApiSecret, BuildConfig.BITSTAMP_API_SECRET).isNotBlank()
-        val binanceReady = resolveSecret(stored.binanceApiKey, BuildConfig.BINANCE_API_KEY).isNotBlank() &&
-            resolveSecret(stored.binanceApiSecret, BuildConfig.BINANCE_API_SECRET).isNotBlank()
-        val geminiReady = resolveSecret(stored.geminiApiKey, BuildConfig.GEMINI_API_KEY).isNotBlank() &&
-            resolveSecret(stored.geminiApiSecret, BuildConfig.GEMINI_API_SECRET).isNotBlank()
+        val coinbaseReadOnly = isReadOnlyRoute(LiveExecutionRoute.COINBASE_DIRECT, stored)
         val ndaxReady = resolveSecret(stored.ndaxUserId, BuildConfig.NDAX_USER_ID).isNotBlank() &&
             resolveSecret(stored.ndaxApiKey, BuildConfig.NDAX_API_KEY).isNotBlank() &&
             resolveSecret(stored.ndaxApiSecret, BuildConfig.NDAX_API_SECRET).isNotBlank()
-        val dydxAddress = resolveSecret(stored.dydxWalletAddress, BuildConfig.DYDX_WALLET_ADDRESS)
-        val dydxReady = dydxAddress.startsWith("dydx1", ignoreCase = true) && dydxAddress.length >= 30
-
         return listOf(
             LiveConnectorStatus(
                 route = LiveExecutionRoute.KRAKEN_DIRECT,
@@ -166,46 +155,15 @@ class LiveTradingClient(
                 route = LiveExecutionRoute.COINBASE_DIRECT,
                 isConfigured = coinbaseReady,
                 detail = if (coinbaseReady) {
-                    if (stored.hasCoinbase) "Coinbase API active (Encrypted DataStore)" else "Coinbase API active (Secrets)"
+                    when {
+                        coinbaseReadOnly -> "Coinbase read-only balance credentials configured."
+                        stored.hasCoinbase -> "Coinbase keys saved. Paper Mode only."
+                        else -> "Coinbase keys configured. Paper Mode only."
+                    }
                 } else {
                     "Configure Coinbase keys in Exchange Configuration"
-                }
-            ),
-            LiveConnectorStatus(
-                route = LiveExecutionRoute.KUCOIN_DIRECT,
-                isConfigured = kucoinReady,
-                detail = if (kucoinReady) {
-                    if (stored.hasKuCoin) "KuCoin API active (Encrypted DataStore)" else "KuCoin API active (Secrets)"
-                } else {
-                    "Configure KuCoin keys in Exchange Configuration"
-                }
-            ),
-            LiveConnectorStatus(
-                route = LiveExecutionRoute.BITSTAMP_DIRECT,
-                isConfigured = bitstampReady,
-                detail = if (bitstampReady) {
-                    if (stored.hasBitstamp) "Bitstamp API active (Encrypted DataStore)" else "Bitstamp API active (Secrets)"
-                } else {
-                    "Configure Bitstamp keys in Exchange Configuration"
-                }
-            ),
-            LiveConnectorStatus(
-                route = LiveExecutionRoute.BINANCE_DIRECT,
-                isConfigured = binanceReady,
-                detail = if (binanceReady) {
-                    if (stored.hasBinance) "Binance Spot API active (Encrypted DataStore)" else "Binance Spot API active (Secrets)"
-                } else {
-                    "Configure Binance Spot keys in Exchange Configuration"
-                }
-            ),
-            LiveConnectorStatus(
-                route = LiveExecutionRoute.GEMINI_DIRECT,
-                isConfigured = geminiReady,
-                detail = if (geminiReady) {
-                    if (stored.hasGemini) "Gemini API active (Encrypted DataStore)" else "Gemini API active (Secrets)"
-                } else {
-                    "Configure Gemini keys in Exchange Configuration"
-                }
+                },
+                isReadOnly = coinbaseReadOnly
             ),
             LiveConnectorStatus(
                 route = LiveExecutionRoute.NDAX_DIRECT,
@@ -216,15 +174,7 @@ class LiveTradingClient(
                     "Configure NDAX User ID, API Key & Secret in Exchange Configuration"
                 }
             ),
-            LiveConnectorStatus(
-                route = LiveExecutionRoute.DYDX_DIRECT,
-                isConfigured = dydxReady,
-                detail = if (dydxReady) {
-                    "dYdX v4 Read-Only Wallet synced (Subaccount #${stored.dydxSubaccountNumber.ifBlank { "0" }}) · Sign orders on dydx.trade"
-                } else {
-                    "Add public dydx1... wallet address in Exchange Configuration (no seed phrase)"
-                }
-            )
+
         )
     }
 
@@ -237,6 +187,7 @@ class LiveTradingClient(
         stored: EncryptedExchangeCredentials
     ): Result<String> = withContext(Dispatchers.IO) {
         runCatching {
+            require(exchangeId.lowercase(Locale.US) in setOf("kraken", "ndax", "coinbase"))
             when (exchangeId.lowercase(Locale.US)) {
                 "kraken" -> testKrakenConnection(stored)
                 "coinbase" -> testCoinbaseConnection(stored)
@@ -260,7 +211,7 @@ class LiveTradingClient(
         stored: EncryptedExchangeCredentials
     ): com.example.viewmodel.ExchangeConnectionStatus = withContext(Dispatchers.IO) {
         val id = exchangeId.lowercase(Locale.US)
-        val hasKeys = when (id) {
+        val hasKeys = id in setOf("kraken", "ndax", "coinbase") && when (id) {
             "kraken" -> resolveSecret(stored.krakenApiKey, BuildConfig.KRAKEN_API_KEY).isNotBlank() &&
                 resolveSecret(stored.krakenApiSecret, BuildConfig.KRAKEN_API_SECRET).isNotBlank()
             "coinbase" -> resolveSecret(stored.coinbaseApiKey, BuildConfig.COINBASE_API_KEY).isNotBlank() &&
@@ -354,6 +305,53 @@ class LiveTradingClient(
             return "Kraken Pro Verified · $assetCount spot asset balances synced"
         }
     }
+
+    /** Review balances remain in the original quote currency. Never infer buying power from equity. */
+    internal suspend fun reviewCash(venue: SpotVenue, c: EncryptedExchangeCredentials): Map<String,java.math.BigDecimal> =
+        withContext(Dispatchers.IO) {
+            val result = mutableMapOf<String,java.math.BigDecimal>()
+            fun add(asset:String, free:java.math.BigDecimal) {
+                if (asset !in setOf("CAD","USD")) return
+                require(free.signum() >= 0 && result.put(asset,free)==null)
+            }
+            when (venue) {
+                SpotVenue.KRAKEN -> {
+                    require(c.hasKraken)
+                    val port = SpotConnections { v,_ -> v == SpotVenue.KRAKEN }
+                        .kraken(c.krakenApiKey,c.krakenApiSecret) { nextKrakenNonce() }
+                    port.funds().available.forEach { (asset,free) -> add(asset,free) }
+                }
+                SpotVenue.NDAX -> {
+                    require(c.hasNdax)
+                    for (row in readNdaxPositions(c.ndaxUserId,c.ndaxApiKey,c.ndaxApiSecret)) {
+                        add(row.symbol,row.amount.toBigDecimal()-row.hold.toBigDecimal())
+                    }
+                }
+                SpotVenue.COINBASE -> {
+                    require(c.hasCoinbase)
+                    val seen = mutableSetOf<String>()
+                    var cursor:String? = null
+                    var portfolio:String? = null
+                    do {
+                        val page = coinbaseAccountPage(c.coinbaseApiKey,c.coinbaseApiSecret,250,cursor)
+                        for (row in page.accounts.rows()) {
+                            val currency = row.getString("currency")
+                            if (currency !in setOf("CAD","USD") || !row.optBoolean("active",false) ||
+                                !row.optBoolean("ready",false)) continue
+                            val id = row.getString("retail_portfolio_id")
+                            require(id.isNotBlank() && (portfolio == null || portfolio==id))
+                            portfolio = id
+                            val balance = row.getJSONObject("available_balance")
+                            require(balance.getString("currency")==currency)
+                            add(currency,balance.money("value"))
+                        }
+                        cursor = page.nextCursor
+                        if (cursor != null) check(seen.size<19 && seen.add(cursor))
+                    } while (cursor!=null)
+                }
+            }
+            result.toMap()
+        }
 
     private fun testCoinbaseConnection(stored: EncryptedExchangeCredentials): String {
         val apiKey = resolveSecret(stored.coinbaseApiKey, BuildConfig.COINBASE_API_KEY)
@@ -622,6 +620,7 @@ class LiveTradingClient(
         allowExitOnlyOnMissingCadFx: Boolean = false
     ): Result<LiveAccountSnapshot> = withContext(Dispatchers.IO) {
         runCatching {
+            require(route.supported)
             when (route) {
                 LiveExecutionRoute.KRAKEN_DIRECT -> fetchKrakenLiveBalance(stored, spotPricesUsd, usdToCadRate, allowExitOnlyOnMissingCadFx)
                 LiveExecutionRoute.COINBASE_DIRECT -> fetchCoinbaseLiveBalance(stored, spotPricesUsd, usdToCadRate)
@@ -1338,6 +1337,11 @@ class LiveTradingClient(
         requiresUsdStop: Boolean = false
     ): Result<LiveOrderReceipt> = withContext(Dispatchers.IO) {
         runCatching {
+            ReviewTrading.requireEnabled()
+            require(route.supported)
+            check(route == LiveExecutionRoute.KRAKEN_DIRECT) {
+                "Read-only route. Other connections support balance reads only. Confirmed execution requires Kraken Pro."
+            }
             val cleanSymbol = symbol.trim().uppercase(Locale.US)
             require(cleanSymbol.matches(Regex("[A-Z0-9]{2,10}"))) { "Invalid asset symbol." }
             require(notionalUsd.isFinite() && notionalUsd >= 10.0) { "Minimum live order size is $10.00." }
@@ -1955,6 +1959,7 @@ class LiveTradingClient(
         stored: EncryptedExchangeCredentials = EncryptedExchangeCredentials()
     ): Result<LiveOrderReceipt> = withContext(Dispatchers.IO) {
         runCatching {
+            ReviewTrading.requireEnabled()
             val cleanSymbol = symbol.trim().uppercase(Locale.US)
             require(cleanSymbol.matches(Regex("[A-Z0-9]{2,10}"))) { "Invalid asset symbol." }
             require(notionalUsd.isFinite() && notionalUsd >= 10.0) { "Minimum live order size is $10.00." }
@@ -2054,6 +2059,7 @@ class LiveTradingClient(
         stored: EncryptedExchangeCredentials = EncryptedExchangeCredentials()
     ): Result<LiveOrderReceipt> = withContext(Dispatchers.IO) {
         runCatching {
+            ReviewTrading.requireEnabled()
             val cleanSymbol = symbol.trim().uppercase(Locale.US)
             require(cleanSymbol.matches(Regex("[A-Z0-9]{2,10}"))) { "Invalid asset symbol." }
             require(quantity.isFinite() && quantity > 0.0) { "Stop-loss quantity must be positive." }
@@ -2214,6 +2220,7 @@ class LiveTradingClient(
         stored: EncryptedExchangeCredentials
     ): Result<String> = withContext(Dispatchers.IO) {
         runCatching {
+            ReviewTrading.requireEnabled()
             val cleanId = txid.trim()
             require(cleanId.isNotBlank()) { "Order ID is required." }
             val apiKey = resolveSecret(stored.krakenApiKey, BuildConfig.KRAKEN_API_KEY)

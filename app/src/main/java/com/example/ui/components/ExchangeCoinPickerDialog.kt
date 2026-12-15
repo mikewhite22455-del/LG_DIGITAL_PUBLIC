@@ -217,13 +217,8 @@ fun ExchangeCoinPickerDialog(
                     listOf(
                         ConnectedExchange.KRAKEN to "Kraken",
                         ConnectedExchange.COINBASE to "Coinbase",
-                        ConnectedExchange.KUCOIN to "KuCoin",
-                        ConnectedExchange.BITSTAMP to "Bitstamp",
-                        ConnectedExchange.BINANCE to "Binance",
-                        ConnectedExchange.GEMINI to "Gemini",
                         ConnectedExchange.NDAX to "NDAX",
-                        ConnectedExchange.DYDX to "dYdX",
-                        ConnectedExchange.ALL_CONNECTED to if (catalog.attachedExchangeIds.isNotEmpty()) "Attached All" else "All 8"
+                        ConnectedExchange.ALL_CONNECTED to if (catalog.attachedExchangeIds.isNotEmpty()) "Attached All" else "All 3"
                     )
                 }
                 LazyRow(

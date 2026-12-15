@@ -15,6 +15,10 @@ import com.example.data.remote.AdvisorMessage
 import com.example.data.remote.AiAdvisorRepository
 import com.example.data.remote.ExchangePingService
 import com.example.data.remote.LiveTradingClient
+import com.example.data.remote.ParallelAutopilot
+import com.example.data.remote.SpotVenue
+import com.example.data.remote.SpotResult
+import com.example.data.remote.SpotGrant
 import com.example.data.remote.MarketApiClient
 import com.example.core.AsicFarmStore
 import com.example.core.AsicHardwarePreset
@@ -100,7 +104,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _tradeState = MutableStateFlow(
         TradeUiState(
-            executionMode = AutopilotConfigStore.loadExecutionMode(application),
+            executionMode = if (com.example.data.remote.ReviewTrading.enabled) AutopilotConfigStore.loadExecutionMode(application) else ExecutionMode.PAPER,
             liveExecutionRoute = AutopilotConfigStore.loadLiveExecutionRoute(application),
             backgroundAutopilotEnabled = com.example.core.AutopilotForegroundService.isBackgroundEnabledPref(application),
             liveConnectors = liveTradingClient.getConnectorStatuses()
@@ -160,13 +164,51 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         observeLiveAdvisorContext()
     }
 
+    private var credentialGeneration = 0L
+
     private fun observeEncryptedCredentials() {
         viewModelScope.launch {
+            var previous: com.example.data.local.EncryptedExchangeCredentials? = null
             credentialStore.credentialsFlow.collect { creds ->
+                credentialGeneration++
                 auditGeneration++
                 _tradeState.update { it.copy(krakenAudit = "", krakenChecking = false, pendingKraken = emptyMap()) }
                 _exchangeConfigState.update { it.copy(credentials = creds) }
-                _tradeState.update { it.copy(liveConnectors = liveTradingClient.getConnectorStatuses(creds)) }
+                val connectors = liveTradingClient.getConnectorStatuses(creds)
+                val currentTrade = _tradeState.value
+                val route = currentTrade.liveExecutionRoute
+                val status = connectors.firstOrNull { it.route == route }
+                val changed = previous?.let { old ->
+                    when (route) {
+                        LiveExecutionRoute.KRAKEN_DIRECT -> old.krakenApiKey != creds.krakenApiKey ||
+                            old.krakenApiSecret != creds.krakenApiSecret
+                        LiveExecutionRoute.COINBASE_DIRECT -> old.coinbaseApiKey != creds.coinbaseApiKey ||
+                            old.coinbaseApiSecret != creds.coinbaseApiSecret
+                        LiveExecutionRoute.NDAX_DIRECT -> old.ndaxUserId != creds.ndaxUserId ||
+                            old.ndaxApiKey != creds.ndaxApiKey || old.ndaxApiSecret != creds.ndaxApiSecret
+                        else -> true
+                    }
+                } ?: false
+                previous = creds
+                val pause = status?.requiresPause(currentTrade.executionMode, changed) != false ||
+                    (currentTrade.executionMode == ExecutionMode.LIVE && !com.example.data.remote.ReviewTrading.enabled)
+                if (pause) {
+                    stopParallelSession()
+                    cycleGeneration++
+                    val ctx = getApplication<Application>().applicationContext
+                    com.example.core.AutopilotForegroundService.setAutopilotArmedPref(ctx, false)
+                    AutopilotConfigStore.saveExecutionMode(ctx, ExecutionMode.PAPER)
+                    ctx.stopService(android.content.Intent(ctx, com.example.core.AutopilotForegroundService::class.java))
+                    viewModelScope.launch { repository.updateAccountConfig(autopilotRunning = false) }
+                }
+                _tradeState.update { st ->
+                    st.copy(
+                        executionMode = if (pause) ExecutionMode.PAPER else st.executionMode,
+                        liveAccountSnapshot = null, liveBalanceError = null, isSyncingLiveBalance = false,
+                        liveConnectors = connectors,
+                        statusBanner = if (pause) "Account access changed. Autopilot paused in Paper Mode. Review before restarting." else st.statusBanner
+                    )
+                }
                 _labsState.update { it.copy(homeMine = it.homeMine.copy(hasNiceHashApiKeys = creds.hasNiceHash)) }
                 if (_tradeState.value.executionMode == ExecutionMode.LIVE) {
                     refreshLiveAccountBalance(silent = true)
@@ -190,18 +232,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 )
             }
 
-            apiClient.fetchFullExchangeCoinCatalog(listOf("kraken", "coinbase", "kucoin"))
+            apiClient.fetchFullExchangeCoinCatalog(listOf("kraken", "coinbase", "ndax"))
                 .onSuccess { coins ->
                     val krakenCount = coins.count { c -> c.exchanges.any { it.equals("Kraken", ignoreCase = true) } }
                     val coinbaseCount = coins.count { c -> c.exchanges.any { it.equals("Coinbase", ignoreCase = true) } }
-                    val kucoinCount = coins.count { c -> c.exchanges.any { it.equals("KuCoin", ignoreCase = true) } }
+                    val ndaxCount = coins.count { c -> c.exchanges.any { it.equals("NDAX", ignoreCase = true) } }
                     val now = System.currentTimeMillis()
                     com.example.core.ExchangeCoinCatalogStore.update { st ->
                         st.copy(
                             triExchangeCoins = coins,
                             krakenCount = krakenCount,
                             coinbaseCount = coinbaseCount,
-                            kucoinCount = kucoinCount,
+                            ndaxCount = ndaxCount,
                             isLoadingTriExchange = false,
                             triExchangeUpdatedMs = now,
                             triExchangeError = null,
@@ -217,7 +259,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     com.example.core.ExchangeCoinCatalogStore.update { st ->
                         st.copy(
                             isLoadingTriExchange = false,
-                            triExchangeError = err.localizedMessage ?: "Kraken · Coinbase · KuCoin sync delayed"
+                            triExchangeError = err.localizedMessage ?: "Kraken · Coinbase · NDAX sync delayed"
                         )
                     }
                 }
@@ -234,12 +276,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val attachedIds = buildList {
                 if (creds.hasKraken) add("kraken")
                 if (creds.hasCoinbase) add("coinbase")
-                if (creds.hasKuCoin) add("kucoin")
-                if (creds.hasBitstamp) add("bitstamp")
-                if (creds.hasBinance) add("binance")
-                if (creds.hasGemini) add("gemini")
                 if (creds.hasNdax) add("ndax")
-                if (creds.hasDydx) add("dydx")
             }
 
             val effectiveFilter = overrideExchange ?: when {
@@ -267,7 +304,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 ConnectedExchange.NDAX -> listOf("ndax")
                 ConnectedExchange.DYDX -> listOf("dydx")
                 ConnectedExchange.ALL_CONNECTED -> attachedIds.ifEmpty {
-                    listOf("kraken", "coinbase", "kucoin", "bitstamp", "binance", "gemini", "ndax", "dydx")
+                    listOf("kraken", "coinbase", "ndax")
                 }
             }
 
@@ -531,7 +568,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun verifyAllExchangeConnections() {
         viewModelScope.launch {
-            val exchangeIds = listOf("kraken", "coinbase", "kucoin", "bitstamp", "binance", "gemini", "ndax", "dydx")
+            val exchangeIds = listOf("kraken", "coinbase", "ndax")
             _exchangeConfigState.update { st ->
                 val checkingMap = st.connectionStatuses.toMutableMap()
                 exchangeIds.forEach { id ->
@@ -656,14 +693,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val configured = buildList {
                 if (creds.hasKraken || isRealSecretValue(com.example.BuildConfig.KRAKEN_API_KEY, com.example.BuildConfig.KRAKEN_API_SECRET)) add("kraken")
                 if (creds.hasCoinbase || isRealSecretValue(com.example.BuildConfig.COINBASE_API_KEY, com.example.BuildConfig.COINBASE_API_SECRET)) add("coinbase")
-                if (creds.hasKuCoin || isRealSecretValue(com.example.BuildConfig.KUCOIN_API_KEY, com.example.BuildConfig.KUCOIN_API_SECRET, com.example.BuildConfig.KUCOIN_API_PASSPHRASE)) add("kucoin")
-                if (creds.hasBitstamp || isRealSecretValue(com.example.BuildConfig.BITSTAMP_API_KEY, com.example.BuildConfig.BITSTAMP_API_SECRET)) add("bitstamp")
-                if (creds.hasBinance || isRealSecretValue(com.example.BuildConfig.BINANCE_API_KEY, com.example.BuildConfig.BINANCE_API_SECRET)) add("binance")
-                if (creds.hasGemini || isRealSecretValue(com.example.BuildConfig.GEMINI_API_KEY, com.example.BuildConfig.GEMINI_API_SECRET)) add("gemini")
                 if (creds.hasNdax || isRealSecretValue(com.example.BuildConfig.NDAX_USER_ID, com.example.BuildConfig.NDAX_API_KEY, com.example.BuildConfig.NDAX_API_SECRET)) add("ndax")
-                if (creds.hasDydx || isRealSecretValue(com.example.BuildConfig.DYDX_WALLET_ADDRESS)) add("dydx")
             }
-            val targetExchanges = if (configured.isNotEmpty()) configured else listOf("kraken", "coinbase", "kucoin", "binance", "gemini", "ndax", "dydx")
+            val targetExchanges = if (configured.isNotEmpty()) configured else listOf("kraken", "coinbase", "ndax")
             apiClient.fetchPrimaryPairsForExchanges(
                 exchangeIds = targetExchanges,
                 configuredExchangeIds = configured.toSet()
@@ -1351,6 +1383,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun refreshLiveAccountBalance(silent: Boolean = false) {
         viewModelScope.launch {
             val currentState = _tradeState.value
+            val requestGeneration = credentialGeneration
             val route = currentState.liveExecutionRoute
             if (!silent) {
                 _tradeState.update {
@@ -1368,6 +1401,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 spotPricesUsd = priceMap,
                 usdToCadRate = apiClient.optimizerFxRate()
             )
+            if (requestGeneration != credentialGeneration || route != _tradeState.value.liveExecutionRoute ||
+                creds != _exchangeConfigState.value.credentials) return@launch
             result.fold(
                 onSuccess = { snapshot ->
                     _tradeState.update { st ->
@@ -1483,10 +1518,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun setExecutionMode(mode: ExecutionMode) {
+        if (mode == ExecutionMode.LIVE && !com.example.data.remote.ReviewTrading.enabled) return
+        if (mode == ExecutionMode.PAPER) stopParallelSession()
         val route = _tradeState.value.liveExecutionRoute
         val creds = _exchangeConfigState.value.credentials
-        if (mode == ExecutionMode.LIVE && liveTradingClient.isReadOnlyRoute(route, creds)) {
-            _tradeState.update { it.copy(statusBanner = "${route.shortBadge} is read-only with these credentials. Live trading not enabled.") }
+        if (mode == ExecutionMode.LIVE && liveTradingClient.getConnectorStatuses(creds).none { it.route == route && it.supportsLiveAutopilot }) {
+            _tradeState.update { it.copy(statusBanner = "Live Autopilot requires configured Kraken Pro keys. Verify permissions first.") }
             return
         }
         val ctx = getApplication<Application>().applicationContext
@@ -1521,7 +1558,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             refreshLiveAccountBalance(silent = false)
         }
         // Keep active background Autopilot & Optimizer Scanner synced with the user's mode.
-        if (_vaultState.value.account.autopilotRunning || com.example.core.AutopilotForegroundService.isRunning.value) {
+        if (com.example.core.AutopilotForegroundService.isAutopilotArmedPref(ctx) &&
+            (_vaultState.value.account.autopilotRunning || com.example.core.AutopilotForegroundService.isRunning.value)) {
             val activeProf = _tradeState.value.portfolioProfiles.firstOrNull { it.id == _tradeState.value.activeProfileId }
             com.example.core.AutopilotForegroundService.start(
                 context = ctx,
@@ -1544,8 +1582,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun selectLiveExecutionRoute(route: LiveExecutionRoute) {
+        if (parallelJob?.isCompleted == false) return
+        if (!route.supported) return
         val creds = _exchangeConfigState.value.credentials
-        if (_tradeState.value.executionMode == ExecutionMode.LIVE && liveTradingClient.isReadOnlyRoute(route, creds)) {
+        if (_tradeState.value.executionMode == ExecutionMode.LIVE && liveTradingClient.getConnectorStatuses(creds).none { it.route == route && it.supportsLiveAutopilot }) {
             _tradeState.update {
                 it.copy(statusBanner = "Switch to Paper Mode before selecting ${route.shortBadge} read-only sync.")
             }
@@ -1558,6 +1598,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _tradeState.update { st ->
             st.copy(
                 liveExecutionRoute = route,
+                adaptiveOpportunities = emptyList(), lastExchangeScanMs = 0L,
                 liveConnectors = connectors,
                 liveAccountSnapshot = if (st.liveAccountSnapshot?.route == route) {
                     st.liveAccountSnapshot
@@ -1583,10 +1624,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
             )
         }
-        if (isLive || route.isReadOnly) {
+        if (isLive || liveTradingClient.isReadOnlyRoute(route, creds)) {
             refreshLiveAccountBalance(silent = false)
         }
-        if (_vaultState.value.account.autopilotRunning || com.example.core.AutopilotForegroundService.isRunning.value) {
+        if (com.example.core.AutopilotForegroundService.isAutopilotArmedPref(ctx) &&
+            (_vaultState.value.account.autopilotRunning || com.example.core.AutopilotForegroundService.isRunning.value)) {
             val activeProf = _tradeState.value.portfolioProfiles.firstOrNull { it.id == _tradeState.value.activeProfileId }
             com.example.core.AutopilotForegroundService.start(
                 context = ctx,
@@ -1703,7 +1745,55 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private var cycleGeneration = 0L
 
+    private var parallelJob: kotlinx.coroutines.Job? = null
+    private val _parallelResults = MutableStateFlow<Map<SpotVenue,SpotResult>>(emptyMap())
+    internal val parallelResults = _parallelResults.asStateFlow()
+
+    // Never called from persisted startup, a credential observer or the Paper Mode switch.
+    // The caller must supply reviewed, short-lived permissions and product rules for each account.
+    internal fun startVerifiedParallelSession(
+        grants: Map<SpotVenue,SpotGrant>, portfolio: String, oms: Int, account: Int,
+        products: Map<Int,String>, sessionValid: () -> Boolean
+    ) {
+        com.example.data.remote.ReviewTrading.requireEnabled()
+        check(grants.keys == SpotVenue.values().toSet())
+        val ctx = getApplication<Application>().applicationContext
+        fun open() = sessionValid() && _tradeState.value.executionMode == ExecutionMode.LIVE &&
+            !_vaultState.value.account.autopilotRunning &&
+            !com.example.core.AutopilotForegroundService.isRunning.value &&
+            !com.example.core.AutopilotForegroundService.isAutopilotArmedPref(ctx)
+        check(open() && parallelJob?.isCompleted != false)
+        val owner = "parallel_spot_session"
+        check(AutopilotConfigStore.tryAcquireCycleLock(owner))
+        _parallelResults.value = emptyMap()
+        val task = viewModelScope.launch(start = kotlinx.coroutines.CoroutineStart.LAZY) {
+            try {
+                _tradeState.update { it.copy(statusBanner = "Live multi-exchange session. Check each venue independently.") }
+                ParallelAutopilot(ctx,credentialStore,apiClient,::open).run(
+                    grants.toMap(),portfolio,oms,account,products.toMap()
+                ) { venue,result ->
+                    _parallelResults.update { it + (venue to result) }
+                    _tradeState.update { st -> st.copy(statusBanner = _parallelResults.value.entries
+                        .joinToString(" · ") { it.key.name + " " + it.value.name }) }
+                }
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                _tradeState.update { it.copy(statusBanner = "Session stopped. Verify exchange orders before restarting.") }
+            }
+        }
+        parallelJob = task
+        task.invokeOnCompletion { AutopilotConfigStore.releaseCycleLock(owner) }
+        task.start()
+    }
+
+    internal fun stopParallelSession() {
+        parallelJob?.cancel()
+    }
+
     fun toggleAutopilot(enabled: Boolean) {
+        if (!enabled) stopParallelSession()
+        if (enabled && parallelJob?.isCompleted == false) return
         if (!enabled) cycleGeneration++
         viewModelScope.launch {
             val ctx = getApplication<Application>().applicationContext
@@ -2575,7 +2665,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 val fx = tradeSnap.usdToCadRate
                 val isLive = tradeSnap.executionMode == ExecutionMode.LIVE
 
-                if (isLive && liveTradingClient.isReadOnlyRoute(initialRoute, credentialStore.getCredentials())) {
+                if (isLive && liveTradingClient.getConnectorStatuses(credentialStore.getCredentials()).none { it.route == initialRoute && it.supportsLiveAutopilot }) {
                     val msg = "${initialRoute.shortBadge} is read-only. No live orders sent."
                     _tradeState.update { it.copy(statusBanner = msg) }
                     refreshAutopilotTelemetrySnapshot(lastSummaryOverride = msg)
@@ -2817,11 +2907,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
                 // 2. Rank only quoted markets on the execution venue for live cycles.
                 var evaluatedAssets = emptyList<com.example.domain.engine.AutopilotEvaluatedAsset>()
-                var opps = _tradeState.value.adaptiveOpportunities
-                val scanStale = isLive || forceFreshScan || opps.isEmpty() || !com.example.domain.engine.ExecutionChecks.currentScan(_tradeState.value.lastExchangeScanMs, nowMs)
-                if (scanStale) {
-                    opps = emptyList()
-                    val venue = if (isLive) ExecutionChecks.venue(tradeSnap.liveExecutionRoute) else tradeSnap.connectedExchange
+                var opps = emptyList<AdaptiveOpportunity>()
+                run {
+                    val venue = ExecutionChecks.venue(tradeSnap.liveExecutionRoute)
                     _tradeState.update {
                         it.copy(adaptiveOpportunities = emptyList(), lastExchangeScanMs = 0L,
                             statusBanner = "Ensemble scanning ${venue.displayName} (${fiat.code}) across all 11 strategies...")
@@ -4124,9 +4212,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
             try {
                 val ctx = getApplication<Application>().applicationContext
+                val rebalanceGeneration = credentialGeneration
                 fun canRebalance(): Boolean {
                     val current = _tradeState.value
-                    return current.executionMode == ExecutionMode.LIVE &&
+                    return rebalanceGeneration == credentialGeneration && current.executionMode == ExecutionMode.LIVE &&
                         current.liveExecutionRoute == LiveExecutionRoute.KRAKEN_DIRECT &&
                         !AutopilotConfigStore.isManualEntriesHalted(ctx) &&
                         !current.autopilotTelemetry.drawdownLockActive &&
@@ -4185,6 +4274,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     freshSnap.holdings.all { it.quantity == 0.0 || it.priceUsd.isFinite() && it.priceUsd > 0 }) {
                     "Incomplete Kraken valuation. No rebalance submitted."
                 }
+                check(canRebalance() && creds == _exchangeConfigState.value.credentials) { "Account changed. Refresh balances." }
                 _tradeState.update { it.copy(liveAccountSnapshot = freshSnap) }
 
                 val summary = PortfolioRebalancerEngine.computeLiveRebalancePlan(
@@ -5291,6 +5381,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun deleteAllAccountAndLocalData(firebaseUserId: String?) {
+        stopParallelSession()
         val ctx = getApplication<Application>().applicationContext
         viewModelScope.launch {
             com.example.core.AutopilotForegroundService.setAutopilotArmedPref(ctx, false)
