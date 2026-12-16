@@ -31,13 +31,16 @@ jobs:
           "$manager" "platforms;android-36" "build-tools;36.0.0"
       - name: Compile Android and run the full debug unit suite
         run: gradle --no-daemon --console=plain :app:testDebugUnitTest
-      - name: Check the regular release lock without signing
-        run: gradle --no-daemon --console=plain :app:testReleaseUnitTest --tests '*ReviewLockTest' --tests '*LiveBuildEligibilityTest'
-      - name: Check isolated Live Autopilot eligibility and synthetic orders
+      - name: Compile the regular release without signing
+        run: |
+          gradle --no-daemon --console=plain :app:generateReleaseBuildConfig :app:compileReleaseKotlin
+          python3 tests/check_android_release_variant.py public
+      - name: Compile the isolated device release without signing
         env:
           LG_PARALLEL_REVIEW: '1'
-          LG_EXPECT_ISOLATED_DEVICE: '1'
-        run: gradle --no-daemon --console=plain :app:testReleaseUnitTest --tests '*LiveBuildEligibilityTest' --tests '*ParallelSpotTest'
+        run: |
+          gradle --no-daemon --console=plain :app:generateReleaseBuildConfig :app:compileReleaseKotlin
+          python3 tests/check_android_release_variant.py device
       - name: Run offline trading demo checks
         run: |
           mkdir -p build/reviewer-fixtures

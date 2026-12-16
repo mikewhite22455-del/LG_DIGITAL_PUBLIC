@@ -130,7 +130,7 @@ private fun AccountSession(store:EncryptedExchangeCredentialStore, close:()->Uni
         title={Text(if(active) "LIVE · Real orders" else "Spot Autopilot · 3 Exchanges")},
         text={
             Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)) {
-                Text("100% of free ${if(cadOnly) "CAD" else "CAD and USD"} eligible per exchange. No order or daily spending caps. Fees and market minimums apply. A single trade can use all available cash.")
+                Text("Each buy uses at most 50% of free ${if (cadOnly) "CAD" else "cash in its CAD or USD quote"} per exchange, including estimated fees. No daily spending cap. Protective exits are not subject to the buy limit.")
                 if(!active) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(checked=cadOnly,enabled=!checking,onCheckedChange={stop(); cadOnly=it})
