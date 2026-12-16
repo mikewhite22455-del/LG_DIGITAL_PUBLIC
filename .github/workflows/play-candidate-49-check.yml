@@ -32,7 +32,12 @@ jobs:
       - name: Compile Android and run the full debug unit suite
         run: gradle --no-daemon --console=plain :app:testDebugUnitTest
       - name: Check the regular release lock without signing
-        run: gradle --no-daemon --console=plain :app:testReleaseUnitTest --tests '*ReviewLockTest'
+        run: gradle --no-daemon --console=plain :app:testReleaseUnitTest --tests '*ReviewLockTest' --tests '*LiveBuildEligibilityTest'
+      - name: Check isolated Live Autopilot eligibility and synthetic orders
+        env:
+          LG_PARALLEL_REVIEW: '1'
+          LG_EXPECT_ISOLATED_DEVICE: '1'
+        run: gradle --no-daemon --console=plain :app:testReleaseUnitTest --tests '*LiveBuildEligibilityTest' --tests '*ParallelSpotTest'
       - name: Run offline trading demo checks
         run: |
           mkdir -p build/reviewer-fixtures
