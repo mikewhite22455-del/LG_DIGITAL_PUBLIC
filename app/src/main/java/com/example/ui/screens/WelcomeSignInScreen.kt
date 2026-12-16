@@ -46,6 +46,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import com.example.core.signInDedicatedPlayReviewer
+import com.example.data.remote.ReviewTrading
+import kotlinx.coroutines.CancellationException
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -544,7 +551,11 @@ private fun MemberSignInContent(
     val scope = rememberCoroutineScope()
     var authError by remember { mutableStateOf<String?>(null) }
     var googleLoading by remember { mutableStateOf(false) }
-    val authBusy = googleLoading
+    var reviewerForm by remember { mutableStateOf(false) }
+    var reviewerEmail by remember { mutableStateOf("") }
+    var reviewerPassword by remember { mutableStateOf("") }
+    var reviewerLoading by remember { mutableStateOf(false) }
+    val authBusy = googleLoading || reviewerLoading
 
     fun sessionFromFirebaseUser(
         displayName: String?,
@@ -575,6 +586,7 @@ private fun MemberSignInContent(
         ) {
             IconButton(
                 onClick = onBackToWelcome,
+                enabled = !authBusy,
                 modifier = Modifier.testTag("signin_back_to_welcome_button")
             ) {
                 Icon(
@@ -664,6 +676,62 @@ private fun MemberSignInContent(
                         fontWeight = FontWeight.Bold,
                         color = Color(0xFF1F1F1F)
                     )
+                }
+            }
+
+            if (!ReviewTrading.enabled) {
+                TextButton(
+                    enabled = !authBusy,
+                    onClick = {
+                        authError = null
+                        reviewerForm = !reviewerForm
+                        if (!reviewerForm) reviewerPassword = ""
+                    },
+                    modifier = Modifier.testTag("reviewer_open_signin")
+                ) { Text("Google Play reviewer sign-in", color = LgColors.Turquoise) }
+                if (reviewerForm) {
+                    OutlinedTextField(
+                        value = reviewerEmail,
+                        onValueChange = { reviewerEmail = it.take(254) },
+                        enabled = !authBusy,
+                        singleLine = true,
+                        label = { Text("Reviewer email") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                        modifier = Modifier.fillMaxWidth().testTag("reviewer_email")
+                    )
+                    OutlinedTextField(
+                        value = reviewerPassword,
+                        onValueChange = { reviewerPassword = it.take(128) },
+                        enabled = !authBusy,
+                        singleLine = true,
+                        label = { Text("Reviewer password") },
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                        modifier = Modifier.fillMaxWidth().testTag("reviewer_password")
+                    )
+                    Button(
+                        enabled = !authBusy && reviewerEmail.isNotBlank() && reviewerPassword.isNotBlank(),
+                        onClick = {
+                            reviewerLoading = true
+                            authError = null
+                            scope.launch {
+                                try {
+                                    val user = signInDedicatedPlayReviewer(reviewerEmail, reviewerPassword)
+                                    reviewerPassword = ""
+                                    onSignedIn(MemberSession("Google Play Reviewer", "Review workspace",
+                                        user.email ?: user.uid, verifiedCloudAccount = true))
+                                } catch (e: CancellationException) {
+                                    throw e
+                                } catch (_: Exception) {
+                                    authError = "Reviewer sign-in failed. Use the dedicated review account on a signed-out app."
+                                } finally {
+                                    reviewerPassword = ""
+                                    reviewerLoading = false
+                                }
+                            }
+                        },
+                        modifier = Modifier.testTag("reviewer_signin")
+                    ) { Text(if (reviewerLoading) "Signing in…" else "Open review workspace") }
                 }
             }
 

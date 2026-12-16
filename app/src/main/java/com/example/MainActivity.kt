@@ -155,6 +155,8 @@ import com.example.ui.screens.MemberSessionPrefs
 import com.example.ui.screens.MembershipBillingPrefs
 import com.example.ui.screens.MembershipBillingScreen
 import com.example.ui.screens.MembershipTier
+import com.example.core.isPasswordSession
+import com.example.core.isVerifiedPlayReviewer
 import com.example.data.remote.ComplimentaryAccess
 import com.example.data.remote.ComplimentaryAccessPolicy
 import com.example.data.remote.ComplimentaryAccessRepository
@@ -300,6 +302,7 @@ fun LgDigitalAppShell(
         attemptAutoSignIn(
             context = context,
             onSignedIn = { user ->
+                if (isPasswordSession(user)) return@attemptAutoSignIn
                 val synced = MemberSession(
                     displayName = user.displayName?.takeIf { it.isNotBlank() } ?: "LG Trader",
                     provider = "Google Cloud Sync",
@@ -313,6 +316,22 @@ fun LgDigitalAppShell(
     }
 
     var membershipProfile by remember { mutableStateOf(MembershipBillingPrefs.load(context)) }
+    val reviewSession = isPasswordSession(firebaseUser)
+    LaunchedEffect(firebaseUser?.uid) {
+        val user = firebaseUser
+        if (user != null && isPasswordSession(user)) {
+            val allowed = try {
+                kotlinx.coroutines.withTimeoutOrNull(10_000L) { isVerifiedPlayReviewer(user) } == true
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) { false }
+            if (!allowed && Firebase.auth.currentUser?.uid == user.uid) {
+                Firebase.auth.signOut()
+                MemberSessionPrefs.clear(context)
+                memberSession = null
+            }
+        }
+    }
     val grantUid = firebaseUser?.takeIf { it.isEmailVerified }?.uid
     var grant by remember(grantUid) { mutableStateOf<ComplimentaryAccess?>(null) }
     val compRepo = remember(context, firebaseReady) {
@@ -440,9 +459,10 @@ fun LgDigitalAppShell(
             MembershipBillingScreen(
                 currentProfile = membershipProfile,
                 complimentaryTier = compTier,
+                reviewSession = reviewSession,
                 billingState = playBillingState,
                 onSubscribe = { tier, cycle ->
-                    activity?.let { host ->
+                    if (!firebaseReady || !isPasswordSession(Firebase.auth.currentUser)) activity?.let { host ->
                         playBillingManager.launchSubscriptionPurchase(host, tier, cycle)
                     }
                 },
@@ -496,9 +516,10 @@ fun LgDigitalAppShell(
         MembershipBillingScreen(
             currentProfile = membershipProfile,
             complimentaryTier = compTier,
+            reviewSession = reviewSession,
             billingState = playBillingState,
             onSubscribe = { tier, cycle ->
-                activity?.let { host ->
+                if (!firebaseReady || !isPasswordSession(Firebase.auth.currentUser)) activity?.let { host ->
                     playBillingManager.launchSubscriptionPurchase(host, tier, cycle)
                 }
             },

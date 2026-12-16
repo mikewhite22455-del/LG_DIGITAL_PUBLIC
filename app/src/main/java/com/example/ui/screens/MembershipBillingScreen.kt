@@ -238,7 +238,8 @@ fun MembershipBillingScreen(
     onRestorePurchases: () -> Unit,
     onRetryConnection: () -> Unit,
     onClose: () -> Unit,
-    complimentaryTier: MembershipTier? = null
+    complimentaryTier: MembershipTier? = null,
+    reviewSession: Boolean = false
 ) {
     BackHandler { onClose() }
 
@@ -710,6 +711,7 @@ fun MembershipBillingScreen(
                             }
 
                             val ctaText = when {
+                                reviewSession -> "PURCHASES DISABLED IN REVIEW MODE"
                                 billingState.isPurchaseInProgress -> "OPENING GOOGLE PLAY..."
                                 selectedTier == MembershipTier.STARTER -> "CONTINUE WITH STARTER (FREE)"
                                 selectedTier == MembershipTier.FOUNDER && billingState.isLifetimeOwned ->
@@ -733,7 +735,7 @@ fun MembershipBillingScreen(
                             GoldMetallicButton(
                                 text = ctaText,
                                 enabled = !billingState.isPurchaseInProgress &&
-                                    !isCurrentActiveSelection && !coveredByComplimentaryAccess &&
+                                    !reviewSession && !isCurrentActiveSelection && !coveredByComplimentaryAccess &&
                                     !(billingState.isLifetimeOwned && selectedTier != MembershipTier.STARTER),
                                 onClick = {
                                     if (selectedTier == MembershipTier.STARTER) {
