@@ -54,7 +54,7 @@ jobs:
         run: node --test mining-functions/complimentary-admin.test.mjs
       - name: Validate rules against the Firebase emulator only
         run: |
-          npm install --prefix "$RUNNER_TEMP/comp-membership" --no-audit --no-fund firebase-tools@14.22.0 @firebase/rules-unit-testing@4.0.1 firebase@11.10.0
-          printf '%s\n' '{"firestore":{"rules":"firestore.rules"},"emulators":{"firestore":{"host":"127.0.0.1","port":8085},"ui":{"enabled":false}}}' > firebase.comp-ci.json
+          npm install --prefix "$RUNNER_TEMP/comp-membership" --no-audit --no-fund firebase-tools@14.22.0 @firebase/rules-unit-testing@4.0.1 firebase@11.10.0 firebase-admin@13.4.0
+          printf '%s\n' '{"firestore":{"rules":"firestore.rules"},"emulators":{"firestore":{"host":"127.0.0.1","port":8085},"auth":{"host":"127.0.0.1","port":9099},"ui":{"enabled":false}}}' > firebase.comp-ci.json
           export NODE_PATH="$RUNNER_TEMP/comp-membership/node_modules"
-          "$RUNNER_TEMP/comp-membership/node_modules/.bin/firebase" emulators:exec --only firestore --project demo-lg-memberships --config firebase.comp-ci.json "node --test tests/reviewer-rules.cjs"
+          "$RUNNER_TEMP/comp-membership/node_modules/.bin/firebase" emulators:exec --only auth,firestore --project demo-lg-memberships --config firebase.comp-ci.json "node --test --test-concurrency=1 tests/reviewer-rules.cjs tests/reviewer-auth-emulators.cjs"
