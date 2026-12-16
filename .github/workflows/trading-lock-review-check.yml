@@ -1,0 +1,30 @@
+name: Android trading lock checks
+on:
+  push:
+    branches: ['review/android-trading-lock-tests-20261216']
+permissions:
+  contents: read
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.3.1'
+      - name: Install Android 36 SDK
+        shell: bash
+        run: |
+          manager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          test -x "$manager"
+          yes | "$manager" --licenses > /dev/null 2>&1 || true
+          "$manager" "platforms;android-36" "build-tools;36.0.0"
+      - name: Compile Android and run all unit tests
+        run: gradle --no-daemon --console=plain :app:testDebugUnitTest
