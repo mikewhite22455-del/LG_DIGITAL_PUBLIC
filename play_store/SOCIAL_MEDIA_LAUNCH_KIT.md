@@ -9,7 +9,7 @@ Approved by Lyle Gough, 2026-12-12. This is the authoritative replacement for bo
 - Website: https://lg-digital.ca (check destination before posting)
 - Preferred handle: @lgdigitalca; fallback @lgdigitalapp (availability unverified).
 - Tagline: Trade smarter. Mine smarter.
-- Reuse [official icon](app_icon_512x512.png), [feature graphic](feature_graphic_1024x500.png), [LG coin](../web/assets/app/img_user_lg_coin.png) and [command portrait](../web/assets/brand-art/command-portrait.webp). Preserve Oceanic Gold, circuit teal, dark backgrounds and Orbitron typography. Adapt existing banner to platform safe areas without replacing artwork.
+- Reuse [official icon](app_icon_512x512.png), [feature graphic](feature_graphic_1024x500.png), [LG coin](../web/assets/app/img_user_lg_coin.png), [master hero & social ad suite](ready_to_post/ads/lg_digital_master_16x9.png), and [command portrait](../web/assets/brand-art/command-portrait.webp). Preserve Oceanic Gold, circuit teal, dark backgrounds and Orbitron typography. Adapt existing banner to platform safe areas without replacing artwork.
 - Keep private administrative accounts, repository ownership and signing dependencies unchanged. Do not expose credentials or private account identity in creative.
 
 ## Evidence and release gates

@@ -1,23 +1,18 @@
-# LG Digital — 8-Exchange Affiliate Program Playbook
+# LG Digital — 3-Exchange Affiliate Program Playbook
 
 Everything is already wired inside both the **LG Digital Android App** (`ExchangeConfigurationScreen`) and **`lg-digital.ca`** (`/` and `/how-it-works`). Right now, every "Open Account" button safely links to each exchange's official signup page. As soon as an exchange approves your affiliate/referral link, paste it into the matching environment variable below and both the website and app will immediately route signups through your tracked link.
 
 ---
 
-## 1. Where to Apply (All 8 Compatible Exchanges)
+## 1. Where to Apply (All 3 Supported Direct Spot Exchanges)
 
 | # | Exchange | Official Partner / Affiliate Program | Typical Payout Structure | Env / Secret Variable Name |
 |---|----------|--------------------------------------|--------------------------|----------------------------|
 | 1 | **Kraken Pro** | https://www.kraken.com/features/affiliate-program | ~20% of trading fees (up to $1,000/referral) | `KRAKEN_AFFILIATE_URL` |
-| 2 | **Coinbase** | https://www.coinbase.com/affiliates (Impact network) | % of first-3-months trading fees | `COINBASE_AFFILIATE_URL` |
-| 3 | **KuCoin** | https://www.kucoin.com/affiliate | Up to 40–60% spot trading fee commission | `KUCOIN_AFFILIATE_URL` |
-| 4 | **Bitstamp** | https://www.bitstamp.net/affiliate-program/ | Revenue share on referred trader volume | `BITSTAMP_AFFILIATE_URL` |
-| 5 | **Binance** | https://www.binance.com/en/activity/affiliate | Up to 40–50% spot trading commission | `BINANCE_AFFILIATE_URL` |
-| 6 | **Gemini** | https://www.gemini.com/affiliates (Impact network) | CPA bounty per funded/active trader | `GEMINI_AFFILIATE_URL` |
-| 7 | **NDAX Canada** | https://ndax.io/affiliate-program | Canadian CAD Interac spot referral commission | `NDAX_AFFILIATE_URL` |
-| 8 | **dYdX v4** | https://dydx.trade/ (dYdX Affiliate Program) | Perpetuals trading fee share (non-custodial) | `DYDX_AFFILIATE_URL` |
+| 2 | **Coinbase Advanced** | https://www.coinbase.com/affiliates (Impact network) | % of first-3-months trading fees | `COINBASE_AFFILIATE_URL` |
+| 3 | **NDAX Canada** | https://ndax.io/affiliate-program | Canadian CAD Interac spot referral commission | `NDAX_AFFILIATE_URL` |
 
-> **Regional Note (Canada / USA):** Some affiliate networks (like Binance) restrict certain provinces/states (e.g., Ontario/US). Always disclose your target geography honestly on the application — NDAX Canada, Kraken, Coinbase, and Gemini are the strongest North America-friendly programs, while KuCoin, Bitstamp, Binance, and dYdX v4 convert international Android users well.
+> **Regional Note (Canada / USA):** All 3 supported venues — **NDAX Canada**, **Kraken Pro**, and **Coinbase Advanced** — are strong, compliant North America-friendly programs. Always disclose your target geography (Canada & US) honestly on every application.
 
 ---
 
@@ -38,12 +33,7 @@ Use this short description when each portal asks *"How will you promote our exch
 2. Add any approved links you receive:
    - `KRAKEN_AFFILIATE_URL` = `https://...`
    - `COINBASE_AFFILIATE_URL` = `https://...`
-   - `KUCOIN_AFFILIATE_URL` = `https://...`
-   - `BITSTAMP_AFFILIATE_URL` = `https://...`
-   - `BINANCE_AFFILIATE_URL` = `https://...`
-   - `GEMINI_AFFILIATE_URL` = `https://...`
    - `NDAX_AFFILIATE_URL` = `https://...`
-   - `DYDX_AFFILIATE_URL` = `https://...`
 3. Click **Save Changes** — Render restarts in ~30 seconds and `/api/affiliates` updates all signup buttons on `/` and `/how-it-works` automatically.
 
 ### B. Inside the Android App
@@ -110,7 +100,7 @@ All of these slots are also pre-wired in both **AI Studio Secrets** (Android) an
 | **Hardware 2FA** | **Yubico YubiKey** — FIDO2 Exchange Security Keys | `YUBIKEY_AFFILIATE_URL` |
 | **Privacy OpSec** | **Proton VPN** — Swiss No-Logs Trading VPN | `PROTON_VPN_AFFILIATE_URL` |
 | **Pro Charting** | **TradingView Pro** — Multi-Timeframe Charting | `TRADINGVIEW_AFFILIATE_URL` |
-| **API Broker Rebates** | **Kraken / Coinbase / KuCoin / Binance / Gemini Broker IDs** | `KRAKEN_BROKER_ID`, `COINBASE_BROKER_ID`, `KUCOIN_BROKER_PARTNER`, `KUCOIN_BROKER_KEY`, `BINANCE_BROKER_ID`, `GEMINI_BROKER_ID` |
+| **API Broker Rebates** | **Kraken Pro & Coinbase Advanced Broker IDs** | `KRAKEN_BROKER_ID`, `COINBASE_BROKER_ID` |
 
 
 ---
