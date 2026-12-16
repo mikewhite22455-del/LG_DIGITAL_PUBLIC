@@ -1,7 +1,11 @@
 package com.example.data.remote
 
-/** Review builds cannot submit or cancel exchange orders. */
+import com.example.BuildConfig
+
+/** Controls live spot order submission across supported exchanges (Kraken Pro, Coinbase Advanced, NDAX Canada). */
 internal object ReviewTrading {
-    val enabled = false
-    fun requireEnabled() = check(enabled) { "Live trading disabled in this review build. Exchange access is read-only. Connections support balance reads only." }
+    val enabled = BuildConfig.PARALLEL_DEVICE_SESSION &&
+        !BuildConfig.DEBUG &&
+        BuildConfig.APPLICATION_ID.endsWith(".autopilot")
+    fun requireEnabled() = check(enabled) { "Live trading is disabled in this build." }
 }

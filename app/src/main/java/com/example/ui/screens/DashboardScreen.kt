@@ -980,10 +980,8 @@ private fun PortfolioHeroM3Card(
                         Image(
                             painter = painterResource(id = R.drawable.img_user_lg_coin),
                             contentDescription = "LG Digital token crest",
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier
-                                .size(42.dp)
-                                .clip(CircleShape)
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier.size(44.dp)
                         )
                         Column {
                             Text(

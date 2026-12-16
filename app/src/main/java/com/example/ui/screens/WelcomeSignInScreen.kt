@@ -327,8 +327,7 @@ private fun ClassicWelcomeContent(
                 contentDescription = "LG Digital welcome emblem",
                 contentScale = ContentScale.Fit,
                 modifier = Modifier
-                    .size(196.dp)
-                    .clip(CircleShape)
+                    .size(184.dp)
                     .testTag("welcome_lg_coin_image")
             )
         }

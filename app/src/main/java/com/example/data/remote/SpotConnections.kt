@@ -20,7 +20,10 @@ internal class SpotConnections(private val stillAuthorized:(SpotVenue,String)->B
         return this
     }
     private fun requireOrder(v:SpotVenue,b:String) {
-        if (orderPermit?.invoke(v,b) != true) ReviewTrading.requireEnabled()
+        ReviewTrading.requireEnabled()
+        check(orderPermit?.invoke(v,b) == true) {
+            "Live trading disabled on unpermitted read-only connection."
+        }
     }
     private val http = OkHttpClient.Builder().retryOnConnectionFailure(false)
         .followRedirects(false).followSslRedirects(false).callTimeout(12,TimeUnit.SECONDS).build()

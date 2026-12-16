@@ -12,7 +12,7 @@ Store your 8 final Google Play phone screenshots (`1080 × 1920` PNG) in this fo
 1. `01_dashboard_paper_mode.png` — Dashboard with Paper Mode badge & live BTC/ETH/SOL prices
 2. `02_beginner_5_step_guide.png` — Beginner's 5-Step Start-Here Guide (Step 2 or Step 5 expanded)
 3. `03_trade_risk_controls.png` — Trade screen with Stop-Loss / Trailing Stop & Exit-Only Drawdown Lock ON
-4. `04_exchange_api_8_venues.png` — Exchange Configuration showing all 8 exchanges (Withdrawals OFF, no real keys)
+4. `04_exchange_api_3_venues.png` — Exchange Configuration showing Kraken Pro, Coinbase Advanced, and NDAX Canada (Withdrawals OFF, no real keys)
 5. `05_ai_advisor_briefing.png` — AI Market Briefing or Floating AI Chat response (clean dark theme)
 6. `06_nicehash_portal_lab.png` — NiceHash Web Portal / Profit Optimizer or Links Hub
 7. `07_universal_miner_hub.png` — Universal Miner & Pool Hub (kWh calculator + 47 ASICs)
