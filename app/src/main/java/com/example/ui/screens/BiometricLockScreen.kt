@@ -171,8 +171,8 @@ fun BiometricLockScreen(
                         Image(
                             painter = painterResource(id = R.drawable.img_user_lg_coin),
                             contentDescription = "LG Digital secure vault emblem",
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.size(74.dp).clip(CircleShape)
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier.size(76.dp)
                         )
                     }
                     Column(

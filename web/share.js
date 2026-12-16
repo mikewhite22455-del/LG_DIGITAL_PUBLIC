@@ -82,7 +82,7 @@ function applyDeviceOrdering() {
   const playBtn = document.getElementById("share-play-btn");
 
   if (android) {
-    if (devicePill) devicePill.textContent = "ANDROID DETECTED · v2.5.20 READY";
+    if (devicePill) devicePill.textContent = "ANDROID DETECTED · v2.5.21 READY";
     if (leadCopy) {
       leadCopy.textContent =
         "Android device detected — install the signed LG Digital app in one tap, or open the web paper desk right in your browser.";
@@ -108,7 +108,7 @@ async function hydrateReleaseLinks() {
     if (!res.ok) return;
     const data = await res.json();
 
-    const version = String(data?.appVersion || "2.5.20").trim();
+    const version = String(data?.appVersion || "2.5.21").trim();
     const apkUrl = safeHttps(data?.androidApkUrl);
     const playUrl = safeHttps(data?.playStoreUrl);
 
@@ -138,7 +138,7 @@ async function hydrateReleaseLinks() {
       heroLink.setAttribute("aria-label", `Download LG Digital Android v${version}`);
     }
   } catch {
-    // Keep static v2.5.20 release fallback
+    // Keep static v2.5.21 release fallback
   }
 }
 

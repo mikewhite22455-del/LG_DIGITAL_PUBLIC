@@ -1810,8 +1810,10 @@ fun SocialBrandBadge(
                 Image(
                     painter = painterResource(id = R.drawable.img_user_lg_coin),
                     contentDescription = "LG Digital website",
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(3.dp)
                 )
             }
         }

@@ -1,4 +1,4 @@
-# LG Digital — Google Play Store Graphics & Screenshots Checklist (v2.5.20)
+# LG Digital — Google Play Store Graphics & Screenshots Checklist (v2.5.21)
 
 Your Play Store branding assets and all 8 framed phone screenshots are generated and verified in `/play_store/`:
 - **App Icon (`512 × 512` 8-bit RGBA PNG):** `play_store/app_icon_512x512.png` — Brushed gold `LG` monogram on a dark obsidian cyan-circuit hex emblem. Ready to upload as-is.
@@ -11,7 +11,7 @@ Your Play Store branding assets and all 8 framed phone screenshots are generated
 
 Google Play allows up to **8 phone screenshots** (`9:16` portrait, recommended `1080 × 1920 px`, PNG or JPEG, max 8 MB each). The **first 3 screenshots** appear directly in search results and drive ~80% of installs—make them your strongest value props.
 
-| # | Screen in LG Digital (v2.5.20) | Top Headline Overlay (Short & Punchy) | Sub-Caption Overlay | Capture Checklist |
+| # | Screen in LG Digital (v2.5.21) | Top Headline Overlay (Short & Punchy) | Sub-Caption Overlay | Capture Checklist |
 |---|---|---|---|---|
 | **1** | **Dashboard (Paper Mode ON)** | `Practice Before You Risk` | `Live market quotes & Paper Simulation — zero API keys needed` | Show Paper Mode badge clearly, live BTC/ETH/SOL prices, and the clean dark theme. |
 | **2** | **Beginner's 5-Step Start-Here Guide** | `New to Crypto? Start Here` | `5 guided steps from online banking to Trade-Only APIs` | Expand Step 2 (Supported Exchanges) or Step 5 (API Video) so users immediately see the structured beginner roadmap. |

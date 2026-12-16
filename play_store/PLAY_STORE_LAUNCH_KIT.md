@@ -1,6 +1,6 @@
-# LG Digital — Google Play Store Launch Kit (v2.5.20)
+# LG Digital — Google Play Store Launch Kit (v2.5.21)
 
-Ready-to-paste copy, Play Console form answers, asset specs, and launch checklist for **LG Digital** (`com.aistudio.lgdigital.kxrmqp`, `versionCode 47`, `versionName 2.5.20`).
+Ready-to-paste copy, Play Console form answers, asset specs, and launch checklist for **LG Digital** (`com.aistudio.lgdigital.kxrmqp`, `versionCode 48`, `versionName 2.5.21`).
 
 ---
 
@@ -50,12 +50,12 @@ IMPORTANT DISCLOSURE
 LG Digital is a non-custodial software tool and does not hold, custody, or transmit user funds, perform on-device mining, or provide financial, tax, or investment advice. Cryptocurrency trading and mining involve substantial risk of loss. Always configure exchange API keys with withdrawals disabled.
 ```
 
-### What's New (Release Notes — v2.5.20, 456 / 500 chars)
+### What's New (Release Notes — v2.5.21, 474 / 500 chars)
 ```text
-• Focused direct spot execution & Adaptive Autopilot on 3 exchanges: Kraken Pro, Coinbase Advanced (CDP ECDSA JWT), and NDAX Canada.
-• Added Beginner's 5-Step Start-Here Guide with interactive walkthroughs and trade-only API setup (Withdrawals OFF).
-• Added full exchange coin/market catalogs for Autopilot, Built-in NiceHash Web Portal, live pool & ASIC calculators, and Gemini AI Market Desk chat.
-• Hardened on-device AES-256 vault backup exclusion rules for Android 12–16.
+• Unlocked Live Mode & Adaptive Autopilot across all 3 direct spot exchanges: Kraken Pro, Coinbase Advanced (CDP ECDSA JWT), and NDAX Canada.
+• Updated custom LG Digital Coin adaptive launcher icon & Play Store emblem with full-bleed safe-zone framing.
+• Includes Beginner's 5-Step Start-Here Guide (Withdrawals OFF), Built-in NiceHash Web Portal, live pool & ASIC calculators, and Gemini AI Market Desk chat.
+• Hardened AES-256 vault backup exclusion rules for Android 12–16.
 ```
 
 ---
@@ -172,7 +172,7 @@ Every other required screen under **Policy → App content** in Google Play Cons
 ## 7. Final Pre-Launch Engineering Checklist (Outside This Workspace)
 
 1. **Deploy `web/` to `lg-digital.ca`**
-   - Verify `https://lg-digital.ca/privacy`, `https://lg-digital.ca/terms`, `https://lg-digital.ca/delete-account`, `https://lg-digital.ca/tools`, `https://lg-digital.ca/hashrate-lab`, `https://lg-digital.ca/share`, and `https://lg-digital.ca/healthz` all return HTTP `200` (with `"version": "2.5.20"` on `/healthz`).
+   - Verify `https://lg-digital.ca/privacy`, `https://lg-digital.ca/terms`, `https://lg-digital.ca/delete-account`, `https://lg-digital.ca/tools`, `https://lg-digital.ca/hashrate-lab`, `https://lg-digital.ca/share`, and `https://lg-digital.ca/healthz` all return HTTP `200` (with `"version": "2.5.21"` on `/healthz`).
    - Confirm `lyle.gough@lg-digital.ca` receives mail cleanly.
    - Keep `/api/live/order` and `/api/live/account` gated by `LG_LIVE_API_TOKEN` or owner auth — do not expose funded server keys publicly.
 2. **Export & Sign Release AAB**
