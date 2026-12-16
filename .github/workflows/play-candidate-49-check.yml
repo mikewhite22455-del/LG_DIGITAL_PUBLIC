@@ -1,0 +1,42 @@
+name: Play candidate 49 verification
+
+on:
+  push:
+    branches: ['review/play-candidate-49-20261216']
+
+permissions:
+  contents: read
+
+jobs:
+  compile-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.3.1'
+      - name: Install Android 36 SDK
+        shell: bash
+        run: |
+          manager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          test -x "$manager"
+          yes | "$manager" --licenses > /dev/null 2>&1 || true
+          "$manager" "platforms;android-36" "build-tools;36.0.0"
+      - name: Compile Android and run the full debug unit suite
+        run: gradle --no-daemon --console=plain :app:testDebugUnitTest
+      - name: Check the regular release lock without signing
+        run: gradle --no-daemon --console=plain :app:testReleaseUnitTest --tests '*ReviewLockTest'
+      - name: Run offline trading demo checks
+        run: |
+          mkdir -p build/reviewer-fixtures
+          javac -d build/reviewer-fixtures app/src/main/java/com/example/demo/ReviewTradingSession.java tests/ReviewTradingSessionCheck.java
+          java -cp build/reviewer-fixtures ReviewTradingSessionCheck
+      - name: Run AI reporting and mining unit checks
+        run: node --test mining-functions/*.test.mjs

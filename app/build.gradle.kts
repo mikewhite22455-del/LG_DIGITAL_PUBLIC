@@ -21,8 +21,8 @@ android {
         minSdk = 26
         targetSdk = 36
         buildConfigField("boolean","PARALLEL_DEVICE_SESSION","false")
-        versionCode = 48
-        versionName = "2.5.21"
+        versionCode = 49
+        versionName = "2.5.22"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

@@ -33,6 +33,10 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".demo.ReviewTradingActivity"
+            android:exported="false" />
+
         <service
             android:name=".core.LgMarketAlertJobService"
             android:exported="false"

@@ -3,10 +3,12 @@ package com.example.viewmodel
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.data.local.TradeLogEntity
 import com.example.data.remote.CloudPortfolioSnapshot
 import com.example.data.remote.CloudPriceAlert
 import com.example.data.remote.CloudStrategyRule
 import com.example.data.remote.CloudSyncRepository
+import com.example.domain.engine.AutopilotAnalyticsEngine
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -19,6 +21,9 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
+
+internal fun cloudPaperTradeRecords(entries: List<TradeLogEntity>): List<TradeLogEntity> =
+    entries.asSequence().filter(AutopilotAnalyticsEngine::paperOnly).take(60).toList()
 
 data class CloudSyncUiState(
     val isLoading: Boolean = true,
@@ -112,7 +117,7 @@ class CloudSyncViewModel(
             }
 
             val ordersArr = JSONArray()
-            vaultState.tradeLog.take(60).forEach { t ->
+            cloudPaperTradeRecords(vaultState.tradeLog).forEach { t ->
                 ordersArr.put(
                     JSONObject().apply {
                         put("symbol", t.symbol)
