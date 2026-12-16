@@ -23,7 +23,12 @@ jobs:
         with:
           gradle-version: '9.3.1'
       - name: Install Android 36 SDK
-        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+        shell: bash
+        run: |
+          manager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          test -x "$manager"
+          yes | "$manager" --licenses > /dev/null 2>&1 || true
+          "$manager" "platforms;android-36" "build-tools;36.0.0"
       - name: Compile Android and run unit tests
         run: gradle --no-daemon --console=plain :app:testDebugUnitTest
       - name: Run the offline trading demo checks
