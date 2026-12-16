@@ -183,9 +183,6 @@ export function captureMarketSnapshot(coin, trend = [], meta = {}) {
   const coinbasePrice = Number.isFinite(meta.coinbasePrice) && meta.coinbasePrice > 0
     ? meta.coinbasePrice
     : (Number.isFinite(coin?.coinbasePrice) && coin.coinbasePrice > 0 ? coin.coinbasePrice : null);
-  const kucoinPrice = Number.isFinite(meta.kucoinPrice) && meta.kucoinPrice > 0
-    ? meta.kucoinPrice
-    : (Number.isFinite(coin?.kucoinPrice) && coin.kucoinPrice > 0 ? coin.kucoinPrice : null);
 
   return {
     rsi,
@@ -195,7 +192,6 @@ export function captureMarketSnapshot(coin, trend = [], meta = {}) {
     low24h,
     source,
     ...(coinbasePrice !== null ? { coinbasePrice } : {}),
-    ...(kucoinPrice !== null ? { kucoinPrice } : {}),
   };
 }
 
@@ -211,7 +207,6 @@ function isValidMarketSnapshot(market) {
     optPositive(market.high24h) &&
     optPositive(market.low24h) &&
     optPositive(market.coinbasePrice) &&
-    optPositive(market.kucoinPrice) &&
     (market.source === undefined || typeof market.source === "string")
   );
 }

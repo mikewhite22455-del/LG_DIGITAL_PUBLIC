@@ -1,12 +1,20 @@
 package com.example.data.remote
 
+import com.example.BuildConfig
 import org.junit.Assert.*
 import org.junit.Test
 
 class ReviewLockTest {
-    @Test fun liveTradingEnabledInProduction() {
-        assertTrue(ReviewTrading.enabled)
-        ReviewTrading.requireEnabled()
+    @Test fun onlyIsolatedNonDebugDeviceBuildCanArmParallelSpot() {
+        assertEquals(
+            !BuildConfig.DEBUG && BuildConfig.APPLICATION_ID.endsWith(".autopilot"),
+            BuildConfig.PARALLEL_DEVICE_SESSION
+        )
+    }
+
+    @Test fun noTradingInReviewBuild() {
+        assertFalse(ReviewTrading.enabled)
+        assertThrows(IllegalStateException::class.java) { ReviewTrading.requireEnabled() }
     }
 
     @Test fun noSignedOrderCanLeaveAnyAdapter() {

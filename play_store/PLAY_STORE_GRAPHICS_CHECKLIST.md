@@ -1,4 +1,4 @@
-# LG Digital — Google Play Store Graphics & Screenshots Checklist (v2.5.21)
+# LG Digital — Google Play Store Graphics & Screenshots Checklist (v2.5.20)
 
 Your Play Store branding assets and all 8 framed phone screenshots are generated and verified in `/play_store/`:
 - **App Icon (`512 × 512` 8-bit RGBA PNG):** `play_store/app_icon_512x512.png` — Brushed gold `LG` monogram on a dark obsidian cyan-circuit hex emblem. Ready to upload as-is.
@@ -11,12 +11,12 @@ Your Play Store branding assets and all 8 framed phone screenshots are generated
 
 Google Play allows up to **8 phone screenshots** (`9:16` portrait, recommended `1080 × 1920 px`, PNG or JPEG, max 8 MB each). The **first 3 screenshots** appear directly in search results and drive ~80% of installs—make them your strongest value props.
 
-| # | Screen in LG Digital (v2.5.21) | Top Headline Overlay (Short & Punchy) | Sub-Caption Overlay | Capture Checklist |
+| # | Screen in LG Digital (v2.5.20) | Top Headline Overlay (Short & Punchy) | Sub-Caption Overlay | Capture Checklist |
 |---|---|---|---|---|
 | **1** | **Dashboard (Paper Mode ON)** | `Practice Before You Risk` | `Live market quotes & Paper Simulation — zero API keys needed` | Show Paper Mode badge clearly, live BTC/ETH/SOL prices, and the clean dark theme. |
-| **2** | **Beginner's 5-Step Start-Here Guide** | `New to Crypto? Start Here` | `5 guided steps from online banking to Trade-Only APIs` | Expand Step 2 (Supported Exchanges) or Step 5 (API Video) so users immediately see the structured beginner roadmap. |
-| **3** | **Trade & Exit-Only Drawdown Controls** | `Automated Risk Protection` | `Stop-loss, trailing stops & Exit-Only drawdown lock` | Show Stop-Loss / Trailing Stop sliders + Exit-Only Drawdown Guard toggled ON in Paper Mode. |
-| **4** | **Exchange Configuration (3 Exchanges)** | `Trade-Only API Security` | `Withdrawals OFF · Encrypted locally in Android Keystore` | Show the 3 supported exchanges (Kraken Pro, Coinbase Advanced, NDAX Canada) + the Withdrawals OFF callout. **Never show real API keys!** |
+| **2** | **Beginner's 5-Step Start-Here Guide** | `New to Crypto? Start Here` | `5 guided steps from online banking to exchange setup` | Expand Step 2 (Supported Exchanges) or Step 5 (API Video) so users immediately see the structured beginner roadmap. |
+| **3** | **Trade & Exit-Only Drawdown Controls** | `Simulated Risk Controls` | `Stop-loss, trailing stops & Exit-Only drawdown lock` | Show Stop-Loss / Trailing Stop sliders + Exit-Only Drawdown Guard toggled ON in Paper Mode. |
+| **4** | **Exchange Configuration** | `Exchange Setup` | `Read-only connections · No live orders` | Capture the actual signed build showing Kraken, Coinbase and Ndax setup. Do not reuse eight-exchange screenshots or show real API keys. |
 | **5** | **AI Market Briefings & Support** | `Live AI Research & Support` | `Instant technical briefings & guided setup troubleshooting` | Show a clean AI Market Briefing or AI Setup answer with clickable links and clear formatting. |
 | **6** | **NiceHash Web Portal & Links Hub** | `Mining Portal & Live Links` | `Built-in web portal, reachability pings & how-to videos` | Show the NiceHash Links Hub with green HTTP 200 latency badges or the How-To Video Snippets player. |
 | **7** | **Universal Miner & Pool Hub** | `Track Any ASIC or GPU Rig` | `Read-only pool tracking, kWh calculator & 47 hardware profiles` | Show the universal pool/calculator screen in CAD or USD. Confirm **zero** personal hardware tabs appear. |

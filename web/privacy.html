@@ -38,7 +38,7 @@
       <section class="legal-hero">
         <p class="eyebrow">GOOGLE PLAY DATA SAFETY &amp; PIPEDA / GDPR DISCLOSURE</p>
         <h1>Privacy Policy</h1>
-        <p class="legal-meta">Applies to the <strong>LG Digital Android App</strong> (<code>com.aistudio.lgdigital.kxrmqp</code>) and <strong>lg-digital.ca</strong>, operated by <strong>Seal It Inc.</strong> (Canada) · Version 2.5.21 · Effective December 2026</p>
+        <p class="legal-meta">Applies to the <strong>LG Digital Android App</strong> (<code>com.aistudio.lgdigital.kxrmqp</code>) and <strong>lg-digital.ca</strong>, operated by <strong>Seal It Inc.</strong> (Canada) · Version 2.5.20 · Effective December 2026</p>
       </section>
 
       <div class="legal-callout">
@@ -50,7 +50,7 @@
         <h2>1. Data Stored Locally on Your Device</h2>
         <p>By default, LG Digital operates locally on your device or browser:</p>
         <ul>
-          <li><strong>Exchange API Credentials (Android):</strong> Kraken Pro, Coinbase Advanced, and NDAX Canada API keys are encrypted at rest with hardware-backed Android Keystore <code>AES-256-GCM</code> and used solely to sign direct HTTPS/WebSocket requests from your device to your chosen exchange. We strongly recommend read + trade-only API keys with withdrawals permanently disabled.</li>
+          <li><strong>Exchange API Credentials (Android):</strong> Exchange credentials configured on Android (including credentials retained by users upgrading from older versions) are encrypted at rest with hardware-backed Android Keystore <code>AES-256-GCM</code> and used solely to sign direct HTTPS requests from your device to your chosen exchange. For optional account checks in the public build, use read-only permissions and leave trading, withdrawals and transfers off.</li>
           <li><strong>Paper Trading, CSV Export &amp; Analytics State:</strong> Simulated balances, paper orders, open order queues, price/volatility alerts, custom sub-portfolio profiles, strategy leaderboards, and DCA rules are stored locally in Android Room / DataStore or your browser's local storage. Trade &amp; P&amp;L CSV exports use Android's zero-permission Storage Access Framework (CreateDocument) so LG Digital never requests broad storage permissions.</li>
         </ul>
       </article>
@@ -79,7 +79,7 @@
             <tbody>
               <tr>
                 <td><code>INTERNET</code></td>
-                <td>Fetch live spot market feeds (Kraken Pro, Coinbase, NDAX Canada, CoinGecko), optional AI analysis via Firebase AI Logic, and user-initiated exchange API calls.</td>
+                <td>Fetch live spot market feeds (Kraken Pro, Coinbase Advanced, and Ndax and CoinGecko market data), optional AI analysis via Firebase AI Logic, and user-initiated exchange API calls.</td>
                 <td>Direct HTTPS to selected exchange/market providers and Google Firebase AI Logic (only when you explicitly ask the AI Advisor).</td>
               </tr>
               <tr>
@@ -126,7 +126,7 @@
   <footer class="site-footer">
     <div class="container">
       <div class="footer-bottom">
-        <span>&copy; LG Digital (Operated by Seal It Inc.) · lg-digital.ca · Version 2.5.21</span>
+        <span>&copy; LG Digital (Operated by Seal It Inc.) · lg-digital.ca · Version 2.5.20</span>
         <span class="legal-footer-links">
           <a href="/">Home</a>
           <a href="/privacy">Privacy Policy</a>

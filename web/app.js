@@ -30,7 +30,7 @@ import {
   validatePriceAlerts,
   validateSnapshots,
   validateVolatilityAlertConfig,
-} from "./trading.mjs";
+} from "./trading.mjs?v=20261215-venues3";
 import {
   HISTORIC_SCENARIOS,
   buildLiveTapeScenario,
@@ -78,17 +78,16 @@ const CART_STORAGE_KEY = "lg-digital-store-cart-v1";
 const FIREBASE_PROJECT_ID = "gen-lang-client-0651956804";
 const FIREBASE_DB_ID = "ai-studio-android-lg-094ea793-65d7-4a4f-b1f4-62d68fe697df";
 const PUBLIC_COINGECKO_URL = "https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=bitcoin,ethereum,solana,kaspa,litecoin,dogecoin,cardano,xrp&order=market_cap_desc&per_page=8&page=1&sparkline=true";
-const PUBLIC_KRAKEN_TICKER_URL = "https://api.kraken.com/0/public/Ticker?pair=XXBTZUSD,XETHZUSD,SOLUSD,KASUSD,XLTCZUSD,XDGUSD,ADAUSD,XXRPZUSD";
 const PUBLIC_COINBASE_STATS = pair => `https://api.exchange.coinbase.com/products/${pair}/stats`;
 const EXCHANGE_PAIRS = [
-  { id: "bitcoin", name: "Bitcoin", symbol: "BTC", krakenKeys: ["XXBTZUSD", "XBTUSD"], coinbasePair: "BTC-USD" },
-  { id: "ethereum", name: "Ethereum", symbol: "ETH", krakenKeys: ["XETHZUSD", "ETHUSD"], coinbasePair: "ETH-USD" },
-  { id: "solana", name: "Solana", symbol: "SOL", krakenKeys: ["SOLUSD"], coinbasePair: "SOL-USD" },
-  { id: "kaspa", name: "Kaspa", symbol: "KAS", krakenKeys: ["KASUSD"], coinbasePair: null },
-  { id: "litecoin", name: "Litecoin", symbol: "LTC", krakenKeys: ["XLTCZUSD", "LTCUSD"], coinbasePair: "LTC-USD" },
-  { id: "dogecoin", name: "Dogecoin", symbol: "DOGE", krakenKeys: ["XDGUSD", "DOGEUSD"], coinbasePair: "DOGE-USD" },
-  { id: "cardano", name: "Cardano", symbol: "ADA", krakenKeys: ["ADAUSD"], coinbasePair: "ADA-USD" },
-  { id: "ripple", name: "XRP", symbol: "XRP", krakenKeys: ["XXRPZUSD", "XRPUSD"], coinbasePair: "XRP-USD" },
+  { id: "bitcoin", name: "Bitcoin", symbol: "BTC", coinbasePair: "BTC-USD" },
+  { id: "ethereum", name: "Ethereum", symbol: "ETH", coinbasePair: "ETH-USD" },
+  { id: "solana", name: "Solana", symbol: "SOL", coinbasePair: "SOL-USD" },
+  { id: "kaspa", name: "Kaspa", symbol: "KAS", coinbasePair: null },
+  { id: "litecoin", name: "Litecoin", symbol: "LTC", coinbasePair: "LTC-USD" },
+  { id: "dogecoin", name: "Dogecoin", symbol: "DOGE", coinbasePair: "DOGE-USD" },
+  { id: "cardano", name: "Cardano", symbol: "ADA", coinbasePair: "ADA-USD" },
+  { id: "ripple", name: "XRP", symbol: "XRP", coinbasePair: "XRP-USD" },
 ];
 
 let portfolioChartHandle = null;
@@ -110,10 +109,9 @@ const state = {
   },
   volatilityAlert: { ...DEFAULT_VOLATILITY_ALERT_CONFIG },
   rebalanceTargets: {},
-  simulationMode: "live_exchange",
+  simulationMode: "live",
   feedSource: "aggregated",
   exchanges: {
-    kraken: { status: "connecting", error: null, quotes: {} },
     coinbase: { status: "connecting", error: null, quotes: {} },
     fetchedAt: 0,
   },
@@ -479,7 +477,7 @@ function loadDeskModePrefs() {
     if (!raw) return;
     const parsed = JSON.parse(raw);
     if (parsed && typeof parsed === "object") {
-      if (parsed.simulationMode === "live_exchange" || parsed.simulationMode === "historic" || parsed.simulationMode === "live") {
+      if (parsed.simulationMode === "historic" || parsed.simulationMode === "live") {
         state.simulationMode = parsed.simulationMode;
       }
       if (typeof parsed.venue === "string") {
@@ -491,7 +489,7 @@ function loadDeskModePrefs() {
       }
     }
   } catch {
-    // Keep Live Kraken defaults if storage is unavailable
+    // Keep Paper Mode defaults if storage is unavailable
   }
 }
 
@@ -628,42 +626,10 @@ function renderPhonePreview() {
     stage.append(listCard);
   } else if (state.activePreviewTab === "arbitrage") {
     const card = el("div", "mini-card");
-    card.append(el("div", "mini-label", "CROSS-EXCHANGE SPREAD RADAR"));
-    card.append(el("div", "mini-big", "KRAKEN ↔ COINBASE LIVE API"));
+    card.append(el("div", "mini-label", "ANDROID EXCHANGE PREVIEW"));
+    card.append(el("div", "mini-big", "KRAKEN PRO · COINBASE ADVANCED · NDAX"));
+    card.append(el("p", "mini-label", "The public website does not execute arbitrage orders. Features vary by exchange."));
     stage.append(card);
-
-    const cbQuotes = state.exchanges.coinbase?.quotes || {};
-    const krQuotes = state.exchanges.kraken?.quotes || {};
-    const liveSpreads = EXCHANGE_PAIRS
-      .map(asset => {
-        const cb = cbQuotes[asset.id]?.price;
-        const kr = krQuotes[asset.id]?.price;
-        if (!Number.isFinite(cb) || !Number.isFinite(kr) || cb <= 0 || kr <= 0) return null;
-        const low = Math.min(cb, kr);
-        const pct = ((Math.abs(cb - kr) / low) * 100);
-        const route = cb < kr
-          ? `Buy Coinbase (${usdMoney(cb)}) → Sell Kraken (${usdMoney(kr)})`
-          : `Buy Kraken (${usdMoney(kr)}) → Sell Coinbase (${usdMoney(cb)})`;
-        return { pair: `${asset.symbol} / USD`, spread: `+${pct.toFixed(2)}% Live`, route, pct };
-      })
-      .filter(Boolean)
-      .sort((a, b) => b.pct - a.pct)
-      .slice(0, 3);
-
-    const pairs = liveSpreads.length
-      ? liveSpreads
-      : [
-          { pair: "BTC / USD", spread: "Syncing", route: "Connecting Kraken & Coinbase APIs…" },
-          { pair: "ETH / USD", spread: "Syncing", route: "Fetching live order book quotes…" },
-          { pair: "SOL / USD", spread: "Syncing", route: "Comparing Kraken vs Coinbase…" },
-        ];
-    for (const p of pairs) {
-      const rowCard = el("div", "mini-card");
-      const top = el("div", "mini-row");
-      top.append(el("strong", "", p.pair), el("span", "trend-pill up", p.spread));
-      rowCard.append(top, el("div", "mini-label", p.route));
-      stage.append(rowCard);
-    }
   } else if (state.activePreviewTab === "advisor") {
     const card = el("div", "mini-card");
     card.append(el("div", "mini-label", "AI QUANT COPILOT · GEMINI POWERED"));
@@ -681,7 +647,7 @@ function renderPhonePreview() {
     const s21 = MINER_PRODUCTS[0];
     const est = estimateMinerDaily(s21, state.pricesMap, state.kwhRateUsd);
     const card = el("div", "mini-card");
-    card.append(el("div", "mini-label", "RESEARCH → MINER v2.5.21 · CAD / USD"));
+    card.append(el("div", "mini-label", "RESEARCH → MINER v2.5.20 · CAD / USD"));
     card.append(el("div", "mini-big", "ViaBTC · Top Pools · NiceHash"));
     stage.append(card);
 
@@ -1472,7 +1438,7 @@ function isHistoricMode() {
 }
 
 function isLiveExchangeMode() {
-  return state.simulationMode === "live_exchange";
+  return false; // The public desk is simulation only.
 }
 
 function normalizeLiveVenue(raw) {
@@ -1638,7 +1604,7 @@ function openLiveOrderConfirmModal(orders) {
       throw new Error(`Order of ${usdMoney(ord.amountUsd)} exceeds your Live Safety Cap of ${usdMoney(state.liveExchange.maxOrderUsd)}. Raise the cap or reduce order size.`);
     }
     if (venue === "coinbase" && ord.coinId === "kaspa") {
-      throw new Error("KAS is not listed on Coinbase Advanced USD spot. Switch venue to Kraken Pro to trade KAS live.");
+      throw new Error("KAS is not listed on Coinbase Advanced USD spot.");
     }
   }
 
@@ -1686,6 +1652,7 @@ function closeLiveOrderConfirmModal() {
 }
 
 async function confirmAndDispatchLiveOrders() {
+  if (!isLiveExchangeMode()) return;
   const orders = state.liveExchange.pendingOrders;
   if (!Array.isArray(orders) || !orders.length || !$("live-confirm-ack")?.checked) return;
 
@@ -1743,7 +1710,6 @@ async function confirmAndDispatchLiveOrders() {
           high24h: Number.isFinite(liveCoin?.high24h) ? liveCoin.high24h : null,
           low24h: Number.isFinite(liveCoin?.low24h) ? liveCoin.low24h : null,
           coinbasePrice: Number.isFinite(liveCoin?.coinbasePrice) ? liveCoin.coinbasePrice : null,
-          krakenPrice: Number.isFinite(liveCoin?.krakenPrice) ? liveCoin.krakenPrice : null,
           source: `${info.label} Live API`,
         },
       };
@@ -1791,60 +1757,23 @@ function getActiveFeedLabel() {
     return sc ? `Historic Replay (${sc.name})` : "Historic Replay";
   }
   if (state.feedSource === "coinbase") return "Coinbase API";
-  if (state.feedSource === "kraken") return "Kraken API";
   const liveVenues = [];
-  if (state.exchanges.kraken?.status === "live") liveVenues.push("Kraken");
   if (state.exchanges.coinbase?.status === "live") liveVenues.push("Coinbase");
-  return liveVenues.length ? `Aggregated (${liveVenues.join(" + ")})` : "Live Spot Feed";
+  return state.feedSource === "coingecko" ? "CoinGecko" : (liveVenues.length ? "Market Data (Coinbase + CoinGecko)" : "Live Spot Feed");
 }
 
 function buildResolvedLiveCoins() {
   const cgById = new Map(state.coins.map(c => [c.id, c]));
   const cbQuotes = state.exchanges.coinbase?.quotes || {};
-  const krQuotes = state.exchanges.kraken?.quotes || {};
   const resolved = [];
 
   for (const meta of EXCHANGE_PAIRS) {
     const cg = cgById.get(meta.id);
     const cb = cbQuotes[meta.id];
-    const kr = krQuotes[meta.id];
 
-    let primary = cg;
-    let sourceLabel = "CoinGecko";
-    if (state.feedSource === "coinbase") {
-      if (cb) {
-        primary = cb;
-        sourceLabel = "Coinbase API";
-      } else if (kr) {
-        primary = kr;
-        sourceLabel = "Kraken API (Fallback)";
-      } else if (cg) {
-        primary = cg;
-        sourceLabel = "CoinGecko (Fallback)";
-      }
-    } else if (state.feedSource === "kraken") {
-      if (kr) {
-        primary = kr;
-        sourceLabel = "Kraken API";
-      } else if (cb) {
-        primary = cb;
-        sourceLabel = "Coinbase API (Fallback)";
-      } else if (cg) {
-        primary = cg;
-        sourceLabel = "CoinGecko (Fallback)";
-      }
-    } else {
-      if (cg) {
-        primary = cg;
-        sourceLabel = (cb || kr) ? "Aggregated (KRK/CB/CG)" : "CoinGecko";
-      } else if (kr) {
-        primary = kr;
-        sourceLabel = "Kraken API";
-      } else if (cb) {
-        primary = cb;
-        sourceLabel = "Coinbase API";
-      }
-    }
+    const useCoinbase = state.feedSource !== "coingecko" && !!cb && (state.feedSource === "coinbase" || !cg);
+    const primary = useCoinbase ? cb : cg;
+    const sourceLabel = useCoinbase ? "Coinbase API" : "CoinGecko";
 
     if (!primary || !Number.isFinite(primary.price) || primary.price <= 0) continue;
 
@@ -1853,27 +1782,26 @@ function buildResolvedLiveCoins() {
       : [];
     const volume24h = Number.isFinite(primary.volume24h) && primary.volume24h > 0
       ? primary.volume24h
-      : (cg?.volume24h ?? kr?.volume24h ?? cb?.volume24h ?? null);
+      : (cg?.volume24h ?? cb?.volume24h ?? null);
     const high24h = Number.isFinite(primary.high24h) && primary.high24h > 0
       ? primary.high24h
-      : (cg?.high24h ?? kr?.high24h ?? cb?.high24h ?? null);
+      : (cg?.high24h ?? cb?.high24h ?? null);
     const low24h = Number.isFinite(primary.low24h) && primary.low24h > 0
       ? primary.low24h
-      : (cg?.low24h ?? kr?.low24h ?? cb?.low24h ?? null);
+      : (cg?.low24h ?? cb?.low24h ?? null);
 
     resolved.push({
       id: meta.id,
       name: meta.name,
       symbol: meta.symbol,
       price: primary.price,
-      change: Number.isFinite(primary.change) ? primary.change : (cg?.change ?? kr?.change ?? cb?.change ?? null),
+      change: Number.isFinite(primary.change) ? primary.change : (cg?.change ?? cb?.change ?? null),
       volume24h,
       high24h,
       low24h,
       sparkline,
       source: sourceLabel,
       coinbasePrice: Number.isFinite(cb?.price) ? cb.price : null,
-      krakenPrice: Number.isFinite(kr?.price) ? kr.price : null,
     });
   }
 
@@ -2011,7 +1939,7 @@ function resetReplaySession(scenarioId = state.replay.scenarioId) {
 }
 
 function setSimulationMode(mode) {
-  const nextMode = mode === "historic" ? "historic" : (mode === "live_exchange" ? "live_exchange" : "live");
+  const nextMode = mode === "historic" ? "historic" : "live";
   if (state.simulationMode === nextMode) return;
   stopReplayPlayback();
   state.simulationMode = nextMode;
@@ -2229,26 +2157,8 @@ function renderPaperDesk() {
       const tdVenues = document.createElement("td");
       if (historic) {
         tdVenues.textContent = "Historic Bar";
-      } else if (Number.isFinite(coin.krakenPrice) || Number.isFinite(coin.coinbasePrice)) {
-        const vWrap = el("div", "venue-quotes-cell");
-        if (Number.isFinite(coin.krakenPrice)) {
-          const krLine = el("span");
-          krLine.append(el("b", "", "KRK"), document.createTextNode(usdMoney(coin.krakenPrice)));
-          vWrap.append(krLine);
-        }
-        if (Number.isFinite(coin.coinbasePrice)) {
-          const cbLine = el("span");
-          cbLine.append(el("b", "", "CB"), document.createTextNode(usdMoney(coin.coinbasePrice)));
-          vWrap.append(cbLine);
-        }
-        if (Number.isFinite(coin.krakenPrice) && Number.isFinite(coin.coinbasePrice)) {
-          const low = Math.min(coin.krakenPrice, coin.coinbasePrice);
-          const spreadPct = low > 0 ? ((Math.abs(coin.krakenPrice - coin.coinbasePrice) / low) * 100) : 0;
-          vWrap.append(el("span", "venue-spread", `Δ ${spreadPct.toFixed(2)}%`));
-        }
-        tdVenues.append(vWrap);
       } else {
-        tdVenues.textContent = "—";
+        tdVenues.textContent = Number.isFinite(coin.coinbasePrice) ? usdMoney(coin.coinbasePrice) : "—";
       }
       row.append(tdVenues);
 
@@ -2361,24 +2271,7 @@ function renderExchangeStatusBar() {
     }
   }
 
-  const krPill = $("venue-kraken-status");
-  if (krPill) {
-    const kr = state.exchanges.kraken;
-    const count = Object.keys(kr?.quotes || {}).length;
-    if (historic) {
-      krPill.className = "venue-pill";
-      krPill.textContent = "Kraken: Replay Paused";
-    } else if (kr?.status === "live") {
-      krPill.className = "venue-pill live";
-      krPill.textContent = `Kraken API: LIVE (${count})`;
-    } else if (kr?.status === "error") {
-      krPill.className = "venue-pill error";
-      krPill.textContent = "Kraken API: Offline";
-    } else {
-      krPill.className = "venue-pill";
-      krPill.textContent = "Kraken: Syncing";
-    }
-  }
+
 }
 
 function formatCompactVolume(usdValue) {
@@ -2497,7 +2390,11 @@ function openOrderDetailModal(order) {
   const low24h = Number.isFinite(snap.low24h) && snap.low24h > 0
     ? snap.low24h
     : (points.length ? Math.min(...points) : null);
-  const sourceLabel = snap.source || (isHistoricMode() ? "Historic Replay" : "Live Spot Feed");
+  const currentSource = /^(Coinbase|CoinGecko|Kraken|NDAX|Live Spot|Historic Replay|Paper Mode)/i;
+  const sourceLabel = currentSource.test(snap.source || "")
+    ? snap.source
+    : (snap.source ? "Previous market feed" : (isHistoricMode() ? "Historic Replay" : "Live Spot Feed"));
+  const fillVenue = /^(kraken|coinbase|ndax)$/i.test(order.venue || "") ? (order.venueLabel || "Exchange") : "Exchange";
   const quantity = order.price > 0 ? order.amount / order.price : 0;
 
   $("order-modal-title").textContent = `${order.side} ${sym} · ${formatCurrency(order.amount, state.currency)}`;
@@ -2557,10 +2454,9 @@ function openOrderDetailModal(order) {
       ? `${formatCurrency(low24h, state.currency, low24h < 1 ? 5 : 2)} – ${formatCurrency(high24h, state.currency, high24h < 1 ? 5 : 2)}`
       : "—"],
     ["Coinbase Spot at Fill", Number.isFinite(snap.coinbasePrice) ? usdMoney(snap.coinbasePrice) : (Number.isFinite(liveCoin?.coinbasePrice) ? `${usdMoney(liveCoin.coinbasePrice)} (live)` : "Not listed / N/A")],
-    ["Kraken Spot at Fill", Number.isFinite(snap.krakenPrice) ? usdMoney(snap.krakenPrice) : (Number.isFinite(liveCoin?.krakenPrice) ? `${usdMoney(liveCoin.krakenPrice)} (live)` : "N/A")],
     ["Execution Feed", sourceLabel],
     ["Settlement Type", order.live
-      ? `Live Exchange Fill (${order.venueLabel || "Exchange"}${order.orderId ? ` · ID ${order.orderId}` : ""})`
+      ? `Live Exchange Fill (${fillVenue}${order.orderId ? ` · ID ${order.orderId}` : ""})`
       : "Simulated Paper Fill · 0% Fee"],
   ];
   for (const [label, val] of rows) {
@@ -2839,12 +2735,12 @@ async function fetchLiveMarkets() {
 }
 
 async function fetchExchangeVenues() {
-  // Primary: Node.js backend route (/api/exchanges) querying Kraken + Coinbase server-side
+  // Prefer the Coinbase quote feed from the backend when available.
   try {
     const res = await fetch("/api/exchanges", { cache: "no-store", signal: AbortSignal.timeout(10_000) });
     if (res.ok) {
       const data = await res.json();
-      if (data && data.venues && Number.isFinite(data.fetchedAt) && (data.venues.kraken || data.venues.coinbase)) {
+      if (data && data.venues && Number.isFinite(data.fetchedAt)) {
         return data;
       }
     }
@@ -2889,48 +2785,10 @@ async function fetchExchangeVenues() {
     return quotes;
   };
 
-  const fetchDirectKraken = async () => {
-    const res = await fetch(PUBLIC_KRAKEN_TICKER_URL, {
-      headers: { accept: "application/json" },
-      signal: AbortSignal.timeout(8_000),
-    });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const payload = await res.json();
-    const result = payload?.result;
-    if (!result || typeof result !== "object") throw new Error("Invalid Kraken payload");
-    const quotes = {};
-    for (const asset of EXCHANGE_PAIRS) {
-      const matchedKey = asset.krakenKeys.find(k => result[k]);
-      const t = matchedKey ? result[matchedKey] : null;
-      const price = Number(t?.c?.[0]);
-      if (!Number.isFinite(price) || price <= 0) continue;
-      const open = Number(t?.o);
-      const baseVol = Number(t?.v?.[1]);
-      const high = Number(t?.h?.[1]);
-      const low = Number(t?.l?.[1]);
-      quotes[asset.id] = {
-        id: asset.id,
-        name: asset.name,
-        symbol: asset.symbol,
-        pair: `${asset.symbol}-USD`,
-        price,
-        change: Number.isFinite(open) && open > 0 ? Math.round(((price - open) / open) * 10_000) / 100 : null,
-        volume24h: Number.isFinite(baseVol) && baseVol > 0 ? Math.round(baseVol * price) : null,
-        high24h: Number.isFinite(high) && high > 0 ? high : null,
-        low24h: Number.isFinite(low) && low > 0 ? low : null,
-      };
-    }
-    if (!Object.keys(quotes).length) throw new Error("Kraken API unavailable");
-    return quotes;
-  };
-
-  const [cbRes, krRes] = await Promise.allSettled([fetchDirectCoinbase(), fetchDirectKraken()]);
+  const [cbRes] = await Promise.allSettled([fetchDirectCoinbase()]);
   return {
     fetchedAt: Date.now(),
     venues: {
-      kraken: krRes.status === "fulfilled"
-        ? { status: "live", error: null, quotes: krRes.value }
-        : { status: "error", error: krRes.reason?.message || "Kraken unavailable", quotes: {} },
       coinbase: cbRes.status === "fulfilled"
         ? { status: "live", error: null, quotes: cbRes.value }
         : { status: "error", error: cbRes.reason?.message || "Coinbase unavailable", quotes: {} },
@@ -2950,13 +2808,11 @@ async function refreshMarkets() {
 
     if (exResult.status === "fulfilled" && exResult.value?.venues) {
       state.exchanges = {
-        kraken: exResult.value.venues.kraken || { status: "error", error: "Unavailable", quotes: {} },
         coinbase: exResult.value.venues.coinbase || { status: "error", error: "Unavailable", quotes: {} },
         fetchedAt: exResult.value.fetchedAt || Date.now(),
       };
     } else {
       state.exchanges = {
-        kraken: { status: "error", error: "Kraken API unavailable", quotes: {} },
         coinbase: { status: "error", error: "Coinbase API unavailable", quotes: {} },
         fetchedAt: 0,
       };
@@ -2970,8 +2826,7 @@ async function refreshMarkets() {
     const resolvedCoins = buildResolvedLiveCoins();
     const hasAnyLive = resolvedCoins.length > 0 && (
       cgResult.status === "fulfilled" ||
-      state.exchanges.coinbase.status === "live" ||
-      state.exchanges.kraken.status === "live"
+      state.exchanges.coinbase.status === "live"
     );
 
     if (hasAnyLive) {
@@ -4480,7 +4335,6 @@ function bindEvents() {
       const next = trade(activeAccount, coin, $("side").value, $("amount").value, getActiveNowMs(), {
         source: coin?.source || getActiveFeedLabel(),
         coinbasePrice: coin?.coinbasePrice,
-        krakenPrice: coin?.krakenPrice,
       });
       saveActiveAccount(next);
       const modeTag = isHistoricMode() ? `Replay (${getCurrentReplayFrame()?.label})` : "Paper";
@@ -4833,13 +4687,6 @@ bindEvents();
 initAppScreenGallery();
 const webConfigReady = loadFirebaseWebConfig();
 fetchConciergeBookingUrls();
-fetchLiveExchangeStatus().then(() => {
-  if (isLiveExchangeMode() && getSelectedLiveVenueInfo().configured) {
-    syncLiveExchangeAccount({ silent: true });
-  } else {
-    renderPaperDesk();
-  }
-});
 refreshMarkets();
 setInterval(refreshMarkets, 60_000);
 setInterval(renderPaperDesk, 10_000);

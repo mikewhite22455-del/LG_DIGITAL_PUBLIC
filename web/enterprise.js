@@ -34,8 +34,8 @@ const ENTERPRISE_TIERS = [
     tagline: "Your logo, palette, custom domain, Play Store app ID, and 100% of your own affiliate partner links.",
     features: [
       "Rebranded Android app + custom-domain desktop web companion",
-      "Your own affiliate IDs wired across Kraken Pro, Coinbase, NDAX, tax, wallet & mining partners",
-      "3-exchange non-custodial trading engine + Exit-Only Drawdown Lock",
+      "Discuss exchange, tax, wallet and mining referral links for your deployment",
+      "Non-custodial Paper Desk and simulated drawdown controls",
       "Ongoing security updates, Play Billing setup & 7–14 day launch delivery",
     ],
   },

@@ -1,6 +1,6 @@
 /**
  * LG Digital — Active Smart Share Hub (/share)
- * Hydrates live Android APK / Google Play URLs from /api/affiliates,
+ * Shares the public Paper Desk and Android availability page,
  * orders primary CTA for Android vs Desktop/iOS, renders a crisp local QR code,
  * and powers 1-tap native sharing + clipboard copy.
  */
@@ -12,13 +12,6 @@ const SHARE_TITLE = "LG DIGITAL — Trading Intelligence · Mining Insights";
 const SHARE_TEXT =
   "Check out LG Digital — non-custodial crypto trading autopilot (Paper-first + Exit-Only risk guards) and live Adaptive Miner intelligence for Android & Web.";
 
-function safeHttps(candidate, fallback = "") {
-  const trimmed = String(candidate || "").trim();
-  if (/^https:\/\//i.test(trimmed) && !/placeholder/i.test(trimmed)) {
-    return trimmed;
-  }
-  return fallback;
-}
 
 function isAndroidDevice() {
   const ua = typeof navigator !== "undefined" ? String(navigator.userAgent || "") : "";
@@ -82,10 +75,10 @@ function applyDeviceOrdering() {
   const playBtn = document.getElementById("share-play-btn");
 
   if (android) {
-    if (devicePill) devicePill.textContent = "ANDROID DETECTED · v2.5.21 READY";
+    if (devicePill) devicePill.textContent = "ANDROID INSTALLER PENDING";
     if (leadCopy) {
       leadCopy.textContent =
-        "Android device detected — install the signed LG Digital app in one tap, or open the web paper desk right in your browser.";
+        "Open the web Paper Desk in your browser. The public Android installer is pending.";
     }
   } else if (actions && webBtn) {
     // On desktop / iOS, promote the instant Web Desk first while keeping Android download immediately visible
@@ -96,51 +89,6 @@ function applyDeviceOrdering() {
   }
 }
 
-async function hydrateReleaseLinks() {
-  const apkBtn = document.getElementById("share-apk-btn");
-  const apkTitle = document.getElementById("share-apk-title");
-  const apkKicker = document.getElementById("share-apk-kicker");
-  const playBtn = document.getElementById("share-play-btn");
-  const heroLink = document.getElementById("share-hero-link");
-
-  try {
-    const res = await fetch("/api/affiliates", { headers: { accept: "application/json" } });
-    if (!res.ok) return;
-    const data = await res.json();
-
-    const version = String(data?.appVersion || "2.5.21").trim();
-    const apkUrl = safeHttps(data?.androidApkUrl);
-    const playUrl = safeHttps(data?.playStoreUrl);
-
-    if (apkUrl && apkBtn) {
-      apkBtn.href = apkUrl;
-    }
-    if (apkKicker) {
-      apkKicker.textContent = `ANDROID APP · SIGNED v${version} BUILD`;
-    }
-    if (apkTitle) {
-      apkTitle.textContent = `Download LG Digital Android v${version} ↗`;
-    }
-
-    if (playUrl && playBtn) {
-      playBtn.href = playUrl;
-      playBtn.hidden = false;
-      if (isAndroidDevice() && heroLink) {
-        heroLink.href = playUrl;
-        heroLink.target = "_blank";
-        heroLink.rel = "noopener noreferrer";
-        heroLink.setAttribute("aria-label", "Download LG Digital on Google Play");
-      }
-    } else if (isAndroidDevice() && apkUrl && heroLink) {
-      heroLink.href = apkUrl;
-      heroLink.target = "_blank";
-      heroLink.rel = "noopener noreferrer";
-      heroLink.setAttribute("aria-label", `Download LG Digital Android v${version}`);
-    }
-  } catch {
-    // Keep static v2.5.21 release fallback
-  }
-}
 
 function initSharePage() {
   const shareUrl = CANONICAL_SHARE_URL;
@@ -149,7 +97,6 @@ function initSharePage() {
 
   applyDeviceOrdering();
   renderQrCode(shareUrl);
-  hydrateReleaseLinks();
 
   const copyBtn = document.getElementById("share-copy-btn");
   if (copyBtn) {

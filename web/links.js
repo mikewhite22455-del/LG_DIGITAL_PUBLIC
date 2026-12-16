@@ -12,7 +12,7 @@ import {
   DEFAULT_OPSEC_PARTNERS,
   DEFAULT_TAX_PARTNERS,
   DEFAULT_WALLET_PARTNERS,
-} from "./affiliates.js";
+} from "./affiliates.js?v=20261215-venues3";
 
 function safeHttps(candidate, fallback = "") {
   const trimmed = String(candidate || "").trim();
@@ -111,20 +111,6 @@ async function initLinksHub() {
     const res = await fetch("/api/affiliates", { headers: { accept: "application/json" } });
     if (!res.ok) return;
     const data = await res.json();
-
-    const playUrl = safeHttps(data?.playStoreUrl);
-    if (playUrl) {
-      const cta = document.getElementById("links-play-cta");
-      const title = document.getElementById("links-play-title");
-      const sub = document.getElementById("links-play-sub");
-      if (cta) {
-        cta.href = playUrl;
-        cta.target = "_blank";
-        cta.rel = "noopener noreferrer";
-      }
-      if (title) title.textContent = "Download LG Digital on Google Play ↗";
-      if (sub) sub.textContent = "Free Paper Mode built in · AndroidKeyStore AES-256-GCM trade-only keys";
-    }
 
     renderPartnerPills("links-exchanges", mergeById(DEFAULT_EXCHANGE_PARTNERS, data?.partners), "teal");
     renderPartnerPills(

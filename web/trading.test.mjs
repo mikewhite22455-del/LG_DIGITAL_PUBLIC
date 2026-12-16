@@ -505,7 +505,6 @@ test("order execution captures market conditions snapshot (RSI, execution price,
   const next = trade(initialAccount(), coin, "BUY", "2500.00", Date.parse("2026-11-29T22:00:00Z"), {
     source: "Coinbase API",
     coinbasePrice: 95_250,
-    kucoinPrice: 95_190,
   });
 
   const ord = next.orders[0];
@@ -516,7 +515,6 @@ test("order execution captures market conditions snapshot (RSI, execution price,
   assert.equal(ord.market.low24h, 91_900);
   assert.equal(ord.market.source, "Coinbase API");
   assert.equal(ord.market.coinbasePrice, 95_250);
-  assert.equal(ord.market.kucoinPrice, 95_190);
   validateAccount(next);
 
   // Invalid RSI (>100) is rejected by validateAccount

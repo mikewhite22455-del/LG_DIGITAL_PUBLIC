@@ -110,27 +110,23 @@ const files = {
   "/assets/screenshots/01_live_telemetry_scanner.webp": ["assets/screenshots/01_live_telemetry_scanner.webp", "image/webp"],
   "/assets/screenshots/02_live_spot_markets.webp": ["assets/screenshots/02_live_spot_markets.webp", "image/webp"],
   "/assets/screenshots/03_automated_risk_controls.webp": ["assets/screenshots/03_automated_risk_controls.webp", "image/webp"],
-  "/assets/screenshots/04_eight_exchanges_qr_setup.webp": ["assets/screenshots/04_eight_exchanges_qr_setup.webp", "image/webp"],
-  "/assets/screenshots/05_aes256_hardware_vault.webp": ["assets/screenshots/05_aes256_hardware_vault.webp", "image/webp"],
-  "/assets/screenshots/06_beginner_5_step_guide.webp": ["assets/screenshots/06_beginner_5_step_guide.webp", "image/webp"],
   "/assets/screenshots/07_paper_portfolio_analytics.webp": ["assets/screenshots/07_paper_portfolio_analytics.webp", "image/webp"],
   "/assets/screenshots/08_adaptive_miner_nicehash.webp": ["assets/screenshots/08_adaptive_miner_nicehash.webp", "image/webp"],
   "/robots.txt": ["robots.txt", "text/plain; charset=utf-8"],
   "/sitemap.xml": ["sitemap.xml", "application/xml; charset=utf-8"],
 };
 const marketUrl = "https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=bitcoin,ethereum,solana,kaspa,litecoin,dogecoin,cardano,xrp&order=market_cap_desc&per_page=8&page=1&sparkline=true";
-const kucoinAllTickersUrl = "https://api.kucoin.com/api/v1/market/allTickers";
 const coinbaseStatsUrl = pair => `https://api.exchange.coinbase.com/products/${pair}/stats`;
 
 const EXCHANGE_CATALOG = [
-  { id: "bitcoin", name: "Bitcoin", symbol: "BTC", krakenKeys: ["XXBTZUSD", "XBTUSD"], kucoinPair: "BTC-USDT", coinbasePair: "BTC-USD" },
-  { id: "ethereum", name: "Ethereum", symbol: "ETH", krakenKeys: ["XETHZUSD", "ETHUSD"], kucoinPair: "ETH-USDT", coinbasePair: "ETH-USD" },
-  { id: "solana", name: "Solana", symbol: "SOL", krakenKeys: ["SOLUSD"], kucoinPair: "SOL-USDT", coinbasePair: "SOL-USD" },
-  { id: "kaspa", name: "Kaspa", symbol: "KAS", krakenKeys: ["KASUSD"], kucoinPair: "KAS-USDT", coinbasePair: null },
-  { id: "litecoin", name: "Litecoin", symbol: "LTC", krakenKeys: ["XLTCZUSD", "LTCUSD"], kucoinPair: "LTC-USDT", coinbasePair: "LTC-USD" },
-  { id: "dogecoin", name: "Dogecoin", symbol: "DOGE", krakenKeys: ["XDGUSD", "DOGEUSD"], kucoinPair: "DOGE-USDT", coinbasePair: "DOGE-USD" },
-  { id: "cardano", name: "Cardano", symbol: "ADA", krakenKeys: ["ADAUSD"], kucoinPair: "ADA-USDT", coinbasePair: "ADA-USD" },
-  { id: "ripple", name: "XRP", symbol: "XRP", krakenKeys: ["XXRPZUSD", "XRPUSD"], kucoinPair: "XRP-USDT", coinbasePair: "XRP-USD" },
+  { id: "bitcoin", name: "Bitcoin", symbol: "BTC", coinbasePair: "BTC-USD" },
+  { id: "ethereum", name: "Ethereum", symbol: "ETH", coinbasePair: "ETH-USD" },
+  { id: "solana", name: "Solana", symbol: "SOL", coinbasePair: "SOL-USD" },
+  { id: "kaspa", name: "Kaspa", symbol: "KAS", coinbasePair: null },
+  { id: "litecoin", name: "Litecoin", symbol: "LTC", coinbasePair: "LTC-USD" },
+  { id: "dogecoin", name: "Dogecoin", symbol: "DOGE", coinbasePair: "DOGE-USD" },
+  { id: "cardano", name: "Cardano", symbol: "ADA", coinbasePair: "ADA-USD" },
+  { id: "ripple", name: "XRP", symbol: "XRP", coinbasePair: "XRP-USD" },
 ];
 
 const AFFILIATE_CATALOG = [
@@ -245,7 +241,6 @@ function getFounderPassLink(env = {}) {
 const WALKTHROUGH_VIDEO_CATALOG = [
   { id: "beginner-5-step", name: "Beginner's 5-Step Start-Here Guide (Bank → Exchange → API)", envKey: "VIDEO_BEGINNER_GUIDE_URL", officialUrl: "" },
   { id: "paper-start", name: "Start Risk-Free in Paper Mode", envKey: "VIDEO_PAPER_URL", officialUrl: "" },
-  { id: "connect-exchanges", name: "Connect Kraken Pro, Coinbase & NDAX Safely", envKey: "VIDEO_API_URL", officialUrl: "" },
   { id: "autopilot-guards", name: "Set Up Exit-Only Drawdown & Stop-Loss", envKey: "VIDEO_RISK_URL", officialUrl: "" },
   { id: "csv-cloud-sync", name: "Export CSV Ledger & Cloud Sync", envKey: "VIDEO_CSV_URL", officialUrl: "" },
   { id: "nicehash-virtual-studio", name: "NiceHash Virtual Mining & Live Payout Chart", envKey: "VIDEO_NICEHASH_VIRTUAL_URL", officialUrl: "" },
@@ -270,7 +265,7 @@ function getSocialLinks(env = {}) {
   return resolveAffiliateCatalog(SOCIAL_CHANNEL_CATALOG, env);
 }
 
-const DEFAULT_ANDROID_APK_URL = "https://github.com/mikewhite22455-del/LG_DIGITAL_PUBLIC/releases/download/v2.5.21/LG-Digital-2.5.21.apk";
+const DEFAULT_ANDROID_APK_URL = "https://github.com/mikewhite22455-del/LG_DIGITAL_PUBLIC/releases/download/v2.5.20/LG-Digital-2.5.20.apk";
 
 function getPlayStoreUrl(env = {}) {
   const raw = String(env.PLAY_STORE_URL || "").trim();
@@ -297,93 +292,6 @@ function extractSparkline(rawPrices, currentPrice) {
     tail.push(currentPrice);
   }
   return tail.slice(-24);
-}
-
-async function fetchKuCoinVenue(fetchFn) {
-  const response = await fetchFn(kucoinAllTickersUrl, {
-    headers: { accept: "application/json", "user-agent": "LGDigital-Web/1.0" },
-    signal: AbortSignal.timeout(8_000),
-  });
-  if (!response.ok) throw new Error(`KuCoin API returned HTTP ${response.status}`);
-  const payload = await response.json();
-  const tickers = payload?.data?.ticker;
-  if (!Array.isArray(tickers)) throw new Error("KuCoin API returned invalid ticker payload");
-
-  const byPair = new Map();
-  for (const t of tickers) {
-    if (t && typeof t.symbol === "string") byPair.set(t.symbol, t);
-  }
-
-  const quotes = {};
-  for (const asset of EXCHANGE_CATALOG) {
-    const t = byPair.get(asset.kucoinPair);
-    if (!t) continue;
-    const price = Number(t.last);
-    if (!Number.isFinite(price) || price <= 0) continue;
-    const changeRate = Number(t.changeRate);
-    const volValue = Number(t.volValue);
-    const high = Number(t.high);
-    const low = Number(t.low);
-    const bid = Number(t.buy);
-    const ask = Number(t.sell);
-    quotes[asset.id] = {
-      id: asset.id,
-      name: asset.name,
-      symbol: asset.symbol,
-      pair: asset.kucoinPair,
-      price,
-      change: Number.isFinite(changeRate) ? Math.round(changeRate * 10_000) / 100 : null,
-      volume24h: Number.isFinite(volValue) && volValue > 0 ? Math.round(volValue) : null,
-      high24h: Number.isFinite(high) && high > 0 ? high : null,
-      low24h: Number.isFinite(low) && low > 0 ? low : null,
-      bid: Number.isFinite(bid) && bid > 0 ? bid : null,
-      ask: Number.isFinite(ask) && ask > 0 ? ask : null,
-    };
-  }
-  if (!Object.keys(quotes).length) throw new Error("KuCoin API returned no matching quotes");
-  return quotes;
-}
-
-const krakenPublicTickerUrl = "https://api.kraken.com/0/public/Ticker?pair=XXBTZUSD,XETHZUSD,SOLUSD,KASUSD,XLTCZUSD,XDGUSD,ADAUSD,XXRPZUSD";
-
-async function fetchKrakenVenue(fetchFn) {
-  const response = await fetchFn(krakenPublicTickerUrl, {
-    headers: { accept: "application/json", "user-agent": "LGDigital-Web/1.0" },
-    signal: AbortSignal.timeout(8_000),
-  });
-  if (!response.ok) throw new Error(`Kraken API returned HTTP ${response.status}`);
-  const payload = await response.json();
-  const result = payload?.result;
-  if (!result || typeof result !== "object") throw new Error("Kraken API returned invalid ticker payload");
-
-  const quotes = {};
-  for (const asset of EXCHANGE_CATALOG) {
-    const matchedKey = (asset.krakenKeys || []).find(k => result[k]);
-    const t = matchedKey ? result[matchedKey] : null;
-    const price = Number(t?.c?.[0]);
-    if (!Number.isFinite(price) || price <= 0) continue;
-    const open = Number(t?.o);
-    const baseVol = Number(t?.v?.[1]);
-    const high = Number(t?.h?.[1]);
-    const low = Number(t?.l?.[1]);
-    const bid = Number(t?.b?.[0]);
-    const ask = Number(t?.a?.[0]);
-    quotes[asset.id] = {
-      id: asset.id,
-      name: asset.name,
-      symbol: asset.symbol,
-      pair: `${asset.symbol}-USD`,
-      price,
-      change: Number.isFinite(open) && open > 0 ? Math.round(((price - open) / open) * 10_000) / 100 : null,
-      volume24h: Number.isFinite(baseVol) && baseVol > 0 ? Math.round(baseVol * price) : null,
-      high24h: Number.isFinite(high) && high > 0 ? high : null,
-      low24h: Number.isFinite(low) && low > 0 ? low : null,
-      bid: Number.isFinite(bid) && bid > 0 ? bid : null,
-      ask: Number.isFinite(ask) && ask > 0 ? ask : null,
-    };
-  }
-  if (!Object.keys(quotes).length) throw new Error("Kraken API returned no matching quotes");
-  return quotes;
 }
 
 async function fetchCoinbaseVenue(fetchFn) {
@@ -485,8 +393,6 @@ async function readJsonBody(req, maxBytes = 16_384) {
 
 export function createApp({
   fetchMarket = fetch,
-  fetchKraken = fetch,
-  fetchKuCoin = fetch,
   fetchCoinbase = fetch,
   fetchLive = fetch,
   fetchWebhook = fetch,
@@ -556,35 +462,8 @@ export function createApp({
     if (cachedExchanges && now() - cachedExchanges.fetchedAt < 30_000) return cachedExchanges;
     if (!pendingExchanges) {
       pendingExchanges = (async () => {
-        const [krakenRes, coinbaseRes, kucoinRes] = await Promise.allSettled([
-          fetchKrakenVenue(fetchKraken),
-          fetchCoinbaseVenue(fetchCoinbase),
-          fetchKuCoin !== fetch ? fetchKuCoinVenue(fetchKuCoin) : Promise.reject(new Error("Removed")),
-        ]);
-
-        const venues = {
-          kraken: krakenRes.status === "fulfilled"
-            ? { status: "live", error: null, quotes: krakenRes.value }
-            : { status: "error", error: krakenRes.reason?.message || "Kraken API unavailable", quotes: {} },
-          coinbase: coinbaseRes.status === "fulfilled"
-            ? { status: "live", error: null, quotes: coinbaseRes.value }
-            : { status: "error", error: coinbaseRes.reason?.message || "Coinbase API unavailable", quotes: {} },
-          ...(fetchKuCoin !== fetch
-            ? {
-                kucoin: kucoinRes.status === "fulfilled"
-                  ? { status: "live", error: null, quotes: kucoinRes.value }
-                  : { status: "error", error: kucoinRes.reason?.message || "KuCoin API unavailable", quotes: {} },
-              }
-            : {}),
-        };
-
-        if (
-          venues.kraken.status !== "live" &&
-          venues.coinbase.status !== "live" &&
-          venues.kucoin?.status !== "live"
-        ) {
-          throw new Error("Kraken and Coinbase APIs are currently unavailable.");
-        }
+        const quotes = await fetchCoinbaseVenue(fetchCoinbase);
+        const venues = { coinbase: { status: "live", error: null, quotes } };
 
         cachedExchanges = { fetchedAt: now(), venues };
         return cachedExchanges;
@@ -732,7 +611,7 @@ export function createApp({
 
     if (path === "/healthz") {
       res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
-      res.end(JSON.stringify({ status: "ok", version: "2.5.21", domain: "lg-digital.ca" }));
+      res.end(JSON.stringify({ status: "ok", version: "2.5.20", domain: "lg-digital.ca" }));
       return;
     }
     if (path === "/api/firebase-web-config") {
@@ -813,7 +692,7 @@ export function createApp({
         founderPassUrl: getFounderPassLink(env),
         playStoreUrl: getPlayStoreUrl(env),
         androidApkUrl: getAndroidApkUrl(env),
-        appVersion: "2.5.21",
+        appVersion: "2.5.20",
         walkthroughVideos: getWalkthroughVideos(env),
         socialLinks: getSocialLinks(env),
         enterpriseCallUrl: getEnterpriseCallUrl(env),
@@ -866,7 +745,7 @@ export function createApp({
       } catch (error) {
         console.error("Exchange API request failed:", error.message);
         res.writeHead(502, { "Content-Type": "application/json", "Cache-Control": "no-store" });
-        res.end(JSON.stringify({ error: "KuCoin and Coinbase APIs are currently unavailable." }));
+        res.end(JSON.stringify({ error: "Coinbase public quotes are currently unavailable." }));
       }
       return;
     }

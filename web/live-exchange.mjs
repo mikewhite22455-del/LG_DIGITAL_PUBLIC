@@ -1,14 +1,14 @@
 import crypto from "node:crypto";
 
 export const LIVE_SUPPORTED_ASSETS = [
-  { id: "bitcoin", symbol: "BTC", coinbasePair: "BTC-USD", kucoinPair: "BTC-USDT", krakenPair: "XBTUSD" },
-  { id: "ethereum", symbol: "ETH", coinbasePair: "ETH-USD", kucoinPair: "ETH-USDT", krakenPair: "ETHUSD" },
-  { id: "solana", symbol: "SOL", coinbasePair: "SOL-USD", kucoinPair: "SOL-USDT", krakenPair: "SOLUSD" },
-  { id: "kaspa", symbol: "KAS", coinbasePair: null, kucoinPair: "KAS-USDT", krakenPair: "KASUSD" },
-  { id: "litecoin", symbol: "LTC", coinbasePair: "LTC-USD", kucoinPair: "LTC-USDT", krakenPair: "LTCUSD" },
-  { id: "dogecoin", symbol: "DOGE", coinbasePair: "DOGE-USD", kucoinPair: "DOGE-USDT", krakenPair: "XDGUSD" },
-  { id: "cardano", symbol: "ADA", coinbasePair: "ADA-USD", kucoinPair: "ADA-USDT", krakenPair: "ADAUSD" },
-  { id: "ripple", symbol: "XRP", coinbasePair: "XRP-USD", kucoinPair: "XRP-USDT", krakenPair: "XRPUSD" },
+  { id: "bitcoin", symbol: "BTC", coinbasePair: "BTC-USD", krakenPair: "XBTUSD" },
+  { id: "ethereum", symbol: "ETH", coinbasePair: "ETH-USD", krakenPair: "ETHUSD" },
+  { id: "solana", symbol: "SOL", coinbasePair: "SOL-USD", krakenPair: "SOLUSD" },
+  { id: "kaspa", symbol: "KAS", coinbasePair: null, krakenPair: "KASUSD" },
+  { id: "litecoin", symbol: "LTC", coinbasePair: "LTC-USD", krakenPair: "LTCUSD" },
+  { id: "dogecoin", symbol: "DOGE", coinbasePair: "DOGE-USD", krakenPair: "XDGUSD" },
+  { id: "cardano", symbol: "ADA", coinbasePair: "ADA-USD", krakenPair: "ADAUSD" },
+  { id: "ripple", symbol: "XRP", coinbasePair: "XRP-USD", krakenPair: "XRPUSD" },
 ];
 
 const KRAKEN_ASSET_TO_ID = new Map([
@@ -43,35 +43,20 @@ export function sanitizeBrokerTag(value) {
   return /^[A-Za-z0-9_-]{2,24}$/.test(s) ? s : "";
 }
 
-function sanitizeBrokerSecret(value) {
-  const s = String(value || "").trim();
-  if (!isRealSecret(s) || /[\r\n]/.test(s)) return "";
-  return s;
-}
-
 export function getBrokerConfig(env = process.env) {
   const krakenBrokerId = sanitizeBrokerTag(env.KRAKEN_BROKER_ID);
   const krakenUserRef = /^\d{1,9}$/.test(krakenBrokerId) ? krakenBrokerId : "";
   const coinbaseBrokerId = sanitizeBrokerTag(env.COINBASE_BROKER_ID);
-  const kucoinPartner = sanitizeBrokerTag(env.KUCOIN_BROKER_PARTNER);
-  const kucoinPartnerKey = sanitizeBrokerSecret(env.KUCOIN_BROKER_KEY);
   return {
     krakenBrokerId,
     krakenUserRef,
     coinbaseBrokerId,
-    kucoinPartner,
-    kucoinPartnerKey,
-    kucoinFullBrokerActive: Boolean(kucoinPartner && kucoinPartnerKey),
   };
 }
 
 export function getLiveExchangeStatus(env = process.env) {
   const krakenConfigured = isRealSecret(env.KRAKEN_API_KEY) && isRealSecret(env.KRAKEN_API_SECRET);
   const coinbaseConfigured = isRealSecret(env.COINBASE_API_KEY) && isRealSecret(env.COINBASE_API_SECRET);
-  const kucoinConfigured =
-    isRealSecret(env.KUCOIN_API_KEY) &&
-    isRealSecret(env.KUCOIN_API_SECRET) &&
-    isRealSecret(env.KUCOIN_API_PASSPHRASE);
   const broker = getBrokerConfig(env);
 
   return {
@@ -88,13 +73,6 @@ export function getLiveExchangeStatus(env = process.env) {
       configured: coinbaseConfigured,
       brokerTagActive: Boolean(broker.coinbaseBrokerId),
       requiredSecrets: ["COINBASE_API_KEY", "COINBASE_API_SECRET"],
-    },
-    kucoin: {
-      venue: "kucoin",
-      label: "KuCoin Spot",
-      configured: kucoinConfigured,
-      brokerTagActive: Boolean(broker.kucoinPartner),
-      requiredSecrets: ["KUCOIN_API_KEY", "KUCOIN_API_SECRET", "KUCOIN_API_PASSPHRASE"],
     },
   };
 }
@@ -133,8 +111,8 @@ function buildCoinbaseHeaders(env, method, pathWithQuery, bodyStr = "") {
   const pathOnly = pathWithQuery.split("?")[0];
   const { coinbaseBrokerId } = getBrokerConfig(env);
   const userAgent = coinbaseBrokerId
-    ? `LGDigital-Web/2.5.21 (Broker/${coinbaseBrokerId})`
-    : "LGDigital-Web/2.5.21";
+    ? `LGDigital-Web/2.5.20 (Broker/${coinbaseBrokerId})`
+    : "LGDigital-Web/2.5.20";
 
   if (apiSecret.includes("BEGIN EC PRIVATE KEY") || apiSecret.includes("BEGIN PRIVATE KEY")) {
     const jwt = buildCoinbaseJwt(apiKey, apiSecret, method, pathOnly);
@@ -159,39 +137,6 @@ function buildCoinbaseHeaders(env, method, pathWithQuery, bodyStr = "") {
   };
 }
 
-function buildKuCoinHeaders(env, method, endpoint, bodyStr = "") {
-  const apiKey = String(env.KUCOIN_API_KEY || "").trim();
-  const apiSecret = String(env.KUCOIN_API_SECRET || "").trim();
-  const passphrase = String(env.KUCOIN_API_PASSPHRASE || "").trim();
-  const timestamp = String(Date.now());
-  const prehash = `${timestamp}${method.toUpperCase()}${endpoint}${bodyStr}`;
-  const sign = crypto.createHmac("sha256", apiSecret).update(prehash).digest("base64");
-  const signedPass = crypto.createHmac("sha256", apiSecret).update(passphrase).digest("base64");
-  const broker = getBrokerConfig(env);
-  const headers = {
-    "KC-API-KEY": apiKey,
-    "KC-API-SIGN": sign,
-    "KC-API-TIMESTAMP": timestamp,
-    "KC-API-PASSPHRASE": signedPass,
-    "KC-API-KEY-VERSION": "2",
-    "Content-Type": "application/json",
-    Accept: "application/json",
-    "User-Agent": broker.kucoinPartner
-      ? `LGDigital-Web/2.5.21 (Broker/${broker.kucoinPartner})`
-      : "LGDigital-Web/2.5.21",
-  };
-  if (broker.kucoinFullBrokerActive) {
-    const partnerPrehash = `${timestamp}${broker.kucoinPartner}${apiKey}`;
-    headers["KC-API-PARTNER"] = broker.kucoinPartner;
-    headers["KC-API-PARTNER-SIGN"] = crypto
-      .createHmac("sha256", broker.kucoinPartnerKey)
-      .update(partnerPrehash)
-      .digest("base64");
-    headers["KC-API-PARTNER-VERIFY"] = "true";
-  }
-  return headers;
-}
-
 function buildKrakenHeaders(env, path, nonce, postData) {
   const apiKey = String(env.KRAKEN_API_KEY || "").replace(/\s+/g, "");
   const apiSecret = String(env.KRAKEN_API_SECRET || "").replace(/\s+/g, "");
@@ -206,16 +151,16 @@ function buildKrakenHeaders(env, path, nonce, postData) {
     "Content-Type": "application/x-www-form-urlencoded; charset=utf-8",
     Accept: "application/json",
     "User-Agent": krakenBrokerId
-      ? `LGDigital-Web/2.5.21 (Broker/${krakenBrokerId})`
-      : "LGDigital-Web/2.5.21",
+      ? `LGDigital-Web/2.5.20 (Broker/${krakenBrokerId})`
+      : "LGDigital-Web/2.5.20",
   };
 }
 
 export async function fetchLiveExchangeAccount(venue, { env = process.env, fetchFn = fetch } = {}) {
   const cleanVenue = String(venue || "").toLowerCase();
   const status = getLiveExchangeStatus(env);
-  if (cleanVenue !== "kraken" && cleanVenue !== "coinbase" && cleanVenue !== "kucoin") {
-    const err = new Error("Unsupported live exchange venue. Choose kraken, coinbase, or kucoin.");
+  if (cleanVenue !== "kraken" && cleanVenue !== "coinbase") {
+    const err = new Error("Unsupported live exchange venue. Choose Kraken Pro or Coinbase Advanced.");
     err.statusCode = 400;
     throw err;
   }
@@ -267,49 +212,6 @@ export async function fetchLiveExchangeAccount(venue, { env = process.env, fetch
     return {
       venue: "kraken",
       label: "Kraken Pro",
-      cash: Math.round(cash * 100) / 100,
-      holdings,
-      syncedAt: Date.now(),
-    };
-  }
-
-  if (cleanVenue === "kucoin") {
-    const endpoint = "/api/v1/accounts?type=trade";
-    const res = await fetchFn(`https://api.kucoin.com${endpoint}`, {
-      method: "GET",
-      headers: buildKuCoinHeaders(env, "GET", endpoint),
-      signal: AbortSignal.timeout(10_000),
-    });
-    if (!res.ok) {
-      const err = new Error(`KuCoin account sync failed (HTTP ${res.status}).`);
-      err.statusCode = 502;
-      throw err;
-    }
-    const payload = await res.json();
-    if (payload?.code && payload.code !== "200000") {
-      const err = new Error(payload.msg || `KuCoin API error ${payload.code}`);
-      err.statusCode = 502;
-      throw err;
-    }
-    const items = Array.isArray(payload?.data) ? payload.data : [];
-    let cash = 0;
-    const holdings = {};
-    for (const acc of items) {
-      const currency = String(acc?.currency || "").toUpperCase();
-      const avail = Number(acc?.available ?? acc?.balance ?? 0);
-      if (!Number.isFinite(avail) || avail <= 0) continue;
-      if (currency === "USDT" || currency === "USD" || currency === "USDC") {
-        cash += avail;
-      } else {
-        const coinId = SYMBOL_TO_ID.get(currency);
-        if (coinId) {
-          holdings[coinId] = (holdings[coinId] || 0) + Math.floor(avail * 100_000_000);
-        }
-      }
-    }
-    return {
-      venue: "kucoin",
-      label: "KuCoin Spot",
       cash: Math.round(cash * 100) / 100,
       holdings,
       syncedAt: Date.now(),
@@ -368,7 +270,7 @@ export async function executeLiveExchangeOrder(orderInput, { env = process.env, 
     err.statusCode = 400;
     throw err;
   }
-  if (venue !== "kraken" && venue !== "coinbase" && venue !== "kucoin") {
+  if (venue !== "kraken" && venue !== "coinbase") {
     const err = new Error("Unsupported live exchange venue.");
     err.statusCode = 400;
     throw err;
@@ -461,51 +363,9 @@ export async function executeLiveExchangeOrder(orderInput, { env = process.env, 
     };
   }
 
-  if (venue === "kucoin") {
-    const endpoint = "/api/v1/orders";
-    const kucoinClientOid = (broker.kucoinPartner ? `${broker.kucoinPartner}-${randomSuffix}` : clientOrderId).slice(0, 40);
-    const bodyObj = {
-      clientOid: kucoinClientOid,
-      side: side.toLowerCase(),
-      symbol: asset.kucoinPair,
-      type: "market",
-      ...(side === "BUY" ? { funds: amountUsd.toFixed(2) } : { size: baseQty }),
-    };
-    const bodyStr = JSON.stringify(bodyObj);
-    const res = await fetchFn(`https://api.kucoin.com${endpoint}`, {
-      method: "POST",
-      headers: buildKuCoinHeaders(env, "POST", endpoint, bodyStr),
-      body: bodyStr,
-      signal: AbortSignal.timeout(12_000),
-    });
-    if (!res.ok) {
-      const err = new Error(`KuCoin order request failed (HTTP ${res.status}).`);
-      err.statusCode = 502;
-      throw err;
-    }
-    const payload = await res.json();
-    if (payload?.code && payload.code !== "200000") {
-      const err = new Error(payload.msg || `KuCoin rejected order (${payload.code}).`);
-      err.statusCode = 502;
-      throw err;
-    }
-    return {
-      orderId: String(payload?.data?.orderId || kucoinClientOid),
-      venue: "kucoin",
-      venueLabel: "KuCoin Spot",
-      pair: asset.kucoinPair,
-      symbol: asset.symbol,
-      side,
-      amount: Math.round(amountUsd * 100) / 100,
-      price,
-      brokerTagApplied: Boolean(broker.kucoinPartner),
-      time: new Date().toISOString(),
-    };
-  }
-
   // Coinbase Advanced Trade
   if (!asset.coinbasePair) {
-    const err = new Error(`${asset.symbol} is not listed on Coinbase USD spot. Switch route to KuCoin Spot.`);
+    const err = new Error(`${asset.symbol} is not listed on Coinbase USD spot.`);
     err.statusCode = 400;
     throw err;
   }
