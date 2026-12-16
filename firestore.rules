@@ -180,6 +180,18 @@ service cloud.firestore {
       }
     }
 
+    // Firebase IAM-authorized operators alone write these grants via the Admin SDK.
+    // Each recipient can read only their active grant; grants are never enumerable.
+    match /complimentaryMemberships/{userId} {
+      allow get: if isOwner(userId)
+        && request.auth.token.email_verified == true
+        && resource.data.uid == userId
+        && resource.data.tier in ['pro', 'elite']
+        && resource.data.expiresAt is timestamp
+        && resource.data.expiresAt > request.time;
+      allow list, create, update, delete: if false;
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

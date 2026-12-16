@@ -105,6 +105,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -154,6 +155,11 @@ import com.example.ui.screens.MemberSessionPrefs
 import com.example.ui.screens.MembershipBillingPrefs
 import com.example.ui.screens.MembershipBillingScreen
 import com.example.ui.screens.MembershipTier
+import com.example.data.remote.ComplimentaryAccess
+import com.example.data.remote.ComplimentaryAccessPolicy
+import com.example.data.remote.ComplimentaryAccessRepository
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import com.example.ui.screens.WelcomeSignInScreen
 import com.example.ui.theme.AppThemePrefs
 import com.example.ui.theme.DropdownTabTextStyle
@@ -307,6 +313,38 @@ fun LgDigitalAppShell(
     }
 
     var membershipProfile by remember { mutableStateOf(MembershipBillingPrefs.load(context)) }
+    val grantUid = firebaseUser?.takeIf { it.isEmailVerified }?.uid
+    var grant by remember(grantUid) { mutableStateOf<ComplimentaryAccess?>(null) }
+    val compRepo = remember(context, firebaseReady) {
+        if (firebaseReady) runCatching { ComplimentaryAccessRepository(context) }.getOrNull() else null
+    }
+    LaunchedEffect(lifecycleOwner, grantUid, compRepo) {
+        if (grantUid != null && compRepo != null) {
+            lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                try {
+                    while (true) {
+                        grant = try {
+                            kotlinx.coroutines.withTimeoutOrNull(5_000L) { compRepo.load(grantUid) }
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (_: Exception) {
+                            null
+                        }
+                        val remaining = grant?.expiresAtMs?.minus(System.currentTimeMillis())
+                        delay(remaining?.coerceIn(1L, 120_000L) ?: 120_000L)
+                        grant = null
+                    }
+                } finally {
+                    grant = null
+                }
+            }
+        }
+    }
+    val compTierId = grant?.let {
+        ComplimentaryAccessPolicy.eligibleTier(it.uid, grantUid, it.tier, it.expiresAtMs, System.currentTimeMillis())
+    }
+    val compTier = compTierId?.let { MembershipTier.fromId(it) }
+    val effectiveTier = MembershipTier.fromId(ComplimentaryAccessPolicy.effectiveTier(membershipProfile.tier.id, compTierId))
     val playBillingManager = remember(context) { PlayBillingManager(context) }
     val playBillingState by playBillingManager.state.collectAsStateWithLifecycle()
 
@@ -401,6 +439,7 @@ fun LgDigitalAppShell(
         if (showMembershipScreen) {
             MembershipBillingScreen(
                 currentProfile = membershipProfile,
+                complimentaryTier = compTier,
                 billingState = playBillingState,
                 onSubscribe = { tier, cycle ->
                     activity?.let { host ->
@@ -456,6 +495,7 @@ fun LgDigitalAppShell(
     if (showMembershipScreen) {
         MembershipBillingScreen(
             currentProfile = membershipProfile,
+            complimentaryTier = compTier,
             billingState = playBillingState,
             onSubscribe = { tier, cycle ->
                 activity?.let { host ->
@@ -1318,7 +1358,7 @@ fun LgDigitalAppShell(
                             onAnalyzeResearch = viewModel::analyzeResearchCoin,
                             onSaveWatchlist = viewModel::saveToWatchlist,
                             onRefreshMining = viewModel::loadMiningQuotes,
-                            membershipTier = membershipProfile.tier,
+                            membershipTier = effectiveTier,
                             onOpenMembershipBilling = { showMembershipScreen = true },
                             onScanMarketplaceOptimizer = viewModel::scanMarketplaceOptimizer,
                             onSelectMiningProfile = viewModel::selectMiningProfile,
