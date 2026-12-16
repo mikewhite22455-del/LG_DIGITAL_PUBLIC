@@ -5148,7 +5148,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     AdvisorMessage(
                         id = "welcome_${System.currentTimeMillis()}",
                         isUser = false,
-                        text = "Fresh AI session started with live $sym market telemetry, Fear & Greed sentiment, active strategy signal, and current portfolio state."
+                        text = "Fresh AI session started. The Advisor uses public market data and does not attach your portfolio or exchange account."
                     )
                 ),
                 liveContextPreview = summary,
@@ -5165,6 +5165,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val currentHistory = _advisorState.value.messages
         val userMsg = AdvisorMessage(id = "u_${System.currentTimeMillis()}", isUser = true, text = clean)
         val deskContext = buildDeskContextSummary()
+        val marketContext = buildAdvisorPublicMarketContext()
 
         _advisorState.update {
             it.copy(
@@ -5183,7 +5184,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             var latestReply = ""
             var hadError = false
             try {
-                aiRepository.streamAdvisorReply(currentHistory, clean, deskContext)
+                aiRepository.streamAdvisorReply(currentHistory, clean, marketContext)
                     .catch { err ->
                         if (err is kotlinx.coroutines.CancellationException) throw err
                         hadError = true
@@ -5252,6 +5253,24 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             )
         }
         sendAdvisorMessage(lastUserPrompt)
+    }
+
+    // This request context intentionally cannot receive vault, order, account or strategy state.
+    private fun buildAdvisorPublicMarketContext(): String {
+        val markets = _marketsState.value
+        val tickers = (markets.tickersState as? UiState.Success)?.data.orEmpty()
+        val symbol = _tradeState.value.symbol
+        val activeTicker = tickers.firstOrNull { it.symbol.equals(symbol, ignoreCase = true) }
+        val sentiment = (markets.fearGreedState as? UiState.Success)?.data
+        return buildString {
+            appendLine("Selected market: $symbol")
+            if (activeTicker != null) {
+                appendLine("Spot: ${Formatters.formatUsd(activeTicker.priceUsd)}; 24h: ${Formatters.formatPct(activeTicker.change24hPct)}")
+            }
+            if (sentiment != null) {
+                appendLine("Public Fear & Greed: ${sentiment.liveValue}/100 (${sentiment.liveClassification})")
+            }
+        }.trim()
     }
 
     private fun buildDeskContextSummary(

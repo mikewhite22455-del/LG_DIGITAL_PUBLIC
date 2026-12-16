@@ -724,6 +724,14 @@ private fun MemberSignInContent(
                 )
                 Text("Continue in Paper Mode (local profile)", color = LgColors.Turquoise)
             }
+            TextButton(
+                onClick = {
+                    val intent = android.content.Intent(context, com.example.demo.ReviewTradingActivity::class.java)
+                    context.startActivity(intent)
+                },
+                enabled = !authBusy,
+                modifier = Modifier.fillMaxWidth().testTag("signin_sample_trading_demo_button")
+            ) { Text("Try sample trading demo", color = LgColors.Turquoise) }
             Text(
                 text = "Paper Mode does not verify identity and cannot sync or delete a cloud account.",
                 style = MaterialTheme.typography.labelSmall,
