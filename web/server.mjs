@@ -611,7 +611,7 @@ export function createApp({
 
     if (path === "/healthz") {
       res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
-      res.end(JSON.stringify({ status: "ok", version: "2.5.20", domain: "lg-digital.ca" }));
+      res.end(JSON.stringify({ status: "ok", version: "2.5.21", domain: "lg-digital.ca" }));
       return;
     }
     if (path === "/api/firebase-web-config") {
@@ -692,7 +692,7 @@ export function createApp({
         founderPassUrl: getFounderPassLink(env),
         playStoreUrl: getPlayStoreUrl(env),
         androidApkUrl: getAndroidApkUrl(env),
-        appVersion: "2.5.20",
+        appVersion: "2.5.21",
         walkthroughVideos: getWalkthroughVideos(env),
         socialLinks: getSocialLinks(env),
         enterpriseCallUrl: getEnterpriseCallUrl(env),
