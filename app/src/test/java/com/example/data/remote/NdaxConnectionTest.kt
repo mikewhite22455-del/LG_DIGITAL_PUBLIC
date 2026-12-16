@@ -47,7 +47,7 @@ class NdaxConnectionTest {
     @Test
     fun liveNdaxOrderExecutesViaAuthenticatedSocket() = runBlocking {
         val socket = fakeNdax()
-        val receipt = LiveTradingClient(ndaxSocketFactory = socket).executeLiveOrder(
+        val result = LiveTradingClient(ndaxSocketFactory = socket).executeLiveOrder(
             route = LiveExecutionRoute.NDAX_DIRECT,
             connectedExchange = ConnectedExchange.NDAX,
             symbol = "BTC",
@@ -56,7 +56,14 @@ class NdaxConnectionTest {
             priceUsd = 90_000.0,
             strategyId = "autopilot_test",
             stored = stored
-        ).getOrThrow()
+        )
+        if (!ReviewTrading.enabled) {
+            assertTrue(result.exceptionOrNull()?.message.orEmpty().contains("Live trading disabled"))
+            assertEquals(0, socket.connects)
+            assertTrue(socket.calls.isEmpty())
+            return@runBlocking
+        }
+        val receipt = result.getOrThrow()
         assertEquals(LiveExecutionRoute.NDAX_DIRECT, receipt.route)
         assertEquals("77421", receipt.exchangeOrderId)
         assertEquals("BUY", receipt.side)

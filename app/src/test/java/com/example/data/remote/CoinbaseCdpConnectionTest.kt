@@ -149,6 +149,16 @@ class CoinbaseCdpConnectionTest {
         assertFalse(cdpStatus.isReadOnly)
         assertTrue(cdpStatus.supportsLiveAutopilot)
 
+        if (!ReviewTrading.enabled) {
+            val blocked = client.executeLiveOrder(
+                LiveExecutionRoute.COINBASE_DIRECT, ConnectedExchange.COINBASE, "BTC", true, 42.50, 85000.0,
+                "autopilot_test", stored()
+            )
+            assertTrue(blocked.exceptionOrNull()?.message.orEmpty().contains("Live trading disabled"))
+            assertTrue(requests.isEmpty())
+            return@runBlocking
+        }
+
         val liveReceipt = client.executeLiveOrder(
             LiveExecutionRoute.COINBASE_DIRECT, ConnectedExchange.COINBASE, "BTC", true, 42.50, 85000.0,
             "autopilot_test", stored()
