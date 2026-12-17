@@ -88,9 +88,9 @@ class CloudSyncViewModel(
             initialValue = CloudSyncUiState(isLoading = true)
         )
 
-    fun upsertUserProfile(displayName: String, email: String?, photoUrl: String?) {
+    fun upsertUserProfile(displayName: String, email: String?) {
         viewModelScope.launch {
-            repository.upsertUserProfile(displayName, email, photoUrl)
+            repository.upsertUserProfile(displayName, email)
                 .onFailure { err ->
                     Log.w(TAG, "Profile sync warning: ${err.localizedMessage}")
                 }

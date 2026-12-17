@@ -13,7 +13,7 @@ after(async () => { if (testEnv) await testEnv.cleanup(); });
 function getDbFor(uid) {
   return (uid ? testEnv.authenticatedContext(uid) : testEnv.unauthenticatedContext()).firestore();
 }
-test("only the verified recipient reads an active complimentary membership; no clients write or list", async () => {
+test("verified recipients read and delete their own membership; no clients create, update or list", async () => {
   const grants = "complimentaryMemberships";
   await testEnv.withSecurityRulesDisabled(async (ctx) => {
     await ctx.firestore().collection(grants).doc("alice").set({
@@ -29,7 +29,9 @@ test("only the verified recipient reads an active complimentary membership; no c
   await assertFails(getDbFor(null).collection(grants).doc("alice").get());
   await assertFails(verified.collection(grants).get());
   await assertFails(target.update({ tier: "pro" }));
-  await assertFails(target.delete());
+  await assertFails(other.collection(grants).doc("alice").delete());
+  await assertFails(getDbFor(null).collection(grants).doc("alice").delete());
+  await assertSucceeds(target.delete());
   await assertFails(other.collection(grants).doc("bob").set({
     uid: "bob", tier: "elite", expiresAt: new Date(Date.now() + 60_000)
   }));

@@ -482,7 +482,7 @@ private fun ClassicWelcomeContent(
                 text = if (existingSession != null) {
                     "ENTER DESK AS ${existingSession.displayName.uppercase()}"
                 } else {
-                    "ENTER LIVE DESK"
+                    if (ReviewTrading.enabled) "ENTER LIVE DESK" else "ENTER PAPER DESK"
                 },
                 style = TabLabelTextStyle,
                 color = LgColors.Turquoise

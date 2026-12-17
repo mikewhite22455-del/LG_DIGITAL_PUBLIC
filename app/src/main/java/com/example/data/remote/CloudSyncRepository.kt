@@ -2,13 +2,20 @@ package com.example.data.remote
 
 import android.content.Context
 import com.example.R
+import com.example.core.AccountCloudWrites
+import com.example.core.AccountDeletionFailure
+import com.example.core.AccountDeletionStep
+import com.example.core.deleteCloudAccountInOrder
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthRecentLoginRequiredException
 import com.google.firebase.auth.auth
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.snapshots
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
@@ -82,31 +89,32 @@ class CloudSyncRepository(
 
     suspend fun upsertUserProfile(
         displayName: String,
-        email: String?,
-        photoUrl: String?
+        email: String?
     ): Result<Unit> {
         val uid = runCatching { requireUserId() }.getOrElse { return Result.failure(it) }
         val docRef = db.collection("users").document(uid)
-        return try {
-            val profile = CloudUserProfile(
-                userId = uid,
-                displayName = displayName.ifBlank { "LG Trader" },
-                email = email,
-                photoUrl = photoUrl,
-                platform = "android"
-            )
-            val existing = docRef.get().await()
-            if (existing.exists()) {
-                docRef.update(profile.toUpdateMap()).await()
-            } else {
-                docRef.set(profile.toCreateMap()).await()
+        return AccountCloudWrites.run {
+            try {
+                requireUserId(uid)
+                val profile = CloudUserProfile(
+                    userId = uid,
+                    displayName = displayName.ifBlank { "LG Trader" },
+                    email = email,
+                    platform = "android"
+                )
+                val existing = docRef.get().await()
+                if (existing.exists()) {
+                    docRef.update(profile.toUpdateMap()).await()
+                } else {
+                    docRef.set(profile.toCreateMap()).await()
+                }
+                Result.success(Unit)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                handleFirestoreError(e, OperationType.WRITE, docRef.path)
+                Result.failure(e)
             }
-            Result.success(Unit)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            handleFirestoreError(e, OperationType.WRITE, docRef.path)
-            Result.failure(e)
         }
     }
 
@@ -119,20 +127,23 @@ class CloudSyncRepository(
             .document(uid)
             .collection("portfolios")
             .document(PORTFOLIO_DOC_ID)
-        return try {
-            val owned = snapshot.copy(userId = uid, sourceDevice = "android")
-            val existing = docRef.get().await()
-            if (existing.exists()) {
-                docRef.update(owned.toUpdateMap()).await()
-            } else {
-                docRef.set(owned.toCreateMap()).await()
+        return AccountCloudWrites.run {
+            try {
+                requireUserId(uid)
+                val owned = snapshot.copy(userId = uid, sourceDevice = "android")
+                val existing = docRef.get().await()
+                if (existing.exists()) {
+                    docRef.update(owned.toUpdateMap()).await()
+                } else {
+                    docRef.set(owned.toCreateMap()).await()
+                }
+                Result.success(Unit)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                handleFirestoreError(e, OperationType.WRITE, docRef.path)
+                Result.failure(e)
             }
-            Result.success(Unit)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            handleFirestoreError(e, OperationType.WRITE, docRef.path)
-            Result.failure(e)
         }
     }
 
@@ -148,20 +159,23 @@ class CloudSyncRepository(
             .document(uid)
             .collection("alerts")
             .document(safeId)
-        return try {
-            val owned = alert.copy(userId = uid)
-            val existing = docRef.get().await()
-            if (existing.exists()) {
-                docRef.update(owned.toUpdateMap()).await()
-            } else {
-                docRef.set(owned.toCreateMap()).await()
+        return AccountCloudWrites.run {
+            try {
+                requireUserId(uid)
+                val owned = alert.copy(userId = uid)
+                val existing = docRef.get().await()
+                if (existing.exists()) {
+                    docRef.update(owned.toUpdateMap()).await()
+                } else {
+                    docRef.set(owned.toCreateMap()).await()
+                }
+                Result.success(Unit)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                handleFirestoreError(e, OperationType.WRITE, docRef.path)
+                Result.failure(e)
             }
-            Result.success(Unit)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            handleFirestoreError(e, OperationType.WRITE, docRef.path)
-            Result.failure(e)
         }
     }
 
@@ -172,14 +186,17 @@ class CloudSyncRepository(
             .document(uid)
             .collection("alerts")
             .document(alertId)
-        return try {
-            docRef.delete().await()
-            Result.success(Unit)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            handleFirestoreError(e, OperationType.DELETE, docRef.path)
-            Result.failure(e)
+        return AccountCloudWrites.run {
+            try {
+                requireUserId(uid)
+                docRef.delete().await()
+                Result.success(Unit)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                handleFirestoreError(e, OperationType.DELETE, docRef.path)
+                Result.failure(e)
+            }
         }
     }
 
@@ -195,20 +212,23 @@ class CloudSyncRepository(
             .document(uid)
             .collection("strategies")
             .document(safeId)
-        return try {
-            val owned = rule.copy(userId = uid)
-            val existing = docRef.get().await()
-            if (existing.exists()) {
-                docRef.update(owned.toUpdateMap()).await()
-            } else {
-                docRef.set(owned.toCreateMap()).await()
+        return AccountCloudWrites.run {
+            try {
+                requireUserId(uid)
+                val owned = rule.copy(userId = uid)
+                val existing = docRef.get().await()
+                if (existing.exists()) {
+                    docRef.update(owned.toUpdateMap()).await()
+                } else {
+                    docRef.set(owned.toCreateMap()).await()
+                }
+                Result.success(Unit)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                handleFirestoreError(e, OperationType.WRITE, docRef.path)
+                Result.failure(e)
             }
-            Result.success(Unit)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            handleFirestoreError(e, OperationType.WRITE, docRef.path)
-            Result.failure(e)
         }
     }
 
@@ -219,14 +239,17 @@ class CloudSyncRepository(
             .document(uid)
             .collection("strategies")
             .document(ruleId)
-        return try {
-            docRef.delete().await()
-            Result.success(Unit)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            handleFirestoreError(e, OperationType.DELETE, docRef.path)
-            Result.failure(e)
+        return AccountCloudWrites.run {
+            try {
+                requireUserId(uid)
+                docRef.delete().await()
+                Result.success(Unit)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                handleFirestoreError(e, OperationType.DELETE, docRef.path)
+                Result.failure(e)
+            }
         }
     }
 
@@ -256,20 +279,23 @@ class CloudSyncRepository(
             .document(uid)
             .collection("watchlists")
             .document(safeId)
-        return try {
-            val owned = watchlist.copy(userId = uid)
-            val existing = docRef.get().await()
-            if (existing.exists()) {
-                docRef.update(owned.toUpdateMap()).await()
-            } else {
-                docRef.set(owned.toCreateMap()).await()
+        return AccountCloudWrites.run {
+            try {
+                requireUserId(uid)
+                val owned = watchlist.copy(userId = uid)
+                val existing = docRef.get().await()
+                if (existing.exists()) {
+                    docRef.update(owned.toUpdateMap()).await()
+                } else {
+                    docRef.set(owned.toCreateMap()).await()
+                }
+                Result.success(Unit)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                handleFirestoreError(e, OperationType.WRITE, docRef.path)
+                Result.failure(e)
             }
-            Result.success(Unit)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            handleFirestoreError(e, OperationType.WRITE, docRef.path)
-            Result.failure(e)
         }
     }
 
@@ -280,89 +306,77 @@ class CloudSyncRepository(
             .document(uid)
             .collection("watchlists")
             .document(watchlistId)
-        return try {
-            docRef.delete().await()
-            Result.success(Unit)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            handleFirestoreError(e, OperationType.DELETE, docRef.path)
-            Result.failure(e)
+        return AccountCloudWrites.run {
+            try {
+                requireUserId(uid)
+                docRef.delete().await()
+                Result.success(Unit)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                handleFirestoreError(e, OperationType.DELETE, docRef.path)
+                Result.failure(e)
+            }
         }
     }
 
     /**
      * Permanently deletes all user-owned Firestore documents (portfolios, alerts, strategies,
-     * watchlists, and user profile) and the Firebase Auth user.
+     * watchlists, profile and complimentary grant) before deleting the Firebase Auth user.
      *
      * Failures are returned — callers must not report success when this Result is failure.
      * Auth deletion that requires recent login returns a clear re-authentication error.
      */
     suspend fun deleteAllUserCloudData(userId: String): Result<Unit> {
-        val uid = runCatching { requireUserId(userId) }.getOrElse { return Result.failure(it) }
-        val failures = mutableListOf<String>()
+        val uid = userId
         return try {
-            val userDoc = db.collection("users").document(uid)
-            val subCollections = listOf("portfolios", "alerts", "strategies", "watchlists")
-            for (colName in subCollections) {
-                val path = "${userDoc.path}/$colName"
-                try {
-                    val snap = userDoc.collection(colName).get().await()
-                    for (doc in snap.documents) {
+            AccountCloudWrites.runDeletion {
+                deleteCloudAccountInOrder(
+                    userId = uid,
+                    currentUserId = { auth.currentUser?.uid },
+                    deleteCloudData = {
+                        val finished = withTimeoutOrNull(60_000L) {
+                            // Await writes whose coroutines were canceled: canceling await does not cancel a Firestore write.
+                            db.waitForPendingWrites().await()
+                            val userDoc = db.collection("users").document(uid)
+                            for (name in listOf("portfolios", "alerts", "strategies", "watchlists")) {
+                                // A cache-only/empty offline read must never authorize Auth deletion.
+                                while (true) {
+                                    requireUserId(uid)
+                                    val docs = userDoc.collection(name).limit(200).get(Source.SERVER).await().documents
+                                    if (docs.isEmpty()) break
+                                    requireUserId(uid)
+                                    val batch = db.batch()
+                                    docs.forEach { batch.delete(it.reference) }
+                                    batch.commit().await()
+                                }
+                            }
+                            requireUserId(uid)
+                            // The owner-delete rule is intentionally separate from admin-only grant writes.
+                            // Deleting by path also removes an expired grant that cannot be read by the client.
+                            db.collection("complimentaryMemberships").document(uid).delete().await()
+                            requireUserId(uid)
+                            userDoc.delete().await()
+                            true
+                        } == true
+                        if (!finished) throw AccountDeletionFailure(
+                            AccountDeletionStep.CLOUD_DATA,
+                            cause = IllegalStateException("Cloud deletion timed out; completion was not confirmed.")
+                        )
+                    },
+                    deleteAuthAccount = {
+                        requireUserId(uid)
+                        val current = checkNotNull(auth.currentUser)
                         try {
-                            doc.reference.delete().await()
-                        } catch (e: CancellationException) {
-                            throw e
-                        } catch (e: Exception) {
-                            handleFirestoreError(e, OperationType.DELETE, doc.reference.path)
-                            failures += "Failed to delete ${doc.reference.path}: ${e.message ?: e.javaClass.simpleName}"
+                            current.delete().await()
+                        } catch (e: FirebaseAuthRecentLoginRequiredException) {
+                            throw AccountDeletionFailure(
+                                AccountDeletionStep.AUTH_ACCOUNT,
+                                requiresReauthentication = true,
+                                cause = e
+                            )
                         }
                     }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    handleFirestoreError(e, OperationType.LIST, path)
-                    failures += "Failed to list $path: ${e.message ?: e.javaClass.simpleName}"
-                }
-            }
-            try {
-                userDoc.delete().await()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                handleFirestoreError(e, OperationType.DELETE, userDoc.path)
-                failures += "Failed to delete profile ${userDoc.path}: ${e.message ?: e.javaClass.simpleName}"
-            }
-
-            val current = auth.currentUser
-            if (current != null) {
-                try {
-                    current.delete().await()
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    val msg = e.message.orEmpty()
-                    val needsReauth = msg.contains("recent", ignoreCase = true) ||
-                        msg.contains("requires-recent-login", ignoreCase = true) ||
-                        e.javaClass.simpleName.contains("RecentLogin", ignoreCase = true)
-                    if (needsReauth) {
-                        return Result.failure(
-                            IllegalStateException(
-                                "Re-authentication required before account deletion. Sign in again, then retry Delete Account.",
-                                e
-                            )
-                        )
-                    }
-                    failures += "Failed to delete Firebase Auth account: ${e.message ?: e.javaClass.simpleName}"
-                }
-            }
-            runCatching { auth.signOut() }
-
-            if (failures.isEmpty()) {
-                Result.success(Unit)
-            } else {
-                Result.failure(
-                    IllegalStateException("Account deletion incomplete: ${failures.joinToString("; ")}")
                 )
             }
         } catch (e: CancellationException) {

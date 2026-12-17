@@ -408,6 +408,25 @@ fun LgDigitalAppShell(
     val marketsState by viewModel.marketsState.collectAsStateWithLifecycle()
     val tradeState by viewModel.tradeState.collectAsStateWithLifecycle()
     val exchangeConfigState by viewModel.exchangeConfigState.collectAsStateWithLifecycle()
+    val accountDeletionState by viewModel.accountDeletionState.collectAsStateWithLifecycle()
+    var isDeletionReauthenticating by remember { mutableStateOf(false) }
+
+    LaunchedEffect(accountDeletionState.completed) {
+        if (accountDeletionState.completed) {
+            // A failed or partial cloud deletion must not discard the user's recovery session.
+            memberSession = null
+            MemberSessionPrefs.clear(context)
+            membershipProfile = MembershipBillingPrefs.load(context)
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        if (accountDeletionState.retryLocalCleanup) {
+            // Resume an interrupted local wipe without recreating the deleted cloud account.
+            deskAccessGranted = true
+            showSecureSettings = true
+        }
+    }
 
     fun toggleBiometricLock(enable: Boolean) {
         if (enable) {
@@ -439,6 +458,7 @@ fun LgDigitalAppShell(
     }
 
     fun grantDeskAccess(session: MemberSession) {
+        viewModel.clearCompletedAccountDeletionStatus()
         memberSession = session
         MemberSessionPrefs.save(context, session)
         MemberSessionPrefs.markWelcomeVersionSeen(context, com.example.BuildConfig.VERSION_NAME)
@@ -605,13 +625,40 @@ fun LgDigitalAppShell(
             },
             onToggleAutoVerifyExchanges = viewModel::setAutoVerifyExchanges,
             onOpenExchangeConfig = { showExchangeConfig = true },
-            onClose = { showSecureSettings = false },
+            onClose = {
+                if (accountDeletionState.completed || accountDeletionState.retryLocalCleanup) {
+                    // Cleanup joined the old writers and terminated Firestore. Drop retained ViewModels
+                    // and repositories; FirebaseFirestore.getInstance() creates the supported new client.
+                    context.startActivity(android.content.Intent(context, MainActivity::class.java).apply {
+                        addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                    })
+                    activity?.finish()
+                } else {
+                    showSecureSettings = false
+                }
+            },
             isSignedIn = firebaseUser != null,
             onDeleteAllAccountAndData = {
                 val uid = firebaseUser?.uid
                 viewModel.deleteAllAccountAndLocalData(uid)
-                memberSession = null
-                MemberSessionPrefs.clear(context)
+            },
+            accountDeletionState = accountDeletionState,
+            reauthenticationUsesPassword = isPasswordSession(firebaseUser),
+            isReauthenticating = isDeletionReauthenticating,
+            onReauthenticateForDeletion = { password ->
+                val uid = accountDeletionState.userId ?: firebaseUser?.uid
+                if (!isDeletionReauthenticating && uid != null) {
+                    isDeletionReauthenticating = true
+                    appScope.launch {
+                        try {
+                            viewModel.onAccountDeletionReauthenticated(
+                                com.example.core.reauthenticateForAccountDeletion(context, uid, password)
+                            )
+                        } finally {
+                            isDeletionReauthenticating = false
+                        }
+                    }
+                }
             }
         )
         return

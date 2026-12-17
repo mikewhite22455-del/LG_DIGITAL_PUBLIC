@@ -974,6 +974,7 @@ fun LabsScreen(
                                         value = dexQueryInput,
                                         onValueChange = { dexQueryInput = it },
                                         label = { Text("Token or pair (e.g. SOL, PEPE, HYPE)") },
+                                        supportingText = { Text("Search sends this query to DexScreener.") },
                                         singleLine = true,
                                         colors = OutlinedTextFieldDefaults.colors(
                                             focusedBorderColor = LgColors.Turquoise,
@@ -989,7 +990,7 @@ fun LabsScreen(
                                         onClick = { onSearchDex(dexQueryInput) },
                                         modifier = Modifier.heightIn(min = 52.dp)
                                     ) {
-                                        Icon(Icons.Filled.Search, contentDescription = "Search DEX pairs")
+                                        Icon(Icons.Filled.Search, contentDescription = "Search DexScreener pairs")
                                     }
                                 }
                             }

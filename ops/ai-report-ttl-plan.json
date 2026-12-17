@@ -1,0 +1,23 @@
+{
+  "status": "proposed-not-applied",
+  "projectId": "gen-lang-client-0651956804",
+  "databaseId": "ai-studio-android-lg-094ea793-65d7-4a4f-b1f4-62d68fe697df",
+  "policies": [
+    {
+      "collectionGroup": "aiContentReports",
+      "fieldPath": "expiresAt",
+      "ttlEnabled": true,
+      "sourceRetentionDays": 30
+    },
+    {
+      "collectionGroup": "aiContentReportQuotas",
+      "fieldPath": "expiresAt",
+      "ttlEnabled": true,
+      "sourceRetentionHours": 48
+    }
+  ],
+  "existingTtlPoliciesObserved": 0,
+  "observedDate": "2026-12-16",
+  "backfill": "Preserve valid expiry timestamps. For a report missing expiry, derive createdAt + 30 days only from a valid source timestamp. Hold records without a trustworthy timestamp for operator review. Do not reset retention to today.",
+  "approvalRequired": "Enable both TTL policies and, if approved after metadata inspection, backfill legacy timestamps. Enabling TTL causes already-expired documents to be deleted asynchronously."
+}

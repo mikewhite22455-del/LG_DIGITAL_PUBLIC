@@ -1,4 +1,5 @@
 <!doctype html>
+<!-- APPROVAL DRAFT: proposed 2.5.24 / 51; not built or deployed. Publish only with verified deletion fix, report TTL activation and owner approval. -->
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -36,95 +37,87 @@
   <main class="legal-main">
     <div class="container legal-container">
       <section class="legal-hero">
-        <p class="eyebrow">GOOGLE PLAY DATA SAFETY &amp; PIPEDA / GDPR DISCLOSURE</p>
+        <p class="eyebrow">PRIVACY &amp; DATA SAFETY</p>
         <h1>Privacy Policy</h1>
-        <p class="legal-meta">Applies to the <strong>LG Digital Android App</strong> (<code>com.aistudio.lgdigital.kxrmqp</code>) and <strong>lg-digital.ca</strong>, operated by <strong>Seal It Inc.</strong> (Canada) · Version 2.5.20 · Effective December 2026</p>
+        <p class="legal-meta">LG Digital Android app (<code>com.aistudio.lgdigital.kxrmqp</code>) and <strong>lg-digital.ca</strong>, operated by <strong>Seal It Inc.</strong>, Canada · Prepared for version 2.5.24 · December 16, 2026</p>
       </section>
 
       <div class="legal-callout">
-        <strong>Non-Custodial First Principle</strong>
-        <p>LG Digital never takes custody of your cryptocurrency, fiat funds, or private wallet seed phrases. Exchange API keys configured in the Android app remain encrypted locally on your device using Android Keystore AES-256-GCM and are never uploaded to LG Digital servers or Firebase Firestore.</p>
+        <strong>Your choices</strong>
+        <p>You can use Paper Mode and public tools without a cloud account. Google sign-in, Cloud Sync, AI chat, QR scanning, account connections and paid purchases are optional. Security and billing SDKs also perform automatic technical processing described below. LG Digital does not hold cryptocurrency or transfer your funds, and the public Android app cannot place or cancel real exchange orders.</p>
       </div>
 
       <article class="panel legal-card">
-        <h2>1. Data Stored Locally on Your Device</h2>
-        <p>By default, LG Digital operates locally on your device or browser:</p>
+        <h2>1. Local app data and credentials</h2>
+        <p>Paper balances and orders, local watchlists, alerts, strategy settings and mining-monitor settings are stored on your device. Optional exchange API credentials are encrypted locally with Android Keystore and AES-256-GCM. They are used for authenticated requests directly to the provider you choose; they are not copied into our Firebase profile or workspace. Use read-only API permissions and leave trading, transfers and withdrawals disabled.</p>
+        <p>CSV export uses Android's document and sharing controls. You choose where to save or send the file. Biometric authentication uses Android's system prompt; LG Digital does not receive your biometric template. Android app backup is disabled.</p>
+      </article>
+
+      <article class="panel legal-card">
+        <h2>2. Optional accounts and Cloud Sync</h2>
+        <p>Google sign-in uses Firebase Authentication to process your account identifier, email address, display name, authentication tokens and provider profile metadata. Google/Firebase may retain the profile-image reference supplied by your identity provider. The Android app does not download that image or copy its URL into new cloud workspace records. Earlier versions may have stored that URL; it is removed when the corrected app next updates the profile or when the profile is deleted.</p>
+        <p>When you open signed-in Cloud Sync, the app creates or updates your account profile. When you choose to synchronize a workspace, Firestore stores your paper portfolio, recent paper-trade records, watchlists, price alerts and strategy rules under your account. These are simulated portfolio records. Real exchange API secrets and automatically retrieved real balances are not included in this sync.</p>
+        <p>A dedicated, administrator-provisioned review account can use email/password authentication for app review. This is not a public password-signup feature. Its credentials are processed by Firebase Authentication, and its access is restricted to its own account data and approved feature entitlement.</p>
+      </article>
+
+      <article class="panel legal-card">
+        <h2>3. AI questions and response reports</h2>
+        <p>When you send an AI question, Firebase AI Logic sends your message, recent conversation turns and selected public market information to Google's paid Gemini service. Signed-in requests can also include your Firebase user identifier. The app does not automatically attach private holdings, balances, orders or exchange credentials. Avoid entering API secrets, private keys or information you do not want processed by the AI service.</p>
+        <p>Under the paid-service terms, Google does not use prompt and response content to improve its products. Google may retain content for a limited period for safety, abuse prevention or legal requirements. Service usage, authentication, identifiers and diagnostic information have separate Google operational-data terms. We do not describe AI processing as memory-only or promise that Google never stores a request.</p>
+        <p>If you report an AI reply, you can edit the excerpt before sending it to Seal It Inc. for moderation. The app sends the excerpt, the chat surface, a random report identifier and an App Check verification token. It does not attach your account email, Firebase UID, exchange data or the complete conversation to the report. The excerpt can still contain personal information that you include.</p>
+        <p>Reports are scheduled to expire 30 days after submission; automatic deletion can complete after the expiry time. They are not automatically linked to an account-deletion request. Contact our privacy address if you need help identifying a particular report, using its approximate date and chat surface without sending API secrets. Global anti-abuse quota counters are scheduled to expire after 48 hours.</p>
+      </article>
+
+      <article class="panel legal-card">
+        <h2>4. Market searches and optional provider connections</h2>
+        <p>Market feeds receive ordinary network request information. A DEX search sends the token or pair query you submit to DexScreener. Optional exchange and mining integrations send the account identifier, authentication material or public cryptocurrency wallet address needed for the lookup to the named provider you choose. Saved connections may refresh until you remove them.</p>
+        <p>Read-only account balances and mining responses are displayed and processed locally unless you deliberately include information in a separate action, such as an AI message or support request. Local miner monitoring sends fixed operational commands on your local network; it does not forward the returned worker statistics to our cloud workspace or AI automatically.</p>
+        <p>Independent websites and services opened through links or the web portal operate under their own policies. Your decision to sign in, transact or submit data on those services is separate from LG Digital's optional account lookup.</p>
+      </article>
+
+      <article class="panel legal-card">
+        <h2>5. Security, billing and scanner SDK data</h2>
+        <p>Firebase App Check and Google security services process app/device integrity information, network identifiers and technical request data to protect the app and its backend. Play-installed copies use Play Integrity. The reCAPTCHA installation path processes device identifiers, app interaction information and information about some installed apps, including potentially harmful apps, for fraud and abuse prevention. That security initialization is automatic on its applicable installation path.</p>
+        <p>The optional QR scanner uses Google's bundled ML Kit on your device. Camera images and decoded image input are not uploaded by the scanner. ML Kit sends app/device information, installation identifiers, operation events, errors and performance measurements to Google for diagnostics, usage analysis and maintenance of its APIs.</p>
+        <p>Google Play Billing connects and checks purchase entitlements when the app opens or resumes, including for restore. The SDK processes operation/session identifiers and response/error diagnostics. When you buy a plan, LG Digital uses product, entitlement, order and purchase-token information to provide paid access. Google Play collects payment-card details directly under its own terms; LG Digital does not receive your card number through this integration.</p>
+        <p>These technical flows do not require Firebase Analytics or Crashlytics to be present. LG Digital does not use the Android Advertising ID in the audited release. Security and operational identifiers are different from an advertising identifier.</p>
+      </article>
+
+      <article class="panel legal-card">
+        <h2>6. Recipients and purposes</h2>
+        <p>We use Google Firebase/Cloud services for authentication, private storage, app integrity and moderation reports, and the paid Gemini service for requested AI responses. Some providers process data on our instructions; Google's SDK operational data also follows its own applicable privacy terms. Selected exchanges, mining pools and DexScreener receive data needed for the requests you direct to them. Support email and exports are sent only when you choose to send them.</p>
+        <p>We use this information for app features, account and membership management, requested support, reliability measurement, and fraud/abuse prevention. We do not sell, rent or broker personal data. The app contains partner promotions and referral links, but no behavioral advertising or cross-app advertising identifier use was identified in the audited implementation.</p>
+        <p><a class="legal-inline-link" href="https://firebase.google.com/support/privacy">Firebase privacy information</a> · <a class="legal-inline-link" href="https://aistudio.google.com/docs/terms">Gemini terms</a> · <a class="legal-inline-link" href="https://developers.google.com/ml-kit/terms">ML Kit privacy information</a> · <a class="legal-inline-link" href="https://policies.google.com/privacy">Google Privacy Policy</a></p>
+      </article>
+
+      <article class="panel legal-card">
+        <h2>7. Retention, deletion and your choices</h2>
         <ul>
-          <li><strong>Exchange API Credentials (Android):</strong> Exchange credentials configured on Android (including credentials retained by users upgrading from older versions) are encrypted at rest with hardware-backed Android Keystore <code>AES-256-GCM</code> and used solely to sign direct HTTPS requests from your device to your chosen exchange. For optional account checks in the public build, use read-only permissions and leave trading, withdrawals and transfers off.</li>
-          <li><strong>Paper Trading, CSV Export &amp; Analytics State:</strong> Simulated balances, paper orders, open order queues, price/volatility alerts, custom sub-portfolio profiles, strategy leaderboards, and DCA rules are stored locally in Android Room / DataStore or your browser's local storage. Trade &amp; P&amp;L CSV exports use Android's zero-permission Storage Access Framework (CreateDocument) so LG Digital never requests broad storage permissions.</li>
+          <li><strong>Local app records:</strong> retained until you clear them, complete the local deletion flow or uninstall the app. Exported copies remain where you chose to save them.</li>
+          <li><strong>Cloud account and workspace:</strong> retained until you remove the relevant record or complete an account/cloud-data deletion request. Deletion includes the associated complimentary-access record, if any.</li>
+          <li><strong>AI reports:</strong> the 30-day expiry and asynchronous deletion process described above. Separate security or legally required records may have a different necessary retention period.</li>
+          <li><strong>Google and other provider records:</strong> governed by the applicable provider terms. LG Digital account deletion does not delete your Google Account, Google Play purchase history, exchange account or provider-held records.</li>
+          <li><strong>Support/deletion correspondence and transaction records:</strong> retained to resolve the request, document fulfillment, and meet applicable legal, fraud-prevention or transaction obligations. Ask our privacy contact about the records relevant to your request.</li>
         </ul>
+        <p>Use <strong>Secure Settings → Account &amp; Data Deletion</strong> in the Android app, or request deletion at the link below. A recent sign-in may be needed for cloud account deletion. If a cloud step fails, the app reports the failure and provides a retry or support route rather than claiming complete deletion. Uninstalling alone does not delete cloud records.</p>
+        <p>The web page prepares an email request; you must send it from your email application. It also offers a cloud-sync-only request that keeps the account active. We may need to verify account ownership and will confirm the outcome. Do not send a password, private key, API secret or identity document unless we have explained a necessary verification process. Deleting an LG Digital account does not cancel a Google Play subscription; manage or cancel it in Google Play.</p>
+        <div class="legal-actions"><a href="/delete-account" class="btn btn-gold btn-sm">Request Account or Data Deletion</a><a href="mailto:lyle.gough@lg-digital.ca" class="btn btn-outline btn-sm">Contact Privacy Support</a></div>
       </article>
 
       <article class="panel legal-card">
-        <h2>2. Optional Cloud Sync &amp; Google Sign-In</h2>
-        <p>Cloud synchronization is strictly optional. If you choose to sign in with Google via Jetpack Credential Manager:</p>
-        <ul>
-          <li><strong>Authentication Data:</strong> Your Firebase User ID (UID), email address, and display name are processed by Google Firebase Authentication to identify your account.</li>
-          <li><strong>Synced Workspace Data:</strong> Paper portfolio snapshots, custom watchlists, price alerts, and strategy rules are stored in Google Cloud Firestore scoped strictly to your authenticated UID (<code>users/{uid}/...</code>) with zero-trust owner-only security rules.</li>
-          <li><strong>Never Synced:</strong> Live exchange API secrets are <em>never</em> written to Firestore or transmitted to LG Digital cloud databases.</li>
-        </ul>
+        <h2>8. Security and international processing</h2>
+        <p>Collected app user data is transmitted using encrypted HTTPS/TLS or secure WebSockets on the inspected cloud/provider paths. Access controls restrict synced data to the authenticated account. Google and other providers may process information in countries where they operate. We use the relevant service terms and safeguards; no system is described as risk-free.</p>
       </article>
 
       <article class="panel legal-card">
-        <h2>Android AI Chat and Content Reports</h2>
-        <p>When you send an Android AI message, Google Firebase AI Logic processes your message and the conversation history needed to respond. Trading Advisor messages also include public data for the selected market. LG Digital does not automatically attach your holdings, balances, orders, or exchange credentials. Do not enter credentials or private information in chat.</p>
-        <p>If you choose to report an AI reply, you can review and edit the excerpt before sending it to Seal It Inc. for moderation. LG Digital sends the excerpt you confirm, which chat it came from, an app-generated report identifier, and a Firebase App Check token to verify that the request came from the app. It does not attach your account profile, exchange data, or full chat history to the report.</p>
+        <h2>9. Website forms and orders</h2>
+        <p>The website can store paper-desk settings and cart contents in your browser. If you submit an order or support form, the information you enter can include your name, contact email, order reference and, for physical delivery, shipping address. Payment services offered at checkout process payment details under their own terms. Website activity is distinct from the optional Android Play purchase flow described above.</p>
+        <p>You can clear the listed local browser data from the deletion page or your browser settings. This does not send an account-deletion request or erase server-side order records.</p>
       </article>
 
       <article class="panel legal-card">
-        <h2>3. Least-Privilege Android Permissions</h2>
-        <div class="table-wrap">
-          <table class="legal-table">
-            <thead>
-              <tr>
-                <th>Permission</th>
-                <th>Purpose</th>
-                <th>Data Shared Off-Device?</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td><code>INTERNET</code></td>
-                <td>Fetch live spot market feeds (Kraken Pro, Coinbase Advanced, and Ndax and CoinGecko market data), optional AI analysis via Firebase AI Logic, and user-initiated exchange API calls.</td>
-                <td>Direct HTTPS to selected exchange/market providers and Google Firebase AI Logic (only when you explicitly ask the AI Advisor).</td>
-              </tr>
-              <tr>
-                <td><code>CAMERA</code> (Optional)</td>
-                <td>Scan exchange API key QR codes directly into the local encrypted keystore.</td>
-                <td>No. Processed 100% on-device via ML Kit; images are never saved or uploaded.</td>
-              </tr>
-              <tr>
-                <td><code>POST_NOTIFICATIONS</code> (Android 13+, Optional)</td>
-                <td>Deliver user-armed price/volatility alerts and the persistent Background Autopilot status notification with 1-tap Pause.</td>
-                <td>No. Generated locally on your device.</td>
-              </tr>
-              <tr>
-                <td><code>FOREGROUND_SERVICE_DATA_SYNC</code> (User-Controlled)</td>
-                <td>Runs Background Adaptive Autopilot market scans only while explicitly enabled by the user, displaying an ongoing notification with instant Pause.</td>
-                <td>No telemetry sold or shared with third-party advertisers.</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </article>
-
-      <article class="panel legal-card">
-        <h2>4. Hardware Store &amp; Membership Orders</h2>
-        <p>When you place an ASIC hardware or Pro/Elite membership order on <code>lg-digital.ca</code>, we collect only the name, receipt email, optional shipping address (Canada/USA hardware dispatch), and order reference (<code>LGD-...</code>) required to fulfill your order, issue invoices, and provide support. Card payments are processed directly by Stripe; LG Digital never sees or stores your payment card number.</p>
-      </article>
-
-      <article class="panel legal-card">
-        <h2>5. Zero Ad Trackers &amp; Data Selling</h2>
-        <p>LG Digital does <strong>not</strong> sell, rent, or broker user personal data. We do not embed third-party advertising SDKs, cross-app ad tracking beacons, or behavioral ad networks.</p>
-      </article>
-
-      <article class="panel legal-card">
-        <h2>6. Your Rights &amp; Account Deletion</h2>
-        <p>You can permanently delete all local data, encrypted exchange keys, Firebase Cloud Sync records, and your LG Digital account at any time directly inside the Android app (<strong>Secure Settings → Account &amp; Data Deletion</strong>) or via our web deletion portal.</p>
-        <div class="legal-actions">
-          <a href="/delete-account" class="btn btn-gold btn-sm">Account &amp; Data Deletion Portal</a>
-          <a href="mailto:lyle.gough@lg-digital.ca?subject=Privacy%20Inquiry%20%E2%80%94%20LG%20Digital" class="btn btn-outline btn-sm">Contact Privacy Desk</a>
-        </div>
+        <h2>10. Contact and policy updates</h2>
+        <p>LG Digital is intended for adults aged 18 and over. For privacy, access, correction or deletion questions, contact <strong>Lyle Gough, Seal It Inc.</strong> at <a class="legal-inline-link" href="mailto:lyle.gough@lg-digital.ca">lyle.gough@lg-digital.ca</a>. We will identify material changes to this policy by updating its date and, when appropriate, providing notice in the app or on the website.</p>
       </article>
     </div>
   </main>
@@ -132,7 +125,7 @@
   <footer class="site-footer">
     <div class="container">
       <div class="footer-bottom">
-        <span>&copy; LG Digital (Operated by Seal It Inc.) · lg-digital.ca · Version 2.5.20</span>
+        <span>&copy; LG Digital (Operated by Seal It Inc.) · lg-digital.ca · Version 2.5.24</span>
         <span class="legal-footer-links">
           <a href="/">Home</a>
           <a href="/privacy">Privacy Policy</a>

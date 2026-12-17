@@ -161,7 +161,7 @@ fun LegalAndDisclosureDialog(
                         LegalDisclosureTab.PRIVACY -> {
                             DisclosureSection(
                                 heading = "On-Device Encrypted Storage",
-                                body = "Exchange API keys and live access tokens are encrypted locally on your Android device using AndroidKeyStore AES-256-GCM inside Jetpack DataStore. Cloud backup is disabled (allowBackup=false) so credentials never leave your hardware keystore.",
+                                body = "Exchange API credentials are encrypted locally using Android Keystore and AES-256-GCM. They are used to authenticate direct requests to the provider you select and are not copied into LG Digital's Firebase profile or workspace. Android app backup is disabled.",
                                 accent = LgColors.Turquoise
                             )
                             DisclosureSection(
@@ -176,35 +176,45 @@ fun LegalAndDisclosureDialog(
                             )
                             DisclosureSection(
                                 heading = "Network & Exchange Connectivity",
-                                body = "LG Digital connects over encrypted HTTPS to public market feeds (Kraken Pro, NDAX, Coinbase Advanced, DexScreener, Fear & Greed) and, only when you configure your own keys, submits authenticated requests directly to your chosen exchange.",
+                                body = "Market searches and optional exchange or mining connections send the relevant query, account identifier or public wallet address to the named provider. The public app uses exchange connections for read-only views. Saved connections can refresh until you remove them.",
+                                accent = LgColors.GoldBright
+                            )
+                            DisclosureSection(
+                                heading = "Optional Account, Cloud Sync & AI",
+                                body = "Google sign-in uses Firebase account identity. Optional Cloud Sync stores your profile, paper portfolio, watchlists, alerts and strategy settings. AI sends your message, recent conversation and selected public market context to Google's paid Gemini service; it does not automatically attach private holdings or exchange credentials. An AI response report sends the excerpt you confirm, a random report ID and the chat feature name for moderation.",
+                                accent = LgColors.Turquoise
+                            )
+                            DisclosureSection(
+                                heading = "Security, Billing & Scanner Data",
+                                body = "Google security, Play Billing and barcode SDKs process identifiers, operation events and diagnostic information. The reCAPTCHA installation path also processes some installed-app information for abuse prevention. QR images stay on your device. Google Play handles payment details; LG Digital uses purchase status and tokens for paid access. See the privacy policy for recipients and retention.",
                                 accent = LgColors.GoldBright
                             )
                             DisclosureSection(
                                 heading = "Data Deletion Control",
-                                body = "You can permanently wipe stored API keys, tokens, member profile details, and paper trading records at any time from Secure Settings or Vault, or by uninstalling the app.",
+                                body = "Use Secure Settings for account and local-data deletion. Cloud deletion can require a recent sign-in; a failed cloud request must be retried or sent through the deletion page. Uninstalling clears app-local data but does not delete your cloud account, cancel a Google Play subscription or delete an exchange account.",
                                 accent = LgColors.Turquoise
                             )
                         }
 
                         LegalDisclosureTab.TERMS_RISK -> {
                             DisclosureSection(
-                                heading = "Non-Custodial Trading Software",
-                                body = "LG Digital is a self-hosted, non-custodial analytics and trade-routing tool. LG Digital does not hold, custody, transmit, or receive user fiat or digital assets. All exchange accounts remain solely under your control.",
+                                heading = "Paper Research & Read-Only Accounts",
+                                body = "The public LG Digital app provides market analysis, paper simulations and optional read-only exchange views. It cannot submit or cancel real exchange orders, hold cryptocurrency, transfer funds or operate a cryptocurrency wallet. Your exchange accounts remain under your control.",
                                 accent = LgColors.GoldBright
                             )
                             DisclosureSection(
                                 heading = "Market Volatility & Financial Disclaimer",
-                                body = "Cryptocurrency trading, arbitrage, and automated strategies carry substantial risk of financial loss. Nothing in LG Digital—including AI Trading Advisor briefings, indicator backtests, or breakout scans—constitutes personalized financial, investment, tax, or legal advice.",
+                                body = "AI analysis discusses trading strategies, position-sizing concepts and risk management. It can be inaccurate and does not replace advice from a qualified professional. Cryptocurrency trading and mining carry substantial risk of financial loss. Simulated results do not predict real returns.",
                                 accent = LgColors.Crimson
                             )
                             DisclosureSection(
-                                heading = "Paper Mode Default & User Authorization",
-                                body = "The trade desk defaults to Paper Mode for risk-free simulation. Live execution requires explicit user opt-in, configured exchange API credentials (with withdrawal permissions disabled), and strict per-order risk caps.",
+                                heading = "Paper Simulation Only",
+                                body = "Balances, orders and risk controls in the public trading desk are simulations. Supplying exchange credentials does not enable live execution. Background monitoring follows Android's service limits and does not protect real funds or place real-money exits.",
                                 accent = LgColors.Turquoise
                             )
                             DisclosureSection(
-                                heading = "Open Access Release",
-                                body = "LG Digital Android Command provides full access to included market feeds, calculators, walkthroughs, and trade routing tools without hidden external checkout flows.",
+                                heading = "Free and Paid Features",
+                                body = "Paper Mode and public tools can be used without a cloud account. Some advanced features require an eligible membership. Android purchases use Google Play. The app also contains partner promotions and links to independently operated services.",
                                 accent = LgColors.GoldBright
                             )
                         }
@@ -222,7 +232,7 @@ fun LegalAndDisclosureDialog(
                             )
                             DisclosureSection(
                                 heading = "Least-Privilege Permissions",
-                                body = "LG Digital requests only Internet, Network State, Biometric authentication, optional Camera permission for QR API-key scanning, optional Android Notifications for Price/RSI alerts, and a user-controlled dataSync Foreground Service (with 1-tap Pause) when Background Autopilot is enabled. Zero storage, SMS, contacts, call-log, or location permissions are requested.",
+                                body = "Camera access for QR scanning and Android notification permission are optional. Background monitoring uses a visible dataSync foreground service with a Pause control. Billing and security SDKs have their own platform permissions. The app does not request broad storage, SMS, contacts, call-log or location permissions.",
                                 accent = LgColors.Turquoise
                             )
                         }

@@ -44,7 +44,7 @@ if (form) {
     lastRequestText = lines.join("\n");
 
     if (summaryEl) {
-      summaryEl.textContent = `Reference ${ref} created. Click "Send via Email to Support" from ${email} so our team can verify ownership and complete deletion within 48 hours.`;
+      summaryEl.textContent = `Reference ${ref} prepared on this device. Open the email draft, review it, and send it from ${email}. Nothing has been submitted yet. We will verify ownership and confirm the outcome by email.`;
     }
     if (payloadEl) payloadEl.textContent = lastRequestText;
     if (mailtoLink) {
@@ -78,7 +78,7 @@ if (wipeBtn) {
         window.localStorage.removeItem(key);
       }
       if (wipeStatus) {
-        wipeStatus.textContent = "Cleared all local LG Digital paper portfolio, alert, strategy, and cart data from this browser.";
+        wipeStatus.textContent = "Cleared the listed paper portfolio, alert, strategy, and cart records from this browser. This did not send an account or cloud-data deletion request.";
       }
     } catch {
       if (wipeStatus) {
