@@ -334,6 +334,42 @@ class AccountDeletionResultTest {
     }
 
     @Test
+    fun queuedCloudWritesAreRejectedAfterPartialDeletionEvenWhenAccountStaysSignedIn() = runBlocking {
+        val events = mutableListOf<String>()
+        val release = CompletableDeferred<Unit>()
+        val firstWriter = async(start = CoroutineStart.UNDISPATCHED) {
+            AccountCloudWrites.run {
+                events += "first write"
+                release.await()
+            }
+        }
+        val queuedWriter = async(start = CoroutineStart.UNDISPATCHED) {
+            runCatching {
+                AccountCloudWrites.run {
+                    events += "stale queued write"
+                }
+            }
+        }
+        val deletion = async(start = CoroutineStart.UNDISPATCHED) {
+            runCatching {
+                AccountCloudWrites.runDeletion {
+                    events += "cloud deleted, auth failed"
+                    throw AccountDeletionFailure(
+                        AccountDeletionStep.AUTH_ACCOUNT,
+                        requiresReauthentication = true,
+                        cause = IllegalStateException("requires recent login")
+                    )
+                }
+            }
+        }
+        release.complete(Unit)
+        firstWriter.await()
+        assertTrue(deletion.await().exceptionOrNull() is AccountDeletionFailure)
+        assertTrue(queuedWriter.await().exceptionOrNull() is AccountDeletionFailure)
+        assertFalse("stale queued write" in events)
+    }
+
+    @Test
     fun waitingForOfflineWriterTimesOutBeforeAnyDestructiveStepAndDoesNotLeakLock() = runBlocking {
         val release = CompletableDeferred<Unit>()
         val writer = async(start = CoroutineStart.UNDISPATCHED) { AccountCloudWrites.run { release.await() } }

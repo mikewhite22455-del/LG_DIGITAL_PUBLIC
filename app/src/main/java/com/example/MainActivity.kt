@@ -317,21 +317,6 @@ fun LgDigitalAppShell(
 
     var membershipProfile by remember { mutableStateOf(MembershipBillingPrefs.load(context)) }
     val reviewSession = isPasswordSession(firebaseUser)
-    LaunchedEffect(firebaseUser?.uid) {
-        val user = firebaseUser
-        if (user != null && isPasswordSession(user)) {
-            val allowed = try {
-                kotlinx.coroutines.withTimeoutOrNull(10_000L) { isVerifiedPlayReviewer(user) } == true
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) { false }
-            if (!allowed && Firebase.auth.currentUser?.uid == user.uid) {
-                Firebase.auth.signOut()
-                MemberSessionPrefs.clear(context)
-                memberSession = null
-            }
-        }
-    }
     val grantUid = firebaseUser?.takeIf { it.isEmailVerified }?.uid
     var grant by remember(grantUid) { mutableStateOf<ComplimentaryAccess?>(null) }
     val compRepo = remember(context, firebaseReady) {
@@ -342,16 +327,23 @@ fun LgDigitalAppShell(
             lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 try {
                     while (true) {
-                        grant = try {
-                            kotlinx.coroutines.withTimeoutOrNull(5_000L) { compRepo.load(grantUid) }
+                        val loaded = try {
+                            kotlinx.coroutines.withTimeoutOrNull(5_000L) {
+                                Result.success(compRepo.load(grantUid))
+                            }
                         } catch (e: CancellationException) {
                             throw e
                         } catch (_: Exception) {
                             null
                         }
+                        grant = if (loaded != null) {
+                            loaded.getOrNull()
+                        } else {
+                            grant?.takeIf { it.expiresAtMs > System.currentTimeMillis() }
+                        }
                         val remaining = grant?.expiresAtMs?.minus(System.currentTimeMillis())
                         delay(remaining?.coerceIn(1L, 120_000L) ?: 120_000L)
-                        grant = null
+                        grant = grant?.takeIf { it.expiresAtMs > System.currentTimeMillis() }
                     }
                 } finally {
                     grant = null
@@ -404,6 +396,38 @@ fun LgDigitalAppShell(
     var showPriceSummaryDashboard by remember { mutableStateOf(false) }
     var showExchangeConfig by remember { mutableStateOf(false) }
     var showSecureSettings by remember { mutableStateOf(false) }
+
+    LaunchedEffect(firebaseUser?.uid) {
+        val user = firebaseUser
+        if (user != null && isPasswordSession(user)) {
+            while (Firebase.auth.currentUser?.uid == user.uid) {
+                val allowed = try {
+                    kotlinx.coroutines.withTimeoutOrNull(10_000L) { isVerifiedPlayReviewer(user) }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: com.google.firebase.auth.FirebaseAuthInvalidUserException) {
+                    false
+                } catch (_: Exception) {
+                    null
+                }
+                when (allowed) {
+                    true -> break
+                    false -> {
+                        if (Firebase.auth.currentUser?.uid == user.uid) {
+                            Firebase.auth.signOut()
+                            MemberSessionPrefs.clear(context)
+                            memberSession = null
+                            deskAccessGranted = false
+                            showMembershipScreen = false
+                            showWelcomeOverlay = false
+                        }
+                        break
+                    }
+                    null -> delay(15_000L)
+                }
+            }
+        }
+    }
 
     val marketsState by viewModel.marketsState.collectAsStateWithLifecycle()
     val tradeState by viewModel.tradeState.collectAsStateWithLifecycle()

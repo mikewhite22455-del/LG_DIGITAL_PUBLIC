@@ -43,6 +43,24 @@ class CloudSyncRepository(
         return uid
     }
 
+    private suspend fun runCloudMutation(
+        path: String,
+        operation: OperationType,
+        block: suspend () -> Unit
+    ): Result<Unit> = try {
+        AccountCloudWrites.run {
+            block()
+            Result.success(Unit)
+        }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: AccountDeletionFailure) {
+        Result.failure(e)
+    } catch (e: Exception) {
+        handleFirestoreError(e, operation, path)
+        Result.failure(e)
+    }
+
     fun observePortfolioSnapshot(userId: String): Flow<CloudPortfolioSnapshot?> {
         require(userId.isNotBlank()) { "userId must not be blank" }
         return db.collection("users")
@@ -93,27 +111,19 @@ class CloudSyncRepository(
     ): Result<Unit> {
         val uid = runCatching { requireUserId() }.getOrElse { return Result.failure(it) }
         val docRef = db.collection("users").document(uid)
-        return AccountCloudWrites.run {
-            try {
-                requireUserId(uid)
-                val profile = CloudUserProfile(
-                    userId = uid,
-                    displayName = displayName.ifBlank { "LG Trader" },
-                    email = email,
-                    platform = "android"
-                )
-                val existing = docRef.get().await()
-                if (existing.exists()) {
-                    docRef.update(profile.toUpdateMap()).await()
-                } else {
-                    docRef.set(profile.toCreateMap()).await()
-                }
-                Result.success(Unit)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                handleFirestoreError(e, OperationType.WRITE, docRef.path)
-                Result.failure(e)
+        return runCloudMutation(docRef.path, OperationType.WRITE) {
+            requireUserId(uid)
+            val profile = CloudUserProfile(
+                userId = uid,
+                displayName = displayName.ifBlank { "LG Trader" },
+                email = email,
+                platform = "android"
+            )
+            val existing = docRef.get().await()
+            if (existing.exists()) {
+                docRef.update(profile.toUpdateMap()).await()
+            } else {
+                docRef.set(profile.toCreateMap()).await()
             }
         }
     }
@@ -127,22 +137,14 @@ class CloudSyncRepository(
             .document(uid)
             .collection("portfolios")
             .document(PORTFOLIO_DOC_ID)
-        return AccountCloudWrites.run {
-            try {
-                requireUserId(uid)
-                val owned = snapshot.copy(userId = uid, sourceDevice = "android")
-                val existing = docRef.get().await()
-                if (existing.exists()) {
-                    docRef.update(owned.toUpdateMap()).await()
-                } else {
-                    docRef.set(owned.toCreateMap()).await()
-                }
-                Result.success(Unit)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                handleFirestoreError(e, OperationType.WRITE, docRef.path)
-                Result.failure(e)
+        return runCloudMutation(docRef.path, OperationType.WRITE) {
+            requireUserId(uid)
+            val owned = snapshot.copy(userId = uid, sourceDevice = "android")
+            val existing = docRef.get().await()
+            if (existing.exists()) {
+                docRef.update(owned.toUpdateMap()).await()
+            } else {
+                docRef.set(owned.toCreateMap()).await()
             }
         }
     }
@@ -159,22 +161,14 @@ class CloudSyncRepository(
             .document(uid)
             .collection("alerts")
             .document(safeId)
-        return AccountCloudWrites.run {
-            try {
-                requireUserId(uid)
-                val owned = alert.copy(userId = uid)
-                val existing = docRef.get().await()
-                if (existing.exists()) {
-                    docRef.update(owned.toUpdateMap()).await()
-                } else {
-                    docRef.set(owned.toCreateMap()).await()
-                }
-                Result.success(Unit)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                handleFirestoreError(e, OperationType.WRITE, docRef.path)
-                Result.failure(e)
+        return runCloudMutation(docRef.path, OperationType.WRITE) {
+            requireUserId(uid)
+            val owned = alert.copy(userId = uid)
+            val existing = docRef.get().await()
+            if (existing.exists()) {
+                docRef.update(owned.toUpdateMap()).await()
+            } else {
+                docRef.set(owned.toCreateMap()).await()
             }
         }
     }
@@ -186,17 +180,9 @@ class CloudSyncRepository(
             .document(uid)
             .collection("alerts")
             .document(alertId)
-        return AccountCloudWrites.run {
-            try {
-                requireUserId(uid)
-                docRef.delete().await()
-                Result.success(Unit)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                handleFirestoreError(e, OperationType.DELETE, docRef.path)
-                Result.failure(e)
-            }
+        return runCloudMutation(docRef.path, OperationType.DELETE) {
+            requireUserId(uid)
+            docRef.delete().await()
         }
     }
 
@@ -212,22 +198,14 @@ class CloudSyncRepository(
             .document(uid)
             .collection("strategies")
             .document(safeId)
-        return AccountCloudWrites.run {
-            try {
-                requireUserId(uid)
-                val owned = rule.copy(userId = uid)
-                val existing = docRef.get().await()
-                if (existing.exists()) {
-                    docRef.update(owned.toUpdateMap()).await()
-                } else {
-                    docRef.set(owned.toCreateMap()).await()
-                }
-                Result.success(Unit)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                handleFirestoreError(e, OperationType.WRITE, docRef.path)
-                Result.failure(e)
+        return runCloudMutation(docRef.path, OperationType.WRITE) {
+            requireUserId(uid)
+            val owned = rule.copy(userId = uid)
+            val existing = docRef.get().await()
+            if (existing.exists()) {
+                docRef.update(owned.toUpdateMap()).await()
+            } else {
+                docRef.set(owned.toCreateMap()).await()
             }
         }
     }
@@ -239,17 +217,9 @@ class CloudSyncRepository(
             .document(uid)
             .collection("strategies")
             .document(ruleId)
-        return AccountCloudWrites.run {
-            try {
-                requireUserId(uid)
-                docRef.delete().await()
-                Result.success(Unit)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                handleFirestoreError(e, OperationType.DELETE, docRef.path)
-                Result.failure(e)
-            }
+        return runCloudMutation(docRef.path, OperationType.DELETE) {
+            requireUserId(uid)
+            docRef.delete().await()
         }
     }
 
@@ -279,22 +249,14 @@ class CloudSyncRepository(
             .document(uid)
             .collection("watchlists")
             .document(safeId)
-        return AccountCloudWrites.run {
-            try {
-                requireUserId(uid)
-                val owned = watchlist.copy(userId = uid)
-                val existing = docRef.get().await()
-                if (existing.exists()) {
-                    docRef.update(owned.toUpdateMap()).await()
-                } else {
-                    docRef.set(owned.toCreateMap()).await()
-                }
-                Result.success(Unit)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                handleFirestoreError(e, OperationType.WRITE, docRef.path)
-                Result.failure(e)
+        return runCloudMutation(docRef.path, OperationType.WRITE) {
+            requireUserId(uid)
+            val owned = watchlist.copy(userId = uid)
+            val existing = docRef.get().await()
+            if (existing.exists()) {
+                docRef.update(owned.toUpdateMap()).await()
+            } else {
+                docRef.set(owned.toCreateMap()).await()
             }
         }
     }
@@ -306,17 +268,9 @@ class CloudSyncRepository(
             .document(uid)
             .collection("watchlists")
             .document(watchlistId)
-        return AccountCloudWrites.run {
-            try {
-                requireUserId(uid)
-                docRef.delete().await()
-                Result.success(Unit)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                handleFirestoreError(e, OperationType.DELETE, docRef.path)
-                Result.failure(e)
-            }
+        return runCloudMutation(docRef.path, OperationType.DELETE) {
+            requireUserId(uid)
+            docRef.delete().await()
         }
     }
 

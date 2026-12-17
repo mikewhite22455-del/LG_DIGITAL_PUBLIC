@@ -25,10 +25,13 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 
 private const val AUTH_TAG = "Auth"
+
+internal val authSignInMutex = Mutex()
 
 fun FirebaseAuth.authStateFlow(): Flow<FirebaseUser?> = callbackFlow {
     val listener = FirebaseAuth.AuthStateListener { firebaseAuth ->
@@ -94,12 +97,23 @@ suspend fun attemptAutoSignIn(
         ) {
             val googleCred = GoogleIdTokenCredential.createFrom(credential.data)
             val firebaseCred = GoogleAuthProvider.getCredential(googleCred.idToken, null)
-            if (AccountDeletionRecovery.automaticSignInDisabled(context) || AccountDeletionRecovery.isAttemptActive()) {
+            if (!authSignInMutex.tryLock()) {
                 onNoSavedAccount()
                 return
             }
-            val authResult = Firebase.auth.signInWithCredential(firebaseCred).await()
-            authResult.user?.let(onSignedIn)
+            try {
+                if (Firebase.auth.currentUser != null ||
+                    AccountDeletionRecovery.automaticSignInDisabled(context) ||
+                    AccountDeletionRecovery.isAttemptActive()
+                ) {
+                    if (Firebase.auth.currentUser == null) onNoSavedAccount()
+                    return
+                }
+                val authResult = Firebase.auth.signInWithCredential(firebaseCred).await()
+                authResult.user?.let(onSignedIn)
+            } finally {
+                authSignInMutex.unlock()
+            }
         } else {
             onNoSavedAccount()
         }
