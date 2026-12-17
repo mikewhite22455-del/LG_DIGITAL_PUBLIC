@@ -104,7 +104,9 @@ fun SecureSettingsScreen(
     accountDeletionState: AccountDeletionUiState = AccountDeletionUiState(),
     reauthenticationUsesPassword: Boolean = false,
     isReauthenticating: Boolean = false,
-    onReauthenticateForDeletion: (String?) -> Unit = {}
+    onReauthenticateForDeletion: (String?) -> Unit = {},
+    needsSignOutForLocalCleanup: Boolean = false,
+    onSignOutForLocalCleanup: () -> Unit = {}
 ) {
     BackHandler { if (!accountDeletionState.isRunning && !isReauthenticating) onClose() }
 
@@ -597,6 +599,20 @@ fun SecureSettingsScreen(
                                     Text("DONE")
                                 }
                             }
+                            if (needsSignOutForLocalCleanup) {
+                                Text(
+                                    text = "A different account is signed in. Sign out of it to finish the earlier local cleanup. This does not delete that account.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = LgColors.InkPrimary
+                                )
+                                OutlinedButton(
+                                    onClick = onSignOutForLocalCleanup,
+                                    enabled = !accountDeletionState.isRunning && !isReauthenticating,
+                                    modifier = Modifier.fillMaxWidth().testTag("account_deletion_sign_out_current")
+                                ) {
+                                    Text(if (isReauthenticating) "SIGNING OUT…" else "SIGN OUT CURRENT ACCOUNT")
+                                }
+                            }
                             if (accountDeletionState.requiresReauthentication) {
                                 OutlinedButton(
                                     onClick = {
@@ -612,7 +628,8 @@ fun SecureSettingsScreen(
                             Button(
                                 onClick = { showDeleteAccountDialog = true },
                                 enabled = !accountDeletionState.isRunning && !isReauthenticating &&
-                                    !accountDeletionState.requiresReauthentication && !accountDeletionState.completed,
+                                    !accountDeletionState.requiresReauthentication && !accountDeletionState.completed &&
+                                    !needsSignOutForLocalCleanup,
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = LgColors.Crimson.copy(alpha = 0.2f),
                                     contentColor = LgColors.Crimson

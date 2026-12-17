@@ -5502,6 +5502,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (_accountDeletionState.value.completed) _accountDeletionState.value = AccountDeletionUiState()
     }
 
+    fun onLocalCleanupAccountSignedOut(result: Result<Unit>) {
+        _accountDeletionState.update {
+            it.copy(message = if (result.isSuccess) {
+                "Signed out. Choose Retry Local Cleanup to finish the earlier deletion."
+            } else {
+                "Sign-out could not be confirmed. Retry signing out of the current account. This action did not delete a cloud account."
+            })
+        }
+    }
+
     private fun currentFirebaseUserId(): String? {
         val ctx = getApplication<Application>().applicationContext
         return if (com.google.firebase.FirebaseApp.getApps(ctx).isEmpty()) null

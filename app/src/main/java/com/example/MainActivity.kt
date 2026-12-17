@@ -645,6 +645,32 @@ fun LgDigitalAppShell(
             accountDeletionState = accountDeletionState,
             reauthenticationUsesPassword = isPasswordSession(firebaseUser),
             isReauthenticating = isDeletionReauthenticating,
+            needsSignOutForLocalCleanup = accountDeletionState.retryLocalCleanup && firebaseUser != null &&
+                firebaseUser?.uid != accountDeletionState.userId,
+            onSignOutForLocalCleanup = {
+                val currentUid = firebaseUser?.uid
+                if (!isDeletionReauthenticating && currentUid != null) {
+                    isDeletionReauthenticating = true
+                    appScope.launch {
+                        try {
+                            val result = try {
+                                // This action signs out only the account the user explicitly selected here.
+                                com.example.core.signOutAfterAccountDeletion(context, currentUid)
+                                memberSession = null
+                                MemberSessionPrefs.clear(context)
+                                Result.success(Unit)
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (e: Exception) {
+                                Result.failure<Unit>(e)
+                            }
+                            viewModel.onLocalCleanupAccountSignedOut(result)
+                        } finally {
+                            isDeletionReauthenticating = false
+                        }
+                    }
+                }
+            },
             onReauthenticateForDeletion = { password ->
                 val uid = accountDeletionState.userId ?: firebaseUser?.uid
                 if (!isDeletionReauthenticating && uid != null) {
