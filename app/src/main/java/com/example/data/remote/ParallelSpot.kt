@@ -48,11 +48,11 @@ internal interface SpotPort {
 }
 internal data class QuoteLimits(val order: D?, val daily: D?, val feeRate: D) {
     companion object {
-        fun full(feeRate: D) = QuoteLimits(null,null,feeRate)
+        fun noDailyCap(feeRate: D) = QuoteLimits(null,null,feeRate)
     }
-    val uncapped get() = order == null && daily == null
+    val withoutFixedCaps get() = order == null && daily == null
     init {
-        require(uncapped || (order != null && daily != null && order.signum() > 0 && daily >= order))
+        require(withoutFixedCaps || (order != null && daily != null && order.signum() > 0 && daily >= order))
         require(feeRate >= D.ZERO && feeRate < D.ONE)
     }
 }
@@ -170,14 +170,17 @@ internal class ParallelSpot(
                                         state.put("high:$q",high.toPlainString())
                                         if (equity<=high*(D.ONE-s.drawdownPct.movePointLeft(2))) continue
                                     }
-                                    val available = if (rules.uncapped) free else minOf(
+                                    val available = if (rules.withoutFixedCaps) free else minOf(
                                         free * D("0.95"),requireNotNull(rules.order),
                                         requireNotNull(rules.daily)-state.amount(dayKey(s)))
-                                    val eligible = if (rules.uncapped) ranked.count { candidate ->
+                                    val eligible = if (rules.withoutFixedCaps) ranked.count { candidate ->
                                         candidate.venue==port.venue && candidate.action==Action.BUY && !candidate.observeOnly &&
                                             candidate.fiat==s.fiat && state.amount(positionKey(candidate)).signum()==0
                                     }.coerceIn(1,s.maxPositions.coerceAtLeast(1)) else 1
-                                    val budget = minOf(available,s.requested ?: available).divide(D(eligible),24,DOWN)
+                                    val allocated = minOf(available,s.requested ?: available).divide(D(eligible),24,DOWN)
+                                    // Hard per-buy ceiling in this venue's selected quote currency.
+                                    // The lot calculation reserves the preflight fee estimate inside this ceiling.
+                                    val budget = minOf(allocated, free.divide(D("2")))
                                     if (budget <= D.ZERO) continue
                                     budget.divide(stepCost*(D.ONE+rules.feeRate),0,DOWN)*s.step
                                 } else {

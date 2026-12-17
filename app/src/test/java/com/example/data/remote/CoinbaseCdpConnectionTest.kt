@@ -128,53 +128,32 @@ class CoinbaseCdpConnectionTest {
     }
 
     @Test
-    fun cdpEcdsaKeysSignLiveMarketOrdersAndStaticBearerStaysReadOnly() = runBlocking {
+    fun cdpSignsRequestScopedFixtureTokensButDebugBuildCannotSubmitOrders() = runBlocking {
         val requests = mutableListOf<Request>()
-        val client = httpClient(requests) { req ->
-            when {
-                req.method == "POST" && req.url.encodedPath == "/api/v3/brokerage/orders" ->
-                    200 to """{"success":true,"success_response":{"order_id":"cb-ord-9001"}}"""
-                req.method == "GET" && req.url.encodedPath == "/api/v3/brokerage/orders/historical/cb-ord-9001" ->
-                    200 to """{"order":{"order_id":"cb-ord-9001","filled_size":"0.0005","filled_value":"42.50","average_filled_price":"85000.0"}}"""
-                else -> error("Unexpected Coinbase request: ${req.method} ${req.url}")
-            }
-        }
-        assertFalse(client.isReadOnlyRoute(LiveExecutionRoute.COINBASE_DIRECT, stored()))
+        val client = httpClient(requests) { error("Trading lock must reject before HTTP") }
+        val cdp = stored()
         val staticBearer = EncryptedExchangeCredentials(coinbaseApiKey = name, coinbaseApiSecret = "eyJ.static.token")
+        assertFalse(client.isReadOnlyRoute(LiveExecutionRoute.COINBASE_DIRECT, cdp))
         assertTrue(client.isReadOnlyRoute(LiveExecutionRoute.COINBASE_DIRECT, staticBearer))
 
-        val cdpStatus = client.getConnectorStatuses(stored())
-            .first { it.route == LiveExecutionRoute.COINBASE_DIRECT }
-        assertTrue(cdpStatus.isConfigured)
-        assertFalse(cdpStatus.isReadOnly)
-        assertTrue(cdpStatus.supportsLiveAutopilot)
-
-        if (!ReviewTrading.enabled) {
-            val blocked = client.executeLiveOrder(
-                LiveExecutionRoute.COINBASE_DIRECT, ConnectedExchange.COINBASE, "BTC", true, 42.50, 85000.0,
-                "autopilot_test", stored()
-            )
-            assertTrue(blocked.exceptionOrNull()?.message.orEmpty().contains("Live trading disabled"))
-            assertTrue(requests.isEmpty())
-            return@runBlocking
+        for (uri in listOf(
+            "POST api.coinbase.com/api/v3/brokerage/orders",
+            "GET api.coinbase.com/api/v3/brokerage/orders/historical/fixture-order"
+        )) {
+            val token = CoinbaseCdpJwt.requestToken(name, cdp.coinbaseApiSecret, uri)
+            assertEquals(uri, verifySignature(token).second.getString("uri"))
         }
 
-        val liveReceipt = client.executeLiveOrder(
-            LiveExecutionRoute.COINBASE_DIRECT, ConnectedExchange.COINBASE, "BTC", true, 42.50, 85000.0,
-            "autopilot_test", stored()
-        ).getOrThrow()
-        assertEquals("cb-ord-9001", liveReceipt.exchangeOrderId)
-        assertEquals(0.0005, liveReceipt.filledQuantity ?: 0.0, 1e-8)
-        assertEquals(85000.0, liveReceipt.fillPriceUsd ?: 0.0, 0.01)
-        assertEquals(2, requests.size)
-        assertEquals("POST api.coinbase.com/api/v3/brokerage/orders", verifySignature(bearer(requests[0])).second.getString("uri"))
-        assertEquals("GET api.coinbase.com/api/v3/brokerage/orders/historical/cb-ord-9001", verifySignature(bearer(requests[1])).second.getString("uri"))
-
-        val staticResult = client.executeLiveOrder(
-            LiveExecutionRoute.COINBASE_DIRECT, ConnectedExchange.COINBASE, "BTC", true, 25.0, 85000.0,
-            "fixture", staticBearer
-        )
-        assertTrue(staticResult.exceptionOrNull()?.message.orEmpty().contains("balance reads only"))
+        for (credentials in listOf(cdp, staticBearer)) {
+            val attempt = client.executeLiveOrder(
+                LiveExecutionRoute.COINBASE_DIRECT, ConnectedExchange.COINBASE, "BTC", true, 42.50, 85000.0,
+                "autopilot_test", credentials
+            )
+            val failure = attempt.exceptionOrNull()
+            assertTrue(failure is IllegalStateException)
+            assertEquals("Live trading disabled in this build.", failure?.message)
+        }
+        assertTrue("No order or lookup request may leave a locked build", requests.isEmpty())
     }
 
     private fun newKey(name: String) = KeyPairGenerator.getInstance("EC").run {

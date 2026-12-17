@@ -19,7 +19,7 @@ internal class SpotPlan(
             it.step>D.ZERO && it.minSize>D.ZERO && it.minCost>=D.ZERO })
         require(fee >= D.ZERO && fee < D.ONE)
     }
-    val limits = markets.associate { it.quote to QuoteLimits.full(fee) }
+    val limits = markets.associate { it.quote to QuoteLimits.noDailyCap(fee) }
     fun cadSession() = SpotPlan(venue,binding,markets.filter { it.quote==Fiat.CAD },
         funds,fee,portfolio,oms,account,products)
     fun summary():String {

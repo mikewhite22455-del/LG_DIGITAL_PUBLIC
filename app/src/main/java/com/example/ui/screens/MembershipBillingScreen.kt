@@ -237,7 +237,9 @@ fun MembershipBillingScreen(
     onSubscribe: (MembershipTier, BillingCycle) -> Unit,
     onRestorePurchases: () -> Unit,
     onRetryConnection: () -> Unit,
-    onClose: () -> Unit
+    onClose: () -> Unit,
+    complimentaryTier: MembershipTier? = null,
+    reviewSession: Boolean = false
 ) {
     BackHandler { onClose() }
 
@@ -258,6 +260,9 @@ fun MembershipBillingScreen(
     }
     var activeLegalDialogTab by remember { mutableStateOf<LegalDisclosureTab?>(null) }
 
+    val coveredByComplimentaryAccess = complimentaryTier != null &&
+        selectedTier in listOf(MembershipTier.PRO, MembershipTier.ELITE) &&
+        selectedTier.ordinal <= complimentaryTier.ordinal
     val selectedOffer = billingState.availableOffers[SubscriptionPlanKey(selectedTier, selectedCycle)]
     val selectedOneTimeOffer = billingState.availableOneTimeOffers[selectedTier]
     val isCurrentActiveSelection = when {
@@ -297,6 +302,14 @@ fun MembershipBillingScreen(
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
+                    if (complimentaryTier != null) {
+                        item {
+                            Text(
+                                text = "Complimentary ${complimentaryTier.title} access. This grant does not start, change, or cancel a Google Play subscription.",
+                                color = LgColors.Turquoise
+                            )
+                        }
+                    }
                     // Header Bar
                     item {
                         Row(
@@ -698,6 +711,7 @@ fun MembershipBillingScreen(
                             }
 
                             val ctaText = when {
+                                reviewSession -> "PURCHASES DISABLED IN REVIEW MODE"
                                 billingState.isPurchaseInProgress -> "OPENING GOOGLE PLAY..."
                                 selectedTier == MembershipTier.STARTER -> "CONTINUE WITH STARTER (FREE)"
                                 selectedTier == MembershipTier.FOUNDER && billingState.isLifetimeOwned ->
@@ -709,6 +723,7 @@ fun MembershipBillingScreen(
                                 billingState.isLifetimeOwned ->
                                     "LIFETIME FOUNDER PASS ALREADY UNLOCKED"
                                 isCurrentActiveSelection -> "ACTIVE GOOGLE PLAY SUBSCRIPTION"
+                                coveredByComplimentaryAccess -> "INCLUDED IN COMPLIMENTARY ACCESS"
                                 billingState.activeTier != MembershipTier.STARTER ->
                                     "SWITCH TO ${selectedTier.title.uppercase()} VIA PLAY"
                                 selectedOffer != null ->
@@ -720,7 +735,7 @@ fun MembershipBillingScreen(
                             GoldMetallicButton(
                                 text = ctaText,
                                 enabled = !billingState.isPurchaseInProgress &&
-                                    !isCurrentActiveSelection &&
+                                    !reviewSession && !isCurrentActiveSelection && !coveredByComplimentaryAccess &&
                                     !(billingState.isLifetimeOwned && selectedTier != MembershipTier.STARTER),
                                 onClick = {
                                     if (selectedTier == MembershipTier.STARTER) {

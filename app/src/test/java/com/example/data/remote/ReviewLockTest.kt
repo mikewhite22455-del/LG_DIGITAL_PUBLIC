@@ -18,7 +18,16 @@ class ReviewLockTest {
     }
 
     @Test fun noSignedOrderCanLeaveAnyAdapter() {
-        val connections = SpotConnections { _, _ -> true }
+        assertAdaptersBlocked(SpotConnections { _, _ -> error("Trading lock must fire before transport authorization") })
+    }
+
+    @Test fun aSessionPermitCannotOverrideTheBuildLock() {
+        val connections = SpotConnections { _, _ -> error("Trading lock must fire before transport authorization") }
+            .permitOrders { _, _ -> error("Trading lock must fire before evaluating the session permit") }
+        assertAdaptersBlocked(connections)
+    }
+
+    private fun assertAdaptersBlocked(connections: SpotConnections) {
         val kraken = connections.kraken("fixture","fixture") { "1" }
         val coinbase = connections.coinbase("fixture","PRIVATE KEY","p")
         val ndax = connections.ndax("1","key","secret",1,2,mapOf("BTCCAD" to 5),emptyMap())
@@ -27,10 +36,10 @@ class ReviewLockTest {
             val signal = SpotSignal(port.venue,"BTC",Fiat.CAD,Action.BUY,1L,one,one,one,one,product,one)
             val error = assertThrows(IllegalStateException::class.java) {
                 kotlinx.coroutines.runBlocking {
-                    port.send(Ticket(signal,one,java.util.UUID.randomUUID().toString()))
+                    port.send(Ticket(signal,one,"00000000-0000-4000-8000-000000000001"))
                 }
             }
-            assertTrue(error.message.orEmpty().contains("Live trading disabled"))
+            assertEquals("Live trading disabled in this build.", error.message)
         }
     }
 }

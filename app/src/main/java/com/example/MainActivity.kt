@@ -105,6 +105,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -154,6 +155,13 @@ import com.example.ui.screens.MemberSessionPrefs
 import com.example.ui.screens.MembershipBillingPrefs
 import com.example.ui.screens.MembershipBillingScreen
 import com.example.ui.screens.MembershipTier
+import com.example.core.isPasswordSession
+import com.example.core.isVerifiedPlayReviewer
+import com.example.data.remote.ComplimentaryAccess
+import com.example.data.remote.ComplimentaryAccessPolicy
+import com.example.data.remote.ComplimentaryAccessRepository
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import com.example.ui.screens.WelcomeSignInScreen
 import com.example.ui.theme.AppThemePrefs
 import com.example.ui.theme.DropdownTabTextStyle
@@ -294,6 +302,7 @@ fun LgDigitalAppShell(
         attemptAutoSignIn(
             context = context,
             onSignedIn = { user ->
+                if (isPasswordSession(user)) return@attemptAutoSignIn
                 val synced = MemberSession(
                     displayName = user.displayName?.takeIf { it.isNotBlank() } ?: "LG Trader",
                     provider = "Google Cloud Sync",
@@ -307,6 +316,54 @@ fun LgDigitalAppShell(
     }
 
     var membershipProfile by remember { mutableStateOf(MembershipBillingPrefs.load(context)) }
+    val reviewSession = isPasswordSession(firebaseUser)
+    LaunchedEffect(firebaseUser?.uid) {
+        val user = firebaseUser
+        if (user != null && isPasswordSession(user)) {
+            val allowed = try {
+                kotlinx.coroutines.withTimeoutOrNull(10_000L) { isVerifiedPlayReviewer(user) } == true
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) { false }
+            if (!allowed && Firebase.auth.currentUser?.uid == user.uid) {
+                Firebase.auth.signOut()
+                MemberSessionPrefs.clear(context)
+                memberSession = null
+            }
+        }
+    }
+    val grantUid = firebaseUser?.takeIf { it.isEmailVerified }?.uid
+    var grant by remember(grantUid) { mutableStateOf<ComplimentaryAccess?>(null) }
+    val compRepo = remember(context, firebaseReady) {
+        if (firebaseReady) runCatching { ComplimentaryAccessRepository(context) }.getOrNull() else null
+    }
+    LaunchedEffect(lifecycleOwner, grantUid, compRepo) {
+        if (grantUid != null && compRepo != null) {
+            lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                try {
+                    while (true) {
+                        grant = try {
+                            kotlinx.coroutines.withTimeoutOrNull(5_000L) { compRepo.load(grantUid) }
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (_: Exception) {
+                            null
+                        }
+                        val remaining = grant?.expiresAtMs?.minus(System.currentTimeMillis())
+                        delay(remaining?.coerceIn(1L, 120_000L) ?: 120_000L)
+                        grant = null
+                    }
+                } finally {
+                    grant = null
+                }
+            }
+        }
+    }
+    val compTierId = grant?.let {
+        ComplimentaryAccessPolicy.eligibleTier(it.uid, grantUid, it.tier, it.expiresAtMs, System.currentTimeMillis())
+    }
+    val compTier = compTierId?.let { MembershipTier.fromId(it) }
+    val effectiveTier = MembershipTier.fromId(ComplimentaryAccessPolicy.effectiveTier(membershipProfile.tier.id, compTierId))
     val playBillingManager = remember(context) { PlayBillingManager(context) }
     val playBillingState by playBillingManager.state.collectAsStateWithLifecycle()
 
@@ -401,9 +458,11 @@ fun LgDigitalAppShell(
         if (showMembershipScreen) {
             MembershipBillingScreen(
                 currentProfile = membershipProfile,
+                complimentaryTier = compTier,
+                reviewSession = reviewSession,
                 billingState = playBillingState,
                 onSubscribe = { tier, cycle ->
-                    activity?.let { host ->
+                    if (!firebaseReady || !isPasswordSession(Firebase.auth.currentUser)) activity?.let { host ->
                         playBillingManager.launchSubscriptionPurchase(host, tier, cycle)
                     }
                 },
@@ -456,9 +515,11 @@ fun LgDigitalAppShell(
     if (showMembershipScreen) {
         MembershipBillingScreen(
             currentProfile = membershipProfile,
+            complimentaryTier = compTier,
+            reviewSession = reviewSession,
             billingState = playBillingState,
             onSubscribe = { tier, cycle ->
-                activity?.let { host ->
+                if (!firebaseReady || !isPasswordSession(Firebase.auth.currentUser)) activity?.let { host ->
                     playBillingManager.launchSubscriptionPurchase(host, tier, cycle)
                 }
             },
@@ -1318,7 +1379,7 @@ fun LgDigitalAppShell(
                             onAnalyzeResearch = viewModel::analyzeResearchCoin,
                             onSaveWatchlist = viewModel::saveToWatchlist,
                             onRefreshMining = viewModel::loadMiningQuotes,
-                            membershipTier = membershipProfile.tier,
+                            membershipTier = effectiveTier,
                             onOpenMembershipBilling = { showMembershipScreen = true },
                             onScanMarketplaceOptimizer = viewModel::scanMarketplaceOptimizer,
                             onSelectMiningProfile = viewModel::selectMiningProfile,

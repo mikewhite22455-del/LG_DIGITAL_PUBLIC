@@ -357,6 +357,9 @@ fun FloatingAiChatBoxSheet(
                             style = MaterialTheme.typography.bodySmall,
                             color = LgColors.InkPrimary
                         )
+                        if (!msg.isUser && !msg.isError && !msg.id.startsWith("welcome") && msg.text.isNotBlank()) {
+                            AiResponseReportButton("floating_advisor", msg.id, msg.text)
+                        }
                         if (msg.isError && !advisorState.isGenerating) {
                             TextButton(
                                 onClick = onRetryLastPrompt,
