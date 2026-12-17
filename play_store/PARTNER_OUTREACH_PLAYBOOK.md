@@ -5,7 +5,7 @@ Use `https://lg-digital.ca/partners` as your official business card whenever you
 ---
 
 ## 1. Exchange Broker / Affiliate Outreach Email
-**Best targets:** Kraken Affiliate/Broker, KuCoin Broker Program, Binance Link, Coinbase Affiliate, NDAX (Canada), Bull Bitcoin (Canada), Bitstamp.
+**Best targets:** Kraken Pro Affiliate/Broker, Coinbase Advanced Affiliate, NDAX Canada, Bull Bitcoin (Canada).
 
 > **Subject:** Partnership / Broker API Inquiry — LG Digital (Non-Custodial Android & Web Desk)
 >
@@ -115,14 +115,14 @@ Use `https://lg-digital.ca/partners` as your official business card whenever you
 ## 5. Free Ecosystem Directory Submission Blurb
 **Best targets:** Kaspa Ecosystem Directory (`kaspa.org`), CoinGecko Tools / Portfolio Directory, Product Hunt, Bitcoin & Crypto Subreddits (check each sub's self-promo rules first).
 
-> **LG Digital (`lg-digital.ca`)** — Non-custodial Android + web crypto trading desk & ASIC profitability hub. Start risk-free in Paper Mode with live multi-venue quotes (including BTC, ETH, SOL, KAS, LTC, DOGE), connect 8 exchanges (Kraken Pro, Coinbase Advanced, KuCoin, Bitstamp, Binance Spot, Gemini, NDAX Canada, and non-custodial dYdX v4) via trade-only AES-256 encrypted API keys (Withdrawals OFF), arm Exit-Only Drawdown Lock, export 1-tap CSV tax ledgers, and calculate live ASIC kWh returns.
+> **LG Digital (`lg-digital.ca`)** — Non-custodial Android + web crypto trading desk & ASIC profitability hub. Start risk-free in Paper Mode with live multi-venue quotes (including BTC, ETH, SOL, KAS, LTC, DOGE), connect 3 direct spot exchanges (Kraken Pro, Coinbase Advanced, and NDAX Canada) via trade-only AES-256 encrypted API keys (Withdrawals OFF), arm Exit-Only Drawdown Lock, export 1-tap CSV tax ledgers, and calculate live ASIC kWh returns.
 
 ---
 
 ## 6. Fast 14-Day Outreach Routine
 - **Days 1–3 (Quickest Approvals):** Apply to **Koinly, CoinTracker, Awaken Tax, Tangem, Ledger, Trezor, Coinkite, Proton, TradingView**, and **Braiins / HiveOS**. Paste approved links into hosting env vars / app secrets.
-- **Days 4–7 (Canadian & Mining Focus):** Email **NDAX, Bull Bitcoin, Luxor, D-Central Technologies, Compass Mining, Simple Mining**, and **NiceHash BD** (`info@nicehash.com`) linking to `https://lg-digital.ca/partners` + `/hashrate-lab`.
-- **Days 8–10 (Exchange Broker Programs):** Submit **Kraken**, **KuCoin Broker**, and **Binance Link** partner applications referencing your live Android app and `https://lg-digital.ca/partners`.
+- **Days 4–7 (Canadian & Mining Focus):** Email **NDAX Canada, Bull Bitcoin, Luxor, D-Central Technologies, Compass Mining, Simple Mining**, and **NiceHash BD** (`info@nicehash.com`) linking to `https://lg-digital.ca/partners` + `/hashrate-lab`.
+- **Days 8–10 (Exchange Broker & Affiliate Programs):** Submit **Kraken Pro**, **Coinbase Advanced**, and **NDAX Canada** partner applications referencing your live Android app and `https://lg-digital.ca/partners`.
 - **Days 11–14 (Community Visibility):** Submit LG Digital to the **Kaspa Ecosystem Directory** and post your first 3 Shorts/TikToks tagging `lg-digital.ca/links?utm_source=youtube&utm_campaign=partner_launch`, then track clicks in `lg-digital.ca/owner`.
 
 ---

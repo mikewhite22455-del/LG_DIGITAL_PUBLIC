@@ -351,7 +351,7 @@ test("compliance pages, SEO files, healthz, security headers, and Kraken Pro liv
     assert.equal(health.headers.get("referrer-policy"), "strict-origin-when-cross-origin");
     const healthBody = await health.json();
     assert.equal(healthBody.status, "ok");
-    assert.equal(healthBody.version, "2.5.20");
+    assert.equal(healthBody.version, "2.5.21");
 
     for (const route of ["/privacy", "/terms", "/delete-account", "/how-it-works", "/how-it-works.html", "/links", "/links.html", "/links.js", "/share", "/share.html", "/share.js", "/enterprise", "/enterprise.html", "/enterprise.js", "/partners", "/partners.html", "/partners.js", "/tools", "/tools.html", "/tools.js", "/screen-recorder.js", "/screen-recorder.mjs", "/hashrate-lab", "/hashrate-lab.html", "/hashrate-lab.js", "/hashrate-lab.mjs", "/mining-hub-live.mjs", "/nicehash-public.mjs", "/assets/nicehash-logo.svg", "/assets/mining-circuit-circle.jpg", "/assets/lg-turquoise-circuit-background-v1.webp", "/assets/lg-coin.png", "/assets/android/lg_digital_emblem.png", "/assets/android/orbitron.ttf", "/assets/brand-art/command-portrait.webp", "/assets/brand-art/mining-racks.webp", "/assets/og-share-card.png", "/assets/lg-digital-share-hero.webp", "/assets/lg-digital-share-square.png", "/assets/screenshots/01_live_telemetry_scanner.webp", "/assets/screenshots/08_adaptive_miner_nicehash.webp", "/owner", "/owner.html", "/owner.js", "/lead-funnel.js", "/analytics.js", "/walkthrough-player.js", "/affiliates.js", "/legal.js", "/firebase-app-check.js", "/firebase-ai-chat.js", "/api/firebase-web-config", "/robots.txt", "/sitemap.xml"]) {
       const res = await fetch(`${base}${route}`);
@@ -442,7 +442,7 @@ test("compliance pages, SEO files, healthz, security headers, and Kraken Pro liv
     assert.equal(affBody.founderPassUrl, "https://buy.stripe.com/lg-digital-founder-lifetime");
     assert.equal(affBody.playStoreUrl, "https://play.google.com/store/apps/details?id=com.aistudio.lgdigital.kxrmqp");
     assert.equal(affBody.androidApkUrl, "https://github.com/mikewhite22455-del/LG_DIGITAL_PUBLIC/releases/download/v2.5.20/LG-Digital-2.5.20.apk");
-    assert.equal(affBody.appVersion, "2.5.20");
+    assert.equal(affBody.appVersion, "2.5.21");
     const homepage = await (await fetch(base)).text();
     assert.ok(!homepage.includes(affBody.androidApkUrl));
     assert.match(homepage, /INSTALLER PENDING/);

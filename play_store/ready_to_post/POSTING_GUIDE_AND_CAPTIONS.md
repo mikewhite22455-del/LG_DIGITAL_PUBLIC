@@ -6,30 +6,27 @@ Everything is grouped in one folder (`play_store/ready_to_post/`) so you can upl
 
 ## 1. Folder Contents
 
-### Brand Graphics (`brand/`)
-- `app_icon_512x512.png` — Official 512×512 Google Play Store icon (full centered 3D LG Coin, safe-zone padded so nothing clips).
-- `feature_graphic_1024x500.png` — Official 1024×500 Google Play Store feature graphic.
+### Brand Graphics (`play_store/`)
+- `play_store/app_icon_512x512.png` — Official 512×512 Google Play Store icon (full centered 3D LG Coin + glow, safe-zone padded so nothing clips).
+- `play_store/feature_graphic_1024x500.png` — Official 1024×500 Google Play Store feature graphic built from your master LG Digital hero artwork.
 
-### Grouped Screenshots (`screenshots/`)
-- `01_live_telemetry_scanner_1080x1920.png` — Live Market Telemetry & Scanner Radar
-- `02_live_spot_markets_1080x1920.png` — Live Spot Markets & Sparklines
-- `03_autopilot_risk_controls_1080x1920.png` — Adaptive Autopilot & Automated Risk Controls
-- `04_paper_portfolio_analytics_1080x1920.png` — Paper Portfolio, RSI, Bollinger Bands & Volatility Score
-- `05_beginner_5_step_guide_1080x1920.png` — Beginner's 5-Step Start-Here Guide
-- `06_adaptive_miner_nicehash_1080x1920.png` — Adaptive Miner & Built-In NiceHash Portal
-- `07_aes256_hardware_vault_1080x1920.png` — AES-256 Hardware Vault (Withdrawals OFF)
-- `LG_Digital_All_Screenshots_Collage_1920x1080.png` — **All-in-One Widescreen Showcase** (for Facebook, X, LinkedIn, YouTube Community, Website)
-- `LG_Digital_All_Screenshots_Poster_1080x1350.png` — **All-in-One 4:5 Portrait Poster** (for Instagram Feed & Facebook Mobile)
+### Social & Paid Ad Suite (`play_store/ready_to_post/ads/`)
+- `lg_digital_master_16x9.png` — Original 1672×941 widescreen master artwork.
+- `lg_digital_ad_landscape_1920x1080.png` — 16:9 Landscape Ad (YouTube, Google Display, X, Facebook, LinkedIn).
+- `lg_digital_ad_square_1080x1080.png` — 1:1 Square Feed Ad (Instagram Feed, Facebook Feed, Google App Campaigns).
+- `lg_digital_ad_story_1080x1920.png` — 9:16 Vertical Ad (Instagram Stories/Reels, Facebook Stories, TikTok, YouTube Shorts, Google App Campaigns — safe-zone aware).
+- `lg_digital_banner_x_1500x500.png` — 3:1 Channel Cover (X / Twitter Header & Facebook Page Cover).
+- `lg_digital_banner_youtube_2560x1440.png` — YouTube Channel Banner (centered inside YouTube's cross-device safe zone).
 
-### Autopilot Demo Videos (`video/`)
-- `LG_Digital_Autopilot_Shorts_1080x1920.mp4` — **9:16 Vertical Video** (YouTube Shorts, Instagram Reels, TikTok, Facebook Reels)
-- `LG_Digital_Autopilot_Landscape_1920x1080.mp4` — **16:9 Widescreen Video** (YouTube, Google Play Promo Video, X, Facebook)
+### Autopilot Demo Videos (`play_store/ready_to_post/video/`)
+- `LG_Digital_Autopilot_Shorts_1080x1920.mp4` — **9:16 Vertical Video** (YouTube Shorts, Instagram Reels, TikTok, Facebook Reels).
+- `LG_Digital_Autopilot_Landscape_1920x1080.mp4` — **16:9 Widescreen Video** (YouTube, Google Play Promo Video, X, Facebook).
 
 ---
 
 ## 2. Copy-Paste Post Captions
 
-### YouTube Shorts / Instagram Reels / TikTok (pair with `LG_Digital_Autopilot_Shorts_1080x1920.mp4`)
+### YouTube Shorts / Instagram Reels / TikTok (pair with `lg_digital_ad_story_1080x1920.png` or `LG_Digital_Autopilot_Shorts_1080x1920.mp4`)
 ```text
 LG Digital v2.5.21 is here — Adaptive Autopilot for Kraken Pro, Coinbase Advanced & NDAX Canada.
 
@@ -37,14 +34,14 @@ Start risk-free in Paper Mode, test your stop-loss, trailing stops, and Exit-Onl
 
 Plus Adaptive Miner & built-in NiceHash portal for remote rig monitoring.
 
-Try it free or download Android v2.5.21:
+Try it free on Android & Web:
 https://lg-digital.ca
 
-Non-custodial software tool. Not financial advice.
-#LGDigital #CryptoAutopilot #Kraken #Coinbase #NDAX #CryptoCanada #CryptoTools #NiceHash
+Non-custodial software tool. Not financial advice. Crypto involves risk of loss.
+#LGDigital #CryptoAutopilot #KrakenPro #CoinbaseAdvanced #NDAX #CryptoCanada #CryptoTools #NiceHash
 ```
 
-### Facebook / X / LinkedIn Carousel or Collage Post (pair with `LG_Digital_All_Screenshots_Collage_1920x1080.png` or `01`–`07`)
+### Facebook / Instagram Feed / X / LinkedIn Post (pair with `lg_digital_ad_square_1080x1080.png` or `lg_digital_ad_landscape_1920x1080.png`)
 ```text
 LG Digital v2.5.21 is live on Android & Web.
 
@@ -53,14 +50,23 @@ LG Digital v2.5.21 is live on Android & Web.
 • 100% Non-Custodial — Trade-Only API keys (Withdrawals OFF) encrypted locally in Android Keystore AES-256
 • Adaptive Miner — Remote ASIC/pool analytics, kWh calculator & NiceHash portal (zero on-device mining)
 
-Explore the desk or grab Android v2.5.21: https://lg-digital.ca
+Explore the desk or try Paper Mode free: https://lg-digital.ca
 Contact: lyle.gough@lg-digital.ca (Seal It Inc., Canada)
 
-Software tool only — not financial advice.
+Non-custodial software tool only — not financial advice. Crypto involves risk of loss.
 ```
 
+### Google App Campaigns (Play Store Paid Installs — Policy-Compliant Copy)
+- **Headlines (≤30 chars):** `LG Digital Crypto Risk Desk` · `Paper Trade Crypto Live Free` · `Kraken, Coinbase & NDAX App` · `Trade-Only API. Zero Custody.` · `Stop-Loss & Drawdown Guard`
+- **Descriptions (≤90 chars):**
+  - `Non-custodial crypto portfolio & risk desk. Practice free in Paper Mode on Android.`
+  - `Connect Kraken Pro, Coinbase Advanced & NDAX with trade-only keys. Withdrawals OFF.`
+  - `Arm stop-loss, trailing stops & exit-only drawdown lock. AES-256 encrypted on-device.`
+  - `Live spot quotes, AI market briefings, CSV export & ASIC calculators in one app.`
+- **Target:** 18+ only · Canada & US first · Android devices.
+
 ### Google Play Console Upload Order
-1. **App Icon:** `brand/app_icon_512x512.png`
-2. **Feature Graphic:** `brand/feature_graphic_1024x500.png`
-3. **Phone Screenshots (in exact order):** `screenshots/01_...` through `screenshots/07_...`
+1. **App Icon:** `play_store/app_icon_512x512.png`
+2. **Feature Graphic:** `play_store/feature_graphic_1024x500.png`
+3. **Phone Screenshots:** `play_store/screenshots/framed/` (remember to retake Screenshot #4 showing the 3 supported exchanges — do not upload old 8-exchange screenshots).
 4. **Optional Promo Video:** Upload `video/LG_Digital_Autopilot_Landscape_1920x1080.mp4` to your YouTube channel and paste the YouTube URL into Play Console → Main store listing → Video.

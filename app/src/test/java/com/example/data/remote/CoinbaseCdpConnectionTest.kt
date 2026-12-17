@@ -151,7 +151,7 @@ class CoinbaseCdpConnectionTest {
             )
             val failure = attempt.exceptionOrNull()
             assertTrue(failure is IllegalStateException)
-            assertEquals("Live trading is disabled in this build.", failure?.message)
+            assertEquals("Live trading disabled in this build.", failure?.message)
         }
         assertTrue("No order or lookup request may leave a locked build", requests.isEmpty())
     }
