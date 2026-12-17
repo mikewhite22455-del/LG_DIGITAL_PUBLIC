@@ -59,7 +59,7 @@ class NdaxConnectionTest {
         )
         val failure = attempt.exceptionOrNull()
         assertTrue(failure is IllegalStateException)
-        assertEquals("Live trading disabled in this build.", failure?.message)
+        assertEquals("Live trading is disabled in this build.", failure?.message)
         assertEquals(0, socket.connects)
         assertTrue("No authentication or order command may be emitted", socket.calls.isEmpty())
     }

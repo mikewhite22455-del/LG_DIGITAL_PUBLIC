@@ -261,6 +261,13 @@ internal class ParallelSpot(
     private fun persist(file:File, data:JSONObject) {
         val tmp = File(file.parentFile,file.name+".tmp")
         tmp.outputStream().use { it.write(data.toString().toByteArray()); it.fd.sync() }
-        check(tmp.renameTo(file))
+        try {
+            java.nio.file.Files.move(tmp.toPath(), file.toPath(),
+                java.nio.file.StandardCopyOption.ATOMIC_MOVE,
+                java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+        } catch (_: java.nio.file.AtomicMoveNotSupportedException) {
+            java.nio.file.Files.move(tmp.toPath(), file.toPath(),
+                java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+        }
     }
 }
