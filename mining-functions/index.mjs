@@ -20,6 +20,7 @@ export const miningPublicFeeds = onRequest({
 const adminApp = getApps()[0] ?? initializeApp();
 const reportDb = getFirestore(adminApp, "ai-studio-android-lg-094ea793-65d7-4a4f-b1f4-62d68fe697df");
 export const aiContentReports = onRequest({
+  serviceAccount: "lg-ai-reports-runtime@gen-lang-client-0651956804.iam.gserviceaccount.com",
   region: "us-central1", invoker: "public", cors: false, timeoutSeconds: 10,
   minInstances: 0, maxInstances: 2, concurrency: 10, memory: "256MiB",
 }, createAiReportReceiver({
