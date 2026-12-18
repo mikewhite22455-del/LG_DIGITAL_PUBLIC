@@ -1,12 +1,12 @@
-# LG Digital — 14-Day Launch & Growth Posting Calendar
+# LG Digital — 14-Day Launch & Growth Posting Calendar (Phase A: 2.5.24 / 51)
 
 **Brand:** LG Digital (Seal It Inc., Canada · Founder: Lyle Gough)  
 **Website / Link Hub:** `https://lg-digital.ca` · `https://lg-digital.ca/links`  
 **Channels:** YouTube Shorts (`@lgdigitalcrypto`), Instagram Feed & Reels (`@lgdigitalcrypto`), Facebook (`@lgdigitalcrypto`), Telegram (`t.me/lgdigitalcrypto`), TikTok & X  
-**Supported Exchanges:** Kraken Pro · Coinbase Advanced · NDAX Canada  
-**Ready Visuals:** `play_store/ready_to_post/ads/` and `play_store/ready_to_post/video/`
+**Supported Exchanges (Read-Only Views in Phase A):** Kraken · Coinbase · NDAX Canada\
+**Ready Visuals:** `play_store/ready_to_post/ads/` (use the reviewed Phase A landscape, square, story, and YouTube banner files)
 
-> **Compliance Rule (Every Post):** Never promise guaranteed returns or show fake profit percentages. Keep every caption grounded in **Paper Mode practice, Trade-Only API safety (Withdrawals OFF), risk controls, and transparent mining math**, and include the short disclosure line.
+> **Compliance Rule (Every Post):** Never promise guaranteed returns, never show fake profit percentages, never claim automatic regulatory exemption, and never claim public Google Play availability or live exchange order execution before approval. Keep every Phase A caption grounded in **Paper Simulation Mode, optional Read-Only API views (Trading & Withdrawals OFF), AI market research, and transparent remote mining math**, and include the short disclosure line.
 
 ---
 
@@ -15,63 +15,63 @@
 ### Day 1 — Official Brand Reveal (All Platforms)
 - **Visual:** `ads/lg_digital_ad_square_1080x1080.png` (Feed) + `ads/lg_digital_ad_landscape_1920x1080.png` (X/Facebook/YouTube Community)
 - **Caption:**
-  > Introducing **LG Digital** — Canadian-built trading intelligence and mining insights for Android & Web. 🇨🇦⚡
+  > Introducing **LG Digital** — Canadian-built crypto research, paper trading, and remote mining insights for Android & Web. 🇨🇦⚡
   >
-  > Practice risk-free in **Paper Mode**, arm **Adaptive Autopilot** risk guards, or connect **Kraken Pro**, **Coinbase Advanced**, and **NDAX Canada** using Trade-Only API keys (**Withdrawals OFF**).
+  > Practice risk-free in **Paper Simulation Mode** on live spot quotes, ask the built-in **AI Market Desk**, or connect optional **read-only views** for **Kraken**, **Coinbase**, and **NDAX Canada** (**Trading & Withdrawals OFF**).
   >
-  > Start free 👉 https://lg-digital.ca  
-  > *Non-custodial software tool. Not financial advice. Crypto involves risk of loss.*
-  > `#LGDigital #CryptoCanada #KrakenPro #CoinbaseAdvanced #NDAX #CryptoTools`
+  > Explore the web Paper Desk free 👉 https://lg-digital.ca\
+  > *Non-custodial software tool. Paper simulation — no real exchange orders in the public release. Not financial advice. Crypto involves risk of loss.*
+  > `#LGDigital #CryptoCanada #Kraken #Coinbase #NDAX #PaperTrading #CryptoTools`
 
-### Day 2 — 30s Vertical Video: Never Give Withdrawal Access
-- **Visual:** `ads/lg_digital_ad_story_1080x1920.png` (Story) or 30s phone screen recording of Exchange Configuration (`Withdrawals OFF`)
+### Day 2 — 30s Vertical Video: Read-Only API Safety (Trading & Withdrawals OFF)
+- **Visual:** `ads/lg_digital_ad_story_1080x1920.png` (Story) or 30s phone screen recording of Exchange Setup (`Read-Only · Trading & Withdrawals OFF`)
 - **Spoken / On-Screen Script:**
-  - **0–3s:** *"Rule #1 before connecting any crypto app: make sure Withdrawals are OFF."*
-  - **3–20s:** Show LG Digital Exchange Setup → Kraken Pro / Coinbase Advanced / NDAX Canada → Trade-Only keys encrypted locally on-device with AES-256.
-  - **20–30s:** *"Your funds stay on your exchange. Start free in Paper Mode at lg-digital.ca."*
+  - **0–3s:** *"Rule #1 before connecting any crypto app: keep Trading and Withdrawals turned OFF."*
+  - **3–20s:** Show LG Digital Exchange Setup → Kraken / Coinbase / NDAX Canada → read-only keys encrypted locally on-device with Android Keystore AES-256.
+  - **20–30s:** *"Your funds stay on your exchange. Practice strategies in free Paper Mode at lg-digital.ca."*
 - **Caption:**
-  > Trade-only API keys. **Withdrawals OFF.** Encrypted locally on your phone with Android Keystore AES-256—never uploaded to our servers. 🛡️  
-  > Explore LG Digital free 👉 https://lg-digital.ca/links  
+  > Read-only API keys. **Trading & Withdrawals OFF.** Encrypted locally on your device with Android Keystore AES-256 — never synced to our cloud workspace. 🛡️\
+  > Explore LG Digital 👉 https://lg-digital.ca/links\
   > *Non-custodial software tool. Not financial advice.*
 
 ### Day 3 — Free Paper Mode Spotlight (No API Keys Needed)
-- **Visual:** `screenshots/framed/01_live_telemetry_scanner_1080x1920.png` or `ads/lg_digital_ad_square_1080x1080.png`
+- **Visual:** `ads/lg_digital_ad_square_1080x1080.png` (or verified Play-build Paper Mode screenshot)
 - **Caption:**
   > Don’t test a new strategy with real money.
   >
-  > **LG Digital** opens straight into free **Paper Simulation Mode** with live spot quotes so you can test moving averages, RSI, Bollinger Bands, stop-losses, and trailing stops before ever connecting an exchange.
+  > **LG Digital** opens straight into free **Paper Simulation Mode** with live spot quotes so you can practice moving averages, RSI, Bollinger Bands, simulated stop-losses, and trailing stops without connecting an exchange.
   >
-  > Try Paper Mode free 👉 https://lg-digital.ca  
-  > *Simulated trading does not guarantee live results. Not financial advice.*
+  > Try the Paper Desk free 👉 https://lg-digital.ca\
+  > *Simulated trading uses fictitious balances and does not guarantee real results. Not financial advice.*
 
-### Day 4 — Canadian Trader Focus (NDAX Canada + Kraken Pro + Coinbase Advanced)
+### Day 4 — Canadian Focus (NDAX Canada + Kraken + Coinbase)
 - **Visual:** `ads/lg_digital_ad_landscape_1920x1080.png`
 - **Caption:**
-  > Built in Canada for North American traders. 🇨🇦
+  > Built in Canada for North American crypto researchers. 🇨🇦
   >
-  > One clean Android desk wired directly for **NDAX Canada**, **Kraken Pro**, and **Coinbase Advanced** — with CAD/USD tracking, trade-only API encryption, and 1-tap CSV export for tax prep.
+  > One clean desk supporting optional read-only views for **NDAX Canada**, **Kraken**, and **Coinbase** — alongside CAD/USD paper tracking, AES-256 local encryption, and 1-tap CSV ledger export.
   >
   > See how it works 👉 https://lg-digital.ca/how-it-works  
-  > *Non-custodial software tool. Not financial advice.*
+  > *Non-custodial software tool. Read-only views only — no real orders placed in the public release. Not financial advice.*
 
-### Day 5 — 30s Vertical Video: Exit-Only Drawdown Guard
-- **Visual:** `video/LG_Digital_Autopilot_Shorts_1080x1920.mp4`
+### Day 5 — 30s Vertical Video: Simulated Exit-Only Drawdown Guard
+- **Visual:** Verified Paper Mode screen recording of simulated risk controls (or `ads/lg_digital_ad_story_1080x1920.png`)
 - **Caption:**
-  > One sudden 3 AM wick shouldn’t wreck your whole portfolio.
+  > Test disciplined risk rules before ever risking capital.
   >
-  > When your portfolio drawdown limit triggers, **LG Digital** switches to **Exit-Only Mode** — pausing new buy entries while keeping Stop-Loss and Trailing Stop protection active.
+  > In **LG Digital’s Paper Simulation Mode**, when your simulated drawdown limit triggers, the desk switches to **Exit-Only Mode** — pausing new simulated entries while modeling stop-loss and trailing-stop exits.
   >
-  > Test Adaptive Autopilot in Paper Mode 👉 https://lg-digital.ca/links  
-  > *Risk controls help manage exposure but cannot prevent all losses. Not financial advice.*
+  > Practice risk controls free 👉 https://lg-digital.ca/links\
+  > *Paper simulation only; simulated safeguards do not place real exchange orders or protect real funds. Not financial advice.*
 
-### Day 6 — Mining Reality Check (Adaptive Miner & kWh Math)
-- **Visual:** `screenshots/framed/08_adaptive_miner_nicehash_1080x1920.png` or `ads/lg_digital_ad_square_1080x1080.png`
+### Day 6 — Mining Reality Check (Remote Mining & kWh Math)
+- **Visual:** `ads/lg_digital_ad_square_1080x1080.png` (or verified Play-build Adaptive Miner screenshot)
 - **Caption:**
   > Mining revenue ≠ mining profit. ⚡⛏️
   >
   > A 3,000W ASIC pulls 72 kWh/day. At $0.12/kWh that’s $8.64/day in power before pool fees or difficulty changes.
   >
-  > Use **LG Digital’s Adaptive Miner** & free **Hashrate Lab** to compare 47 ASICs, live pools, and NiceHash market rates in CAD or USD — **zero on-device phone mining**.
+  > Use **LG Digital’s Remote Mining Tools** & free **Hashrate Lab** to compare 47 ASICs, external pools, and NiceHash statistics in CAD or USD — **zero on-device phone mining and no hashpower purchases**.
   >
   > Run your real power rate free 👉 https://lg-digital.ca/hashrate-lab
 
@@ -80,89 +80,89 @@
 - **Caption:**
   > Hi, I’m **Lyle Gough**, Canadian founder of **LG Digital** (Seal It Inc.).
   >
-  > I built LG Digital because I wanted one honest, non-custodial Android desk combining disciplined risk controls for **Kraken Pro, Coinbase Advanced & NDAX** with real electricity-cost math for ASIC miners — without forcing anyone to give up custody.
+  > I built LG Digital because I wanted one honest, non-custodial research desk combining disciplined paper-trading risk simulations, read-only exchange visibility for **Kraken, Coinbase & NDAX**, and real electricity-cost math for ASIC miners — without ever holding user funds.
   >
-  > Drop a comment below: what feature or guide do you want to see demonstrated next? 👇  
+  > Drop a comment below: what research tool or calculator do you want demonstrated next? 👇\
   > 🌐 https://lg-digital.ca
 
 ---
 
-## Week 2 — Feature Deep Dives, Beginner Funnel & Paid Ad Kickoff
+## Week 2 — Feature Deep Dives, Beginner Funnel & Community Feedback
 
 ### Day 8 — 30s Vertical Video: Beginner’s 5-Step Start-Here Guide
 - **Visual:** Screen recording of Home → **Beginner’s 5-Step Guide** (or `ads/lg_digital_ad_story_1080x1920.png`)
 - **Spoken / On-Screen Script:**
-  - **0–3s:** *"New to crypto and don’t want to get wrecked by fees or scams? Follow these 5 steps."*
-  - **3–24s:** Walk through Step 1 (Bank Funding) → Step 2 (NDAX / Kraken / Coinbase) → Step 3 (Limit vs Instant Buy fees) → Step 4 (Paper Mode) → Step 5 (Trade-Only API with Withdrawals OFF).
-  - **24–30s:** *"The full interactive guide is free inside LG Digital at lg-digital.ca/links."*
+  - **0–3s:** *"New to crypto and want to understand exchange setup and fees safely? Follow these 5 steps."*
+  - **3–24s:** Walk through Step 1 (Bank Funding) → Step 2 (NDAX / Kraken / Coinbase) → Step 3 (Order types & fees) → Step 4 (Paper Simulation Mode) → Step 5 (Read-Only API security with Trading & Withdrawals OFF).
+  - **24–30s:** *"Explore the full interactive guide at lg-digital.ca/links."*
 - **Caption:**
-  > Starting from zero? LG Digital includes a built-in **5-Step Beginner’s Guide** so you learn safe setup before risking a dollar.  
-  > Start free 👉 https://lg-digital.ca/links  
+  > Starting from zero? LG Digital includes a built-in **5-Step Beginner’s Guide** so you learn safe setup and practice in Paper Mode first.\
+  > Explore free 👉 https://lg-digital.ca/links\
   > *Educational software tool. Not financial advice.*
 
-### Day 9 — Exchange-Native Safety & Spread Guard
-- **Visual:** `screenshots/framed/03_automated_risk_controls_1080x1920.png`
-- **Caption:**
-  > What happens if your phone loses signal during a volatile move?
-  >
-  > **LG Digital** lets you arm optional **exchange-native resting stop-losses on Kraken Pro**, plus pre-trade live spread checks to help avoid wide order-book slippage.
-  >
-  > Explore Adaptive Autopilot 👉 https://lg-digital.ca  
-  > *Non-custodial software tool. Not financial advice.*
-
-### Day 10 — 1-Tap CSV Tax Export (Zero Storage Permissions)
-- **Visual:** `screenshots/framed/07_paper_portfolio_analytics_1080x1920.png`
-- **Caption:**
-  > Keep your trades clean for CRA or IRS tax season in 1 tap. 📊
-  >
-  > Export your **LG Digital** trade & P&L ledger straight to CSV using Android’s native document picker — zero broad storage permissions required — ready for Koinly or CoinTracker.
-  >
-  > Grab the app & free tools 👉 https://lg-digital.ca/links  
-  > *Not tax or financial advice.*
-
-### Day 11 — AI Market Desk Briefings
+### Day 9 — Strategy Backtesting & Spread Awareness
 - **Visual:** `ads/lg_digital_ad_landscape_1920x1080.png`
 - **Caption:**
-  > Need a fast read on trend structure, volatility regimes, or portfolio exposure?
+  > Ever wonder how bid-ask spread and volatility affect a strategy over time?
   >
-  > Ask the built-in **LG Digital AI Market Desk** right alongside your live spot watchlist and technical indicators (RSI, SMA/EMA, Bollinger Bands).
+  > **LG Digital** lets you replay historical candles, inspect live spot spreads, and test ATR-based position sizing inside a risk-free paper ledger before making decisions on your own exchange.
   >
-  > Test it free in Paper Mode 👉 https://lg-digital.ca  
-  > *AI insights are informational only—not financial advice.*
+  > Try the Paper Desk & free calculators 👉 https://lg-digital.ca/tools\
+  > *Non-custodial software tool. Simulated results do not predict live returns. Not financial advice.*
+
+### Day 10 — 1-Tap CSV Ledger Export (Zero Storage Permissions)
+- **Visual:** Verified Play-build Paper Portfolio Analytics screenshot (or `ads/lg_digital_ad_square_1080x1080.png`)
+- **Caption:**
+  > Keep your paper and research records organized in 1 tap. 📊
+  >
+  > Export your local **LG Digital** ledger straight to CSV using Android’s native file picker — zero broad storage permissions required.
+  >
+  > Explore LG Digital & free web tools 👉 https://lg-digital.ca/links\
+  > *Not tax or financial advice.*
+
+### Day 11 — AI Market Desk Briefings (With Built-In Report Control)
+- **Visual:** `ads/lg_digital_ad_landscape_1920x1080.png`
+- **Caption:**
+  > Want a quick breakdown of market structure, volatility regimes, or position-sizing concepts?
+  >
+  > Ask the built-in **LG Digital AI Market Desk** right alongside live spot prices and indicators (RSI, SMA/EMA, Bollinger Bands) — without automatically attaching your private holdings or API keys.
+  >
+  > Explore free 👉 https://lg-digital.ca\
+  > *AI can be inaccurate and does not replace qualified professional advice.*
 
 ### Day 12 — NiceHash & Remote Pool Intelligence (No Phone Mining)
 - **Visual:** `ads/lg_digital_ad_story_1080x1920.png` (Story) + `ads/lg_digital_ad_square_1080x1080.png` (Feed)
 - **Caption:**
   > Monitor external ASIC & GPU workers from your pocket without ever draining your phone battery.
   >
-  > Connect read-only pool stats (**ViaBTC, F2Pool, AntPool, Foundry, Luxor, Braiins, 2Miners & NiceHash**), check live payouts, and model time-of-use power rates in one place.
+  > View read-only external mining stats (**ViaBTC, F2Pool, AntPool, Foundry, Luxor, Braiins, 2Miners & NiceHash**) and model electricity costs in one place — zero on-device mining and no hashpower purchases.
   >
   > Try the free web Hashrate Lab 👉 https://lg-digital.ca/hashrate-lab
 
 ### Day 13 — Watch-Only Cold Wallet Security Tip
-- **Visual:** `screenshots/framed/05_aes256_hardware_vault_1080x1920.png`
+- **Visual:** `ads/lg_digital_ad_square_1080x1080.png`
 - **Caption:**
-  > Trade active capital with strict rules. Store long-term holdings in self-custody cold storage. 🔐
+  > Never paste a seed phrase or private key into any tracking app. 🔐
   >
-  > Track public BTC, ETH, or SOL cold-wallet balances in **LG Digital Vault** in **Watch-Only mode** — zero seed phrases or private keys ever entered.
+  > **LG Digital Vault** supports **Watch-Only** public address tracking for BTC, ETH, or SOL — zero seed phrases, zero custody, and zero withdrawal permissions.
   >
-  > Learn our security stack 👉 https://lg-digital.ca/links
+  > Learn our security model 👉 https://lg-digital.ca/links
 
-### Day 14 — Launch Recap + Paid Google App Campaign Check-In
-- **Visual:** `video/LG_Digital_Autopilot_Landscape_1920x1080.mp4` + `ads/lg_digital_ad_square_1080x1080.png`
+### Day 14 — Community Check-In & Analytics Review
+- **Visual:** `ads/lg_digital_ad_landscape_1920x1080.png` + `ads/lg_digital_ad_square_1080x1080.png`
 - **Caption:**
-  > Two weeks in — thank you to everyone testing **LG Digital**! 🙌
+  > Two weeks of sharing **LG Digital** — thank you to everyone testing the web Paper Desk and sharing feedback! 🙌
   >
-  > Whether you’re practicing in **free Paper Mode**, running **Adaptive Autopilot** on Kraken Pro / Coinbase Advanced / NDAX Canada, or crunching real ASIC power costs in **Adaptive Miner**, everything lives in one non-custodial desk.
+  > Whether you’re practicing in **Paper Simulation Mode**, exploring **AI Market Analysis**, or crunching real ASIC electricity math in **Hashrate Lab**, everything is built non-custodial first.
   >
-  > Download or launch on Web 👉 https://lg-digital.ca  
+  > Launch the web Paper Desk 👉 https://lg-digital.ca\
   > Join our Telegram community 👉 https://t.me/lgdigitalcrypto  
-  > *Non-custodial software tool. Not financial advice. Crypto involves risk of loss.*
-- **Founder Action on Day 14:** Check `lg-digital.ca/owner` click analytics + Google App Campaign cost-per-install. Double down on the top 2 performing hooks and turn them into your Week 3–4 short videos!
+  > *Non-custodial software tool. Paper simulation — no real exchange orders in the public release. Not financial advice. Crypto involves risk of loss.*
+- **Founder Action on Day 14:** Review `lg-digital.ca/owner` click analytics (and hold any paid Google App Campaign until public Play Store release approval is live!). Double down on the top 2 educational hooks for Weeks 3–4.
 
 ---
 
 ## Pinned Comment Template (Use Under Every YouTube Short, Reel & TikTok)
-> **Try LG Digital free (Paper Mode + 5-Step Beginner’s Guide + Mining Calculators):**  
+> **Try LG Digital’s free Paper Desk, 5-Step Beginner’s Guide & Mining Calculators:**\
 > 👉 https://lg-digital.ca/links  
-> *Non-custodial software tool (Seal It Inc., Canada). Some partner links may be affiliate links at no extra cost to you. Not financial or tax advice.*
+> *Non-custodial software tool (Seal It Inc., Canada). Public desk is paper simulation only. Some partner links may be affiliate links at no extra cost to you. Not financial or tax advice.*
