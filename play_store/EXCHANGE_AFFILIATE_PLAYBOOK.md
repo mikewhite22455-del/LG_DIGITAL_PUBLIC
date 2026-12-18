@@ -21,8 +21,8 @@ Everything is already wired inside both the **LG Digital Android App** (`Exchang
 Use this short description when each portal asks *"How will you promote our exchange?"*:
 
 > **Website:** `https://lg-digital.ca` (and `https://lg-digital.ca/how-it-works`)
-> **App:** LG Digital — Non-Custodial Android Crypto Trading & Risk Analytics App (Google Play)
-> **Integration:** Our Android app integrates directly with your official spot API (read + trade-only keys with withdrawals disabled, encrypted locally via AndroidKeyStore AES-256-GCM). Users who install LG Digital in Paper Mode and want to connect a live exchange account see an onboarding link to open an account on their preferred supported exchange alongside a step-by-step API setup video guide. We include clear FTC/Competition Bureau affiliate disclosures on every page and screen, make zero guaranteed-profit claims, and never run paid trademark-bidding ads.
+> **App:** LG Digital — Non-Custodial Android Crypto Research, Paper Trading & Risk Analytics App (Google Play internal testing; public release pending approval)
+> **Integration:** Our Android app integrates with your official spot API in Phase A using **read-only API keys** (trading and withdrawals disabled, encrypted locally via AndroidKeyStore AES-256-GCM) for optional account views alongside free Paper Mode simulation. Users who install LG Digital in Paper Mode and want to connect an exchange account see an onboarding link to open an account on their preferred supported exchange alongside a step-by-step API setup video guide. We include clear FTC/Competition Bureau affiliate disclosures on every page and screen, make zero guaranteed-profit claims, and never run paid trademark-bidding ads.
 
 ---
 
@@ -111,7 +111,7 @@ Your website now includes a live **1-on-1 Paid Setup & Onboarding Calls** desk w
 
 | # | Session | Price (USD) | Best For | Optional Direct Booking Env Var (Render) |
 |---|---------|-------------|----------|------------------------------------------|
-| 1 | **API & App Quick-Start Call (30 min)** | $49 | New users setting up Paper Mode + their first trade-only exchange API key | `CONCIERGE_QUICKSTART_URL` |
+| 1 | **API & App Quick-Start Call (30 min)** | $49 | New users setting up Paper Mode + their first read-only exchange API key | `CONCIERGE_QUICKSTART_URL` |
 | 2 | **Pro Desk, Risk & Tax Calibration (60 min)** | $99 | Multi-exchange routing, Drawdown Lock, cold-wallet watchlists & Koinly CSV workflow | `CONCIERGE_PRO_SETUP_URL` |
 | 3 | **ASIC Rig, Pool & Hosting Blueprint (60 min)** | $149 | Hardware buyers needing kWh ROI audit, 240V PDU checklist, pool & hosting setup | `CONCIERGE_ASIC_URL` |
 

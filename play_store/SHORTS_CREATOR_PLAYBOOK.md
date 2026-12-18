@@ -1,6 +1,6 @@
 # LG Digital — YouTube Shorts, TikTok & Reels Monetization Playbook
 
-Your dedicated Shorts/TikTok link-in-bio hub is live at **`https://lg-digital.ca/links`**. Put that single URL in every YouTube Shorts pinned comment, TikTok bio, Instagram Reels bio, and X profile — it automatically routes traffic into your **Google Play App**, **3 Direct Spot Exchange Affiliates (Kraken Pro, Coinbase Advanced, NDAX Canada)**, **Crypto Tax & Cold Wallets**, **Mining Pools & ASIC Hosting**, **1-on-1 Paid Setup Calls**, and **$299 Lifetime Founder Pass**.
+Your dedicated Shorts/TikTok link-in-bio hub is live at **`https://lg-digital.ca/links`**. Put that single URL in every YouTube Shorts pinned comment, TikTok bio, Instagram Reels bio, and X profile — it automatically routes traffic into your **Paper Desk & Android App**, **Supported Exchange Affiliates (Kraken, Coinbase, NDAX Canada)**, **Crypto Tax & Cold Wallets**, **Mining Pools & ASIC Hosting**, **1-on-1 Paid Setup Calls**, and **Membership Plans**.
 
 ---
 
@@ -32,15 +32,15 @@ Once you publish your first 4 short videos (30–60s screen recordings on your p
 - **Demo (3–25s):** Open LG Digital in **Paper Mode** → show live prices across **Kraken Pro, Coinbase Advanced, and NDAX Canada** → place a simulated $100 BTC paper trade → show RSI & P&L update live.
 - **CTA (25–35s):** *"LG Digital starts in free Paper Mode with zero API keys required. Grab the link in my bio (`lg-digital.ca/links`) to test your strategies risk-free first."*
 
-### Short #2 — Trade-Only API Security (Drives 3-Exchange Affiliates)
-- **Hook (0–3s):** *"Here is how to connect Kraken Pro, Coinbase Advanced, or NDAX Canada to an app without ever letting it withdraw your crypto."*
-- **Demo (3–28s):** Show the **Withdrawals OFF** toggle → open **Exchange Configuration** → tap **Scan QR** → show the **AndroidKeyStore AES-256-GCM** encrypted badge.
-- **CTA (28–40s):** *"We support 3 direct North American spot exchanges — trade-only keys stay encrypted on your phone. Need an account on Kraken Pro, Coinbase Advanced, or NDAX? Official links are at `lg-digital.ca/links`."*
+### Short #2 — Read-Only API Security (Drives 3-Exchange Affiliates)
+- **Hook (0–3s):** *"Here is how to connect Kraken, Coinbase, or NDAX Canada to a portfolio research app without ever letting it trade or withdraw your crypto."*
+- **Demo (3–28s):** Show **Trading OFF & Withdrawals OFF** permissions → open **Exchange Configuration** → tap **Scan QR** → show the **AndroidKeyStore AES-256-GCM** encrypted badge.
+- **CTA (28–40s):** *"Read-only keys stay encrypted locally on your phone — no orders placed in the public release. Need an account on Kraken, Coinbase, or NDAX? Official links are at `lg-digital.ca/links`."*
 
-### Short #3 — Exit-Only Drawdown Lock (Drives Pro/Annual & Founder Pass Conversions)
-- **Hook (0–3s):** *"Most traders blow up their account during a 3 AM flash crash. Here's the safety switch I built to stop it."*
-- **Demo (3–25s):** Show **Exit-Only Drawdown Lock** + **Live Spread Guard** + **Kraken Native Stop-Loss** in LG Digital.
-- **CTA (25–38s):** *"If drawdown hits your limit, new buys pause automatically while Stop-Loss exits stay armed. Try it free at `lg-digital.ca/links`."*
+### Short #3 — Simulated Exit-Only Drawdown Lock (Drives Paper Mode Engagement)
+- **Hook (0–3s):** *"Want to practice disciplined drawdown rules before risking real money? Watch how Exit-Only Mode works in Paper Simulation."*
+- **Demo (3–25s):** Show **Simulated Exit-Only Drawdown Lock** + **Stop-Loss & Trailing-Stop** settings inside Paper Mode in LG Digital.
+- **CTA (25–38s):** *"In Paper Mode, if simulated drawdown hits your limit, new simulated buys pause automatically while exit rules stay active. Try it free at `lg-digital.ca/links`."*
 
 ### Short #4 — 1-Tap Crypto Tax CSV (Drives Koinly / CoinTracker / Awaken Affiliates)
 - **Hook (0–3s):** *"Tax season is a nightmare if your crypto trades are scattered across Kraken, Coinbase, and NDAX — watch this 2-second fix."*
@@ -78,4 +78,4 @@ Once you publish your first 4 short videos (30–60s screen recordings on your p
 2. **Week 2 — Post the Core 4 Beginner Videos (Shorts #7, #1, #2, #3):** Screen-record your phone in portrait 9:16 (no face needed—clean voiceover + CapCut auto-captions). Pin the exact same Short across YouTube Shorts, TikTok, and Reels Mon/Wed/Fri/Sun.
 3. **Week 3 — Apply to Affiliate Programs With Live Proof:** Having 4–6 published educational videos + `lg-digital.ca/partners` + the Play Store app dramatically increases approval odds on **Kraken Pro, Coinbase Advanced, NDAX Canada, Koinly, Ledger, Trezor, ViaBTC, and NiceHash**.
 4. **Week 4 — Double Down on High-Intent Clips:** Post Shorts #4 (Tax CSV), #5 (Cold Wallets), and #6 (ASIC kWh profitability), answer every comment by pointing to the 5-step guide, and track which videos drive the most clicks in **`lg-digital.ca/owner`**.
-5. **Golden Compliance Rule:** Never promise guaranteed profits—keep every clip focused on *beginner safety, Withdrawals-OFF APIs, Paper Mode practice, risk guards, and real mining math* so Google Play and every exchange affiliate desk approves you fast!
+5. **Golden Compliance Rule:** Never promise guaranteed profits or advertise live exchange order execution in Phase A—keep every clip focused on *beginner safety, Read-Only APIs (Trading & Withdrawals OFF), Paper Mode practice, simulated risk guards, and real mining math* so Google Play and every partner desk approves you fast!

@@ -354,6 +354,9 @@ fun NiceHashAiSupportSection(
                     )
                 }
 
+                if (!isStreaming && !msg.isUser && !msg.isError && !msg.id.startsWith("welcome") && msg.text.isNotBlank()) {
+                    AiResponseReportButton("nicehash_support", msg.id, msg.text)
+                }
                 if (msg.isError && lastFailedPrompt != null) {
                     OutlinedButton(
                         onClick = { lastFailedPrompt?.let { sendPrompt(it) } },

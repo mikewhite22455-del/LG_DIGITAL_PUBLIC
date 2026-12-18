@@ -1,17 +1,17 @@
-# LG Digital — Google Play Store Graphics & Screenshots Checklist (v2.5.20)
+# LG Digital — Google Play Store Graphics & Screenshots Checklist (v2.5.24 / 51)
 
-Your Play Store branding assets and all 8 framed phone screenshots are generated and verified in `/play_store/`:
-- **App Icon (`512 × 512` 8-bit RGBA PNG):** `play_store/app_icon_512x512.png` — Brushed gold `LG` monogram on a dark obsidian cyan-circuit hex emblem. Ready to upload as-is.
-- **Feature Graphic (`1024 × 500` 8-bit RGB PNG):** `play_store/feature_graphic_1024x500.png` — Dark obsidian canvas, gold `LG DIGITAL` wordmark, Risk-Guard shield, and candlestick trend art. Ready to upload as-is.
-- **8 Framed Phone Screenshots (`1080 × 1920` 8-bit RGB PNG):** Ready in `play_store/screenshots/framed/01_...` through `08_...`.
+Play Store branding assets in `/play_store/`:
+- **App Icon (`512 × 512` 8-bit sRGB PNG):** `play_store/app_icon_512x512.png` — Centered 3D gold `LG` coin with safe-zone padding on dark obsidian background. Verified 512 × 512.
+- **Feature Graphic (`1024 × 500` 8-bit sRGB PNG, no alpha):** `play_store/feature_graphic_1024x500.png` — Built from Lyle Gough's master LG Digital hero artwork (3D LG coin, GPU rigs, maple leaf, candlesticks, `LG DIGITAL` wordmark). Verified 1024 × 500.
+- **Phone Screenshots (`play_store/screenshots/framed/`):** Draft inputs only — **recapture screenshots from the verified Play-installed `2.5.24 (51)` build** before public rollout, and replace any legacy 8-exchange or trade-only screenshot with the real Read-Only Kraken / Coinbase / NDAX setup screen.
 
 ---
 
-## 1. The Exact 8 Phone Screenshots (Verified & Ready in `play_store/screenshots/framed/`)
+## 1. The 8 Target Phone Screenshots (Recapture From Verified `2.5.24 / 51` Build)
 
-Google Play allows up to **8 phone screenshots** (`9:16` portrait, recommended `1080 × 1920 px`, PNG or JPEG, max 8 MB each). The **first 3 screenshots** appear directly in search results and drive ~80% of installs—make them your strongest value props.
+Google Play allows up to **8 phone screenshots** (`9:16` portrait, recommended `1080 × 1920 px`, PNG or JPEG, max 8 MB each). The **first 3 screenshots** appear directly in search results and drive ~80% of installs—make them your strongest, most accurate value props.
 
-| # | Screen in LG Digital (v2.5.20) | Top Headline Overlay (Short & Punchy) | Sub-Caption Overlay | Capture Checklist |
+| # | Screen in LG Digital (v2.5.24 / 51) | Top Headline Overlay (Short & Punchy) | Sub-Caption Overlay | Capture Checklist |
 |---|---|---|---|---|
 | **1** | **Dashboard (Paper Mode ON)** | `Practice Before You Risk` | `Live market quotes & Paper Simulation — zero API keys needed` | Show Paper Mode badge clearly, live BTC/ETH/SOL prices, and the clean dark theme. |
 | **2** | **Beginner's 5-Step Start-Here Guide** | `New to Crypto? Start Here` | `5 guided steps from online banking to exchange setup` | Expand Step 2 (Supported Exchanges) or Step 5 (API Video) so users immediately see the structured beginner roadmap. |

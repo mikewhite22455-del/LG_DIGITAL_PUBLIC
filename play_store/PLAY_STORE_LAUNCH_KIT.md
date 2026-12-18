@@ -1,250 +1,197 @@
-# LG Digital — Google Play Store Launch Kit (v2.5.20)
+# LG Digital — Google Play Store Launch Kit (proposed v2.5.24 / 51)
 
-Draft listing copy, declarations to verify against the signed build, asset specs, and launch checklist for **LG Digital** (`com.aistudio.lgdigital.kxrmqp`, `versionCode 47`, `versionName 2.5.20`).
+**Approval draft, December 16, 2026. Candidate 51 is not yet built, uploaded or deployed. No form submission, settings change, public deployment or rollout is authorized by this document.**
 
----
+Package: `com.aistudio.lgdigital.kxrmqp`. Source baseline: reviewer branch `858ba8474fe08d3e8ca4c3e6547ce6d76b15b7cc` plus the reviewed deletion, disclosure and release-copy patches. Root is preparing versionName **2.5.24**, versionCode **51**. Candidate 49 / 2.5.22 remains the previously matched Play artifact. Candidate 50 is a reviewer-access prototype, not the proposed launch release.
 
-## 1. Store Listing Copy (Play Policy Compliant)
+Pin this kit to the final commit, signed AAB SHA-256 and Play track after build verification. Never describe a source-only change as already shipped.
 
-### App Name (10 / 30 characters)
+## 1. Proposed store listing
+
+### App name
+
 ```text
 LG Digital
 ```
 
-### Short Description (78 / 80 characters)
-```text
-Non-custodial crypto portfolio desk with adaptive risk controls & paper trading
-```
-
-### Full Description
-```text
-LG Digital is a non-custodial cryptocurrency portfolio and mining analysis app for Android. Use Paper Simulation to practice with market data without sending orders. The public release does not place real trades. Exchange connection and market coverage vary by venue and account.
-KEY CAPABILITIES
-
-• Paper Simulation & Strategy Backtesting
-Test moving-average crossovers, momentum, RSI, Bollinger, and adaptive strategy profiles against real-time spot feeds before risking capital. Track realized and unrealized P&L across custom sub-portfolios.
-
-• Paper Autopilot & Simulated Risk Controls
-Explore simulated stop-loss, trailing stop, take-profit, and portfolio drawdown controls. These are paper safeguards, not orders held at an exchange.
-
-• Optional Exchange Connections
-Kraken Pro, Coinbase Advanced, and Ndax Canada are the supported setup targets. Use read-only permissions for balance checks. Do not enable withdrawals.
-
-• AI Market Research & Portfolio Insights
-Use built-in AI briefings to review technical structure, volatility regimes, and risk exposure across your watchlist and holdings.
-
-• Zero-Permission CSV Export & Home Widgets
-Export your trade ledger and P&L history directly to CSV using Android's system document picker without broad storage permissions. Monitor live quotes and portfolio balance from your home screen with customizable widgets.
-
-• Adaptive Miner & Remote Rig Intelligence (No On-Device Mining)
-Monitor external ASIC, GPU, and CPU workers remotely via read-only pool APIs (ViaBTC, F2Pool, AntPool, Foundry, Luxor, Braiins, 2Miners, and NiceHash), compare pool payouts, model time-of-use electricity costs, and rank 47 ASIC hardware profiles in CAD or USD. LG Digital never mines cryptocurrency on your phone.
-
-• Optional Google Sign-In Cloud Sync
-Sign in with Google to sync workspaces, watchlists, virtual mining logs, and alert rules privately to your own account. Exchange API secrets are never synced to the cloud.
-
-IMPORTANT DISCLOSURE
-LG Digital is a non-custodial software tool and does not hold, custody, or transmit user funds, perform on-device mining, or provide financial, tax, or investment advice. Cryptocurrency trading and mining involve substantial risk of loss. Always configure exchange API keys with withdrawals disabled.
-```
-
-### What's New (Release Notes — v2.5.20, 456 / 500 chars)
-```text
-• Updated the supported exchange catalog to Kraken Pro, Coinbase Advanced, and Ndax Canada.
-• Practice with Paper Mode and simulated risk controls.
-• Explore mining profitability and pool comparison tools.
-• The public build does not enable live order execution.
-```
-
----
-
-## 2. Store Listing Details & URLs
-
-- **App Category:** Finance (or Tools — Finance is recommended; requires Financial Features declaration below)
-- **Website:** `https://lg-digital.ca`
-- **Privacy Policy URL:** `https://lg-digital.ca/privacy`
-- **Account Deletion URL:** `https://lg-digital.ca/delete-account`
-- **Terms & Risk Disclosure URL:** `https://lg-digital.ca/terms`
-- **Support Email:** `lyle.gough@lg-digital.ca`
-- **Feature Graphic Asset:** `play_store/feature_graphic_1024x500.png` (exact `1024 × 500` 24-bit PNG, no alpha)
-- **App Icon Asset:** `play_store/app_icon_512x512.png` (exact `512 × 512` 32-bit PNG)
-
----
-
-## 3. Play Console — Data Safety Form Answers
-
-Answer from **actual app behavior**, not aspirational marketing copy.
-
-| Play Console Question | Recommended Answer |
-| :--- | :--- |
-| Does your app collect or share any of the required user data types? | **Yes** |
-| Is all of the user data collected by your app encrypted in transit? | **Yes** (HTTPS/TLS; `usesCleartextTraffic="false"`) |
-| Do you provide a way for users to request that their data is deleted? | **Yes** — In-app (`Secure Settings → Account & Data Deletion`) and web (`https://lg-digital.ca/delete-account`). Cloud wipe failures are reported honestly; re-authentication may be required. |
-| **Personal Info → Name** | **Collected** (Optional; Google Sign-In display name) · App functionality, Account management · Not shared · Not sold |
-| **Personal Info → Email address** | **Collected** (Optional; Google Sign-In email) · App functionality, Account management · Not shared · Not sold |
-| **Personal Info → User IDs** | **Collected** (Optional; Firebase UID for owner-only Firestore sync) · App functionality, Account management · Not shared · Not sold |
-| **Financial Info → User payment info** | **Collected by Google Play** for subscriptions (Play Billing). LG Digital does not collect card numbers. |
-| **Financial Info → Other financial info** | **Processed on-device / optionally sent to Firebase AI when the user requests AI portfolio insights** — paper/live holdings, cash, and equity context may be included in AI prompts. Exchange API **secrets** stay in the on-device AES-256-GCM vault and are **never** uploaded to LG Digital servers or Firestore. Declare portfolio/holdings processing if Play Console asks about financial info used for app functionality / personalization. |
-| **App activity / In-app search / Other actions** | AI Advisor prompts the user types are sent to **Firebase AI** (Google) to generate responses. |
-| **Photos / Videos / Camera** | **Not collected** (Optional camera QR scan is processed on-device via ML Kit and discarded) |
-| **Device or other IDs** | App Check / reCAPTCHA Enterprise attestation tokens · App functionality / fraud prevention · Handled by Google reCAPTCHA Enterprise / Firebase App Check |
-| **Third-party Ads / Tracking** | **No** (Zero ad SDKs, zero cross-app tracking, zero data brokering) |
-
-**Sign-in honesty for reviewers:** Only **Google Sign-In** (via Jetpack Credential Manager + Firebase Auth) creates a verified cloud account. **Paper Mode** is a local unverified profile (no cloud identity). Social links are community links only — not sign-in providers.
-
----
-
-## 4. Play Console — Financial Features Declaration
-
-- **Financial Features:** Complete the [Google Play Financial Features declaration](https://support.google.com/googleplay/android-developer/answer/13849271) using the exact signed public build and its actual features. Do not claim live execution for this candidate, and do not treat simulation or balance display as exchange execution.
-- **Description for review (verify before submission):**
-  > LG Digital is a non-custodial cryptocurrency portfolio and mining analysis app. The public build provides Paper Simulation, market data and mining calculators; it does not place live orders or hold or transmit users’ funds. Any exchange connections in this build are read-only. The app does not mine cryptocurrency on the device.
-
-
----
-
-## 5. Play Console — Foreground Service (`dataSync`) Declaration
-
-`AndroidManifest.xml` declares `AutopilotForegroundService` with `android:foregroundServiceType="dataSync"`.
-
-- **Foreground Service Type:** `dataSync`
-- **User-Initiated & Visible:** Yes — starts **only** when the user explicitly toggles Background Autopilot ON, displays a persistent notification showing live status, and includes a 1-tap **Pause** action directly on the notification.
-- **Pasteable Justification:**
-  > Users can explicitly enable Background Adaptive Autopilot so the app continuously fetches live exchange market quotes and monitors existing cryptocurrency holdings against user-configured stop-loss, trailing-stop, take-profit, and drawdown thresholds while the screen is off or another app is open, if supported by the verified public build. This monitors simulated activity; it does not execute exchange exits. A persistent notification stays visible at all times with live status and a one-tap Pause control so the user remains in full control.
-- **Demo Video Checklist (15–30 seconds if Play Console requests a video link):**
-  1. Open LG Digital → switch to **Trade** or **Dashboard** in Paper Mode.
-  2. Tap the **Background Autopilot** toggle ON.
-  3. Pull down the Android notification shade to clearly show the ongoing LG Digital Autopilot notification.
-  4. Tap **Pause** on the notification to show it immediately stops the foreground service and dismisses the notification.
-
----
-
-## 6. Play Console — App Access (Play Reviewer Instructions)
-
-Under **Policy → App content → App access**, select **All or some functionality is restricted** and paste:
+### Short description
 
 ```text
-LG Digital reviewer access (no personal funds or exchange keys required)
-
-PRIMARY PATH — Paper Mode (covers most features):
-1. Launch the app → tap “Continue in Paper Mode (local profile)”.
-2. Confirm the desk shows Paper / simulation mode.
-3. Review: Dashboard quotes, Trade charts + paper orders, Autopilot risk controls (Exit-Only), Adaptive Miner calculators, Vault CSV export, membership plan UI.
-
-VERIFIED ACCOUNT PATH — Google Sign-In (Cloud Sync + account deletion):
-1. Tap “Continue with Google” using any test Google account.
-2. Open Secure Settings → confirm Cloud Sync surfaces and Account & Data Deletion.
-3. Optional: exercise AI Advisor in Paper Mode (prompts may include portfolio context).
-
-PREMIUM / BILLING:
-1. Add the reviewer Google account as a Play License tester.
-2. Open Membership & Billing → purchase a test subscription (or use license-tester free checkout) → Restore Purchases.
-3. No real exchange API keys are required for premium UI review.
-
-LIVE EXCHANGE TRADING:
-Not available in the public candidate. Do not enter a trade-enabled key or fund an account for the review.
+Crypto research, paper trading, AI strategy tools and remote mining analysis
 ```
 
-**Also attach:** a short Internal Testing video covering Paper Mode entry, one paper order, Autopilot notification Pause, membership screen, and Delete Account confirmation dialog.
+### Full description
 
----
+```text
+LG Digital brings cryptocurrency market research, paper trading, AI strategy analysis and remote mining tools to Android.
 
-## 6B. Play Console — Remaining App Content Declarations (Quick-Click Reference)
+PAPER TRADING AND STRATEGY RESEARCH
+Practice with fictitious balances and orders. Explore indicators, backtests, paper portfolio records and simulated stop-loss, trailing-stop, take-profit and drawdown settings. Simulated results do not predict real returns.
 
-Every other required screen under **Policy → App content** in Google Play Console:
+OPTIONAL READ-ONLY EXCHANGE VIEWS
+Connect supported Kraken, Coinbase or Ndax accounts using read-only permissions for account views. The public app cannot submit or cancel real exchange orders. Keep trading, transfer and withdrawal permissions disabled.
 
-| Play Console Screen | Exact Selection / Answer |
-| :--- | :--- |
-| **Ads** | **No, my app does not contain ads** (zero ad SDKs or ad networks). |
-| **Advertising ID (`AD_ID`)** | **No** — verified from the merged release manifest (`com.google.android.gms.permission.AD_ID` is NOT present). |
-| **Target Audience & Content** | **18 and over ONLY** *(Critical: never select under-18 for a cryptocurrency app—selecting children triggers Families Policy review).* |
-| **Content Rating (IARC)** | Category: **Utility, Productivity, Communication, or Other** (or Finance). Answer **No** to Violence, Sexuality, Language, Controlled Substances, Gambling/Simulated Gambling, and Public User-Generated Social Feeds. Answer **Yes** to **Digital Purchases** (optional Google Play subscriptions) and **Shares location** = **No**. |
-| **News Apps** | **No** (market prices and AI briefings are portfolio tools, not a news publisher). |
-| **COVID-19 Contact Tracing / Status** | **No** — my app is not a publicly available COVID-19 contact tracing or status app. |
-| **Health Apps** | **No** — my app does not have any health features. |
-| **Government Apps** | **No** — not affiliated with or developed on behalf of any government entity. |
-| **Merged Release Permissions (Verified)** | Only `INTERNET`, `ACCESS_NETWORK_STATE`, `CAMERA` (optional QR scan), `USE_BIOMETRIC`, `POST_NOTIFICATIONS`, `FOREGROUND_SERVICE` + `FOREGROUND_SERVICE_DATA_SYNC`, and `com.android.vending.BILLING`. Zero broad storage, location, overlay, or `AD_ID` permissions. |
-| **Android 12–16 Backup Security (Verified)** | `allowBackup="false"` + `@xml/data_extraction_rules` + `@xml/backup_rules` strictly exclude Keystore/SharedPreferences/Room DB from cloud backup and device-to-device transfer. |
+AI MARKET ANALYSIS
+Ask about public market conditions, trading strategies, position-sizing concepts and risk management. AI can be inaccurate and does not replace qualified professional advice. Your message and recent conversation are sent to Google's paid Gemini service; the app does not automatically attach your private holdings or exchange credentials. Report a response from the chat if needed.
 
----
+REMOTE MINING AND CALCULATORS
+View supported external mining-account statistics and compare mining or electricity-cost scenarios. Additional probability and odds calculators provide local calculations; the app does not accept bets or operate a wagering service. LG Digital does not mine on your phone or buy hashpower for you.
 
-## 7. Final Pre-Launch Engineering Checklist (Outside This Workspace)
+OPTIONAL CLOUD SYNC AND LOCAL EXPORT
+Use Paper Mode without a cloud account, or sign in with Google to synchronize your paper portfolio, watchlists, alerts and strategy settings. Exchange API secrets are not synced to the cloud workspace. Export your local ledger with Android's file controls. Request account or data deletion from Secure Settings or lg-digital.ca/delete-account.
 
-1. **Deploy `web/` to `lg-digital.ca`**
-   - Verify `https://lg-digital.ca/privacy`, `https://lg-digital.ca/terms`, `https://lg-digital.ca/delete-account`, `https://lg-digital.ca/tools`, `https://lg-digital.ca/hashrate-lab`, `https://lg-digital.ca/share`, and `https://lg-digital.ca/healthz` all return HTTP `200` (with `"version": "2.5.20"` on `/healthz`).
-   - Confirm `lyle.gough@lg-digital.ca` receives mail cleanly.
-   - Keep `/api/live/order` and `/api/live/account` gated by `LG_LIVE_API_TOKEN` or owner auth — do not expose funded server keys publicly.
-2. **Export & Sign Release AAB**
-   - Build `bundleRelease` with your **Play upload keystore** (never commit keystores).
-   - Confirm the CI/Play build does **not** inject real exchange API secrets into `.env` / BuildConfig (placeholders only; vault-only at runtime).
-3. **CRITICAL — Add Play App Signing SHA-1 & SHA-256 to Firebase Console**
-   - Play Console → **Setup → App signing** → copy **SHA-1** and **SHA-256**.
-   - Firebase project `gen-lang-client-0651956804` → Android app `com.aistudio.lgdigital.kxrmqp` → Add both fingerprints (SHA-1 for Google Sign-In; SHA-256 required for Play Integrity App Check).
-   - Current upload / sideload release signing certificate (CI production keystore, `CN=LYLE GOUGH`):
-     - SHA-1: `6E:06:89:BE:E7:18:09:8B:BD:C7:1B:2B:1F:85:06:5B:5E:F6:9B:6C`
-     - SHA-256: `72:CC:D0:F0:0B:95:62:B6:96:C5:47:19:C3:05:CE:09:EE:F0:53:CC:05:45:1E:A9:6C:FC:3B:E7:70:96:00:38`
-   - **AI Chat App Check defaults to Play Integrity.** Sideloaded APKs work when App Check advanced settings set PLAY_RECOGNIZED / LICENSED to **Not required** and device integrity to **Device integrity**. See `docs/APP_CHECK_RELEASE_BLOCKER.md`.
-4. **Firebase Auth + App Check**
-   - Confirm **Google Sign-In** is enabled in Firebase Authentication (already provisioned).
-   - Verify Play Integrity for Google Play installs and package-restricted Android reCAPTCHA Enterprise for direct installs. Test each distribution separately.
-   - Confirm Web App Check key allowlists `lg-digital.ca` and `www.lg-digital.ca`.
-   - Add `lg-digital.ca` and `www.lg-digital.ca` to Firebase Auth **Authorized domains** if web Google Sign-In is required.
-5. **Internal Testing smoke (Play-installed build)**
-   - Google Sign-In
-   - Cloud Sync read/write
-   - Sign-out
-   - Account deletion (including reauth path if prompted)
-   - Play Billing test purchase + Restore
-   - Paper trade + CSV export
-   - Background Autopilot notification + Pause
-   - Adaptive Miner calculators (confirm no on-device mining claims in UI)
-6. **Organization profile**
-   - D-U-N-S, business address, `https://lg-digital.ca`, `lyle.gough@lg-digital.ca`, Payments profile.
+FREE AND PAID FEATURES
+Some advanced analytics require an eligible membership. Android purchases use Google Play. Partner promotions and referral links can open independent services under their own terms.
 
----
+FOR ADULTS 18+
+Cryptocurrency trading and mining involve substantial risk of loss. LG Digital does not hold cryptocurrency, transfer funds or operate a cryptocurrency wallet. Its public trading desk uses paper simulations; background monitoring does not place real-money exits or protect real funds.
+```
 
+### Proposed release notes
 
-## 8. Google Play Billing Subscription Setup (Play Console)
+```text
+• Clearer paper-mode and read-only account descriptions.
+• Improved account-deletion failure and reauthentication handling.
+• Dedicated reviewer access for verified app review accounts.
+• Updated privacy disclosures and AI-response reporting guidance.
+```
 
-LG Digital is wired to **Google Play Billing Library 8.0.0** (`PlayBillingManager.kt`). After uploading your first signed AAB to Internal Testing in Play Console, create these two subscriptions under **Monetize with Play → Products → Subscriptions**:
+Publish these notes only after the named changes are in the verified artifact. Do not announce availability before an approved release is actually available.
 
-| Tier | Subscription Product ID | Base Plan ID | Billing Period | Suggested Price (USD) |
-| :--- | :--- | :--- | :--- | :--- |
-| **Pro Trader** | `lg_digital_pro` | `pro-monthly` | Monthly (`P1M`) | `$29.99 / month` |
-| **Pro Trader** | `lg_digital_pro` | `pro-annual` | Yearly (`P1Y`) | `$287.90 / year` (20% off) |
-| **Elite Desk** | `lg_digital_elite` | `elite-monthly` | Monthly (`P1M`) | `$79.99 / month` |
-| **Elite Desk** | `lg_digital_elite` | `elite-annual` | Yearly (`P1Y`) | `$767.90 / year` (20% off) |
+## 2. Listing URLs and public identity
 
-### Recommended Play Console Setup Steps
-1. **Activate every Base Plan** in Play Console (draft base plans will not appear in the app).
-2. *(Optional — High Conversion)* Add a **7-Day Free Trial** offer under each base plan (`New customers only`). LG Digital automatically detects eligible trial offers from Google Play and displays a trial badge on the plan card.
-3. **Add yourself as a License Tester** (*Play Console → Setup → License testing*) so you can run free test checkouts, upgrade/downgrade switches, pending payments, and Restore Purchases on your phone without being charged real money.
-4. **Enroll in the 15% Service Fee Tier** (*Play Console → Associated developer accounts / 15% service fee*) so Google Play takes 15% instead of 30% on your first $1M/year in revenue.
+| Field | Proposed/current value |
+|---|---|
+| Category | Finance |
+| Website | https://lg-digital.ca |
+| Privacy policy | https://lg-digital.ca/privacy |
+| Account/data deletion | https://lg-digital.ca/delete-account |
+| Terms | https://lg-digital.ca/terms |
+| Public contact | Lyle Gough / lyle.gough@lg-digital.ca |
+| Operator shown on legal pages | Seal It Inc., Canada |
 
----
+Verify the public support/deletion mailbox and any `support@lg-digital.ca` alias used by app diagnostics. The latest mailbox evidence includes a delivery failure; a draft email or configured address is not a successful receipt test. Do not expose the private administrative Google mailbox in public branding.
 
-## 9. Play Store Graphics & 8 Ready-to-Upload Screenshots
+D-U-N-S, developer identity and account trader confirmations were retrieved separately. They establish those account facts, not approval of this app, individual declarations or financial licences. The app-level trader declaration is already complete.
 
-### Pre-Built Store Graphics (Verified Exact Specs in `play_store/`)
-- **App Icon:** `play_store/app_icon_512x512.png` (`512 × 512` 8-bit RGBA PNG — upload under *Main store listing → App icon*)
-- **Feature Graphic:** `play_store/feature_graphic_1024x500.png` (`1024 × 500` 8-bit RGB PNG — upload under *Main store listing → Feature graphic*)
+## 3. Data Safety — complete proposed answer sheet
 
-### 8 Ready-to-Upload Framed Phone Screenshots (`play_store/screenshots/framed/`, exact `1080 × 1920` 8-bit sRGB PNG)
-Upload in this exact order under *Main store listing → Phone screenshots*:
+Use [PLAY_DATA_SAFETY_51.md](../docs/PLAY_DATA_SAFETY_51.md) as the field-by-field source of truth. Do not copy the old blanket “no diagnostics,” “no ads,” automatic private-holdings-to-AI, or “Play checkout means the app collects card details” statements.
 
-| # | Ready File in `play_store/screenshots/framed/` | Screen Highlight |
-|---|---|---|
-| **1** | `01_live_telemetry_scanner_1080x1920.png` | Home dashboard, Paper Mode telemetry, live spot quotes & scanner |
-| **2** | `02_live_spot_markets_1080x1920.png` | Live spot market feeds & price action across supported venues |
-| **3** | `03_automated_risk_controls_1080x1920.png` | Adaptive Autopilot risk guards, Exit-Only & trailing stop controls |
-| **4** | `04_eight_exchanges_qr_setup_1080x1920.png` | 8 supported exchanges with Trade-Only API & QR setup (Withdrawals OFF) |
-| **5** | `05_aes256_hardware_vault_1080x1920.png` | On-device AES-256-GCM hardware vault & biometric security |
-| **6** | `06_beginner_5_step_guide_1080x1920.png` | Beginner's 5-Step Start-Here Guide & interactive walkthroughs |
-| **7** | `07_paper_portfolio_analytics_1080x1920.png` | Paper Mode portfolio analytics, P&L ledger & CSV export |
-| **8** | `08_adaptive_miner_nicehash_1080x1920.png` | Adaptive Miner remote pool monitor & NiceHash portal (no on-device mining) |
+Headline proposals: collect/share listed data **Yes**; encryption in transit **Yes** for the inspected collected-data flows; account creation **OAuth**; deletion URL above; no independent security badge; no blanket 90-day automatic deletion; ephemeral processing **No** for selected rows.
 
-### Play Store Screenshot Compliance Rules (Verified)
-- Zero guaranteed returns, "+500% profit" graphics, or real-money profit claims.
-- Paper Mode clearly shown on trading screens; zero personal balances or API secrets exposed.
-- Non-custodial (`Withdrawals OFF`) and remote-only mining framing kept accurate across all 8 images.
+Customer account creation is Google OAuth. The administrator-provisioned reviewer password path is sign-in only, not a public signup method. Describe both authentication paths in reviewer/privacy instructions, and answer an account-creation question according to its actual wording.
 
+Selected categories: Name; Email address; User IDs; Other personal info for authentication/profile metadata; User payment info for user-supplied financial account/wallet identifiers; Purchase history; Other in-app messages; In-app search history; Other user-generated content; App interactions; Installed apps for the reCAPTCHA installation path; Diagnostics; Device or other IDs.
 
+Required SDK categories are App interactions, Diagnostics, Device or other IDs, and Installed apps on the enabled automatic reCAPTCHA path. Optional feature categories remain optional. SDK telemetry is not made optional merely because a purchase or QR scan is optional.
 
+The proposed sharing selections distinguish paid-Gemini content and Firebase processing from independently governed Google SDK operational data, and use the specific user-initiated transfer exception for selected providers/search/export. The detailed answer sheet states the exact purpose and exception per row.
+
+The unused Firestore photo URL is removed from new app writes and deleted on subsequent profile updates. This does not globally purge old profiles or alter Google identity-provider metadata. No camera/photo bytes are uploaded by the scanner. Declare identity metadata separately; do not treat the camera permission as proof of photo upload.
+
+### Retention status
+
+Production inspection found no Firestore TTL policies for reports. The source's 30-day `expiresAt` and 48-hour quota expiry do not enforce deletion by themselves. [AI_REPORT_RETENTION.md](../docs/AI_REPORT_RETENTION.md) and [the exact TTL plan](../ops/ai-report-ttl-plan.json) identify the two proposed policies, activation commands, legacy timestamp review and verification. Explicit approval is required before enabling TTL or backfilling records. Enabling TTL makes old expired records eligible for deletion.
+
+Publish the updated retention wording only after the planned behavior is true. Expiry is followed by asynchronous deletion; do not guarantee removal exactly at day 30.
+
+## 4. Financial features
+
+The owner previously approved and saved **Other + Financial advice**, with **Advertising ID = No**, for the existing public capability set. Reconfirm that candidate 51 retains that same boundary before reusing these answers.
+
+Select **Other** and **Financial advice**. Do not select Cryptocurrency exchange, Cryptocurrency wallet, token/NFT services, Stock trading and portfolio management, Prediction markets, Banking, Loans, Mobile payments/digital wallets, Money transfer, Rewards/incentives, BNPL, Crowdfunding, Credit monitoring/reporting or Insurance without an actual qualifying feature. Do not select “My app does not provide financial features.”
+
+### Approved replacement description
+
+> LG Digital provides cryptocurrency market research, paper trading and strategy simulations, optional read-only exchange account views, and remote mining statistics and calculators. It includes AI-generated analysis of trading strategies, position-sizing concepts and risk management. In this public release, exchange connections are read-only: the app cannot submit or cancel real orders, hold cryptocurrency, transfer funds or operate a cryptocurrency wallet. It does not mine cryptocurrency on the device. Sample balances and orders are fictitious. Links to independent third-party services open those services separately.
+
+Financial advice is selected for the shipped AI strategy/risk guidance; a disclaimer does not erase the functionality. This is not a claim about professional licensing. Do not import a third-party exchange's credentials as proof of LG Digital's licence. Reassess country-specific exchange/wallet requirements before any future public release enables those services.
+
+[Financial-features guidance](https://support.google.com/googleplay/android-developer/answer/13849271?hl=en) · [Exchange/software-wallet requirements](https://support.google.com/googleplay/android-developer/answer/16329703?hl=en)
+
+## 5. Ads, audience and content rating
+
+| Declaration | Proposed treatment |
+|---|---|
+| Contains Ads | Preserve **Yes** for partner promotions. Absence of an ad SDK does not make all promotions non-advertising. |
+| Advertising ID | **No**, subject to rechecking candidate 51's merged manifest and implementation. Other identifiers still appear in Data Safety. |
+| Target audience | **18 and over**. This is the intended audience, not an inferred IARC rating. |
+| Current IARC certificate | Preserve until the actual questionnaire has been reviewed against the new candidate. The existing summary includes age-restricted activities and digital purchases, with 18+ in most regions, ESRB Mature 17+ and Korea 19+. |
+| News, health, government and COVID declarations | Preserve existing answers unless the verified feature set changes; do not introduce a new declaration from a keyword alone. |
+
+Sports includes reachable odds, arbitrage-stake and Kelly calculators. Do not copy a blanket “no gambling references” answer without reading the actual IARC question. The current Play prohibition on gambling companion functionality is item 8 under the requirements for **apps showing gambling advertisements**; it does not by itself ban every standalone local probability calculator. The audited calculator does not place wagers, accept participation funds or award real-money prizes, and known partner promotions are crypto/mining rather than sportsbooks. Do not add gambling advertisements or links; reassess if that changes.
+
+[Current gambling policy](https://support.google.com/googleplay/android-developer/answer/9877032?hl=en) · [Content-rating guidance](https://support.google.com/googleplay/android-developer/answer/9859655?hl=en)
+
+## 6. Reviewer access
+
+Select **All or some functionality is restricted** only after the complete access path is tested. Instructions must cover authenticated and paid features without asking reviewers to create a personal account, purchase a plan, join a licence-test list, provide a one-time code or use personal exchange credentials/funds.
+
+### Guest/sample portion
+
+1. Launch LG Digital and open the sign-in screen.
+2. Choose **Continue in Paper Mode (local profile)** for the paper dashboard and public tools.
+3. Choose **Try sample trading demo** for the separate deterministic sample. Its market buy, limit order, cancel and reset controls use fictitious balances.
+4. The guest/sample path does not authenticate Cloud Sync or unlock every paid feature.
+
+### Dedicated authenticated portion — provision and test before entering Console
+
+Use the candidate's **Google Play reviewer sign-in** path with a dedicated Firebase account provisioned by an authorized operator. It must have a verified email, server-issued reviewer claim, and valid owner-approved complimentary entitlement for the exact UID. It must access only its own synthetic workspace. Credentials belong in the authorized Console access fields, never this repository or the listing.
+
+Live Firebase currently enables Google authentication only; email/password is not enabled. Review and approve provider/rules changes before activation. Ensure the reviewer path works with no OTP, personal-device handoff, geographic restriction or paid purchase. The account and entitlement must stay usable throughout review. Purchases remain disabled in the reviewer session; this is not a change to customer subscriptions.
+
+Test the path on the actual Play-distributed candidate, including AI responses/reporting, Cloud Sync, paid tools, wrong-password denial, sign-out/re-entry, account deletion using a separate disposable account, and isolation from another UID. A source-level gate or sample screen alone is insufficient proof.
+
+[Reviewer access requirements](https://support.google.com/googleplay/android-developer/answer/15748846?hl=en) · [Reviewer setup design](../docs/GOOGLE_PLAY_REVIEW_ACCESS.md)
+
+## 7. Foreground service declaration
+
+Candidate 49 packages **AutopilotForegroundService** and **SpotMonitorService**, both `dataSync`; the latter belongs to a disabled live workflow. Recheck the merged candidate 51 manifest and exact behavior.
+
+Proposed Console choice: **FOREGROUND_SERVICE_DATA_SYNC → Network processing → Other**.
+
+> LG Digital supports a user-started paper-monitoring session that periodically refreshes market information and updates simulated strategy/portfolio state while the app is in the background. A persistent notification makes the session visible and provides Scan Now and Pause Autopilot controls. The session stops when the user pauses it or Android stops it at the applicable service timeout. This public release does not place real trades or provide real-money automatic exits. A second packaged spot-monitoring service belongs to a disabled live workflow and cannot be started through the public release controls.
+
+The background preference defaults on while the armed state defaults off. Starting a session can therefore trigger background monitoring under the current preference; do not say it starts only when a particular toggle is switched on.
+
+Provide a real demonstration from the Play-installed final candidate: user start, persistent notification, meaningful background update, Pause and timeout handling. Do not submit an invented video URL or claim continuous 24/7 monitoring. Source intent does not establish Google's acceptance of the use case.
+
+[FGS declaration guidance](https://support.google.com/googleplay/android-developer/answer/13392821?hl=en) · [Android service timeouts](https://developer.android.com/develop/background-work/services/fgs/timeout)
+
+## 8. Public pages, support and deletion
+
+Proposed privacy, terms and deletion-page patches describe candidate 51 after the implementation/deployment gates pass. They distinguish paid AI content from technical data, paper portfolios from real holdings, optional provider requests, memberships and referral promotions.
+
+The deletion page prepares a `mailto:` draft. Its reference number is generated on the user's device and does not prove a server received anything. The copy now says the user must send the draft, and completion is confirmed separately. Preserve the direct privacy email fallback.
+
+Full deletion must cover the user's cloud workspace/profile, complimentary membership and Firebase Auth account, plus the intended local state. The reviewed rules let a user delete only their own complimentary grant; they do not let clients create, elevate or enumerate grants. Retrying deletion of an expired or already-absent grant must work.
+
+The cloud-only web request keeps the Firebase Auth account active. Adopt the operator procedure in [WEB_DELETION_FULFILLMENT.md](../docs/WEB_DELETION_FULFILLMENT.md). Do not promise 48-hour fulfillment without a verified operational commitment. Explain provider/security/legal retention and that account deletion does not cancel Play billing.
+
+Verify actual support/deletion mailbox delivery after the required mailbox authorization. Do not send a test message without explicit authorization.
+
+## 9. Graphics and screenshots
+
+Existing assets are draft inputs, not proof of the new candidate:
+
+- App icon: `play_store/app_icon_512x512.png` — verify 512 × 512 and the actual asset before upload.
+- Feature graphic: `play_store/feature_graphic_1024x500.png` — verify 1024 × 500, required format and no alpha.
+- Recapture phone screenshots from the final approved build. Show Paper Mode, real supported read-only setup, AI/report control, remote mining and membership boundaries honestly.
+- Replace the old **eight exchanges / trade-only API** screenshot. The supported setup targets are Kraken, Coinbase and Ndax; public use is read-only.
+- Do not label untested screenshots “ready to upload,” expose credentials, show personal balances, promise returns or portray simulated safeguards as real exchange orders.
+
+Store asset uploads and publication still require the owner's approval of the concrete final assets.
+
+## 10. Build, operations and approval gates
+
+1. Apply the reviewed patches to the isolated release worktree, build/sign candidate 51 and record its commit, package, version, SHA-256 and merged manifest. Reconfirm live-order/cancel and real hashpower-purchase guards.
+2. Run the existing focused checks, including account-deletion failure/reauthentication/success behavior, owner-only grant deletion, reviewer authorization/isolation, and public trading guards. Inspect the final artifact rather than treating tests alone as proof of deployment.
+3. Approve/deploy the scoped Firestore rules and report TTL policies; verify actual policy state and legacy timestamp handling. Do not deploy unrelated indexes, hosting or functions implicitly.
+4. Approve/provision and test the dedicated reviewer account and email/password provider. Check the actual Play App Signing SHA-1/SHA-256 registration and App Check behavior; the upload certificate is not the Play distribution certificate.
+5. Test Google sign-in, sync, deletion, AI reporting, paid access and background behavior on a Play-installed candidate with disposable/synthetic data and no personal funds. Authorize any test purchase or externally submitted test report separately.
+6. Resolve the public support mailbox/alias and verify the deletion-request fulfillment path. Publish the reviewed legal pages only after their claims are true and deployment is approved.
+7. Review the exact IARC questionnaire, target audience, FGS evidence, store text/assets and Data Safety preview. Confirm all in-scope distributed versions are represented.
+8. Present the precise form answers, settings/deployments and intended track/rollout to the owner for explicit approval. Save/submit only the actions approved. Public rollout is a separate final decision.
+
+Existing Play products and pricing must be inspected before any change. Do not create base plans, trials, price changes or subscription activations merely because an old kit suggested them. This kit does not authorize billing changes, purchases, external messages, credential disclosure or public release.

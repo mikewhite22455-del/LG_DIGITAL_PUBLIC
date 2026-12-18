@@ -16,6 +16,8 @@ import com.google.firebase.Firebase
 import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
+import com.google.firebase.auth.EmailAuthProvider
+import com.google.firebase.auth.FirebaseAuthException
 import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.auth.auth
 import kotlinx.coroutines.CancellationException
@@ -63,6 +65,11 @@ suspend fun attemptAutoSignIn(
         Firebase.auth.currentUser?.let(onSignedIn)
         return
     }
+    // Do not silently create a new Firebase account after the user deleted the previous one.
+    if (AccountDeletionRecovery.automaticSignInDisabled(context) || AccountDeletionRecovery.isAttemptActive()) {
+        onNoSavedAccount()
+        return
+    }
     val webClientId = resolveDefaultWebClientId(context)
     if (webClientId.isNullOrBlank()) {
         onNoSavedAccount()
@@ -87,6 +94,10 @@ suspend fun attemptAutoSignIn(
         ) {
             val googleCred = GoogleIdTokenCredential.createFrom(credential.data)
             val firebaseCred = GoogleAuthProvider.getCredential(googleCred.idToken, null)
+            if (AccountDeletionRecovery.automaticSignInDisabled(context) || AccountDeletionRecovery.isAttemptActive()) {
+                onNoSavedAccount()
+                return
+            }
             val authResult = Firebase.auth.signInWithCredential(firebaseCred).await()
             authResult.user?.let(onSignedIn)
         } else {
@@ -116,6 +127,10 @@ suspend fun signInWithGoogleInteractive(
     onSuccess: (FirebaseUser) -> Unit,
     onError: (String) -> Unit
 ) {
+    if (AccountDeletionRecovery.load(context).retryLocalCleanup || AccountDeletionRecovery.isAttemptActive()) {
+        onError("Finish the pending local cleanup in Account & Data Deletion before signing in again.")
+        return
+    }
     if (!isFirebaseAvailable(context)) {
         onError("Firebase config (google-services.json) is not bundled in this build.")
         return
@@ -140,9 +155,13 @@ suspend fun signInWithGoogleInteractive(
         ) {
             val googleCred = GoogleIdTokenCredential.createFrom(credential.data)
             val firebaseCred = GoogleAuthProvider.getCredential(googleCred.idToken, null)
+            check(!AccountDeletionRecovery.isAttemptActive() && !AccountDeletionRecovery.load(context).retryLocalCleanup) {
+                "Finish account deletion or pending local cleanup before signing in again."
+            }
             val authResult = Firebase.auth.signInWithCredential(firebaseCred).await()
             val user = authResult.user
             if (user != null) {
+                AccountDeletionRecovery.allowExplicitNewSignIn(context)
                 onSuccess(user)
             } else {
                 onError("Google sign-in completed without a Firebase user session.")
@@ -180,5 +199,72 @@ suspend fun signOutGoogleAndFirebase(
             CredentialManager.create(context)
                 .clearCredentialState(ClearCredentialStateRequest())
         }
+    }
+}
+
+/** Reverify the current account without signing out, switching users or creating another account. */
+suspend fun reauthenticateForAccountDeletion(
+    context: Context,
+    expectedUserId: String,
+    password: String? = null
+): Result<Unit> {
+    return try {
+        check(isFirebaseAvailable(context)) { "Account verification is unavailable. Please retry." }
+        val auth = Firebase.auth
+        requireDeletionAccount(expectedUserId, auth.currentUser?.uid)
+        val user = checkNotNull(auth.currentUser)
+        val credential = if (user.providerData.any { it.providerId == GoogleAuthProvider.PROVIDER_ID }) {
+            val clientId = checkNotNull(resolveDefaultWebClientId(context)) {
+                "Google account verification is not configured in this build."
+            }
+            val request = GetCredentialRequest.Builder()
+                .addCredentialOption(GetSignInWithGoogleOption.Builder(clientId).build())
+                .build()
+            val selected = CredentialManager.create(context).getCredential(context = context, request = request).credential
+            check(selected is CustomCredential && selected.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
+                "Google did not return an account credential. Please retry."
+            }
+            val token = GoogleIdTokenCredential.createFrom(selected.data)
+            GoogleAuthProvider.getCredential(token.idToken, null)
+        } else {
+            check(user.providerData.any { it.providerId == EmailAuthProvider.PROVIDER_ID }) {
+                "This sign-in provider cannot be verified here. Use the account-deletion request page for help."
+            }
+            check(!password.isNullOrBlank()) { "Enter the password for your current account." }
+            EmailAuthProvider.getCredential(checkNotNull(user.email), password)
+        }
+        requireDeletionAccount(expectedUserId, auth.currentUser?.uid)
+        // Firebase reauthenticate rejects a credential for another user; signInWithCredential would switch users.
+        user.reauthenticate(credential).await()
+        requireDeletionAccount(expectedUserId, auth.currentUser?.uid)
+        Result.success(Unit)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: FirebaseAuthException) {
+        val message = if (e.errorCode == "ERROR_USER_MISMATCH") {
+            "That is a different account. Verify the same account you requested to delete."
+        } else {
+            "Account verification failed. Check your account credentials and retry. Your local data was kept."
+        }
+        Result.failure(IllegalStateException(message, e))
+    } catch (e: AccountDeletionFailure) {
+        Result.failure(IllegalStateException("The signed-in account changed. Return to the original account before retrying deletion.", e))
+    } catch (e: GetCredentialCancellationException) {
+        Result.failure(IllegalStateException("Account verification was canceled. Your sign-in and local data were kept.", e))
+    } catch (e: Exception) {
+        Result.failure(IllegalStateException("Account verification failed. Check your account credentials and retry. Your local data was kept.", e))
+    }
+}
+
+/** Deletion needs a confirmed sign-out result; the normal best-effort sign-out helper hides errors. */
+suspend fun signOutAfterAccountDeletion(context: Context, expectedUserId: String?) {
+    if (isFirebaseAvailable(context)) {
+        requireDeletionAccount(expectedUserId, Firebase.auth.currentUser?.uid, allowSignedOut = true)
+    }
+    CredentialManager.create(context).clearCredentialState(ClearCredentialStateRequest())
+    if (isFirebaseAvailable(context)) {
+        requireDeletionAccount(expectedUserId, Firebase.auth.currentUser?.uid, allowSignedOut = true)
+        Firebase.auth.signOut()
+        check(Firebase.auth.currentUser == null) { "Sign-out did not finish." }
     }
 }

@@ -3,6 +3,9 @@ package com.example.viewmodel
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.core.AccountDeletionUiState
+import com.example.core.deleteAccountAndLocalDataInOrder
+import com.example.core.toUiState
 import com.example.core.CoinAssets
 import com.example.core.Formatters
 import com.example.data.local.AppDatabase
@@ -70,6 +73,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
 import kotlin.math.max
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
@@ -127,9 +131,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _exchangeConfigState = MutableStateFlow(ExchangeConfigUiState())
     val exchangeConfigState: StateFlow<ExchangeConfigUiState> = _exchangeConfigState.asStateFlow()
 
+    private val _accountDeletionState = MutableStateFlow(com.example.core.AccountDeletionRecovery.load(application))
+    val accountDeletionState: StateFlow<AccountDeletionUiState> = _accountDeletionState.asStateFlow()
+
     private var cachedCandles: List<Candle> = emptyList()
 
     init {
+        // After a process interruption, do not restart writers against data awaiting cleanup.
+        if (!_accountDeletionState.value.retryLocalCleanup) initializeDesk()
+    }
+
+    private fun initializeDesk() {
         viewModelScope.launch {
             repository.ensureSeeded()
         }
@@ -5148,7 +5160,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     AdvisorMessage(
                         id = "welcome_${System.currentTimeMillis()}",
                         isUser = false,
-                        text = "Fresh AI session started with live $sym market telemetry, Fear & Greed sentiment, active strategy signal, and current portfolio state."
+                        text = "Fresh AI session started. The Advisor uses public market data and does not attach your portfolio or exchange account."
                     )
                 ),
                 liveContextPreview = summary,
@@ -5165,6 +5177,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val currentHistory = _advisorState.value.messages
         val userMsg = AdvisorMessage(id = "u_${System.currentTimeMillis()}", isUser = true, text = clean)
         val deskContext = buildDeskContextSummary()
+        val marketContext = buildAdvisorPublicMarketContext()
 
         _advisorState.update {
             it.copy(
@@ -5183,7 +5196,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             var latestReply = ""
             var hadError = false
             try {
-                aiRepository.streamAdvisorReply(currentHistory, clean, deskContext)
+                aiRepository.streamAdvisorReply(currentHistory, clean, marketContext)
                     .catch { err ->
                         if (err is kotlinx.coroutines.CancellationException) throw err
                         hadError = true
@@ -5252,6 +5265,24 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             )
         }
         sendAdvisorMessage(lastUserPrompt)
+    }
+
+    // This request context intentionally cannot receive vault, order, account or strategy state.
+    private fun buildAdvisorPublicMarketContext(): String {
+        val markets = _marketsState.value
+        val tickers = (markets.tickersState as? UiState.Success)?.data.orEmpty()
+        val symbol = _tradeState.value.symbol
+        val activeTicker = tickers.firstOrNull { it.symbol.equals(symbol, ignoreCase = true) }
+        val sentiment = (markets.fearGreedState as? UiState.Success)?.data
+        return buildString {
+            appendLine("Selected market: $symbol")
+            if (activeTicker != null) {
+                appendLine("Spot: ${Formatters.formatUsd(activeTicker.priceUsd)}; 24h: ${Formatters.formatPct(activeTicker.change24hPct)}")
+            }
+            if (sentiment != null) {
+                appendLine("Public Fear & Greed: ${sentiment.liveValue}/100 (${sentiment.liveClassification})")
+            }
+        }.trim()
     }
 
     private fun buildDeskContextSummary(
@@ -5390,45 +5421,154 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun deleteAllAccountAndLocalData(firebaseUserId: String?) {
-        stopParallelSession()
+        if (_accountDeletionState.value.isRunning) return
+        val previous = _accountDeletionState.value
+        val uid = if (previous.retryLocalCleanup) previous.userId else firebaseUserId
+        _accountDeletionState.value = previous.copy(
+            isRunning = true,
+            userId = uid,
+            message = if (previous.retryLocalCleanup) "Finishing local cleanup…" else "Deleting account data…",
+            requiresReauthentication = false,
+            completed = false
+        )
         val ctx = getApplication<Application>().applicationContext
         viewModelScope.launch {
-            com.example.core.AutopilotForegroundService.setAutopilotArmedPref(ctx, false)
-            com.example.core.AutopilotForegroundService.stop(ctx)
-            runCatching { repository.updateAccountConfig(autopilotRunning = false) }
-            if (!firebaseUserId.isNullOrBlank()) {
-                com.example.core.NiceHashVirtualMiningStore.clearSessions(ctx, firebaseUserId)
-                runCatching {
-                    com.example.data.remote.CloudSyncRepository(ctx)
-                        .deleteAllUserCloudData(firebaseUserId)
-                }
-            }
-            runCatching { com.example.core.signOutGoogleAndFirebase(ctx) }
-            runCatching { credentialStore.clearAll() }
-            runCatching { repository.resetPaperPortfolio(deleteAccount = true) }
-            runCatching { repository.resetArbitrageInventory() }
-            runCatching { AutopilotConfigStore.saveExecutionMode(ctx, ExecutionMode.PAPER) }
-            _tradeState.update { it.copy(executionMode = ExecutionMode.PAPER) }
-            runCatching { AutopilotConfigStore.setManualEntriesHalted(ctx, false) }
-            runCatching { AutopilotConfigStore.resetLivePeakEquityUsd(ctx, 0.0) }
-            runCatching { AutopilotConfigStore.savePeakPrices(ctx, emptyMap()) }
-            runCatching { AutopilotConfigStore.saveEntryPrices(ctx, emptyMap()) }
-            runCatching { AutopilotConfigStore.saveCooldowns(ctx, emptyMap()) }
-            runCatching { AutopilotConfigStore.saveTpTrimmedSymbols(ctx, emptySet()) }
-            runCatching { AutopilotConfigStore.saveNativeStopOrderIds(ctx, emptyMap()) }
-            runCatching { com.example.core.WatchlistAndAlertStore.saveWatchlists(ctx, emptyList()) }
-            runCatching { com.example.core.WatchlistAndAlertStore.saveAlerts(ctx, emptyList()) }
-            _labsState.update {
-                it.copy(
-                    customWatchlists = emptyList(),
-                    priceRsiAlerts = emptyList(),
-                    alertBannerMessage = "All local & cloud account data deleted."
+            com.example.core.AccountDeletionRecovery.beginAttempt()
+            try {
+                com.example.core.requireDeletionAccount(uid, currentFirebaseUserId(), allowSignedOut = previous.cloudAccountDeleted)
+                com.example.core.AccountDeletionRecovery.disableAutomaticSignIn(ctx)
+                // Stop activity, but keep credentials and the recovery session until cloud success.
+                stopParallelSession()
+                com.example.core.AutopilotForegroundService.setAutopilotArmedPref(ctx, false)
+                com.example.core.AutopilotForegroundService.stop(ctx)
+                repository.updateAccountConfig(autopilotRunning = false)
+                val outcome = deleteAccountAndLocalDataInOrder(
+                    userId = uid,
+                    currentUserId = { currentFirebaseUserId() },
+                    deleteCloudAccount = { userId ->
+                        com.example.data.remote.CloudSyncRepository(ctx).deleteAllUserCloudData(userId)
+                    },
+                    clearLocalData = { clearLocalAccountData(ctx, uid) },
+                    signOut = {
+                        com.example.core.signOutAfterAccountDeletion(ctx, uid)
+                        com.example.core.AccountDeletionRecovery.markComplete(ctx)
+                    },
+                    cloudAccountAlreadyDeleted = previous.cloudAccountDeleted,
+                    onCloudAccountDeleted = {
+                        _accountDeletionState.update { it.copy(userId = uid, cloudAccountDeleted = true, localCleanupPending = true) }
+                        com.example.core.AccountDeletionRecovery.markLocalCleanupPending(ctx, uid)
+                    }
                 )
-            }
-            _exchangeConfigState.update {
-                it.copy(statusMessage = "All account data and exchange API keys permanently deleted.")
+                val state = outcome.toUiState()
+                _accountDeletionState.value = state
+                _exchangeConfigState.update { it.copy(statusMessage = state.message) }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                _accountDeletionState.update {
+                    it.copy(isRunning = false, message = "Deletion was interrupted. Completion was not confirmed. Reopen Account & Data Deletion to retry.")
+                }
+                throw e
+            } catch (e: com.example.core.AccountDeletionFailure) {
+                _accountDeletionState.value = com.example.core.AccountDeletionOutcome(
+                    uid, previous.cloudAccountDeleted, completed = false, failure = e
+                ).toUiState()
+            } catch (_: Exception) {
+                _accountDeletionState.update {
+                    it.copy(isRunning = false, message = if (it.cloudAccountDeleted) {
+                        "Your cloud account was deleted. Local cleanup could not start; retry local cleanup."
+                    } else {
+                        "Deletion could not start. Your account and saved credentials were kept. Retry when the app is ready."
+                    })
+                }
+            } finally {
+                com.example.core.AccountDeletionRecovery.endAttempt()
             }
         }
+    }
+
+    fun onAccountDeletionReauthenticated(result: Result<Unit>) {
+        _accountDeletionState.update {
+            it.copy(
+                requiresReauthentication = result.isFailure,
+                message = if (result.isSuccess) {
+                    "Account verified. Choose Delete Account again to finish deletion."
+                } else {
+                    result.exceptionOrNull()?.message ?: "Account verification failed. Your sign-in and local data were kept."
+                }
+            )
+        }
+    }
+
+    fun clearCompletedAccountDeletionStatus() {
+        if (_accountDeletionState.value.completed) _accountDeletionState.value = AccountDeletionUiState()
+    }
+
+    fun onLocalCleanupAccountSignedOut(result: Result<Unit>) {
+        _accountDeletionState.update {
+            it.copy(message = if (result.isSuccess) {
+                "Signed out. Choose Retry Local Cleanup to finish the earlier deletion."
+            } else {
+                "Sign-out could not be confirmed. Retry signing out of the current account. This action did not delete a cloud account."
+            })
+        }
+    }
+
+    private fun currentFirebaseUserId(): String? {
+        val ctx = getApplication<Application>().applicationContext
+        return if (com.google.firebase.FirebaseApp.getApps(ctx).isEmpty()) null
+        else com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid
+    }
+
+    private suspend fun clearLocalAccountData(ctx: android.content.Context, deletedUserId: String?) {
+        com.example.core.AccountDeletionRecovery.markLocalCleanupPending(ctx, deletedUserId)
+        _accountDeletionState.update { it.copy(localCleanupPending = true) }
+        com.example.core.AutopilotForegroundService.setBackgroundEnabledPref(ctx, false)
+        com.example.core.AutopilotForegroundService.setAutopilotArmedPref(ctx, false)
+        ctx.stopService(android.content.Intent(ctx, com.example.core.AutopilotForegroundService::class.java))
+        com.example.data.remote.SpotMonitorService.stop(ctx)
+        com.example.core.AccountServiceWork.cancelAndJoin()
+        com.example.core.stopAccountWorkBeforeLocalWipe(
+            checkNotNull(viewModelScope.coroutineContext[kotlinx.coroutines.Job]),
+            checkNotNull(kotlinx.coroutines.currentCoroutineContext()[kotlinx.coroutines.Job])
+        )
+        advisorJob = null
+        niceHashPollJob = null
+        homeMinePollJob = null
+        payoutMoversPollJob = null
+        credentialStore.clearAll()
+        niceHashVmdsStore.clear()
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            // resetPaperPortfolio() leaves wallet/watchlist/trigger/arbitrage rows behind.
+            db.clearAllTables()
+            // Clear app-owned settings and account records, never Firebase/SDK preferences.
+            val directory = java.io.File(ctx.applicationInfo.dataDir, "shared_prefs")
+            val files = if (directory.exists()) checkNotNull(directory.listFiles()) else emptyArray()
+            for (file in files) {
+                val name = file.name.removeSuffix(".xml")
+                if (file.extension == "xml" && (name.startsWith("lg_") || name.startsWith("mining_"))) {
+                    check(ctx.getSharedPreferences(name, android.content.Context.MODE_PRIVATE).edit().clear().commit()) {
+                        "Local account settings could not be cleared."
+                    }
+                }
+            }
+            krakenJournal.pending().forEach(krakenJournal::resolve)
+            // Keep queued/sticky service requests disabled until the user opts in again.
+            com.example.core.AutopilotForegroundService.setBackgroundEnabledPref(ctx, false)
+        }
+        if (com.google.firebase.FirebaseApp.getApps(ctx).isNotEmpty()) {
+            val firestore = com.google.firebase.firestore.FirebaseFirestore.getInstance(
+                ctx.getString(com.example.R.string.firestore_database_id)
+            )
+            // Both calls must finish: terminate alone leaves cached data and queued writes intact.
+            firestore.terminate().await()
+            firestore.clearPersistence().await()
+        }
+        _tradeState.value = TradeUiState(executionMode = ExecutionMode.PAPER)
+        _exchangeConfigState.value = ExchangeConfigUiState()
+        _marketsState.value = MarketsUiState()
+        _arbitrageState.value = ArbitrageUiState()
+        _labsState.value = LabsUiState()
+        _vaultState.value = VaultUiState()
+        _advisorState.value = AdvisorUiState()
     }
 
     fun logSecurityEvent(eventType: String, summary: String) {

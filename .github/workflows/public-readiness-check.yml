@@ -1,0 +1,286 @@
+name: Public release readiness verification
+
+on:
+  push:
+    branches: ['review/play-public-readiness-20261216']
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.3.1'
+      - name: Install Android SDK
+        run: |
+          manager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$manager" --licenses > /dev/null 2>&1 || true
+          "$manager" "platforms;android-36" "build-tools;36.0.0"
+      - name: Compile and test Android without signing
+        run: gradle --no-daemon --console=plain :app:testDebugUnitTest
+      - name: Check standalone access policy
+        run: |
+          mkdir -p build/comp-tests
+          javac -d build/comp-tests app/src/main/java/com/example/data/remote/ComplimentaryAccessPolicy.java tests/ComplimentaryAccessPolicyCheck.java
+          java -cp build/comp-tests ComplimentaryAccessPolicyCheck
+          javac -d build/comp-tests app/src/main/java/com/example/core/PlayReviewerPolicy.java tests/PlayReviewerPolicyCheck.java
+          java -cp build/comp-tests PlayReviewerPolicyCheck
+  public-copy-and-reports:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify public disclosures and report handling
+        run: node --test web/public-launch-copy.test.mjs mining-functions/ai-reports.test.mjs
+  firestore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check owner tool with synthetic accounts
+        run: node --test mining-functions/complimentary-admin.test.mjs
+      - name: Validate rules against the Firebase emulator only
+        run: |
+          npm install --prefix "$RUNNER_TEMP/comp-membership" --no-audit --no-fund firebase-tools@14.22.0 @firebase/rules-unit-testing@4.0.1 firebase@11.10.0 firebase-admin@13.4.0
+          printf '%s\n' '{"firestore":{"rules":"firestore.rules"},"emulators":{"firestore":{"host":"127.0.0.1","port":8085},"auth":{"host":"127.0.0.1","port":9099},"ui":{"enabled":false}}}' > firebase.comp-ci.json
+          export NODE_PATH="$RUNNER_TEMP/comp-membership/node_modules"
+          "$RUNNER_TEMP/comp-membership/node_modules/.bin/firebase" emulators:exec --only auth,firestore --project demo-lg-memberships --config firebase.comp-ci.json "node --test --test-concurrency=1 tests/complimentary-rules.cjs tests/reviewer-rules.cjs tests/reviewer-auth-emulators.cjs"
+
+  reviewer-ui:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      LG_PARALLEL_REVIEW: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.3.1'
+      - name: Prepare cloud-free reviewer fixture
+        shell: bash
+        run: |
+          set -euo pipefail
+          test ! -f app/google-services.json
+          cp .env.example .env
+          keytool -genkeypair -keystore debug.keystore -storepass android -alias androiddebugkey \
+            -keypass android -keyalg RSA -keysize 2048 -validity 1 -dname "CN=Local test only"
+          mkdir -p app/src/debug/res/values app/src/androidTest/java/com/example/staging
+          cat > app/src/debug/AndroidManifest.xml <<'EOF'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+            <application android:usesCleartextTraffic="true" tools:replace="android:usesCleartextTraffic" />
+          </manifest>
+          EOF
+          cat > app/src/debug/res/values/reviewer_staging.xml <<'EOF'
+          <resources><string name="firestore_database_id" translatable="false">(default)</string></resources>
+          EOF
+          cat > firebase.reviewer-ui.json <<'EOF'
+          {"firestore":{"rules":"firestore.rules"},"emulators":{"firestore":{"host":"127.0.0.1","port":8085},"auth":{"host":"127.0.0.1","port":9099},"ui":{"enabled":false}}}
+          EOF
+          npm install --prefix "$RUNNER_TEMP/reviewer-ui" --no-audit --no-fund firebase-tools@14.22.0 firebase-admin@13.4.0
+          cat > "$RUNNER_TEMP/reviewer-ui/seed.cjs" <<'EOF'
+          const assert = require("node:assert/strict");
+          const { randomBytes } = require("node:crypto");
+          const fs = require("node:fs");
+          const { initializeApp, deleteApp } = require("firebase-admin/app");
+          const { getAuth } = require("firebase-admin/auth");
+          const { getFirestore, Timestamp } = require("firebase-admin/firestore");
+          async function run() {
+            assert.equal(process.env.FIREBASE_AUTH_EMULATOR_HOST, "127.0.0.1:9099");
+            assert.equal(process.env.FIRESTORE_EMULATOR_HOST, "127.0.0.1:8085");
+            const app = initializeApp({projectId:"demo-lg-reviewer-ui"});
+            try {
+              const email = "reviewer-ui@example.invalid", password = randomBytes(24).toString("hex");
+              const auth = getAuth(app), db = getFirestore(app);
+              const reviewer = await auth.createUser({email,password,emailVerified:true});
+              const other = await auth.createUser({email:"other@example.invalid",password,emailVerified:true});
+              await auth.setCustomUserClaims(reviewer.uid,{lgPlayReviewer:true});
+              await db.collection("complimentaryMemberships").doc(reviewer.uid).set({uid:reviewer.uid,tier:"elite",expiresAt:Timestamp.fromMillis(Date.now()+30*60*1000)});
+              await db.doc(`users/${reviewer.uid}/watchlists/demo`).set({userId:reviewer.uid,name:"Sample watchlist",symbolsCsv:"BTC,ETH",pinnedToWidget:false,createdAt:Timestamp.now(),updatedAt:Timestamp.now()});
+              await db.doc(`users/${other.uid}/watchlists/demo`).set({userId:other.uid,name:"Other sample",symbolsCsv:"LTC",pinnedToWidget:false,createdAt:Timestamp.now(),updatedAt:Timestamp.now()});
+              fs.writeFileSync(process.argv[2], [email,password,other.uid].join("\n")+"\n",{mode:0o600});
+            } finally { await deleteApp(app); }
+          }
+          run().catch(() => { console.error("Synthetic fixture provisioning failed"); process.exitCode=1; });
+          EOF
+          cat > app/src/androidTest/java/com/example/staging/ReviewerStagingUiTest.kt <<'EOF'
+          package com.example.staging
+
+          import androidx.compose.runtime.getValue
+          import androidx.compose.runtime.mutableStateOf
+          import androidx.compose.runtime.setValue
+          import androidx.compose.ui.test.*
+          import androidx.compose.ui.test.junit4.createComposeRule
+          import androidx.test.platform.app.InstrumentationRegistry
+          import com.example.R
+          import com.example.core.PlayBillingState
+          import com.example.core.isVerifiedPlayReviewer
+          import com.example.data.remote.ComplimentaryAccessRepository
+          import com.example.data.remote.ReviewTrading
+          import com.example.ui.screens.*
+          import com.example.ui.theme.LgDigitalTheme
+          import com.google.firebase.FirebaseApp
+          import com.google.firebase.FirebaseOptions
+          import com.google.firebase.auth.FirebaseAuth
+          import com.google.firebase.firestore.FirebaseFirestore
+          import com.google.firebase.firestore.FirebaseFirestoreException
+          import com.google.firebase.firestore.Source
+          import kotlinx.coroutines.runBlocking
+          import kotlinx.coroutines.tasks.await
+          import kotlinx.coroutines.withTimeout
+          import org.junit.Assert.*
+          import org.junit.Rule
+          import org.junit.Test
+
+          class ReviewerStagingUiTest {
+              @get:Rule val ui = createComposeRule()
+
+              @Test fun welcomeSignInGivesSyntheticEliteAndCannotPurchase() {
+                  val inst = InstrumentationRegistry.getInstrumentation()
+                  val ctx = inst.targetContext
+                  val args = InstrumentationRegistry.getArguments()
+                  check(ctx.getString(R.string.firestore_database_id) == "(default)")
+                  check(FirebaseApp.getApps(ctx).isEmpty()) { "Configured Firebase app detected" }
+                  assertFalse(ReviewTrading.enabled)
+                  val app = FirebaseApp.initializeApp(ctx, FirebaseOptions.Builder()
+                      .setProjectId("demo-lg-reviewer-ui")
+                      .setApplicationId("1:1234567890:android:0123456789ab")
+                      .setApiKey("fake-reviewer-emulator-key-only")
+                      .build())
+                  val auth = FirebaseAuth.getInstance(app).apply { useEmulator("10.0.2.2",9099) }
+                  val db = FirebaseFirestore.getInstance(app,"(default)").apply { useEmulator("10.0.2.2",8085) }
+                  var verifiedSession by mutableStateOf(false)
+                  var tier by mutableStateOf<MembershipTier?>(null)
+                  try {
+                      ui.setContent {
+                          LgDigitalTheme {
+                              val granted = tier
+                              if (granted == null) {
+                                  WelcomeSignInScreen(isPopUpOverlay = false) { verifiedSession = it.verifiedCloudAccount }
+                              } else {
+                                  MembershipBillingScreen(
+                                      currentProfile=MembershipBillingPrefs.load(ctx),
+                                      billingState=PlayBillingState(),
+                                      onSubscribe={ _,_ -> error("Checkout must not open") },
+                                      onRestorePurchases={}, onRetryConnection={}, onClose={},
+                                      complimentaryTier=granted, reviewSession=true
+                                  )
+                              }
+                          }
+                      }
+                      fun fill(tag: String, value: String) {
+                          ui.onNodeWithTag(tag).performScrollTo().performTextReplacement(value)
+                      }
+                      fun click(tag: String) { ui.onNodeWithTag(tag).performScrollTo().performClick() }
+                      click("welcome_go_to_signin_button")
+                      click("reviewer_open_signin")
+                      fill("reviewer_email",checkNotNull(args.getString("reviewerEmail")))
+                      fill("reviewer_password","intentional-wrong-password")
+                      click("reviewer_signin")
+                      ui.waitUntil(20000) { ui.onAllNodesWithText("Reviewer sign-in failed.", substring=true).fetchSemanticsNodes().isNotEmpty() }
+                      assertNull(auth.currentUser)
+                      fill("reviewer_password",checkNotNull(args.getString("reviewerPassword")))
+                      click("reviewer_signin")
+                      ui.waitUntil(20000) { verifiedSession }
+                      val user = checkNotNull(auth.currentUser)
+                      runBlocking {
+                          withTimeout(20000) {
+                              assertTrue(isVerifiedPlayReviewer(user))
+                              assertEquals("elite",ComplimentaryAccessRepository(ctx).load(user.uid)?.tier)
+                              val own = db.document("users/${user.uid}/watchlists/demo").get(Source.SERVER).await()
+                              assertEquals("Sample watchlist",own.getString("name"))
+                              val otherUid = checkNotNull(args.getString("otherUid"))
+                              val denial = runCatching { db.document("users/$otherUid/watchlists/demo").get(Source.SERVER).await() }.exceptionOrNull()
+                              assertEquals(FirebaseFirestoreException.Code.PERMISSION_DENIED,(denial as? FirebaseFirestoreException)?.code)
+                          }
+                      }
+                      ui.runOnIdle { tier = MembershipTier.ELITE }
+                      ui.onNodeWithText("Complimentary ${MembershipTier.ELITE.title} access.",substring=true).assertExists()
+                      ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasTestTag("membership_subscribe_button"))
+                      ui.onNodeWithTag("membership_subscribe_button").assertIsNotEnabled()
+                      ui.onNodeWithText("PURCHASES DISABLED IN REVIEW MODE").assertExists()
+                  } finally {
+                      auth.signOut()
+                  }
+              }
+          }
+          EOF
+      - name: Build and run app screens on Android emulator
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -e /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$sdkmanager" --licenses >/dev/null 2>&1 || true
+          "$sdkmanager" "platforms;android-36" "build-tools;36.0.0" "platform-tools" "emulator" "system-images;android-34;default;x86_64"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/reviewer-android-home"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          unset ANDROID_SDK_HOME
+          mkdir -p "$ANDROID_AVD_HOME"
+          printf 'no\n' | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd -n reviewerstage -p "$ANDROID_AVD_HOME/reviewerstage.avd" -k 'system-images;android-34;default;x86_64' --force
+          test -f "$ANDROID_AVD_HOME/reviewerstage.ini"
+          "$ANDROID_HOME/emulator/emulator" -list-avds | grep -Fx reviewerstage
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          "$ANDROID_HOME/emulator/emulator" -avd reviewerstage -no-window -no-snapshot -no-audio -no-boot-anim -gpu swiftshader_indirect > "$RUNNER_TEMP/reviewer-ui/emulator.log" 2>&1 &
+          emulator_pid=$!
+          trap 'kill "$emulator_pid" 2>/dev/null || true' EXIT
+          ok=0
+          for _ in $(seq 1 100); do
+            if [[ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]]; then ok=1; break; fi
+            kill -0 "$emulator_pid" 2>/dev/null || break
+            sleep 3
+          done
+          if [[ "$ok" != 1 ]]; then tail -35 "$RUNNER_TEMP/reviewer-ui/emulator.log"; exit 1; fi
+          adb shell input keyevent 82
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          cat > "$RUNNER_TEMP/reviewer-ui/run.sh" <<'EOF'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          fixture="$RUNNER_TEMP/reviewer-ui/fixture"
+          trap 'rm -f "$fixture"' EXIT
+          node "$RUNNER_TEMP/reviewer-ui/seed.cjs" "$fixture"
+          mapfile -t bits < "$fixture"
+          echo "::add-mask::${bits[1]}"
+          gradle --no-daemon --console=plain :app:connectedDebugAndroidTest \
+            -Pandroid.testInstrumentationRunnerArguments.class=com.example.staging.ReviewerStagingUiTest \
+            -Pandroid.testInstrumentationRunnerArguments.reviewerEmail="${bits[0]}" \
+            -Pandroid.testInstrumentationRunnerArguments.reviewerPassword="${bits[1]}" \
+            -Pandroid.testInstrumentationRunnerArguments.otherUid="${bits[2]}"
+          EOF
+          "$RUNNER_TEMP/reviewer-ui/node_modules/.bin/firebase" emulators:exec --only auth,firestore --project demo-lg-reviewer-ui --config firebase.reviewer-ui.json 'bash "$RUNNER_TEMP/reviewer-ui/run.sh"'

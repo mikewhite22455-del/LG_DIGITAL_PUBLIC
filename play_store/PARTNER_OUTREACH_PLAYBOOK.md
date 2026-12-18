@@ -15,8 +15,8 @@ Use `https://lg-digital.ca/partners` as your official business card whenever you
 >
 > We already support **[Exchange Name]** inside LG Digital with:
 > - A built-in **5-Step Beginner's Start-Here Guide** (Online Banking → Exchange Signup → How Exchanges Work → LG Digital → API Video) with a direct **[Exchange Name] Open Account** button right inside Step 2 AND our Exchange Configuration screen,
-> - Guided **trade-only API onboarding (Withdrawals OFF)** with an interactive animated API video walkthrough and hardware-backed AndroidKeyStore AES-256 encryption,
-> - Paper Mode practice, Exit-Only Drawdown protection, and 1-tap CSV tax exports.
+> - Guided **read-only API onboarding (Trading & Withdrawals OFF in the public Phase A release)** with an interactive animated API video walkthrough and hardware-backed AndroidKeyStore AES-256 encryption,
+> - Paper Mode practice, simulated Exit-Only Drawdown protection, and 1-tap CSV ledger exports.
 >
 > We'd love to explore:
 > 1. Joining your official **Affiliate or API Broker Program** (attaching an approved Broker ID / referral link across our Android Beginner's Guide, Exchange Vault, and `lg-digital.ca`), and
@@ -115,7 +115,7 @@ Use `https://lg-digital.ca/partners` as your official business card whenever you
 ## 5. Free Ecosystem Directory Submission Blurb
 **Best targets:** Kaspa Ecosystem Directory (`kaspa.org`), CoinGecko Tools / Portfolio Directory, Product Hunt, Bitcoin & Crypto Subreddits (check each sub's self-promo rules first).
 
-> **LG Digital (`lg-digital.ca`)** — Non-custodial Android + web crypto trading desk & ASIC profitability hub. Start risk-free in Paper Mode with live multi-venue quotes (including BTC, ETH, SOL, KAS, LTC, DOGE), connect 3 direct spot exchanges (Kraken Pro, Coinbase Advanced, and NDAX Canada) via trade-only AES-256 encrypted API keys (Withdrawals OFF), arm Exit-Only Drawdown Lock, export 1-tap CSV tax ledgers, and calculate live ASIC kWh returns.
+> **LG Digital (`lg-digital.ca`)** — Non-custodial Android + web crypto research, paper trading & ASIC profitability hub. Start risk-free in Paper Mode with live multi-venue quotes (including BTC, ETH, SOL, KAS, LTC, DOGE), connect optional read-only exchange views (Kraken, Coinbase, and NDAX Canada) via locally AES-256 encrypted API keys (Trading & Withdrawals OFF), test simulated Exit-Only Drawdown Lock, export 1-tap CSV ledgers, and calculate live ASIC kWh returns.
 
 ---
 
@@ -141,8 +141,8 @@ I'm Lyle, founder of LG Digital (https://lg-digital.ca) — a Canadian-built, 10
 We have already integrated NDAX Canada directly inside LG Digital:
 - Dedicated NDAX Canada market quotes and live CAD/USD pricing
 - Direct NDAX account onboarding inside our 5-Step Beginner's Start-Here Guide (Interac e-Transfer CAD flow) and Exchange Configuration screen
-- Trade-only API setup with Withdrawals OFF, encrypted locally on-device using Android Keystore AES-256-GCM (we never hold keys or funds)
-- Built-in Paper Mode practice, Exit-Only Drawdown protection, and 1-tap CSV export for Canadian tax reporting
+- Read-only API account-view setup with Trading & Withdrawals OFF in the public Phase A release, encrypted locally on-device using Android Keystore AES-256-GCM (we never hold keys or funds)
+- Built-in Paper Mode practice, simulated Exit-Only Drawdown protection, and 1-tap CSV ledger export
 
 We are finalizing our Google Play release and would love to:
 1. Join the NDAX Affiliate Program so we can route Canadian signups from our app and lg-digital.ca through an approved referral link, and
@@ -169,8 +169,8 @@ I'm Lyle, founder of LG Digital (https://lg-digital.ca), a Canadian-built, non-c
 
 Kraken Pro is our flagship exchange integration inside LG Digital, including:
 - Live Kraken spot market feeds, multi-timeframe strategy backtesting, and Paper Mode practice
-- Optional exchange-native resting stop-loss orders and live pre-trade spread guards
-- Guided trade-only API key onboarding (Withdrawals OFF) with on-device QR scanning and Android Keystore AES-256-GCM local encryption
+- Simulated stop-loss, trailing-stop, and pre-trade spread awareness inside the Paper Simulation desk
+- Guided read-only API key onboarding (Trading & Withdrawals OFF in Phase A) with on-device QR scanning and Android Keystore AES-256-GCM local encryption
 - Ready-to-enable Kraken partner attribution (`userref` / referral links) across our Android Beginner's Guide, Exchange Vault, and website
 
 We keep strict FTC/Competition Bureau partner disclosures visible on every screen, make zero guaranteed-profit claims, and never bid on Kraken brand keywords.

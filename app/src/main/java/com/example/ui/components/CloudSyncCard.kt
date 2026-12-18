@@ -200,8 +200,7 @@ private fun AuthenticatedCloudSyncContent(
     LaunchedEffect(user.uid) {
         syncViewModel.upsertUserProfile(
             displayName = user.displayName ?: user.email?.substringBefore("@") ?: "LG Trader",
-            email = user.email,
-            photoUrl = user.photoUrl?.toString()
+            email = user.email
         )
     }
 

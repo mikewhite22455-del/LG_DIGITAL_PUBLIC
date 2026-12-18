@@ -14,7 +14,6 @@ data class CloudUserProfile(
     val userId: String = "",
     val displayName: String = "",
     val email: String? = null,
-    val photoUrl: String? = null,
     val platform: String = "android",
     @ServerTimestamp val createdAt: Timestamp? = null,
     @ServerTimestamp val updatedAt: Timestamp? = null
@@ -23,7 +22,6 @@ data class CloudUserProfile(
         "userId" to userId,
         "displayName" to displayName.trim().take(120).ifEmpty { "LG Trader" },
         "email" to email?.trim()?.take(200),
-        "photoUrl" to photoUrl?.trim()?.take(512),
         "platform" to if (platform == "web") "web" else "android",
         "createdAt" to FieldValue.serverTimestamp(),
         "updatedAt" to FieldValue.serverTimestamp()
@@ -32,7 +30,8 @@ data class CloudUserProfile(
     fun toUpdateMap(): Map<String, Any> = mapOf(
         "displayName" to displayName.trim().take(120).ifEmpty { "LG Trader" },
         "email" to email?.trim()?.take(200),
-        "photoUrl" to photoUrl?.trim()?.take(512),
+        // Earlier releases copied an unused Google profile-image URL into this document.
+        "photoUrl" to FieldValue.delete(),
         "platform" to if (platform == "web") "web" else "android",
         "updatedAt" to FieldValue.serverTimestamp()
     ).filterValues { it != null }.mapValues { it.value!! }

@@ -73,8 +73,8 @@ class ParallelSpotTest {
         val result = run(*ps.toTypedArray()){listOf(signal(it), signal(it,Fiat.USD))}
         assertEquals(2,result.values.count{it==SpotResult.FILLED})
         assertEquals(Fiat.USD,ps[0].sends.single().signal.fiat)
-        assertEquals(D("0.094"),ps[0].sends.single().size)
-        assertEquals(D("0.188"),ps[1].sends.single().size)
+        assertEquals(D("0.049"),ps[0].sends.single().size)
+        assertEquals(D("0.099"),ps[1].sends.single().size)
         assertTrue(ps[2].sends.isEmpty())
     }
     @Test fun failedExchangeDoesNotCancelSiblings() {
@@ -266,10 +266,10 @@ class ParallelSpotTest {
         assertEquals(SpotResult.FILLED,results[k.venue])
     }
 
-    @Test fun fullCashWithoutReserveOrDailyCeilingAcrossSixBooks() {
+    @Test fun halfOfFreeQuoteCashAcrossSixBooks() {
         val ports=SpotVenue.values().map { Fake(it) }
         ports.forEach { it.cash=mapOf("CAD" to D("12500"), "USD" to D("3456")) }
-        val full=caps.mapValues { QuoteLimits.full(D.ZERO) }
+        val full=caps.mapValues { QuoteLimits.noDailyCap(D.ZERO) }
         for ((index,q) in Fiat.values().withIndex()) {
             val now=time+1000L*index
             ports.forEach { it.asOf=now }
@@ -282,30 +282,75 @@ class ParallelSpotTest {
             for (p in ports) {
                 val ticket=p.sends.last()
                 assertEquals(q,ticket.signal.fiat)
-                assertEquals(0,(ticket.size*ticket.signal.limit).compareTo(p.cash.getValue(q.name)))
+                assertEquals(0,(ticket.size*ticket.signal.limit).compareTo(p.cash.getValue(q.name).divide(D("2"))))
             }
         }
     }
 
-    @Test fun feeAndLotSizeDoNotPermitAnOverdraft() {
+    @Test fun feeAndLotRoundingStayWithinTheHalfCashCeiling() {
         val p=Fake(SpotVenue.COINBASE)
         p.cash=mapOf("CAD" to D("10200.03"))
-        val full=caps.mapValues { QuoteLimits.full(D("0.02")) }
+        val full=caps.mapValues { QuoteLimits.noDailyCap(D("0.02")) }
         runBlocking { ParallelSpot(folder.root){time}.cycle(listOf(p),full,{true}){
             listOf(signal(it).copy(requested=null))
         } }
         val t=p.sends.single()
-        assertEquals(0,t.size.compareTo(D("100")))
-        assertTrue(t.size*t.signal.limit*D("1.02")<=p.cash.getValue("CAD"))
+        assertEquals(0,t.size.compareTo(D("50")))
+        assertTrue(t.size*t.signal.limit*D("1.02")<=p.cash.getValue("CAD").divide(D("2")))
     }
 
     @Test fun parallelCandidatesShareAvailableCashWithoutFixedDollarLimit() {
         val p=Fake(SpotVenue.KRAKEN)
         p.cash=mapOf("CAD" to D("2000"))
-        runBlocking { ParallelSpot(folder.root){time}.cycle(listOf(p),caps.mapValues { QuoteLimits.full(D.ZERO) },{true}){
+        runBlocking { ParallelSpot(folder.root){time}.cycle(listOf(p),caps.mapValues { QuoteLimits.noDailyCap(D.ZERO) },{true}){
             listOf("BTC","ETH").map { asset -> signal(it).copy(requested=null,asset=asset,maxPositions=2) }
         } }
         assertEquals(0,p.sends.single().size.compareTo(D("10")))
+    }
+
+    @Test fun noDailyCeilingAndEachBuyUsesTheLatestFreeCash() {
+        val port = Fake(SpotVenue.COINBASE)
+        val rules = caps.mapValues { QuoteLimits.noDailyCap(D.ZERO) }
+        val fills = mutableListOf<D>()
+        var cash = D("1000")
+        for ((index, asset) in listOf("BTC", "ETH", "SOL").withIndex()) {
+            val asOf = time + index * 60_000L
+            port.asOf = asOf
+            port.cash = mapOf("CAD" to cash, "USD" to D("5000"))
+            val result = runBlocking {
+                ParallelSpot(folder.root) { asOf }.cycle(listOf(port), rules, { true }) { venue ->
+                    listOf(signal(venue).copy(asset=asset,market="$asset-CAD",requested=null,
+                        timestamp=asOf,maxPositions=4))
+                }
+            }
+            assertEquals(SpotResult.FILLED, result[port.venue])
+            val last = port.sends.last()
+            val amount = last.size * last.signal.limit
+            assertEquals(0, amount.compareTo(cash.divide(D("2"))))
+            fills += amount
+            cash -= amount
+        }
+        assertEquals(listOf("500", "250", "125"), fills.map { it.stripTrailingZeros().toPlainString() })
+    }
+
+    @Test fun protectiveExitCanCloseTheWholeOwnedPosition() {
+        val port = Fake(SpotVenue.NDAX)
+        val rules = caps.mapValues { QuoteLimits.noDailyCap(D.ZERO) }
+        port.cash = mapOf("CAD" to D("1000"))
+        fun tick(asOf: Long, signals: (SpotVenue) -> List<SpotSignal>) = runBlocking {
+            port.asOf = asOf
+            ParallelSpot(folder.root) { asOf }.cycle(listOf(port), rules, { true }, signals)
+        }
+        assertEquals(SpotResult.FILLED, tick(time) { listOf(signal(it).copy(requested=null)) }[port.venue])
+        val owned = port.sends.single().size
+        port.cash = mapOf("CAD" to D("0.01"), "BTC" to owned)
+        val asOf = time + 60_000L
+        assertEquals(SpotResult.FILLED, tick(asOf) {
+            listOf(signal(it).copy(limit=D("90"),timestamp=asOf,observeOnly=true,
+                hardStopPct=D("5"),requested=null))
+        }[port.venue])
+        assertEquals(Action.SELL, port.sends.last().signal.action)
+        assertEquals(0, port.sends.last().size.compareTo(owned))
     }
 
     @Test fun krakenBlocksWithdrawalCapabilityBeforeSubmitting() {
