@@ -14,6 +14,7 @@ import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
 import androidx.core.content.FileProvider
+import com.example.data.remote.ReviewTrading
 import java.io.File
 import java.io.FileOutputStream
 import java.security.SecureRandom
@@ -119,7 +120,10 @@ object TraderInviteManager {
 
     fun buildShareCaption(profile: TraderInviteProfile): String {
         val fromTag = if (profile.displayHandle.isNotBlank()) " from ${profile.displayHandle}" else ""
-        return "Try LG Digital — the non-custodial crypto trading & risk desk (Paper Mode + 6-exchange trade-only APIs + Exit-Only Drawdown Lock). Use my invite pass$fromTag (${profile.inviteCode}): ${profile.inviteUrl}"
+        val features = if (ReviewTrading.spotSessionEnabled)
+            "Paper Mode and opt-in Spot Autopilot for eligible Kraken Pro, Coinbase Advanced and NDAX accounts. Availability varies by account and region."
+        else "Paper Mode and optional read-only views of Kraken Pro, Coinbase Advanced and NDAX accounts."
+        return "Try LG Digital: $features Use my invite link$fromTag (${profile.inviteCode}): ${profile.inviteUrl}"
     }
 
     fun shareInviteText(context: Context): Result<TraderInviteProfile> {
@@ -324,8 +328,9 @@ object TraderInviteManager {
         // 7. 4 Feature Highlights Grid (2x2)
         val features = listOf(
             "PAPER SANDBOX" to "$10,000 live-price practice desk",
-            "6 SPOT EXCHANGES" to "Kraken, Coinbase, KuCoin + 3 more",
-            "EXIT-ONLY LOCK" to "Drawdown & stop-loss risk guards",
+            "3 SPOT VENUES" to "Kraken Pro, Coinbase, NDAX",
+            if (ReviewTrading.spotSessionEnabled) "SPOT AUTOPILOT" to "Opt-in for eligible accounts"
+            else "READ-ONLY VIEWS" to "Balances stay on your exchange",
             "1-TAP CSV TAXES" to "Hardware AES-256 vault · No custody"
         )
         val neutralBorder = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -392,7 +397,8 @@ object TraderInviteManager {
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
         }
         canvas.drawText(
-            "Android App · Interactive Web Desk · Free 7-Point Paper-to-Live Risk Checklist",
+            if (ReviewTrading.spotSessionEnabled) "Android App · Paper Mode · Opt-In Spot Autopilot"
+            else "Android App · Paper Mode · Read-Only Exchange Views",
             footerRect.left + 38f,
             footerRect.top + 124f,
             ctaSubPaint
@@ -405,7 +411,9 @@ object TraderInviteManager {
             textAlign = Paint.Align.CENTER
         }
         canvas.drawText(
-            "100% Non-Custodial Software · Trade-Only API Keys (Withdrawals OFF) · Not Financial Advice",
+            if (ReviewTrading.spotSessionEnabled)
+                "No custody · Trade-only keys · Withdrawals / transfers OFF · Not financial advice"
+            else "Paper Mode · Read-only exchange views · No custody · Not financial advice",
             width / 2f,
             height - 60f,
             disclaimerPaint

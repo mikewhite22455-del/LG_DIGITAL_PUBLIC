@@ -55,9 +55,14 @@ For local offline checks with the Android dependencies already cached:
 LG_PLAY_LIVE_CANDIDATE=1 LG_EXPECT_PLAY_LIVE_CANDIDATE=0 \
   ./gradlew :app:testDebugUnitTest --offline --no-daemon
 LG_PLAY_LIVE_CANDIDATE=1 LG_EXPECT_PLAY_LIVE_CANDIDATE=1 \
-  ./gradlew :app:testReleaseUnitTest --offline --no-daemon
+  ./gradlew :app:testReleaseUnitTest \
+  -Pandroid.onlyEnableUnitTestForTheTestedBuildType=false --offline --no-daemon
 python3 tests/check_live_candidate_release.py --build-config-only
 ```
+
+AGP 9 creates tests only for the tested build type by default. The scoped Gradle
+property above exposes the actual release test task; it does not change release
+minification, signing or runtime order permissions.
 
 Local assembly uses the project test signing configuration. Only the CI signing
 and verification steps establish that an artifact uses the existing production

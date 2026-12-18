@@ -12,6 +12,7 @@ import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
 import androidx.core.content.FileProvider
+import com.example.data.remote.ReviewTrading
 import java.io.File
 import java.io.FileOutputStream
 import java.text.SimpleDateFormat
@@ -144,10 +145,10 @@ object PnlShareCardRenderer {
         }
         canvas.drawText("QUANT COMMAND · NON-CUSTODIAL DESK", 92f, 186f, subBrandPaint)
 
-        val modeText = if (snapshot.isLiveMode) {
-            "LIVE · ${snapshot.venueLabel.uppercase(Locale.US)}"
-        } else {
-            "PAPER SIMULATED"
+        val modeText = when {
+            !snapshot.isLiveMode -> "PAPER SIMULATED"
+            ReviewTrading.spotSessionEnabled -> "LIVE · ${snapshot.venueLabel.uppercase(Locale.US)}"
+            else -> "ACCOUNT · ${snapshot.venueLabel.uppercase(Locale.US)}"
         }
         val pillTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = if (snapshot.isLiveMode) teal else goldBright
@@ -334,7 +335,9 @@ object PnlShareCardRenderer {
             textAlign = Paint.Align.CENTER
         }
         canvas.drawText(
-            "AES-256 VAULT · TRADE-ONLY API · EXIT-ONLY LOCK · 6 EXCHANGES",
+            if (ReviewTrading.spotSessionEnabled)
+                "PAPER MODE · OPT-IN SPOT AUTOPILOT · 3 ELIGIBLE VENUES"
+            else "PAPER MODE · READ-ONLY VIEWS · 3 EXCHANGES",
             riskRect.centerX(),
             riskRect.centerY() + 8f,
             riskPaint
@@ -411,10 +414,17 @@ object PnlShareCardRenderer {
 
             val sign = if (snapshot.headlinePnlPct > 0.0) "+" else ""
             val pctText = String.format(Locale.US, "%s%.2f%%", sign, snapshot.headlinePnlPct)
-            val modeWord = if (snapshot.isLiveMode) "Live Spot" else "Paper Desk"
+            val modeWord = when {
+                !snapshot.isLiveMode -> "Paper Desk"
+                ReviewTrading.spotSessionEnabled -> "Live Spot"
+                else -> "Read-Only Exchange View"
+            }
             val personalCode = TraderInviteManager.getOrCreateInviteCode(context)
             val referralUrl = TraderInviteManager.buildInviteUrl(personalCode, medium = "pnl_card")
-            val caption = "Tracking $pctText (${snapshot.timeframeLabel}) on LG Digital $modeWord — non-custodial 6-exchange crypto risk desk. Try Paper Mode free ($personalCode): $referralUrl"
+            val features = if (ReviewTrading.spotSessionEnabled)
+                "Paper Mode and opt-in Spot Autopilot for eligible Kraken Pro, Coinbase Advanced and NDAX accounts. Availability varies by account and region."
+            else "Paper Mode and optional read-only views of Kraken Pro, Coinbase Advanced and NDAX accounts."
+            val caption = "Tracking $pctText (${snapshot.timeframeLabel}) on LG Digital $modeWord. $features Try Paper Mode ($personalCode): $referralUrl"
 
             val sendIntent = Intent(Intent.ACTION_SEND).apply {
                 type = "image/png"

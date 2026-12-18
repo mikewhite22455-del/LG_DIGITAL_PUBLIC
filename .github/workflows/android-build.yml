@@ -252,7 +252,9 @@ jobs:
         if: inputs.live_candidate
         env:
           LG_EXPECT_PLAY_LIVE_CANDIDATE: '1'
-        run: gradle :app:testReleaseUnitTest --no-daemon --stacktrace
+        # AGP 9 otherwise creates only debug unit tests. This changes test task
+        # generation only; release minification and runtime build gates stay on.
+        run: gradle :app:testReleaseUnitTest -Pandroid.onlyEnableUnitTestForTheTestedBuildType=false --no-daemon --stacktrace
 
       - name: Assemble Release APK and AAB
         shell: bash
