@@ -1,0 +1,93 @@
+name: Phase A Play production status (read only)
+
+on:
+  push:
+    branches: [review/play-public-readiness-20261216]
+    paths: [.github/workflows/phase-a-play-status.yml]
+
+permissions: {}
+
+concurrency:
+  group: phase-a-play-production-status
+  cancel-in-progress: false
+
+jobs:
+  status:
+    if: github.repository == 'mikewhite22455-del/LG_DIGITAL_PUBLIC' && github.ref == 'refs/heads/review/play-public-readiness-20261216'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Read production release lifecycle
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        shell: bash
+        run: |
+          node <<'NODE'
+          // OAuth: https://developers.google.com/identity/protocols/oauth2/service-account
+          // Read only: https://developers.google.com/android-publisher/api-ref/rest/v3/applications.tracks.releases/list
+          (async () => {
+            let raw = process.env.PLAY_SERVICE_ACCOUNT_JSON || '';
+            delete process.env.PLAY_SERVICE_ACCOUNT_JSON;
+            const result = { credential_present: Boolean(raw.trim()), status_code: null, error_category: null, releases: [] };
+            let failure = 'credential_missing';
+            try {
+              if (!result.credential_present) throw 0;
+              failure = 'credential_malformed';
+              const account = JSON.parse(raw);
+              raw = '';
+              if (account?.type !== 'service_account' || typeof account.private_key !== 'string' ||
+                  typeof account.client_email !== 'string' || !/^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\.gserviceaccount\.com$/.test(account.client_email)) throw 0;
+              const { createPrivateKey, sign, constants } = require('node:crypto');
+              const key = createPrivateKey({ key: account.private_key, format: 'pem' });
+              delete account.private_key;
+              if (key.asymmetricKeyType !== 'rsa') throw 0;
+              failure = 'jwt_signing_failed';
+              const tokenUrl = 'https://oauth2.googleapis.com/token';
+              const encode = value => Buffer.from(JSON.stringify(value)).toString('base64url');
+              const now = Math.floor(Date.now() / 1000);
+              const unsigned = encode({ alg: 'RS256', typ: 'JWT' }) + '.' + encode({
+                iss: account.client_email, scope: 'https://www.googleapis.com/auth/androidpublisher',
+                aud: tokenUrl, iat: now, exp: now + 300
+              });
+              const assertion = unsigned + '.' + sign('RSA-SHA256', Buffer.from(unsigned), {
+                key, padding: constants.RSA_PKCS1_PADDING
+              }).toString('base64url');
+              failure = 'oauth_network_error';
+              const auth = await fetch(tokenUrl, {
+                method: 'POST', redirect: 'error', signal: AbortSignal.timeout(20000),
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion })
+              });
+              result.status_code = auth.status;
+              failure = 'oauth_http_error';
+              if (!auth.ok) throw 0;
+              failure = 'oauth_invalid_response';
+              const token = await auth.json();
+              if (token?.token_type !== 'Bearer' || typeof token.access_token !== 'string' || !token.access_token) throw 0;
+              failure = 'publisher_network_error';
+              result.status_code = null;
+              const response = await fetch('https://androidpublisher.googleapis.com/androidpublisher/v3/applications/com.aistudio.lgdigital.kxrmqp/tracks/production/releases', {
+                method: 'GET', redirect: 'error', signal: AbortSignal.timeout(20000),
+                headers: { Authorization: 'Bearer ' + token.access_token, Accept: 'application/json' }
+              });
+              result.status_code = response.status;
+              failure = 'publisher_http_error';
+              if (!response.ok) throw 0;
+              failure = 'publisher_invalid_response';
+              const data = await response.json();
+              if (!data || !Array.isArray(data.releases ?? [])) throw 0;
+              result.releases = (data.releases ?? []).slice(0, 20).map(release => {
+                if (typeof release.releaseName !== 'string' || !Array.isArray(release.activeArtifacts ?? []) ||
+                    !/^RELEASE_LIFECYCLE_STATE_(UNSPECIFIED|DRAFT|NOT_SENT_FOR_REVIEW|IN_REVIEW|APPROVED_NOT_PUBLISHED|NOT_APPROVED|PUBLISHED)$/.test(release.releaseLifecycleState)) throw 0;
+                const versions = (release.activeArtifacts ?? []).map(artifact => artifact.versionCode);
+                if (!versions.every(version => Number.isSafeInteger(version) && version > 0)) throw 0;
+                return { releaseName: release.releaseName.replace(/[\u0000-\u001f\u007f]/g, ' ').slice(0, 200),
+                  versionCodes: versions, lifecycle: release.releaseLifecycleState };
+              });
+            } catch {
+              result.error_category = failure;
+              process.exitCode = 1;
+            }
+            console.log(JSON.stringify(result));
+          })();
+          NODE
