@@ -60,7 +60,8 @@ private fun AccountSession(store:EncryptedExchangeCredentialStore, close:()->Uni
     val messages = remember { mutableStateMapOf<SpotVenue,String>() }
     val selected = remember { mutableStateMapOf<SpotVenue,Boolean>() }
     var notice by remember { mutableStateOf("") }
-    val liveBuild = ReviewTrading.enabled
+    val liveBuild = ReviewTrading.spotSessionEnabled &&
+        (!ReviewTrading.playSpotCandidate || SpotMonitorService.playSpotUserId() != null)
 
     LaunchedEffect(Unit) {
         if (catalog.triExchangeUpdatedMs == 0L && !catalog.isLoadingTriExchange) {
@@ -225,7 +226,7 @@ private fun AccountSession(store:EncryptedExchangeCredentialStore, close:()->Uni
                             finally { if (isActive) checking=false }
                         }
                     }) { Text(if(checking) "Checking ${parsedAssets.size} coins…" else "Check selected accounts") }
-                    if (!liveBuild) Text("Review build. Live orders are locked.")
+                    if (!liveBuild) Text("Live orders are locked for this build or account.")
                     if (ready && liveBuild) {
                         Text("Only listed pairs participate. Signals use Kraken candle history. Background checks run up to 5 hours. Android, connectivity loss or expiry can interrupt exits. Only confirmed app positions in selected pairs are monitored. No exchange-hosted stops. Stopping does not close positions or cancel submitted orders.")
                         Row {

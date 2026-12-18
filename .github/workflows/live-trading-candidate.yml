@@ -1,0 +1,25 @@
+name: Live trading candidate 52
+
+on:
+  push:
+    branches: ["review/live-trading-52-20261218"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: live-trading-52-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  candidate:
+    if: >
+      github.repository == 'mikewhite22455-del/LG_DIGITAL_PUBLIC' &&
+      github.ref == 'refs/heads/review/live-trading-52-20261218'
+    # A local reusable workflow runs from the same commit as this caller.
+    # It builds signed artifacts only; it has no deployment or Play upload step.
+    uses: ./.github/workflows/android-build.yml
+    with:
+      live_candidate: true
+    secrets: inherit

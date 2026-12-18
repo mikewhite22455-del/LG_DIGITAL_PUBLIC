@@ -11,7 +11,10 @@ internal object EntryBudget {
             proposed <= 0 || cash <= 0 || equity <= 0) return 0.0
         val investable = equity * 0.95
         val afterReserve = cash - equity * 0.05
-        val cap = minOf(proposed, investable / slots, afterReserve / 1.01)
+        val halfWithHeadroom = LiveBuyLimit.maximumNotional(
+            java.math.BigDecimal.valueOf(cash), java.math.BigDecimal("0.01")
+        ).toDouble()
+        val cap = minOf(proposed, investable / slots, afterReserve / 1.01, halfWithHeadroom)
         return if (cap >= 10.0) kotlin.math.floor(cap * 100.0) / 100.0 else 0.0
     }
 

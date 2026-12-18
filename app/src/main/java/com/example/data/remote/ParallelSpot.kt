@@ -180,7 +180,7 @@ internal class ParallelSpot(
                                     val allocated = minOf(available,s.requested ?: available).divide(D(eligible),24,DOWN)
                                     // Hard per-buy ceiling in this venue's selected quote currency.
                                     // The lot calculation reserves the preflight fee estimate inside this ceiling.
-                                    val budget = minOf(allocated, free.divide(D("2")))
+                                    val budget = minOf(allocated, com.example.domain.engine.LiveBuyLimit.allIn(free))
                                     if (budget <= D.ZERO) continue
                                     budget.divide(stepCost*(D.ONE+rules.feeRate),0,DOWN)*s.step
                                 } else {

@@ -16,11 +16,17 @@ class EntryBudgetTest {
                 val order = EntryBudget.limit(cash, cash, equity, slots, held)
                 assertTrue(order == 0.0 || order >= 10.0)
                 assertTrue(order <= equity * 0.95 / slots + 1e-8)
+                assertTrue(order * 1.01 <= cash * 0.50 + 1e-8)
                 cash -= order * 1.01
                 assertTrue(cash >= equity * 0.05 - 1e-8)
             }
         }
     }
+    @Test fun aSingleSlotCannotConsumeMostOfAvailableCash() {
+        assertEquals(495.04, EntryBudget.limit(1000.0, 1000.0, 1000.0, 1, 0), 0.0)
+        assertEquals(0.0, EntryBudget.limit(99.0, 20.0, 20.0, 1, 0), 0.0)
+    }
+
     @Test fun rejectsBadData() {
         for (bad in listOf(Double.NaN, Double.POSITIVE_INFINITY, -1.0, 0.0)) {
             assertEquals(0.0, EntryBudget.limit(500.0, 200.0, bad, 5, 1), 0.0)

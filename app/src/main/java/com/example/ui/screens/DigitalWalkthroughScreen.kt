@@ -75,6 +75,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.data.remote.ReviewTrading
 import com.example.ui.components.GlassPanelCard
 import com.example.ui.components.GoldMetallicButton
 import com.example.ui.components.LegalAndDisclosureDialog
@@ -110,22 +111,23 @@ fun DigitalWalkthroughScreen(
     BackHandler { onClose() }
 
     val uriHandler = LocalUriHandler.current
+    val liveSpotCandidate = ReviewTrading.playSpotCandidate
 
-    val steps = remember {
+    val steps = remember(liveSpotCandidate) {
         listOf(
             WalkthroughStepData(
                 number = 1,
                 badge = "START HERE · RISK-FREE",
-                title = "Live Markets & 8-Exchange Coin Picker",
+                title = "Markets on Three Exchanges",
                 subtitle = "Browse markets on Kraken Pro, NDAX and Coinbase Advanced. CAD and USD pairs depend on account availability.",
                 icon = Icons.Filled.Home,
                 accent = LgColors.Turquoise,
                 bullets = listOf(
                     "Start in Paper Mode automatically: practice trades and test strategies with simulated USD or CAD funds.",
-                    "Tap any coin selector to search hundreds of live tradable pairs across all 8 compatible exchanges.",
-                    "Filter by a single exchange or scan all 8 together, then jump straight into charts, arbitrage, or AI analysis."
+                    "Use a coin selector to browse available market data from Kraken Pro, NDAX and Coinbase Advanced.",
+                    "Filter by exchange, then open charts, arbitrage estimates or AI analysis."
                 ),
-                proTip = "New to crypto automation? Spend 5 minutes in Paper Mode first—every chart, alert, and safety guard works identically to Live Mode.",
+                proTip = "Practice in Paper Mode first. Simulated fills and risk controls do not establish how real orders will perform.",
                 actionLabel = "RETURN TO HOME COMMAND CENTER"
             ),
             WalkthroughStepData(
@@ -140,37 +142,49 @@ fun DigitalWalkthroughScreen(
                     "Auto-Lock clears decrypted keys from memory whenever you switch away from the app.",
                     "Android cloud backup is disabled for the key vault so secrets remain tied to your hardware."
                 ),
-                proTip = "Keep Auto-Lock on Background (15s) switched ON before you ever arm Live Mode.",
+                proTip = "Keep Auto-Lock on Background (15s) enabled to protect dashboard access.",
                 actionLabel = "OPEN SECURE SETTINGS"
             ),
             WalkthroughStepData(
                 number = 3,
-                badge = "8 COMPATIBLE EXCHANGES",
+                badge = "3 SUPPORTED EXCHANGES",
                 title = "Connect Kraken Pro, NDAX or Coinbase Advanced",
-                subtitle = "Check balances first. Disable withdrawals and transfers. Live Autopilot requires separate confirmation.",
+                subtitle = if (liveSpotCandidate)
+                    "Check balances first. Disable withdrawals and transfers. Spot Autopilot requires separate confirmation."
+                else "Use optional read-only connections to view balances. Live order submission is disabled in this build.",
                 icon = Icons.Filled.Key,
                 accent = LgColors.Turquoise,
                 bullets = listOf(
-                    "Always create TRADE-ONLY keys inside your exchange portal and leave Withdrawals / Fund Transfers OFF.",
+                    if (liveSpotCandidate)
+                        "Use a TRADE-ONLY key for Spot Autopilot, with Withdrawals and Fund Transfers disabled."
+                    else "Use READ-ONLY keys with trading, withdrawals and fund transfers disabled.",
                     "Scan the exchange QR code locally with CameraX + ML Kit (zero photos uploaded) or paste your key and secret.",
-                    "Tap Verify All to test live latency and confirm signed authentication before placing your first live order."
+                    "Use connection checks to confirm authentication and available balances. A successful connection check does not start trading."
                 ),
-                proTip = "You can connect one exchange or all eight—and wipe any key with a single tap whenever you want.",
+                proTip = "Connect one, two or all three eligible exchanges. Manage or remove saved keys in Exchange Configuration.",
                 actionLabel = "OPEN EXCHANGE CONFIGURATION"
             ),
             WalkthroughStepData(
                 number = 4,
-                badge = "AUTOPILOT & SAFETY GUARDS",
-                title = "Plain-English Risk Controls (Paper & Live)",
-                subtitle = "Every automated trade is wrapped in clear safety rails so you stay in control even during sharp market swings.",
+                badge = if (liveSpotCandidate) "SPOT AUTOPILOT CONTROLS" else "SIMULATED TRADING",
+                title = if (liveSpotCandidate) "Start and Stop a Live Spot Session" else "Practice with Simulated Orders",
+                subtitle = if (liveSpotCandidate)
+                    "Live sessions require verified Google sign-in, account checks, notifications and your explicit consent."
+                else "Trading and risk controls in this build use Paper Mode.",
                 icon = Icons.Filled.CandlestickChart,
                 accent = LgColors.GoldBright,
-                bullets = listOf(
-                    "Exit-Only Drawdown Lock: if your account dips past your limit, new buys pause automatically while Stop-Loss and Take-Profit exits stay active.",
-                    "Live Spread Guard & Order Caps: blocks buys during wide bid/ask spikes and enforces your max dollar cap per order.",
-                    "Kraken Native Stop-Loss: optionally places a protective stop-loss order right on Kraken's order book after a buy fills."
+                bullets = if (liveSpotCandidate) listOf(
+                    "Select eligible CAD or USD pairs, check your chosen accounts and review the session before typing START LIVE.",
+                    "Each new buy is limited to 50% of available cash in its quote currency, including estimated fees. There is no daily spending cap.",
+                    "Exits run on your device for up to five hours; no exchange-hosted stops are placed. Stopping does not close positions or cancel submitted orders."
+                ) else listOf(
+                    "Practice with simulated balances and orders before drawing conclusions about a strategy.",
+                    "Optional exchange connections show read-only account data.",
+                    "This build cannot submit or cancel real exchange orders, and simulated exits do not protect real funds."
                 ),
-                proTip = "Start live trading on Conservative sizing ($25 max per order) to see real fills before scaling up.",
+                proTip = if (liveSpotCandidate)
+                    "Check the monitoring notification and your exchange positions. Android limits or connectivity loss can interrupt monitoring and exits."
+                else "Paper results do not predict real fills or profits.",
                 actionLabel = "OPEN TRADE DESK"
             ),
             WalkthroughStepData(
@@ -205,9 +219,11 @@ fun DigitalWalkthroughScreen(
             ),
             WalkthroughStepData(
                 number = 7,
-                badge = "PRE-LIVE READINESS",
+                badge = if (liveSpotCandidate) "PRE-LIVE READINESS" else "GETTING STARTED",
                 title = "4-Point Safety Checklist & Video Guides",
-                subtitle = "Run through these quick checks before switching from Paper Mode to Live Mode.",
+                subtitle = if (liveSpotCandidate)
+                    "Review these checks before explicitly starting a live Spot Autopilot session."
+                else "Review these checks before using optional account connections and research tools.",
                 icon = Icons.Filled.VerifiedUser,
                 accent = LgColors.Turquoise,
                 bullets = listOf(
@@ -220,10 +236,11 @@ fun DigitalWalkthroughScreen(
         )
     }
 
-    val checklistItems = remember {
+    val checklistItems = remember(liveSpotCandidate) {
         listOf(
             "Biometric Dashboard Lock enabled in Secure Settings",
-            "Exchange API keys created with Withdrawals DISABLED",
+            if (liveSpotCandidate) "Trade-only keys with withdrawals and transfers DISABLED"
+            else "Read-only keys with trading, withdrawals and transfers DISABLED",
             "Verified strategy behavior in Paper Mode first",
             "Reviewed Non-Custodial Risk & Privacy Disclosure"
         )
@@ -479,7 +496,7 @@ fun DigitalWalkthroughScreen(
                                             verticalArrangement = Arrangement.spacedBy(4.dp)
                                         ) {
                                             Text(
-                                                text = "PRE-LIVE LAUNCH CHECKLIST (${checkedStates.count { it }}/${checklistItems.size})",
+                                                text = "${if (liveSpotCandidate) "PRE-LIVE" else "GETTING STARTED"} CHECKLIST (${checkedStates.count { it }}/${checklistItems.size})",
                                                 style = TabLabelTextStyle,
                                                 color = LgColors.GoldBright
                                             )

@@ -15,7 +15,9 @@ internal class SpotMonitorService:Service() {
     private var task:Job?=null
     private var current:Session?=null
     init { com.example.core.AccountServiceWork.register(checkNotNull(scope.coroutineContext[Job])) }
-    private class Session(val plans:List<SpotPlan>,val credentials:EncryptedExchangeCredentials) {
+    private class Session(
+        val plans: List<SpotPlan>, val credentials: EncryptedExchangeCredentials, val playUserId: String?
+    ) {
         val token=UUID.randomUUID().toString()
         val until=SystemClock.elapsedRealtime()+18_000_000L
     }
@@ -25,13 +27,25 @@ internal class SpotMonitorService:Service() {
         @Volatile private var session:Session?=null
         val active=MutableStateFlow(false)
         val status=MutableStateFlow("")
+        // The dedicated password reviewer must never be able to arm the production candidate.
+        fun playSpotUserId(): String? = runCatching {
+            val user = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser ?: return null
+            user.uid.takeIf { !user.isAnonymous && user.isEmailVerified &&
+                !com.example.core.isPasswordSession(user) &&
+                user.providerData.any { provider -> provider.providerId == "google.com" } }
+        }.getOrNull()
+
         fun begin(ctx:Context,plans:List<SpotPlan>,credentials:EncryptedExchangeCredentials):Boolean {
+            if (!ReviewTrading.spotSessionEnabled) return false
+            val playUserId = if (ReviewTrading.playSpotCandidate) playSpotUserId() ?: return false else null
+            if (plans.isEmpty() || plans.map { it.venue }.distinct().size != plans.size ||
+                plans.any { plan -> plan.limits.isEmpty() || plan.limits.values.any { !it.withoutFixedCaps } }) return false
             if (com.example.core.AccountDeletionRecovery.load(ctx).retryLocalCleanup) return false
             val nm=ctx.getSystemService(NotificationManager::class.java)
             nm.createNotificationChannel(NotificationChannel(CHANNEL,"Live spot monitoring",NotificationManager.IMPORTANCE_LOW))
             if (!nm.areNotificationsEnabled() || nm.getNotificationChannel(CHANNEL).importance==0 ||
                 session!=null || !AutopilotConfigStore.tryAcquireCycleLock("spot_screen")) return false
-            val s=Session(plans,credentials)
+            val s=Session(plans.toList(),credentials,playUserId)
             session=s
             active.value=true
             status.value="Starting monitor…"
@@ -84,6 +98,7 @@ internal class SpotMonitorService:Service() {
                 val now=System.currentTimeMillis()
                 check(list.all { now-it.funds.timestamp in 0..120000L })
                 fun open()=session===s && SystemClock.elapsedRealtime()<s.until &&
+                    (!ReviewTrading.playSpotCandidate || (s.playUserId != null && playSpotUserId() == s.playUserId)) &&
                     !AutopilotForegroundService.isAutopilotArmedPref(applicationContext)
                 val grants=list.associate { p -> p.venue to SpotGrant(p.binding,now+18000000L,p.limits,p.markets,
                     { open() && !AutopilotConfigStore.isManualEntriesHalted(applicationContext) },{open()}) }

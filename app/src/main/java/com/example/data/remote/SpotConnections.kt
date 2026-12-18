@@ -20,7 +20,7 @@ internal class SpotConnections(private val stillAuthorized:(SpotVenue,String)->B
         return this
     }
     private fun requireOrder(v:SpotVenue,b:String) {
-        ReviewTrading.requireEnabled()
+        ReviewTrading.requireSpotSessionEnabled()
         check(orderPermit?.invoke(v,b) == true) {
             "Live trading disabled on unpermitted read-only connection."
         }

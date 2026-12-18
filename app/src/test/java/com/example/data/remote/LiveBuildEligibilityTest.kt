@@ -19,5 +19,7 @@ class LiveBuildEligibilityTest {
             assertFalse("The ordinary Play/debug variants must not arm live orders", BuildConfig.PARALLEL_DEVICE_SESSION)
         }
         assertEquals(expectIsolated, ReviewTrading.enabled)
+        assertEquals(System.getenv("LG_EXPECT_PLAY_LIVE_CANDIDATE") == "1", ReviewTrading.playSpotCandidate)
+        assertEquals(expectIsolated || ReviewTrading.playSpotCandidate, ReviewTrading.spotSessionEnabled)
     }
 }

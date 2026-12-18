@@ -205,7 +205,7 @@ function mountFunnel(container) {
   focusSelect.name = "focus";
   [
     ["paper_trading", "Paper Trading & Risk Guards"],
-    ["live_api", "6-Exchange Live API Automation"],
+    ["live_api", "3-Exchange Read-Only Setup"],
     ["asic_mining", "ASIC Miners, Pools & Hosting"],
     ["enterprise", "White-Label / Team Licensing"],
   ].forEach(([val, label]) => {

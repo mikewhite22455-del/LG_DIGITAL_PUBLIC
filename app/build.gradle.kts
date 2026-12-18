@@ -11,6 +11,8 @@ if (file("google-services.json").exists()) {
 }
 
 val parallelReviewBuild = providers.environmentVariable("LG_PARALLEL_REVIEW").orNull == "1"
+val playLiveCandidate = providers.environmentVariable("LG_PLAY_LIVE_CANDIDATE").orNull == "1"
+check(!parallelReviewBuild || !playLiveCandidate) { "Choose exactly one live candidate variant." }
 
 android {
     namespace = "com.example"
@@ -21,8 +23,9 @@ android {
         minSdk = 26
         targetSdk = 36
         buildConfigField("boolean","PARALLEL_DEVICE_SESSION","false")
-        versionCode = 51
-        versionName = "2.5.24"
+        buildConfigField("boolean", "PLAY_LIVE_SPOT_CANDIDATE", "false")
+        versionCode = if (playLiveCandidate) 52 else 51
+        versionName = if (playLiveCandidate) "2.5.25" else "2.5.24"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -51,6 +54,9 @@ android {
             signingConfig = signingConfigs.getByName("debugConfig")
         }
         release {
+            if (playLiveCandidate) {
+                buildConfigField("boolean", "PLAY_LIVE_SPOT_CANDIDATE", "true")
+            }
             isMinifyEnabled = true
             isShrinkResources = true
             signingConfig = signingConfigs.getByName("release")

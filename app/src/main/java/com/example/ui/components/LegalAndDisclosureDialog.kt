@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.example.data.remote.ReviewTrading
 import com.example.ui.theme.LgBrandFontFamily
 import com.example.ui.theme.LgColors
 import com.example.ui.theme.TabLabelTextStyle
@@ -65,6 +66,7 @@ fun LegalAndDisclosureDialog(
 ) {
     var activeTab by remember(initialTab) { mutableStateOf(initialTab) }
     val uriHandler = LocalUriHandler.current
+    val liveSpotCandidate = ReviewTrading.playSpotCandidate
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -176,7 +178,9 @@ fun LegalAndDisclosureDialog(
                             )
                             DisclosureSection(
                                 heading = "Network & Exchange Connectivity",
-                                body = "Market searches and optional exchange or mining connections send the relevant query, account identifier or public wallet address to the named provider. The public app uses exchange connections for read-only views. Saved connections can refresh until you remove them.",
+                                body = if (liveSpotCandidate)
+                                    "Market searches and optional exchange or mining connections send the relevant query, account identifier or public wallet address to the named provider. If you explicitly start Spot Autopilot, order instructions are sent directly to your selected exchange. Saved connections can refresh until you remove them."
+                                else "Market searches and optional exchange or mining connections send the relevant query, account identifier or public wallet address to the named provider. The public app uses exchange connections for read-only views. Saved connections can refresh until you remove them.",
                                 accent = LgColors.GoldBright
                             )
                             DisclosureSection(
@@ -198,8 +202,10 @@ fun LegalAndDisclosureDialog(
 
                         LegalDisclosureTab.TERMS_RISK -> {
                             DisclosureSection(
-                                heading = "Paper Research & Read-Only Accounts",
-                                body = "The public LG Digital app provides market analysis, paper simulations and optional read-only exchange views. It cannot submit or cancel real exchange orders, hold cryptocurrency, transfer funds or operate a cryptocurrency wallet. Your exchange accounts remain under your control.",
+                                heading = if (liveSpotCandidate) "Paper Mode & Opt-In Spot Trading" else "Paper Research & Read-Only Accounts",
+                                body = if (liveSpotCandidate)
+                                    "LG Digital provides market analysis, Paper Mode and opt-in Spot Autopilot for eligible Kraken Pro, Coinbase Advanced and NDAX accounts. Only verified, available spot pairs quoted in CAD or USD participate; availability depends on your exchange, account and region. LG Digital sends orders, while your exchange executes them and holds your assets. LG Digital does not hold, withdraw or transfer funds or operate a cryptocurrency wallet. Your exchange accounts remain under your control."
+                                else "The public LG Digital app provides market analysis, paper simulations and optional read-only exchange views. It cannot submit or cancel real exchange orders, hold cryptocurrency, transfer funds or operate a cryptocurrency wallet. Your exchange accounts remain under your control.",
                                 accent = LgColors.GoldBright
                             )
                             DisclosureSection(
@@ -208,8 +214,10 @@ fun LegalAndDisclosureDialog(
                                 accent = LgColors.Crimson
                             )
                             DisclosureSection(
-                                heading = "Paper Simulation Only",
-                                body = "Balances, orders and risk controls in the public trading desk are simulations. Supplying exchange credentials does not enable live execution. Background monitoring follows Android's service limits and does not protect real funds or place real-money exits.",
+                                heading = if (liveSpotCandidate) "Separate Paper & Live Sessions" else "Paper Simulation Only",
+                                body = if (liveSpotCandidate)
+                                    "Paper Mode uses simulated funds. Live Spot Autopilot requires verified Google sign-in, account checks, notifications and your explicit START LIVE consent. Each new buy uses at most 50% of the available cash in its quote currency, including estimated fees; there is no daily cap. Monitoring runs for up to five hours and can stop because of Android limits, connectivity, permissions or expiry. Software-based exits are not guaranteed. Stopping does not close positions or cancel submitted orders."
+                                else "Balances, orders and risk controls in the public trading desk are simulations. Supplying exchange credentials does not enable live execution. Background monitoring follows Android's service limits and does not protect real funds or place real-money exits.",
                                 accent = LgColors.Turquoise
                             )
                             DisclosureSection(
@@ -232,7 +240,9 @@ fun LegalAndDisclosureDialog(
                             )
                             DisclosureSection(
                                 heading = "Least-Privilege Permissions",
-                                body = "Camera access for QR scanning and Android notification permission are optional. Background monitoring uses a visible dataSync foreground service with a Pause control. Billing and security SDKs have their own platform permissions. The app does not request broad storage, SMS, contacts, call-log or location permissions.",
+                                body = if (liveSpotCandidate)
+                                    "Camera access for QR scanning is optional. Live Spot Autopilot requires Android notifications and uses a visible dataSync foreground service with a Stop all control. Billing and security SDKs have their own platform permissions. The app does not request broad storage, SMS, contacts, call-log or location permissions."
+                                else "Camera access for QR scanning and Android notification permission are optional. Background monitoring uses a visible dataSync foreground service with a Pause control. Billing and security SDKs have their own platform permissions. The app does not request broad storage, SMS, contacts, call-log or location permissions.",
                                 accent = LgColors.Turquoise
                             )
                         }

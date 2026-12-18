@@ -8,6 +8,13 @@ on:
     branches:
       - main
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      live_candidate:
+        description: Build the explicitly opted-in live Spot Autopilot candidate.
+        type: boolean
+        default: false
+        required: false
 
 permissions:
   contents: read
@@ -20,12 +27,31 @@ jobs:
     if: >
       github.event_name == 'workflow_dispatch' ||
       github.ref == 'refs/heads/main' ||
-      (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
+      (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) ||
+      (inputs.live_candidate && github.event_name == 'push' &&
+       github.ref == 'refs/heads/review/live-trading-52-20261218')
     runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      LG_PLAY_LIVE_CANDIDATE: ${{ inputs.live_candidate && '1' || '0' }}
+      LG_PARALLEL_REVIEW: '0'
+      RELEASE_STEM: ${{ inputs.live_candidate && 'LG-Digital-2.5.25-52-live-candidate' || 'LG-Digital-release' }}
 
     steps:
+      - name: Check candidate invocation
+        if: inputs.live_candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = "mikewhite22455-del/LG_DIGITAL_PUBLIC"
+          test "$GITHUB_REF" = "refs/heads/review/live-trading-52-20261218"
+          test "$GITHUB_EVENT_NAME" = "push" || test "$GITHUB_EVENT_NAME" = "workflow_dispatch"
+
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
 
       - name: Set up JDK 21
         uses: actions/setup-java@v4
@@ -213,10 +239,20 @@ jobs:
               raise SystemExit(f"::error::The production signing certificate is not registered for this Android package in the Firebase config. Add its SHA-1 in Firebase and download the updated config. Signing certificate SHA-1: {public_sha1}")
           print("Production signing certificate is separate from the project key and registered in Firebase.")
           print(f"Production signing certificate SHA-1: {public_sha1}")
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env_file:
+              env_file.write(f"VALIDATED_SIGNER_SHA256={hashlib.sha256(production_cert).hexdigest()}\n")
           PY
 
       - name: Run Android unit tests before release
+        env:
+          LG_EXPECT_PLAY_LIVE_CANDIDATE: '0'
         run: gradle :app:testDebugUnitTest --no-daemon --stacktrace
+
+      - name: Run live candidate release unit tests
+        if: inputs.live_candidate
+        env:
+          LG_EXPECT_PLAY_LIVE_CANDIDATE: '1'
+        run: gradle :app:testReleaseUnitTest --no-daemon --stacktrace
 
       - name: Assemble Release APK and AAB
         shell: bash
@@ -269,24 +305,37 @@ jobs:
             --ks-key-alias "$ANDROID_KEY_ALIAS" \
             --ks-pass env:ANDROID_KEYSTORE_PASSWORD \
             --key-pass env:ANDROID_KEY_PASSWORD \
-            --out dist-release/LG-Digital-release.apk \
+            --out "dist-release/${RELEASE_STEM}.apk" \
             "$RUNNER_TEMP/aligned.apk"
-          "$APKSIGNER" verify --verbose dist-release/LG-Digital-release.apk > /dev/null
+          "$APKSIGNER" verify --verbose "dist-release/${RELEASE_STEM}.apk" > /dev/null
 
           # Strip previous signature block and sign AAB with production upload key
-          cp "$RAW_AAB" dist-release/LG-Digital-release.aab
-          zip -qd dist-release/LG-Digital-release.aab "META-INF/*.SF" "META-INF/*.DSA" "META-INF/*.RSA" "META-INF/*.EC" || true
+          cp "$RAW_AAB" "dist-release/${RELEASE_STEM}.aab"
+          zip -qd "dist-release/${RELEASE_STEM}.aab" "META-INF/*.SF" "META-INF/*.DSA" "META-INF/*.RSA" "META-INF/*.EC" || true
           jarsigner \
             -keystore "$KEYSTORE_FILE" \
             -storepass:env ANDROID_KEYSTORE_PASSWORD \
             -keypass:env ANDROID_KEY_PASSWORD \
             -sigalg SHA256withRSA \
             -digestalg SHA-256 \
-            dist-release/LG-Digital-release.aab \
+            "dist-release/${RELEASE_STEM}.aab" \
             "$ANDROID_KEY_ALIAS"
-          jarsigner -verify dist-release/LG-Digital-release.aab > /dev/null
+          jarsigner -verify "dist-release/${RELEASE_STEM}.aab" > /dev/null
 
           echo "signing_mode=Custom Keystore (GitHub Secrets)" >> "$GITHUB_OUTPUT"
+
+      - name: Verify live candidate package, flags and signatures
+        if: inputs.live_candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tests/check_live_candidate_release.py \
+            --apk "dist-release/${RELEASE_STEM}.apk" \
+            --aab "dist-release/${RELEASE_STEM}.aab" \
+            --aapt "$ANDROID_HOME/build-tools/36.0.0/aapt" \
+            --apksigner "$ANDROID_HOME/build-tools/36.0.0/apksigner" \
+            --expected-signing-sha256 "$VALIDATED_SIGNER_SHA256" \
+            --report dist-release/live-candidate-verification.json
 
       - name: Clean up temporary keystore files
         if: always()
@@ -300,30 +349,51 @@ jobs:
       - name: Upload Signed Release APK
         uses: actions/upload-artifact@v4
         with:
-          name: LG-Digital-release-apk
-          path: dist-release/LG-Digital-release.apk
+          name: ${{ inputs.live_candidate && 'LG-Digital-live-52-apk' || 'LG-Digital-release-apk' }}
+          path: dist-release/${{ env.RELEASE_STEM }}.apk
           retention-days: 30
           if-no-files-found: error
 
       - name: Upload Signed Release AAB
         uses: actions/upload-artifact@v4
         with:
-          name: LG-Digital-release-aab
-          path: dist-release/LG-Digital-release.aab
+          name: ${{ inputs.live_candidate && 'LG-Digital-live-52-aab' || 'LG-Digital-release-aab' }}
+          path: dist-release/${{ env.RELEASE_STEM }}.aab
           retention-days: 30
           if-no-files-found: error
 
+      - name: Upload live candidate test and verification evidence
+        if: always() && inputs.live_candidate
+        uses: actions/upload-artifact@v4
+        with:
+          name: LG-Digital-live-52-verification
+          path: |
+            dist-release/live-candidate-verification.json
+            app/build/test-results/testDebugUnitTest/*.xml
+            app/build/test-results/testReleaseUnitTest/*.xml
+          retention-days: 30
+          if-no-files-found: warn
+
       - name: Write Build Summary
         shell: bash
+        env:
+          SIGNING_MODE: ${{ steps.sign_release.outputs.signing_mode }}
         run: |
-          APK_SIZE="$(du -h dist-release/LG-Digital-release.apk | cut -f1)"
-          AAB_SIZE="$(du -h dist-release/LG-Digital-release.aab | cut -f1)"
+          APK_SIZE="$(du -h "dist-release/${RELEASE_STEM}.apk" | cut -f1)"
+          AAB_SIZE="$(du -h "dist-release/${RELEASE_STEM}.aab" | cut -f1)"
           {
-            echo "## LG Digital Release Build Complete"
+            if [ "$LG_PLAY_LIVE_CANDIDATE" = "1" ]; then
+              echo "## LG Digital 2.5.25 (52) live candidate built"
+              echo "Candidate artifacts only. Device and exchange validation and release eligibility remain separate."
+              echo "No Play upload, public release, deployment or trading session was started."
+            else
+              echo "## LG Digital Release Build Complete"
+            fi
             echo ""
-            echo "- **Signing Mode**: ${{ steps.sign_release.outputs.signing_mode }}"
-            echo "- **Signed APK**: \`LG-Digital-release.apk\` ($APK_SIZE) — install directly on Android devices"
-            echo "- **Signed AAB**: \`LG-Digital-release.aab\` ($AAB_SIZE) — upload directly to Google Play Console"
+            echo "- **Source commit**: $GITHUB_SHA"
+            echo "- **Signing Mode**: $SIGNING_MODE"
+            echo "- **Signed APK**: ${RELEASE_STEM}.apk ($APK_SIZE)"
+            echo "- **Signed AAB**: ${RELEASE_STEM}.aab ($AAB_SIZE)"
           } >> "$GITHUB_STEP_SUMMARY"
 
   compile-check:

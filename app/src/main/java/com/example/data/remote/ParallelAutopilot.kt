@@ -50,7 +50,7 @@ internal class ParallelAutopilot(
         }
         try {
             val factory = SpotConnections(::authorized)
-            if (expected != null && ReviewTrading.enabled) factory.permitOrders(::authorized)
+            if (expected != null && ReviewTrading.spotSessionEnabled) factory.permitOrders(::authorized)
             val ports = grants.mapNotNull { (v,g) ->
                 try {
                     require(g.markets.isNotEmpty() && g.markets.all { it.venue==v && it.tick>D.ZERO &&

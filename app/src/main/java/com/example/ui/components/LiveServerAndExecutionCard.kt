@@ -26,6 +26,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -34,6 +35,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.core.Formatters
+import com.example.data.remote.SpotMonitorService
+import com.example.data.remote.ReviewTrading
 import com.example.domain.models.ExecutionMode
 import com.example.domain.models.LiveExecutionRoute
 import com.example.domain.models.RiskProfile
@@ -59,6 +62,7 @@ fun LiveServerAndExecutionCard(
     modifier: Modifier = Modifier
 ) {
     val activeStatus = state.liveConnectors.firstOrNull { it.route == state.liveExecutionRoute }
+    val spotSessionOn = SpotMonitorService.active.collectAsState().value
     val routeReadOnly = activeStatus?.isReadOnly ?: state.liveExecutionRoute.isReadOnly
     val liveAvailable = com.example.data.remote.ReviewTrading.enabled && activeStatus?.supportsLiveAutopilot == true
     val isLive = state.executionMode == ExecutionMode.LIVE && liveAvailable
@@ -71,6 +75,8 @@ fun LiveServerAndExecutionCard(
 
     CyberFrameCard(
         title = when {
+            spotSessionOn -> "LIVE SPOT AUTOPILOT · ACTIVE"
+            ReviewTrading.playSpotCandidate -> "TRADING DESK · SPOT AUTOPILOT OFF"
             routeReadOnly -> "${state.liveExecutionRoute.shortBadge} · READ ONLY"
             isLive -> "LIVE EXECUTION ENGINE · ARMED"
             else -> "PAPER MODE · LIVE ORDERS OFF"
@@ -78,6 +84,12 @@ fun LiveServerAndExecutionCard(
         modifier = modifier
     ) {
         ParallelReviewPanel()
+        if (spotSessionOn) {
+            Text(
+                "The Spot Autopilot session can place real orders. Open Spot Autopilot to stop it.",
+                color = LgColors.GoldBright
+            )
+        }
         // 1. PAPER vs LIVE mode switch
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -131,6 +143,7 @@ fun LiveServerAndExecutionCard(
                     )
                     Text(
                         text = when {
+                            ReviewTrading.playSpotCandidate -> "USE SPOT AUTOPILOT"
                             routeReadOnly -> "READ ONLY"
                             activeStatus?.isConfigured != true -> "ADD KEYS"
                             !liveAvailable -> "PAPER ONLY"
