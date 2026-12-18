@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import com.example.ui.components.AiResponseReportButton
+
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -268,6 +270,9 @@ fun AdvisorScreen(
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = LgColors.InkPrimary
                             )
+                            if (!msg.isUser && !msg.isError && !msg.id.startsWith("welcome") && msg.text.isNotBlank()) {
+                                AiResponseReportButton("advisor", msg.id, msg.text)
+                            }
                             if (msg.isError && !advisorState.isGenerating) {
                                 TextButton(
                                     onClick = onRetryLastPrompt,

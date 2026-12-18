@@ -22,7 +22,8 @@ const FALLBACK_ECOSYSTEM = {
 
 function buildPartnerFactSheet() {
   return [
-    "LG DIGITAL — OFFICIAL ECOSYSTEM & PARTNER FACT SHEET (V2.5.21)",
+    "LG DIGITAL — ECOSYSTEM & PARTNER FACT SHEET (V2.5.24 RELEASE CANDIDATE)",
+    "Android availability: public installer pending verification and Google Play approval.",
     "Website: https://lg-digital.ca | Partner Hub: https://lg-digital.ca/partners",
     "Bio Funnel: https://lg-digital.ca/links | Enterprise: https://lg-digital.ca/enterprise",
     "Direct Contact: lyle.gough@lg-digital.ca",
@@ -75,7 +76,7 @@ function downloadFactSheet() {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = "LG-Digital-Partner-Fact-Sheet-v2.5.21.txt";
+  a.download = "LG-Digital-Partner-Fact-Sheet-v2.5.24-rc.txt";
   document.body.appendChild(a);
   a.click();
   a.remove();

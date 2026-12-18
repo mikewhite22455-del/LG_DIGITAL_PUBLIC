@@ -105,6 +105,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -154,6 +155,13 @@ import com.example.ui.screens.MemberSessionPrefs
 import com.example.ui.screens.MembershipBillingPrefs
 import com.example.ui.screens.MembershipBillingScreen
 import com.example.ui.screens.MembershipTier
+import com.example.core.isPasswordSession
+import com.example.core.isVerifiedPlayReviewer
+import com.example.data.remote.ComplimentaryAccess
+import com.example.data.remote.ComplimentaryAccessPolicy
+import com.example.data.remote.ComplimentaryAccessRepository
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import com.example.ui.screens.WelcomeSignInScreen
 import com.example.ui.theme.AppThemePrefs
 import com.example.ui.theme.DropdownTabTextStyle
@@ -294,6 +302,7 @@ fun LgDigitalAppShell(
         attemptAutoSignIn(
             context = context,
             onSignedIn = { user ->
+                if (isPasswordSession(user)) return@attemptAutoSignIn
                 val synced = MemberSession(
                     displayName = user.displayName?.takeIf { it.isNotBlank() } ?: "LG Trader",
                     provider = "Google Cloud Sync",
@@ -307,6 +316,54 @@ fun LgDigitalAppShell(
     }
 
     var membershipProfile by remember { mutableStateOf(MembershipBillingPrefs.load(context)) }
+    val reviewSession = isPasswordSession(firebaseUser)
+    LaunchedEffect(firebaseUser?.uid) {
+        val user = firebaseUser
+        if (user != null && isPasswordSession(user)) {
+            val allowed = try {
+                kotlinx.coroutines.withTimeoutOrNull(10_000L) { isVerifiedPlayReviewer(user) } == true
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) { false }
+            if (!allowed && Firebase.auth.currentUser?.uid == user.uid) {
+                Firebase.auth.signOut()
+                MemberSessionPrefs.clear(context)
+                memberSession = null
+            }
+        }
+    }
+    val grantUid = firebaseUser?.takeIf { it.isEmailVerified }?.uid
+    var grant by remember(grantUid) { mutableStateOf<ComplimentaryAccess?>(null) }
+    val compRepo = remember(context, firebaseReady) {
+        if (firebaseReady) runCatching { ComplimentaryAccessRepository(context) }.getOrNull() else null
+    }
+    LaunchedEffect(lifecycleOwner, grantUid, compRepo) {
+        if (grantUid != null && compRepo != null) {
+            lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                try {
+                    while (true) {
+                        grant = try {
+                            kotlinx.coroutines.withTimeoutOrNull(5_000L) { compRepo.load(grantUid) }
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (_: Exception) {
+                            null
+                        }
+                        val remaining = grant?.expiresAtMs?.minus(System.currentTimeMillis())
+                        delay(remaining?.coerceIn(1L, 120_000L) ?: 120_000L)
+                        grant = null
+                    }
+                } finally {
+                    grant = null
+                }
+            }
+        }
+    }
+    val compTierId = grant?.let {
+        ComplimentaryAccessPolicy.eligibleTier(it.uid, grantUid, it.tier, it.expiresAtMs, System.currentTimeMillis())
+    }
+    val compTier = compTierId?.let { MembershipTier.fromId(it) }
+    val effectiveTier = MembershipTier.fromId(ComplimentaryAccessPolicy.effectiveTier(membershipProfile.tier.id, compTierId))
     val playBillingManager = remember(context) { PlayBillingManager(context) }
     val playBillingState by playBillingManager.state.collectAsStateWithLifecycle()
 
@@ -351,6 +408,25 @@ fun LgDigitalAppShell(
     val marketsState by viewModel.marketsState.collectAsStateWithLifecycle()
     val tradeState by viewModel.tradeState.collectAsStateWithLifecycle()
     val exchangeConfigState by viewModel.exchangeConfigState.collectAsStateWithLifecycle()
+    val accountDeletionState by viewModel.accountDeletionState.collectAsStateWithLifecycle()
+    var isDeletionReauthenticating by remember { mutableStateOf(false) }
+
+    LaunchedEffect(accountDeletionState.completed) {
+        if (accountDeletionState.completed) {
+            // A failed or partial cloud deletion must not discard the user's recovery session.
+            memberSession = null
+            MemberSessionPrefs.clear(context)
+            membershipProfile = MembershipBillingPrefs.load(context)
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        if (accountDeletionState.retryLocalCleanup) {
+            // Resume an interrupted local wipe without recreating the deleted cloud account.
+            deskAccessGranted = true
+            showSecureSettings = true
+        }
+    }
 
     fun toggleBiometricLock(enable: Boolean) {
         if (enable) {
@@ -382,6 +458,7 @@ fun LgDigitalAppShell(
     }
 
     fun grantDeskAccess(session: MemberSession) {
+        viewModel.clearCompletedAccountDeletionStatus()
         memberSession = session
         MemberSessionPrefs.save(context, session)
         MemberSessionPrefs.markWelcomeVersionSeen(context, com.example.BuildConfig.VERSION_NAME)
@@ -401,9 +478,11 @@ fun LgDigitalAppShell(
         if (showMembershipScreen) {
             MembershipBillingScreen(
                 currentProfile = membershipProfile,
+                complimentaryTier = compTier,
+                reviewSession = reviewSession,
                 billingState = playBillingState,
                 onSubscribe = { tier, cycle ->
-                    activity?.let { host ->
+                    if (!firebaseReady || !isPasswordSession(Firebase.auth.currentUser)) activity?.let { host ->
                         playBillingManager.launchSubscriptionPurchase(host, tier, cycle)
                     }
                 },
@@ -456,9 +535,11 @@ fun LgDigitalAppShell(
     if (showMembershipScreen) {
         MembershipBillingScreen(
             currentProfile = membershipProfile,
+            complimentaryTier = compTier,
+            reviewSession = reviewSession,
             billingState = playBillingState,
             onSubscribe = { tier, cycle ->
-                activity?.let { host ->
+                if (!firebaseReady || !isPasswordSession(Firebase.auth.currentUser)) activity?.let { host ->
                     playBillingManager.launchSubscriptionPurchase(host, tier, cycle)
                 }
             },
@@ -544,13 +625,66 @@ fun LgDigitalAppShell(
             },
             onToggleAutoVerifyExchanges = viewModel::setAutoVerifyExchanges,
             onOpenExchangeConfig = { showExchangeConfig = true },
-            onClose = { showSecureSettings = false },
+            onClose = {
+                if (accountDeletionState.completed || accountDeletionState.retryLocalCleanup) {
+                    // Cleanup joined the old writers and terminated Firestore. Drop retained ViewModels
+                    // and repositories; FirebaseFirestore.getInstance() creates the supported new client.
+                    context.startActivity(android.content.Intent(context, MainActivity::class.java).apply {
+                        addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                    })
+                    activity?.finish()
+                } else {
+                    showSecureSettings = false
+                }
+            },
             isSignedIn = firebaseUser != null,
             onDeleteAllAccountAndData = {
                 val uid = firebaseUser?.uid
                 viewModel.deleteAllAccountAndLocalData(uid)
-                memberSession = null
-                MemberSessionPrefs.clear(context)
+            },
+            accountDeletionState = accountDeletionState,
+            reauthenticationUsesPassword = isPasswordSession(firebaseUser),
+            isReauthenticating = isDeletionReauthenticating,
+            needsSignOutForLocalCleanup = accountDeletionState.retryLocalCleanup && firebaseUser != null &&
+                firebaseUser?.uid != accountDeletionState.userId,
+            onSignOutForLocalCleanup = {
+                val currentUid = firebaseUser?.uid
+                if (!isDeletionReauthenticating && currentUid != null) {
+                    isDeletionReauthenticating = true
+                    appScope.launch {
+                        try {
+                            val result = try {
+                                // This action signs out only the account the user explicitly selected here.
+                                com.example.core.signOutAfterAccountDeletion(context, currentUid)
+                                memberSession = null
+                                MemberSessionPrefs.clear(context)
+                                Result.success(Unit)
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (e: Exception) {
+                                Result.failure<Unit>(e)
+                            }
+                            viewModel.onLocalCleanupAccountSignedOut(result)
+                        } finally {
+                            isDeletionReauthenticating = false
+                        }
+                    }
+                }
+            },
+            onReauthenticateForDeletion = { password ->
+                val uid = accountDeletionState.userId ?: firebaseUser?.uid
+                if (!isDeletionReauthenticating && uid != null) {
+                    isDeletionReauthenticating = true
+                    appScope.launch {
+                        try {
+                            viewModel.onAccountDeletionReauthenticated(
+                                com.example.core.reauthenticateForAccountDeletion(context, uid, password)
+                            )
+                        } finally {
+                            isDeletionReauthenticating = false
+                        }
+                    }
+                }
             }
         )
         return
@@ -1318,7 +1452,7 @@ fun LgDigitalAppShell(
                             onAnalyzeResearch = viewModel::analyzeResearchCoin,
                             onSaveWatchlist = viewModel::saveToWatchlist,
                             onRefreshMining = viewModel::loadMiningQuotes,
-                            membershipTier = membershipProfile.tier,
+                            membershipTier = effectiveTier,
                             onOpenMembershipBilling = { showMembershipScreen = true },
                             onScanMarketplaceOptimizer = viewModel::scanMarketplaceOptimizer,
                             onSelectMiningProfile = viewModel::selectMiningProfile,

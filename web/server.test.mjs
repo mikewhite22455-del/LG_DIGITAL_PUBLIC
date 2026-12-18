@@ -14,6 +14,27 @@ async function usingServer(app, run) {
 const LIVE_TOKEN = "test-live-api-token";
 const liveAuth = { Authorization: `Bearer ${LIVE_TOKEN}` };
 
+test("installer metadata stays unavailable unless an HTTPS APK URL is configured", async () => {
+  const verifiedUrl = "https://downloads.example.com/verified/LG-Digital.apk";
+  for (const [configured, expected] of [
+    [undefined, ""],
+    ["", ""],
+    ["http://downloads.example.com/app.apk", ""],
+    ["https://example.com/placeholder.apk", ""],
+    [verifiedUrl, verifiedUrl],
+  ]) {
+    const app = createApp({ env: configured === undefined ? {} : { ANDROID_APK_URL: configured } });
+    await usingServer(app, async base => {
+      const response = await fetch(`${base}/api/affiliates`);
+      assert.equal(response.status, 200);
+      const body = await response.json();
+      assert.equal(body.androidApkUrl, expected);
+      assert.equal(body.appVersion, "2.5.24");
+      assert.equal(body.appReleaseStatus, "release-candidate");
+    });
+  }
+});
+
 test("market data is filtered, cached, and served alongside the site", async () => {
   let calls = 0;
   let clock = 1_000;
@@ -351,7 +372,8 @@ test("compliance pages, SEO files, healthz, security headers, and Kraken Pro liv
     assert.equal(health.headers.get("referrer-policy"), "strict-origin-when-cross-origin");
     const healthBody = await health.json();
     assert.equal(healthBody.status, "ok");
-    assert.equal(healthBody.version, "2.5.21");
+    assert.equal(healthBody.version, "2.5.24");
+    assert.equal(healthBody.releaseStatus, "release-candidate");
 
     for (const route of ["/privacy", "/terms", "/delete-account", "/how-it-works", "/how-it-works.html", "/links", "/links.html", "/links.js", "/share", "/share.html", "/share.js", "/enterprise", "/enterprise.html", "/enterprise.js", "/partners", "/partners.html", "/partners.js", "/tools", "/tools.html", "/tools.js", "/screen-recorder.js", "/screen-recorder.mjs", "/hashrate-lab", "/hashrate-lab.html", "/hashrate-lab.js", "/hashrate-lab.mjs", "/mining-hub-live.mjs", "/nicehash-public.mjs", "/assets/nicehash-logo.svg", "/assets/mining-circuit-circle.jpg", "/assets/lg-turquoise-circuit-background-v1.webp", "/assets/lg-coin.png", "/assets/android/lg_digital_emblem.png", "/assets/android/orbitron.ttf", "/assets/brand-art/command-portrait.webp", "/assets/brand-art/mining-racks.webp", "/assets/og-share-card.png", "/assets/lg-digital-share-hero.webp", "/assets/lg-digital-share-square.png", "/assets/screenshots/01_live_telemetry_scanner.webp", "/assets/screenshots/08_adaptive_miner_nicehash.webp", "/owner", "/owner.html", "/owner.js", "/lead-funnel.js", "/analytics.js", "/walkthrough-player.js", "/affiliates.js", "/legal.js", "/firebase-app-check.js", "/firebase-ai-chat.js", "/api/firebase-web-config", "/robots.txt", "/sitemap.xml"]) {
       const res = await fetch(`${base}${route}`);
@@ -441,10 +463,11 @@ test("compliance pages, SEO files, healthz, security headers, and Kraken Pro liv
     assert.equal(asicCall.affiliateActive, false);
     assert.equal(affBody.founderPassUrl, "https://buy.stripe.com/lg-digital-founder-lifetime");
     assert.equal(affBody.playStoreUrl, "https://play.google.com/store/apps/details?id=com.aistudio.lgdigital.kxrmqp");
-    assert.equal(affBody.androidApkUrl, "https://github.com/mikewhite22455-del/LG_DIGITAL_PUBLIC/releases/download/v2.5.20/LG-Digital-2.5.20.apk");
-    assert.equal(affBody.appVersion, "2.5.21");
+    assert.equal(affBody.androidApkUrl, "");
+    assert.equal(affBody.appVersion, "2.5.24");
+    assert.equal(affBody.appReleaseStatus, "release-candidate");
     const homepage = await (await fetch(base)).text();
-    assert.ok(!homepage.includes(affBody.androidApkUrl));
+    assert.doesNotMatch(homepage, /releases\/download\/v2\.5\.20/);
     assert.match(homepage, /INSTALLER PENDING/);
     assert.match(homepage, /data-sim-mode="live" aria-pressed="true"/);
     assert.doesNotMatch(homepage, /data-sim-mode="live_exchange"/);
@@ -452,7 +475,7 @@ test("compliance pages, SEO files, healthz, security headers, and Kraken Pro liv
     const sharePage = await (await fetch(`${base}/share`)).text();
     assert.ok(sharePage.includes('property="og:image" content="https://lg-digital.ca/assets/og-share-card.png"'));
     assert.ok(sharePage.includes('/assets/lg-digital-share-hero.webp'));
-    assert.ok(!sharePage.includes(affBody.androidApkUrl));
+    assert.doesNotMatch(sharePage, /releases\/download\/v2\.5\.20/);
     assert.match(sharePage, /href="\/#download"/);
     assert.equal(affBody.walkthroughVideos.length, 8);
     assert.ok(!affBody.walkthroughVideos.some(v => v.id === "connect-exchanges"));

@@ -1,4 +1,5 @@
 <!doctype html>
+<!-- APPROVAL DRAFT: proposed 2.5.24 / 51; not built or deployed. Publish only after deletion/retention and request-fulfillment gates pass. -->
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -38,26 +39,26 @@
       <section class="legal-hero">
         <p class="eyebrow">GOOGLE PLAY ACCOUNT &amp; DATA DELETION PORTAL</p>
         <h1>Delete Your LG Digital Account &amp; Data</h1>
-        <p class="legal-meta">LG Digital (operated by <strong>Seal It Inc.</strong>, Canada) · Instant in-app wipe or verified web request · Real exchange funds on your connected exchanges (Kraken Pro, Coinbase Advanced, and Ndax) are never affected.</p>
+        <p class="legal-meta">LG Digital (operated by <strong>Seal It Inc.</strong>, Canada) · In-app deletion or a request by email · Real exchange funds on your connected exchanges (Kraken Pro, Coinbase Advanced, and Ndax) are never affected.</p>
       </section>
 
       <div class="legal-grid">
         <article class="panel legal-card">
-          <p class="eyebrow">OPTION 1 · FASTEST (IMMEDIATE)</p>
+          <p class="eyebrow">OPTION 1 · IN THE APP</p>
           <h2>Delete Directly Inside the Android App</h2>
           <ol class="legal-steps">
             <li>Open the <strong>LG Digital</strong> Android app.</li>
             <li>Tap the <strong>Secure Settings</strong> (shield / gear) button in the top bar.</li>
             <li>Scroll to the <strong>Account &amp; Data Deletion</strong> section at the bottom.</li>
-            <li>Tap <strong>Delete Account &amp; All Local/Cloud Data</strong> and complete the 2-step confirmation dialog.</li>
+            <li>Choose the account/data deletion action, review the scope, and complete its confirmation steps. If asked, sign in again to verify ownership.</li>
           </ol>
-          <p class="legal-note">This immediately stops Background Autopilot, erases locally encrypted AES-256-GCM exchange API keys, resets your local paper ledger, profiles, open orders, and alerts, and removes your Firebase Firestore cloud data and Google Sign-In session.</p>
+          <p class="legal-note">The corrected app deletes the signed-in account’s synced workspace, profile and complimentary-access record before deleting its Firebase Auth account, then clears local records and credentials. Cloud deletion requires a network connection and can require recent sign-in. If a step fails, follow the displayed retry or support instructions; a partial failure is not complete deletion.</p>
         </article>
 
         <article class="panel legal-card">
           <p class="eyebrow">OPTION 2 · WEB REQUEST (NO APP NEEDED)</p>
-          <h2>Submit a Web Deletion Request</h2>
-          <p class="legal-note">If you already uninstalled the app or want to clear cloud sync records from the web, generate a verified deletion request below:</p>
+          <h2>Prepare an Email Deletion Request</h2>
+          <p class="legal-note">If you already uninstalled the app, prepare a request below or email <a href="mailto:lyle.gough@lg-digital.ca" class="legal-inline-link">lyle.gough@lg-digital.ca</a> directly. This page does not submit a request to a server: you must send the prepared email. We may need to verify account ownership before acting.</p>
 
           <form id="deletion-request-form" class="deletion-form">
             <label for="del-email">Google Sign-In / Account Email</label>
@@ -72,7 +73,7 @@
               <option value="cloud_only">Cloud Sync Data Only (Keep Account Active)</option>
             </select>
 
-            <button type="submit" class="btn btn-crimson btn-block">Generate Verified Deletion Request</button>
+            <button type="submit" class="btn btn-crimson btn-block">Prepare Email Request</button>
           </form>
 
           <div id="del-result" class="del-result" hidden>
@@ -80,7 +81,7 @@
             <p id="del-summary"></p>
             <pre id="del-payload" class="receipt-box"></pre>
             <div class="legal-actions">
-              <a id="del-mailto" href="#" class="btn btn-gold btn-sm">Send via Email to Support</a>
+              <a id="del-mailto" href="#" class="btn btn-gold btn-sm">Open Email Draft to Support</a>
               <button type="button" id="del-copy-btn" class="btn btn-outline btn-sm">Copy Request Text</button>
             </div>
           </div>
@@ -98,6 +99,12 @@
       </div>
 
       <article class="panel legal-card">
+        <h2>Request timing and verification</h2>
+        <p>We confirm the outcome after verifying and completing the request. A prepared draft or reference number is not proof that an email was sent or deletion finished. If you need an update, contact lyle.gough@lg-digital.ca with your request reference. Do not send passwords, API secrets, wallet seed phrases or funded exchange credentials.</p>
+        <p>A cloud-sync-only request removes the requested synced workspace while keeping your sign-in account active. Account deletion includes the associated complimentary-access record. Some security, legal or transaction records may need separate retention; we will explain relevant exceptions.</p>
+      </article>
+
+      <article class="panel legal-card">
         <h2>What Data Is Deleted vs. Retained</h2>
         <div class="table-wrap">
           <table class="legal-table">
@@ -112,17 +119,27 @@
               <tr>
                 <td>Firebase Auth Account &amp; Profile</td>
                 <td>Permanently deleted</td>
-                <td>Immediate in-app / within 48 hours via email verification</td>
+                <td>After successful in-app completion, or after we verify and fulfill your email request</td>
               </tr>
               <tr>
                 <td>Firestore Cloud Sync (portfolios, alerts, strategies, watchlists)</td>
                 <td>Permanently purged</td>
-                <td>Immediate in-app / within 48 hours via email verification</td>
+                <td>After successful in-app completion, or after we verify and fulfill your email request</td>
               </tr>
               <tr>
                 <td>Local Encrypted Exchange API Keys &amp; Room Paper Ledger</td>
                 <td>Permanently wiped on device</td>
-                <td>Immediate in-app (or upon app uninstall)</td>
+                <td>After the app completes local clearing, or upon uninstall; separately exported copies remain with you</td>
+              </tr>
+              <tr>
+                <td>AI Response Reports</td>
+                <td>Reports use a random identifier rather than an attached account ID. Contact us for help identifying a particular report.</td>
+                <td>Scheduled expiry 30 days after submission, followed by asynchronous deletion; see the privacy policy.</td>
+              </tr>
+              <tr>
+                <td>Google Play Subscriptions and Purchase Records</td>
+                <td>Account deletion does not cancel a subscription or remove Google Play’s own transaction records.</td>
+                <td>Manage subscriptions in Google Play; provider retention follows its own terms.</td>
               </tr>
               <tr>
                 <td>Real Exchange Balances (Kraken Pro, Coinbase Advanced, and Ndax)</td>
@@ -132,7 +149,7 @@
               <tr>
                 <td>Physical ASIC Hardware Purchase Invoices (<code>LGD-...</code>)</td>
                 <td>Retained only as required for warranty &amp; Canadian tax compliance</td>
-                <td>Statutory retention window (up to 6 years for hardware tax invoices)</td>
+                <td>Applicable legal and transaction retention requirements</td>
               </tr>
             </tbody>
           </table>
@@ -144,7 +161,7 @@
   <footer class="site-footer">
     <div class="container">
       <div class="footer-bottom">
-        <span>&copy; LG Digital (Operated by Seal It Inc.) · lg-digital.ca · Version 2.5.21</span>
+        <span>&copy; LG Digital (Operated by Seal It Inc.) · lg-digital.ca · Version 2.5.24</span>
         <span class="legal-footer-links">
           <a href="/">Home</a>
           <a href="/privacy">Privacy Policy</a>

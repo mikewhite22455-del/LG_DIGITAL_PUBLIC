@@ -14,6 +14,7 @@ internal class SpotMonitorService:Service() {
     private val scope=CoroutineScope(SupervisorJob()+Dispatchers.Main.immediate)
     private var task:Job?=null
     private var current:Session?=null
+    init { com.example.core.AccountServiceWork.register(checkNotNull(scope.coroutineContext[Job])) }
     private class Session(val plans:List<SpotPlan>,val credentials:EncryptedExchangeCredentials) {
         val token=UUID.randomUUID().toString()
         val until=SystemClock.elapsedRealtime()+18_000_000L
@@ -25,6 +26,7 @@ internal class SpotMonitorService:Service() {
         val active=MutableStateFlow(false)
         val status=MutableStateFlow("")
         fun begin(ctx:Context,plans:List<SpotPlan>,credentials:EncryptedExchangeCredentials):Boolean {
+            if (com.example.core.AccountDeletionRecovery.load(ctx).retryLocalCleanup) return false
             val nm=ctx.getSystemService(NotificationManager::class.java)
             nm.createNotificationChannel(NotificationChannel(CHANNEL,"Live spot monitoring",NotificationManager.IMPORTANCE_LOW))
             if (!nm.areNotificationsEnabled() || nm.getNotificationChannel(CHANNEL).importance==0 ||
@@ -64,6 +66,10 @@ internal class SpotMonitorService:Service() {
             .addAction(Notification.Action.Builder(android.R.drawable.ic_delete,"Stop all",stop).build()).build()
     }
     override fun onStartCommand(intent:Intent?,flags:Int,startId:Int):Int {
+        if (com.example.core.AccountDeletionRecovery.load(this).retryLocalCleanup) {
+            stop(this)
+            return START_NOT_STICKY
+        }
         val s=session
         if(s==null) { stopSelf(); return START_NOT_STICKY }
         if(intent?.action=="stop-"+s.token) { stop(this); return START_NOT_STICKY }

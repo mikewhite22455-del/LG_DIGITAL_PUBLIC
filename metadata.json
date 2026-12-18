@@ -1,6 +1,6 @@
 {
   "name": "LG Digital",
-  "description": "Quantitative cryptocurrency trading, strategy backtesting studio, cross-exchange arbitrage scanner, AI trading advisor, and AES-256 encrypted exchange desk for Android.",
+  "description": "Cryptocurrency market research, paper trading, AI strategy analysis, optional read-only exchange views, and remote mining tools for Android.",
   "requestFramePermissions": [],
   "majorCapabilities": [
     "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"

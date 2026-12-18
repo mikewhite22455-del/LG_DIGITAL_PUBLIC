@@ -56,12 +56,17 @@ class AutopilotForegroundService : Service() {
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var loopJob: Job? = null
 
+    init {
+        AccountServiceWork.register(checkNotNull(serviceScope.coroutineContext[Job]))
+    }
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         // Recheck on delivery, including queued scans and sticky process recreation.
-        if (intent?.action != ACTION_PAUSE && intent?.action != ACTION_STOP &&
-            !isBackgroundEnabledPref(applicationContext)
+        if (AccountDeletionRecovery.load(applicationContext).retryLocalCleanup ||
+            (intent?.action != ACTION_PAUSE && intent?.action != ACTION_STOP &&
+                !isBackgroundEnabledPref(applicationContext))
         ) {
             // A previously dispatched foreground start still needs its notification.
             // Never arm the account or start a scan for this stale request.

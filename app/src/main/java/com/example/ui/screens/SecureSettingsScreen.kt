@@ -44,6 +44,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -63,11 +64,13 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.BuildConfig
 import com.example.R
 import com.example.core.SupportDiagnostics
+import com.example.core.AccountDeletionUiState
 import com.example.domain.models.ConnectedExchange
 import com.example.ui.components.GlassPanelCard
 import com.example.ui.components.GoldMetallicButton
@@ -97,9 +100,15 @@ fun SecureSettingsScreen(
     onOpenExchangeConfig: () -> Unit,
     onClose: () -> Unit,
     isSignedIn: Boolean = false,
-    onDeleteAllAccountAndData: () -> Unit = {}
+    onDeleteAllAccountAndData: () -> Unit = {},
+    accountDeletionState: AccountDeletionUiState = AccountDeletionUiState(),
+    reauthenticationUsesPassword: Boolean = false,
+    isReauthenticating: Boolean = false,
+    onReauthenticateForDeletion: (String?) -> Unit = {},
+    needsSignOutForLocalCleanup: Boolean = false,
+    onSignOutForLocalCleanup: () -> Unit = {}
 ) {
-    BackHandler { onClose() }
+    BackHandler { if (!accountDeletionState.isRunning && !isReauthenticating) onClose() }
 
     val context = LocalContext.current
     val supportedExchanges = remember {
@@ -112,6 +121,8 @@ fun SecureSettingsScreen(
     var showLegalDisclosureDialog by remember { mutableStateOf(false) }
     var legalInitialTab by remember { mutableStateOf(LegalDisclosureTab.PRIVACY) }
     var showDeleteAccountDialog by remember { mutableStateOf(false) }
+    var showReauthenticationDialog by remember { mutableStateOf(false) }
+    var reauthenticationPassword by remember { mutableStateOf("") }
 
     LgCircuitBackground(modifier = Modifier.fillMaxSize()) {
         Column(
@@ -139,6 +150,7 @@ fun SecureSettingsScreen(
                         ) {
                             IconButton(
                                 onClick = onClose,
+                                enabled = !accountDeletionState.isRunning && !isReauthenticating,
                                 modifier = Modifier
                                     .size(48.dp)
                                     .testTag("secure_settings_back_button")
@@ -567,15 +579,57 @@ fun SecureSettingsScreen(
                             )
                             Text(
                                 text = if (isSignedIn) {
-                                    "Permanently delete your Google-linked cloud sync data, encrypted exchange API keys, paper ledger, alerts, watchlists, and custom profiles."
+                                    "Delete your signed-in cloud account and synced data, then remove saved API credentials, local ledgers, mining settings, alerts, watchlists and custom profiles."
                                 } else {
                                     "Permanently wipe all on-device encrypted exchange API keys, paper ledger, open orders, alerts, watchlists, and custom profiles."
                                 },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = LgColors.InkSecondary
                             )
+                            accountDeletionState.message?.let { message ->
+                                Text(
+                                    text = message,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = if (accountDeletionState.completed) LgColors.Turquoise else LgColors.InkPrimary,
+                                    modifier = Modifier.testTag("account_deletion_status")
+                                )
+                            }
+                            if (accountDeletionState.completed) {
+                                OutlinedButton(onClick = onClose, modifier = Modifier.fillMaxWidth().testTag("account_deletion_done")) {
+                                    Text("DONE")
+                                }
+                            }
+                            if (needsSignOutForLocalCleanup) {
+                                Text(
+                                    text = "A different account is signed in. Sign out of it to finish the earlier local cleanup. This does not delete that account.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = LgColors.InkPrimary
+                                )
+                                OutlinedButton(
+                                    onClick = onSignOutForLocalCleanup,
+                                    enabled = !accountDeletionState.isRunning && !isReauthenticating,
+                                    modifier = Modifier.fillMaxWidth().testTag("account_deletion_sign_out_current")
+                                ) {
+                                    Text(if (isReauthenticating) "SIGNING OUT…" else "SIGN OUT CURRENT ACCOUNT")
+                                }
+                            }
+                            if (accountDeletionState.requiresReauthentication) {
+                                OutlinedButton(
+                                    onClick = {
+                                        if (reauthenticationUsesPassword) showReauthenticationDialog = true
+                                        else onReauthenticateForDeletion(null)
+                                    },
+                                    enabled = !accountDeletionState.isRunning && !isReauthenticating,
+                                    modifier = Modifier.fillMaxWidth().testTag("account_deletion_reauthenticate")
+                                ) {
+                                    Text(if (isReauthenticating) "VERIFYING ACCOUNT…" else "VERIFY THE SAME ACCOUNT")
+                                }
+                            }
                             Button(
                                 onClick = { showDeleteAccountDialog = true },
+                                enabled = !accountDeletionState.isRunning && !isReauthenticating &&
+                                    !accountDeletionState.requiresReauthentication && !accountDeletionState.completed &&
+                                    !needsSignOutForLocalCleanup,
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = LgColors.Crimson.copy(alpha = 0.2f),
                                     contentColor = LgColors.Crimson
@@ -594,7 +648,12 @@ fun SecureSettingsScreen(
                                 )
                                 Spacer(modifier = Modifier.size(8.dp))
                                 Text(
-                                    text = if (isSignedIn) "DELETE ACCOUNT & ALL DATA" else "WIPE ALL LOCAL DATA & KEYS",
+                                    text = when {
+                                        accountDeletionState.isRunning -> "DELETING…"
+                                        accountDeletionState.retryLocalCleanup -> "RETRY LOCAL CLEANUP"
+                                        isSignedIn -> "DELETE ACCOUNT & DATA"
+                                        else -> "WIPE LOCAL DATA & KEYS"
+                                    },
                                     fontWeight = FontWeight.Bold,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
@@ -631,7 +690,11 @@ fun SecureSettingsScreen(
             },
             title = {
                 Text(
-                    text = if (isSignedIn) "Delete Account & Cloud Data?" else "Wipe All On-Device Data?",
+                    text = when {
+                        accountDeletionState.retryLocalCleanup -> "Finish Local Cleanup?"
+                        isSignedIn -> "Delete Account & Cloud Data?"
+                        else -> "Wipe On-Device Data?"
+                    },
                     fontWeight = FontWeight.Bold
                 )
             },
@@ -643,17 +706,19 @@ fun SecureSettingsScreen(
                         fontWeight = FontWeight.SemiBold
                     )
                     Text(
-                        text = "• All AES-256-GCM encrypted Exchange API keys\n• Paper portfolio ledger, trade history & open paper orders\n• Custom watchlists, Price/RSI alerts & sub-portfolio profiles" +
-                            if (isSignedIn) "\n• Your Firebase Cloud Sync profile, synced strategies & alerts (and signs you out)" else "",
+                        text = "• Saved API credentials and mining account settings\n• Local ledgers, trade history and paper orders\n• Watchlists, alerts and custom profiles" +
+                            if (isSignedIn && !accountDeletionState.retryLocalCleanup) {
+                                "\n• Your cloud sign-in account, synced data and complimentary membership grant"
+                            } else "",
                         style = MaterialTheme.typography.bodySmall,
                         color = LgColors.InkSecondary
                     )
                     Text(
-                        text = "Your real exchange funds on $supportedExchangeNames are never affected." +
-                            if (isSignedIn) {
-                                " If Google requires recent login, sign in again and retry deletion, or use https://lg-digital.ca/delete-account."
+                        text = "This does not move funds or cancel orders on $supportedExchangeNames, cancel Google Play subscriptions, or remove files you exported. " +
+                            if (isSignedIn && !accountDeletionState.retryLocalCleanup) {
+                                "If cloud deletion fails, your sign-in and local data are kept so you can retry. Account verification may be required."
                             } else {
-                                ""
+                                "No additional cloud account will be deleted."
                             },
                         style = MaterialTheme.typography.labelSmall,
                         color = LgColors.Turquoise
@@ -683,6 +748,53 @@ fun SecureSettingsScreen(
                     Text("Cancel", color = LgColors.Gold)
                 }
             }
+        )
+    }
+
+    if (showReauthenticationDialog) {
+        AlertDialog(
+            onDismissRequest = {
+                reauthenticationPassword = ""
+                showReauthenticationDialog = false
+            },
+            title = { Text("Verify your current account") },
+            text = {
+                OutlinedTextField(
+                    value = reauthenticationPassword,
+                    onValueChange = { reauthenticationPassword = it },
+                    label = { Text("Current account password") },
+                    singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(),
+                    modifier = Modifier.testTag("account_deletion_password")
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val password = reauthenticationPassword
+                        reauthenticationPassword = ""
+                        showReauthenticationDialog = false
+                        onReauthenticateForDeletion(password)
+                    },
+                    enabled = reauthenticationPassword.isNotBlank()
+                ) { Text("Verify account") }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    reauthenticationPassword = ""
+                    showReauthenticationDialog = false
+                }) { Text("Cancel") }
+            }
+        )
+    }
+
+    if (accountDeletionState.isRunning) {
+        AlertDialog(
+            onDismissRequest = {},
+            title = { Text(if (accountDeletionState.userId == null) "Clearing local data" else "Deleting account data") },
+            text = { Text("Please keep the app open while deletion is checked. Any incomplete step will be shown here.") },
+            confirmButton = {},
+            modifier = Modifier.testTag("account_deletion_progress")
         )
     }
 }

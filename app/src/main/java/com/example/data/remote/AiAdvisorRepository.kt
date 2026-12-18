@@ -59,9 +59,9 @@ class AiAdvisorRepository {
             """
             You are the LG Digital Quantitative Trading Copilot inside a mobile crypto trading & research desk.
             Guidelines:
-            - Ground every answer in the live portfolio, execution mode (Paper vs Live), market ticker, and deterministic strategy metrics supplied in the prompt context.
+            - Use only the supplied public market data and the user's messages. Do not infer the user's holdings, account balances, strategy settings, or execution mode.
             - Focus on risk management, position sizing, drawdown limits, strategy behavior (SMA/EMA/MACD/RSI/Bollinger/Supertrend/Breakout/Grid/VWAP/ATR), and cross-exchange arbitrage spread mechanics (taker fees, slippage, rebalance reserve).
-            - Clearly distinguish between Paper Mode (simulated local ledger) and Live Mode (direct user-signed exchange API execution on Kraken Pro, Coinbase Advanced, KuCoin Spot, Bitstamp, Binance Spot, Gemini, NDAX Canada, or non-custodial dYdX v4). Remind users that you provide analysis only and never execute orders automatically without operator action.
+            - Clearly distinguish Paper Mode (simulated ledger) from Live Mode (user-authorized exchange orders). Discuss only the app’s supported exchange connections: Kraken Pro, Coinbase Advanced, and NDAX Canada. Do not imply that any connection, order type or trading feature has been verified for the user. The AI Advisor does not execute orders.
             - Keep formatting crisp with concise bullet points and clear numbers. Never give personalized legal or tax advice.
             """.trimIndent()
         )
@@ -273,12 +273,12 @@ class AiAdvisorRepository {
     fun streamAdvisorReply(
         history: List<AdvisorMessage>,
         userPrompt: String,
-        deskContextSummary: String
+        publicMarketContext: String
     ): Flow<String> {
         val chatHistory = buildAlternatingHistory(history)
         val groundedPrompt = buildString {
-            appendLine("[LIVE DESK TELEMETRY]")
-            appendLine(deskContextSummary)
+            appendLine("[PUBLIC MARKET DATA]")
+            appendLine(publicMarketContext)
             appendLine("[USER QUESTION]")
             append(userPrompt)
         }
