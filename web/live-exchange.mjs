@@ -111,8 +111,8 @@ function buildCoinbaseHeaders(env, method, pathWithQuery, bodyStr = "") {
   const pathOnly = pathWithQuery.split("?")[0];
   const { coinbaseBrokerId } = getBrokerConfig(env);
   const userAgent = coinbaseBrokerId
-    ? `LGDigital-Web/2.5.20 (Broker/${coinbaseBrokerId})`
-    : "LGDigital-Web/2.5.20";
+    ? `LGDigital-Web/2.5.24 (Broker/${coinbaseBrokerId})`
+    : "LGDigital-Web/2.5.24";
 
   if (apiSecret.includes("BEGIN EC PRIVATE KEY") || apiSecret.includes("BEGIN PRIVATE KEY")) {
     const jwt = buildCoinbaseJwt(apiKey, apiSecret, method, pathOnly);
@@ -151,8 +151,8 @@ function buildKrakenHeaders(env, path, nonce, postData) {
     "Content-Type": "application/x-www-form-urlencoded; charset=utf-8",
     Accept: "application/json",
     "User-Agent": krakenBrokerId
-      ? `LGDigital-Web/2.5.20 (Broker/${krakenBrokerId})`
-      : "LGDigital-Web/2.5.20",
+      ? `LGDigital-Web/2.5.24 (Broker/${krakenBrokerId})`
+      : "LGDigital-Web/2.5.24",
   };
 }
 
