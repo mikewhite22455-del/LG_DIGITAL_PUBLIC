@@ -1000,7 +1000,7 @@ function renderVirtualSession() {
     toggleBtn.textContent = vmState.running ? "⏸ Pause Session" : vmState.elapsedHours > 0 && vmState.elapsedHours < vmState.targetHours ? "▶ Resume Session" : "Start simulation";
   }
 
-  // Render real-time dual-line SVG chart
+  // The standalone sample chart does not depend on a live marketplace offer.
   const svg = $("hl-vm-chart");
   if (!svg) return;
   const w = 600;
@@ -1027,7 +1027,7 @@ function renderVirtualSession() {
     <path d="${payoutPath}" fill="none" stroke="#42D9D5" stroke-width="2.8"></path>
     <circle cx="${lastX}" cy="${lastPayoutY}" r="4.5" fill="#42D9D5"></circle>
     <circle cx="${lastX}" cy="${lastSpendY}" r="3.5" fill="#EDC56A"></circle>
-    <text x="${pad}" y="17" fill="#EDC56A" font-size="11" font-family="DM Sans, sans-serif" font-weight="700">Live Payout vs Spend · ${escHtml(offer.title || offer.algorithm)} (${state.currency})</text>
+    <text x="${pad}" y="17" fill="#EDC56A" font-size="11" font-family="DM Sans, sans-serif" font-weight="700">Sample rental revenue vs spend · ${escHtml(COINS[0].ticker)} (${state.currency})</text>
     <text x="${w - pad}" y="17" text-anchor="end" fill="#42D9D5" font-size="10.5" font-family="DM Mono, monospace">Target ${fmtFiat(maxY, { showCode: false })}</text>
     <text x="${pad}" y="${h - 9}" fill="#8EAFBA" font-size="10" font-family="DM Mono, monospace">0h</text>
     <text x="${w / 2}" y="${h - 9}" text-anchor="middle" fill="#8EAFBA" font-size="10" font-family="DM Mono, monospace">${(vmState.targetHours / 2).toFixed(0)}h</text>
