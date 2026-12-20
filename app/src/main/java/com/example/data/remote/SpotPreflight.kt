@@ -20,8 +20,11 @@ internal class SpotPlan(
         require(fee >= D.ZERO && fee < D.ONE)
     }
     val limits = markets.associate { it.quote to QuoteLimits.noDailyCap(fee) }
-    fun cadSession() = SpotPlan(venue,binding,markets.filter { it.quote==Fiat.CAD },
-        funds,fee,portfolio,oms,account,products)
+    fun cadSession(): SpotPlan {
+        val cadMarkets = markets.filter { it.quote == Fiat.CAD }
+        check(cadMarkets.isNotEmpty()) { "No verified CAD trading pairs for selected coins." }
+        return SpotPlan(venue,binding,cadMarkets,funds,fee,portfolio,oms,account,products)
+    }
     fun summary():String {
         val fiat = Fiat.values().joinToString("\n") { q ->
             cashStatus(q, q in limits, funds.available)
@@ -96,6 +99,7 @@ internal object SpotPreflight {
                         oms,account,positions,call ->
                         val products = mutableMapOf<Int,String>()
                         val markets = mutableListOf<VerifiedMarket>()
+                        var failedMarketChecks = 0
                         var rate = D.ZERO
                         val start = System.currentTimeMillis()
                         val rows=call("GetInstruments",JSONObject().put("OMSId",oms)) as JSONArray
@@ -128,13 +132,19 @@ internal object SpotPreflight {
                                         p.money("quantityincrement"),p.money("minimumquantity"),D.ZERO),
                                     Unit
                                 )
-                            }.getOrNull() ?: continue
+                            }.getOrNull()
+                            if (verified == null) {
+                                failedMarketChecks++
+                                continue
+                            }
                             products[verified.first.first.first] = verified.first.first.second
                             products[verified.first.second.first] = verified.first.second.second
                             rate = maxOf(rate, verified.first.third)
                             markets += verified.second
                         }
-                        require(markets.isNotEmpty())
+                        check(markets.isNotEmpty()) {
+                            "NDAX found no verified pairs for the selected coins; $failedMarketChecks market price, fee, or rules checks failed."
+                        }
                         val amounts=positions.associate { it.symbol to D.valueOf(it.amount)-D.valueOf(it.hold) }
                         require(amounts.size==positions.size)
                         val binding="ndax:$user:${c.ndaxApiKey}:$oms:$account".digest()
