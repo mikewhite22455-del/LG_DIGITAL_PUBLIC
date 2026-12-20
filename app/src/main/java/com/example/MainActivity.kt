@@ -349,9 +349,12 @@ fun LgDigitalAppShell(
                         } catch (_: Exception) {
                             null
                         }
-                        val remaining = grant?.expiresAtMs?.minus(System.currentTimeMillis())
+                        val currentGrant = grant
+                        val remaining = currentGrant?.expiresAtMs?.minus(System.currentTimeMillis())
                         delay(remaining?.coerceIn(1L, 120_000L) ?: 120_000L)
-                        grant = null
+                        if (currentGrant != null && currentGrant.expiresAtMs <= System.currentTimeMillis()) {
+                            grant = null
+                        }
                     }
                 } finally {
                     grant = null
