@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- F2Pool Deep Royal Navy Background -->
+    <path
+        android:fillColor="#0E1B36"
+        android:pathData="M10,0 L38,0 A10,10 0 0,1 48,10 L48,38 A10,10 0 0,1 38,48 L10,48 A10,10 0 0,1 0,38 L0,10 A10,10 0 0,1 10,0 Z" />
+    <!-- F2Pool Signature Discus Fish Mark -->
+    <path
+        android:fillColor="#2F74FF"
+        android:pathData="M10,24 C14,13 24,10 33,15 L39,12 L36.5,24 L39,36 L33,33 C24,38 14,35 10,24 Z" />
+    <!-- Bright Cyan Fin Stripes -->
+    <path
+        android:fillColor="#74B0FF"
+        android:pathData="M21,15.5 C24.5,19 24.5,29 21,32.5 L24.2,32.5 C27.8,29 27.8,19 24.2,15.5 Z" />
+    <!-- White Discus Eye -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M17.2,21.5 A2.2,2.2 0 1,1 17.199,21.5 Z" />
+</vector>

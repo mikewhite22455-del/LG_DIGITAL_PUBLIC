@@ -700,6 +700,9 @@ fun HomeMineZ15Section(
                         FilterChip(
                             selected = active,
                             onClick = { selectedPoolProvider = provider },
+                            leadingIcon = {
+                                PartnerBrandLogo(name = provider.label, size = 16.dp)
+                            },
                             label = { Text(provider.label, fontSize = 11.sp) },
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = LgColors.Turquoise.copy(alpha = 0.22f),
@@ -790,10 +793,12 @@ fun HomeMineZ15Section(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = "NiceHash Z15 Pro Stratum & Cloud Sync",
-                        style = MaterialTheme.typography.titleSmall,
-                        color = LgColors.Gold
+                    PartnerBrandWordmark(
+                        name = "NiceHash",
+                        logoSize = 20.dp,
+                        fontSize = 13.5.sp,
+                        customSuffix = "Z15 Pro Stratum",
+                        modifier = Modifier.weight(1f)
                     )
                     StatusPill(
                         text = if (state.hasNiceHashApiKeys) "API KEY LINKED" else "STRATUM READY",
@@ -1362,17 +1367,24 @@ private fun RemotePoolAccountCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = account.label,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = LgColors.InkPrimary
-                    )
-                    Text(
-                        text = "${account.provider.label} · $shortAddr",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = LgColors.InkMuted
-                    )
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    PartnerBrandLogo(name = account.provider.label, size = 28.dp)
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = account.label,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = LgColors.InkPrimary
+                        )
+                        Text(
+                            text = "${account.provider.label} · $shortAddr",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = LgColors.InkMuted
+                        )
+                    }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = onOpenWebDashboard, modifier = Modifier.size(40.dp)) {

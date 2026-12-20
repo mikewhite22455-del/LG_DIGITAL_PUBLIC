@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -60,6 +61,7 @@ private fun AccountSession(store:EncryptedExchangeCredentialStore, close:()->Uni
     val messages = remember { mutableStateMapOf<SpotVenue,String>() }
     val selected = remember { mutableStateMapOf<SpotVenue,Boolean>() }
     var notice by remember { mutableStateOf("") }
+    val reviewerLocked = ReviewTrading.isReviewerNonTradingSession
     val liveBuild = ReviewTrading.enabled
 
     LaunchedEffect(Unit) {
@@ -154,12 +156,16 @@ private fun AccountSession(store:EncryptedExchangeCredentialStore, close:()->Uni
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         items(presets, key = { it.first }) { (label, buildList) ->
+                            val presetBrand = PartnerBrand.resolve(label)
                             AssistChip(
                                 onClick = {
                                     stop()
                                     symbols = buildList()
                                 },
                                 enabled = !checking,
+                                leadingIcon = presetBrand?.let { b ->
+                                    { PartnerBrandLogo(brand = b, size = 16.dp) }
+                                },
                                 label = { Text(label, style = MaterialTheme.typography.labelSmall) },
                                 modifier = Modifier.testTag("spot_preset_${label.lowercase().replace(' ', '_')}")
                             )
@@ -186,8 +192,12 @@ private fun AccountSession(store:EncryptedExchangeCredentialStore, close:()->Uni
                             stop()
                             selected[v]=value
                         })
-                        Column {
-                            Text(venueLabel, style = MaterialTheme.typography.titleSmall)
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            PartnerBrandWordmark(
+                                name = venueLabel,
+                                logoSize = 20.dp,
+                                fontSize = 13.5.sp
+                            )
                             if (listedCount > 0) {
                                 Text(
                                     text = "$listedCount live markets loaded",
@@ -225,7 +235,25 @@ private fun AccountSession(store:EncryptedExchangeCredentialStore, close:()->Uni
                             finally { if (isActive) checking=false }
                         }
                     }) { Text(if(checking) "Checking ${parsedAssets.size} coins…" else "Check selected accounts") }
-                    if (!liveBuild) Text("Review build. Live orders are locked.")
+                    if (reviewerLocked) {
+                        Text(
+                            text = "Google Play Reviewer Non-Trading Mode: inspect exchanges, markets, coin presets, and risk disclosures safely here. Live order submission is permanently locked OFF in reviewer sessions.",
+                            color = LgColors.Turquoise,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                        OutlinedButton(
+                            onClick = {
+                                val intent = android.content.Intent(context, com.example.demo.ReviewTradingActivity::class.java)
+                                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                                context.startActivity(intent)
+                            },
+                            modifier = Modifier.fillMaxWidth().testTag("spot_reviewer_open_sample_demo")
+                        ) {
+                            Text("OPEN OFFLINE SAMPLE TRADING DEMO")
+                        }
+                    } else if (!liveBuild) {
+                        Text("Review build. Live orders are locked.")
+                    }
                     if (ready && liveBuild) {
                         Text("Only listed pairs participate. Signals use Kraken candle history. Background checks run up to 5 hours. Android, connectivity loss or expiry can interrupt exits. Only confirmed app positions in selected pairs are monitored. No exchange-hosted stops. Stopping does not close positions or cancel submitted orders.")
                         Row {

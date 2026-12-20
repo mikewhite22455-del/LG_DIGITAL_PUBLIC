@@ -679,60 +679,58 @@ private fun MemberSignInContent(
                 }
             }
 
-            if (!ReviewTrading.enabled) {
-                TextButton(
+            TextButton(
+                enabled = !authBusy,
+                onClick = {
+                    authError = null
+                    reviewerForm = !reviewerForm
+                    if (!reviewerForm) reviewerPassword = ""
+                },
+                modifier = Modifier.testTag("reviewer_open_signin")
+            ) { Text("Google Play reviewer sign-in", color = LgColors.Turquoise) }
+            if (reviewerForm) {
+                OutlinedTextField(
+                    value = reviewerEmail,
+                    onValueChange = { reviewerEmail = it.take(254) },
                     enabled = !authBusy,
+                    singleLine = true,
+                    label = { Text("Reviewer email") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                    modifier = Modifier.fillMaxWidth().testTag("reviewer_email")
+                )
+                OutlinedTextField(
+                    value = reviewerPassword,
+                    onValueChange = { reviewerPassword = it.take(128) },
+                    enabled = !authBusy,
+                    singleLine = true,
+                    label = { Text("Reviewer password") },
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                    modifier = Modifier.fillMaxWidth().testTag("reviewer_password")
+                )
+                Button(
+                    enabled = !authBusy && reviewerEmail.isNotBlank() && reviewerPassword.isNotBlank(),
                     onClick = {
+                        reviewerLoading = true
                         authError = null
-                        reviewerForm = !reviewerForm
-                        if (!reviewerForm) reviewerPassword = ""
-                    },
-                    modifier = Modifier.testTag("reviewer_open_signin")
-                ) { Text("Google Play reviewer sign-in", color = LgColors.Turquoise) }
-                if (reviewerForm) {
-                    OutlinedTextField(
-                        value = reviewerEmail,
-                        onValueChange = { reviewerEmail = it.take(254) },
-                        enabled = !authBusy,
-                        singleLine = true,
-                        label = { Text("Reviewer email") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                        modifier = Modifier.fillMaxWidth().testTag("reviewer_email")
-                    )
-                    OutlinedTextField(
-                        value = reviewerPassword,
-                        onValueChange = { reviewerPassword = it.take(128) },
-                        enabled = !authBusy,
-                        singleLine = true,
-                        label = { Text("Reviewer password") },
-                        visualTransformation = PasswordVisualTransformation(),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                        modifier = Modifier.fillMaxWidth().testTag("reviewer_password")
-                    )
-                    Button(
-                        enabled = !authBusy && reviewerEmail.isNotBlank() && reviewerPassword.isNotBlank(),
-                        onClick = {
-                            reviewerLoading = true
-                            authError = null
-                            scope.launch {
-                                try {
-                                    val user = signInDedicatedPlayReviewer(reviewerEmail, reviewerPassword)
-                                    reviewerPassword = ""
-                                    onSignedIn(MemberSession("Google Play Reviewer", "Review workspace",
-                                        user.email ?: user.uid, verifiedCloudAccount = true))
-                                } catch (e: CancellationException) {
-                                    throw e
-                                } catch (_: Exception) {
-                                    authError = "Reviewer sign-in failed. Use the dedicated review account on a signed-out app."
-                                } finally {
-                                    reviewerPassword = ""
-                                    reviewerLoading = false
-                                }
+                        scope.launch {
+                            try {
+                                val user = signInDedicatedPlayReviewer(reviewerEmail, reviewerPassword)
+                                reviewerPassword = ""
+                                onSignedIn(MemberSession("Google Play Reviewer", "Review workspace",
+                                    user.email ?: user.uid, verifiedCloudAccount = true))
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (_: Exception) {
+                                authError = "Reviewer sign-in failed. Use the dedicated review account on a signed-out app."
+                            } finally {
+                                reviewerPassword = ""
+                                reviewerLoading = false
                             }
-                        },
-                        modifier = Modifier.testTag("reviewer_signin")
-                    ) { Text(if (reviewerLoading) "Signing in…" else "Open review workspace") }
-                }
+                        }
+                    },
+                    modifier = Modifier.testTag("reviewer_signin")
+                ) { Text(if (reviewerLoading) "Signing in…" else "Open review workspace") }
             }
 
             authError?.let { err ->

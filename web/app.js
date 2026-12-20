@@ -1208,6 +1208,7 @@ function renderCryptoPaymentPanel() {
 }
 
 function renderCart() {
+  if (!$("cart-badge") || !$("cart-items")) return;
   const totals = computeCartTotals(state.cart, state.shippingRegion);
   $("cart-badge").textContent = String(totals.itemCount);
   $("cart-subtotal").textContent = formatCurrency(totals.subtotalUsd, state.currency);
@@ -1284,17 +1285,18 @@ function renderCart() {
 }
 
 function openCartDrawer() {
-  $("cart-backdrop").hidden = false;
-  $("cart-drawer").hidden = false;
+  if ($("cart-backdrop")) $("cart-backdrop").hidden = false;
+  if ($("cart-drawer")) $("cart-drawer").hidden = false;
 }
 
 function closeCartDrawer() {
-  $("cart-backdrop").hidden = true;
-  $("cart-drawer").hidden = true;
+  if ($("cart-backdrop")) $("cart-backdrop").hidden = true;
+  if ($("cart-drawer")) $("cart-drawer").hidden = true;
 }
 
 function openCheckoutModal({ defaultRail } = {}) {
   closeCartDrawer();
+  if (!$("checkout-modal")) return;
   const totals = computeCartTotals(state.cart, state.shippingRegion);
   $("checkout-form-wrap").hidden = false;
   $("checkout-confirmation").hidden = true;
@@ -1314,7 +1316,7 @@ function openCheckoutModal({ defaultRail } = {}) {
 
 function closeCheckoutModal() {
   stopCryptoCountdown();
-  $("checkout-modal").hidden = true;
+  if ($("checkout-modal")) $("checkout-modal").hidden = true;
 }
 
 function handleCheckoutSubmit(event) {
@@ -1648,7 +1650,7 @@ function openLiveOrderConfirmModal(orders) {
 function closeLiveOrderConfirmModal() {
   if (state.liveExchange.dispatching) return;
   state.liveExchange.pendingOrders = null;
-  $("live-order-confirm-modal").hidden = true;
+  if ($("live-order-confirm-modal")) $("live-order-confirm-modal").hidden = true;
 }
 
 async function confirmAndDispatchLiveOrders() {
@@ -2041,6 +2043,7 @@ function cell(row, text, className) {
 }
 
 function renderPaperDesk() {
+  if (!$("trade-form") && !$("market-list")) return;
   renderReplayControls();
 
   const historic = isHistoricMode();
@@ -2475,7 +2478,7 @@ function openOrderDetailModal(order) {
 }
 
 function closeOrderDetailModal() {
-  $("order-detail-modal").hidden = true;
+  if ($("order-detail-modal")) $("order-detail-modal").hidden = true;
   state.selectedOrder = null;
 }
 
@@ -2799,7 +2802,7 @@ async function fetchExchangeVenues() {
 async function refreshMarkets() {
   if (state.busy) return;
   state.busy = true;
-  $("refresh").disabled = true;
+  if ($("refresh")) $("refresh").disabled = true;
   try {
     const [cgResult, exResult] = await Promise.allSettled([
       fetchLiveMarkets(),
@@ -2847,19 +2850,19 @@ async function refreshMarkets() {
           }
         }
       }
-      $("market-error").hidden = true;
+      if ($("market-error")) $("market-error").hidden = true;
     } else {
       throw new Error(cgResult.status === "rejected" ? (cgResult.reason?.message || "Live prices are unavailable.") : "Live prices are unavailable.");
     }
   } catch (error) {
     state.marketAvailable = false;
-    if (!isHistoricMode()) {
+    if (!isHistoricMode() && $("market-error")) {
       $("market-error").textContent = `${error.message || "Live prices are unavailable."} Paper orders are paused.`;
       $("market-error").hidden = false;
     }
   } finally {
     state.busy = false;
-    $("refresh").disabled = false;
+    if ($("refresh")) $("refresh").disabled = false;
     renderTicker();
     renderPhonePreview();
     renderMinerGrid();
@@ -3059,12 +3062,14 @@ function openRebalanceModal() {
 }
 
 function closeRebalanceModal() {
-  $("rebalance-modal").hidden = true;
+  if ($("rebalance-modal")) $("rebalance-modal").hidden = true;
 }
 
 function renderPortfolioChart() {
+  const chartRoot = $("portfolio-chart-root");
+  if (!chartRoot) return;
   if (!portfolioChartHandle) {
-    portfolioChartHandle = mountPortfolioChart($("portfolio-chart-root"));
+    portfolioChartHandle = mountPortfolioChart(chartRoot);
   }
   const activeAccount = getActiveAccount();
   const activeNowMs = getActiveNowMs();
@@ -4077,7 +4082,7 @@ function bindEvents() {
     });
   });
 
-  $("kwh-slider").addEventListener("input", event => {
+  $("kwh-slider")?.addEventListener("input", event => {
     state.kwhRateUsd = Number(event.target.value) || 0.08;
     document.querySelectorAll(".preset-chip[data-kwh]").forEach(chip => {
       chip.classList.toggle("active", Math.abs(Number(chip.dataset.kwh) - state.kwhRateUsd) < 0.005);
@@ -4089,55 +4094,60 @@ function bindEvents() {
   document.querySelectorAll(".preset-chip[data-kwh]").forEach(chip => {
     chip.addEventListener("click", () => {
       state.kwhRateUsd = Number(chip.dataset.kwh) || 0.08;
-      $("kwh-slider").value = String(state.kwhRateUsd);
+      if ($("kwh-slider")) $("kwh-slider").value = String(state.kwhRateUsd);
       document.querySelectorAll(".preset-chip[data-kwh]").forEach(c => c.classList.toggle("active", c === chip));
       renderMinerGrid();
       renderPhonePreview();
     });
   });
 
-  $("miner-search").addEventListener("input", event => {
+  $("miner-search")?.addEventListener("input", event => {
     state.search = event.target.value;
     renderMinerGrid();
   });
 
-  $("miner-sort").addEventListener("change", event => {
+  $("miner-sort")?.addEventListener("change", event => {
     state.sort = event.target.value;
     renderMinerGrid();
   });
 
   document.querySelectorAll("[data-jump-cat]").forEach(link => {
-    link.addEventListener("click", () => {
-      state.category = link.dataset.jumpCat || "all";
-      renderMinerCategories();
-      renderMinerGrid();
+    link.addEventListener("click", event => {
+      if ($("miner-grid")) {
+        event.preventDefault();
+        state.category = link.dataset.jumpCat || "all";
+        renderMinerCategories();
+        renderMinerGrid();
+        $("miner-store")?.scrollIntoView({ behavior: "smooth" });
+      }
     });
   });
 
-  $("mobile-menu-btn").addEventListener("click", () => {
+  $("mobile-menu-btn")?.addEventListener("click", () => {
     const drawer = $("mobile-drawer");
+    if (!drawer) return;
     const opening = drawer.hidden;
     drawer.hidden = !opening;
     $("mobile-menu-btn").setAttribute("aria-expanded", String(opening));
   });
-  $("mobile-drawer").querySelectorAll("a").forEach(a => {
+  $("mobile-drawer")?.querySelectorAll("a").forEach(a => {
     a.addEventListener("click", () => {
-      $("mobile-drawer").hidden = true;
-      $("mobile-menu-btn").setAttribute("aria-expanded", "false");
+      if ($("mobile-drawer")) $("mobile-drawer").hidden = true;
+      $("mobile-menu-btn")?.setAttribute("aria-expanded", "false");
     });
   });
 
-  $("open-cart-btn").addEventListener("click", openCartDrawer);
-  $("close-cart-btn").addEventListener("click", closeCartDrawer);
-  $("cart-backdrop").addEventListener("click", closeCartDrawer);
-  $("shipping-region").addEventListener("change", event => {
+  $("open-cart-btn")?.addEventListener("click", openCartDrawer);
+  $("close-cart-btn")?.addEventListener("click", closeCartDrawer);
+  $("cart-backdrop")?.addEventListener("click", closeCartDrawer);
+  $("shipping-region")?.addEventListener("change", event => {
     state.shippingRegion = event.target.value;
     renderCart();
   });
-  $("proceed-checkout-btn").addEventListener("click", () => openCheckoutModal());
+  $("proceed-checkout-btn")?.addEventListener("click", () => openCheckoutModal());
   $("proceed-crypto-btn")?.addEventListener("click", () => openCheckoutModal({ defaultRail: "crypto" }));
-  $("close-checkout-btn").addEventListener("click", closeCheckoutModal);
-  $("checkout-modal").addEventListener("click", event => {
+  $("close-checkout-btn")?.addEventListener("click", closeCheckoutModal);
+  $("checkout-modal")?.addEventListener("click", event => {
     if (event.target === $("checkout-modal")) closeCheckoutModal();
   });
   $("payment-rail")?.addEventListener("change", () => {
@@ -4177,9 +4187,9 @@ function bindEvents() {
       copyToClipboard(state.cryptoPay.confirmedQuote.address, `${state.cryptoPay.confirmedQuote.asset} address`);
     }
   });
-  $("checkout-form").addEventListener("submit", handleCheckoutSubmit);
+  $("checkout-form")?.addEventListener("submit", handleCheckoutSubmit);
 
-  $("download-receipt-btn").addEventListener("click", () => {
+  $("download-receipt-btn")?.addEventListener("click", () => {
     if (!state.lastReceiptText) return;
     const blob = new Blob([state.lastReceiptText], { type: "text/plain;charset=utf-8" });
     const url = URL.createObjectURL(blob);
@@ -4192,11 +4202,11 @@ function bindEvents() {
     URL.revokeObjectURL(url);
   });
 
-  $("close-specs-btn").addEventListener("click", () => { $("specs-modal").hidden = true; });
-  $("specs-modal").addEventListener("click", event => {
+  $("close-specs-btn")?.addEventListener("click", () => { if ($("specs-modal")) $("specs-modal").hidden = true; });
+  $("specs-modal")?.addEventListener("click", event => {
     if (event.target === $("specs-modal")) $("specs-modal").hidden = true;
   });
-  $("specs-add-btn").addEventListener("click", () => {
+  $("specs-add-btn")?.addEventListener("click", () => {
     const product = MINER_PRODUCTS.find(p => p.id === state.activeSpecsProductId);
     if (!product) return;
     saveCart(addToCart(state.cart, {
@@ -4207,7 +4217,7 @@ function bindEvents() {
       unitPriceUsd: product.priceUsd,
     }));
     renderCart();
-    $("specs-modal").hidden = true;
+    if ($("specs-modal")) $("specs-modal").hidden = true;
     openCartDrawer();
     showToast(`${product.name} added to cart.`);
   });
@@ -4299,7 +4309,7 @@ function bindEvents() {
   });
   $("confirm-live-order-btn")?.addEventListener("click", confirmAndDispatchLiveOrders);
 
-  $("trade-form").addEventListener("submit", event => {
+  $("trade-form")?.addEventListener("submit", event => {
     event.preventDefault();
     try {
       if (!isDeskTradable()) {
@@ -4346,7 +4356,7 @@ function bindEvents() {
     }
   });
 
-  $("reset").addEventListener("click", () => {
+  $("reset")?.addEventListener("click", () => {
     if (isLiveExchangeMode()) {
       syncLiveExchangeAccount();
       return;
@@ -4368,7 +4378,7 @@ function bindEvents() {
     renderPaperDesk();
   });
 
-  $("refresh").addEventListener("click", refreshMarkets);
+  $("refresh")?.addEventListener("click", refreshMarkets);
 
   $("open-rebalance-btn")?.addEventListener("click", openRebalanceModal);
   $("close-rebalance-btn")?.addEventListener("click", closeRebalanceModal);
@@ -4670,23 +4680,68 @@ function initAppScreenGallery() {
   });
 }
 
+function redirectLegacyHomeHash() {
+  const path = window.location.pathname;
+  if (path !== "/" && path !== "/index.html") return false;
+  const hash = (window.location.hash || "").toLowerCase();
+  if (!hash || hash === "#top") return false;
+  const hashRoutes = {
+    "#download": "/download",
+    "#app-screens": "/download#app-screens",
+    "#features": "/features",
+    "#nicehash-toolkit-preview": "/features#nicehash-toolkit-preview",
+    "#videos": "/videos",
+    "#partner-exchanges": "/videos#partner-exchanges",
+    "#tax-wallet-partners": "/videos#tax-wallet-partners",
+    "#canadian-opsec-partners": "/videos#canadian-opsec-partners",
+    "#live-desk": "/trading-desk",
+    "#trade-form": "/trading-desk#trade-form",
+    "#portfolio-chart-root": "/trading-desk#portfolio-chart-root",
+    "#volatility-heatmap-panel": "/trading-desk#volatility-heatmap-panel",
+    "#price-alerts-panel": "/trading-desk#price-alerts-panel",
+    "#memberships": "/memberships",
+    "#concierge": "/concierge",
+    "#miner-store": "/miner-store",
+    "#mining-partners": "/miner-store#mining-partners",
+    "#checklist": "/faq#checklist",
+    "#faq": "/faq",
+  };
+  const target = hashRoutes[hash];
+  if (target) {
+    window.location.replace(target);
+    return true;
+  }
+  return false;
+}
+
+function applyInitialPageQueryParams() {
+  const params = new URLSearchParams(window.location.search);
+  const cat = (params.get("cat") || "").trim().toLowerCase();
+  if (cat && MINER_CATEGORIES.some(item => item.id === cat)) {
+    state.category = cat;
+  }
+}
+
 /* ---------- Boot ---------- */
-initCircuitCanvas();
-loadDeskModePrefs();
-loadPaperAccount();
-loadLiveSnapshots();
-loadPriceAlerts();
-loadVolatilityAlertConfig();
-loadStrategyRules();
-loadCart();
-applyPnlPreset("30", { render: false });
-renderMinerCategories();
-renderAllPricing();
-renderPaperDesk();
-bindEvents();
-initAppScreenGallery();
-const webConfigReady = loadFirebaseWebConfig();
-fetchConciergeBookingUrls();
-refreshMarkets();
-setInterval(refreshMarkets, 60_000);
-setInterval(renderPaperDesk, 10_000);
+if (!redirectLegacyHomeHash()) {
+  applyInitialPageQueryParams();
+  initCircuitCanvas();
+  loadDeskModePrefs();
+  loadPaperAccount();
+  loadLiveSnapshots();
+  loadPriceAlerts();
+  loadVolatilityAlertConfig();
+  loadStrategyRules();
+  loadCart();
+  applyPnlPreset("30", { render: false });
+  renderMinerCategories();
+  renderAllPricing();
+  renderPaperDesk();
+  bindEvents();
+  initAppScreenGallery();
+  const webConfigReady = loadFirebaseWebConfig();
+  fetchConciergeBookingUrls();
+  refreshMarkets();
+  setInterval(refreshMarkets, 60_000);
+  setInterval(renderPaperDesk, 10_000);
+}

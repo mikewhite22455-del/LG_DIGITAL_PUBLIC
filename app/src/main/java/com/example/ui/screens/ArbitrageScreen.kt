@@ -39,6 +39,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.core.CoinAssets
 import com.example.core.Formatters
 import com.example.domain.models.ArbitrageMode
@@ -95,11 +96,9 @@ fun ArbitrageScreen(
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     CoinAvatar(opp.symbol, size = 24.dp)
-                    ExchangeLogo(opp.buyVenue, size = 20.dp)
-                    Text(opp.buyVenue, color = LgColors.Gold, style = MaterialTheme.typography.titleMedium)
+                    com.example.ui.components.PartnerBrandWordmark(opp.buyVenue, logoSize = 20.dp, fontSize = 14.sp)
                     Text("->", color = LgColors.Turquoise, style = MaterialTheme.typography.titleMedium)
-                    ExchangeLogo(opp.sellVenue, size = 20.dp)
-                    Text(opp.sellVenue, color = LgColors.Gold, style = MaterialTheme.typography.titleMedium)
+                    com.example.ui.components.PartnerBrandWordmark(opp.sellVenue, logoSize = 20.dp, fontSize = 14.sp)
                 }
             },
             text = {
@@ -314,13 +313,7 @@ fun ArbitrageScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            ExchangeLogo(usd.venue, size = 22.dp)
-                            Text(usd.venue, style = MaterialTheme.typography.titleMedium)
-                        }
+                        com.example.ui.components.PartnerBrandWordmark(usd.venue, logoSize = 22.dp, fontSize = 14.sp)
                         Text(
                             text = Formatters.formatUsd(usd.balance) + " · " + Formatters.formatQty(assetBalance) + " " + state.symbol,
                             color = LgColors.CyanGlow,
@@ -359,11 +352,9 @@ fun ArbitrageScreen(
                                     horizontalArrangement = Arrangement.spacedBy(5.dp)
                                 ) {
                                     Text(trade.symbol + ":", color = LgColors.GoldBright, style = MaterialTheme.typography.titleSmall)
-                                    ExchangeLogo(trade.buyVenue, size = 16.dp)
-                                    Text(trade.buyVenue, style = MaterialTheme.typography.titleSmall)
+                                    com.example.ui.components.PartnerBrandWordmark(trade.buyVenue, logoSize = 16.dp, fontSize = 12.sp)
                                     Text("->", color = LgColors.Turquoise, style = MaterialTheme.typography.labelSmall)
-                                    ExchangeLogo(trade.sellVenue, size = 16.dp)
-                                    Text(trade.sellVenue, style = MaterialTheme.typography.titleSmall)
+                                    com.example.ui.components.PartnerBrandWordmark(trade.sellVenue, logoSize = 16.dp, fontSize = 12.sp)
                                 }
                                 Text(
                                     text = "$" + String.format("%.0f", trade.notionalUsd) + " · " +
@@ -409,15 +400,13 @@ private fun ArbitrageOpportunityCard(
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     CoinAvatar(opp.symbol, size = 26.dp)
-                    ExchangeLogo(opp.buyVenue, size = 18.dp)
-                    Text(opp.buyVenue, style = MaterialTheme.typography.titleSmall)
+                    com.example.ui.components.PartnerBrandWordmark(opp.buyVenue, logoSize = 18.dp, fontSize = 12.5.sp)
                     Icon(
                         Icons.AutoMirrored.Filled.CompareArrows,
                         contentDescription = null,
                         tint = LgColors.Gold
                     )
-                    ExchangeLogo(opp.sellVenue, size = 18.dp)
-                    Text(opp.sellVenue, style = MaterialTheme.typography.titleSmall)
+                    com.example.ui.components.PartnerBrandWordmark(opp.sellVenue, logoSize = 18.dp, fontSize = 12.5.sp)
                 }
                 if (opp.qualified) {
                     Icon(Icons.Filled.CheckCircle, contentDescription = "Qualified", tint = LgColors.Turquoise)

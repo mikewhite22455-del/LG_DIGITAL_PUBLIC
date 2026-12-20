@@ -952,10 +952,20 @@ private fun AdaptiveTraderCard(
                         )
                     },
                     label = {
-                        Text(
-                            text = ex.shortLabel,
-                            style = TabLabelTextStyle
-                        )
+                        if (com.example.ui.components.PartnerBrand.resolve(ex.shortLabel) != null) {
+                            Text(
+                                text = com.example.ui.components.officialBrandLettering(
+                                    nameOrId = ex.shortLabel,
+                                    fontSize = androidx.compose.ui.unit.TextUnit(11.5f, androidx.compose.ui.unit.TextUnitType.Sp)
+                                ),
+                                maxLines = 1
+                            )
+                        } else {
+                            Text(
+                                text = ex.shortLabel,
+                                style = TabLabelTextStyle
+                            )
+                        }
                     },
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = LgColors.Turquoise.copy(alpha = 0.24f),
@@ -1131,9 +1141,11 @@ private fun AdaptiveTraderCard(
                                     )
                                     ExchangeLogo(opp.exchangeName, size = 16.dp)
                                     Text(
-                                        text = opp.exchangeName,
-                                        style = MaterialTheme.typography.titleSmall,
-                                        color = if (idx == 0) LgColors.GoldBright else LgColors.InkPrimary
+                                        text = com.example.ui.components.officialBrandLettering(
+                                            nameOrId = opp.exchangeName,
+                                            fontSize = androidx.compose.ui.unit.TextUnit(12.5f, androidx.compose.ui.unit.TextUnitType.Sp)
+                                        ),
+                                        maxLines = 1
                                     )
                                 }
                                 Text(

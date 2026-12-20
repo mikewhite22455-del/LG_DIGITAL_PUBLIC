@@ -185,19 +185,23 @@ fun PortfolioSummaryWidget(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.weight(1f)
                 ) {
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = LgColors.ElevatedSlate,
-                        border = BorderStroke(1.dp, if (isLiveMode) LgColors.Turquoise else LgColors.Gold.copy(alpha = 0.55f))
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.AccountBalanceWallet,
-                            contentDescription = "Portfolio Summary",
-                            tint = if (isLiveMode) LgColors.Turquoise else LgColors.Gold,
-                            modifier = Modifier
-                                .padding(7.dp)
-                                .size(18.dp)
-                        )
+                    if (isLiveMode) {
+                        PartnerBrandLogo(name = venueBadge, size = 30.dp)
+                    } else {
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = LgColors.ElevatedSlate,
+                            border = BorderStroke(1.dp, LgColors.Gold.copy(alpha = 0.55f))
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.AccountBalanceWallet,
+                                contentDescription = "Portfolio Summary",
+                                tint = LgColors.Gold,
+                                modifier = Modifier
+                                    .padding(7.dp)
+                                    .size(18.dp)
+                            )
+                        }
                     }
                     Text(
                         text = when {

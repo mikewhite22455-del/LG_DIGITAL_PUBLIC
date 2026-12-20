@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- Newton Dark Slate Rounded Badge -->
+    <path
+        android:fillColor="#0F172A"
+        android:pathData="M10,0 L38,0 A10,10 0 0,1 48,10 L48,38 A10,10 0 0,1 38,48 L10,48 A10,10 0 0,1 0,38 L0,10 A10,10 0 0,1 10,0 Z" />
+    <!-- Newton Mint-Teal Geometric Prism Arch "n" -->
+    <path
+        android:fillColor="#00D1B2"
+        android:pathData="M13,35 L13,18 C13,13.5 17.2,10.5 24,10.5 C30.8,10.5 35,13.5 35,18 L35,35 L29,35 L29,19.2 C29,17.2 26.8,16 24,16 C21.2,16 19,17.2 19,19.2 L19,35 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M24,22 A3.5,3.5 0 1,1 23.999,22 Z" />
+</vector>

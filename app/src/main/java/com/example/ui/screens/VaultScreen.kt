@@ -70,6 +70,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.core.BiometricAuthManager
 import com.example.core.BiometricCapability
@@ -86,9 +87,13 @@ import com.example.ui.components.GlassPanelCard
 import com.example.ui.components.GoldMetallicButton
 import com.example.ui.components.InviteTraderSheet
 import com.example.ui.components.MetricTile
+import com.example.ui.components.PartnerBrand
+import com.example.ui.components.PartnerBrandLogo
+import com.example.ui.components.PartnerBrandWordmark
 import com.example.ui.components.SectionHeader
 import com.example.ui.components.SocialMediaLinksBar
 import com.example.ui.components.StatusPill
+import com.example.ui.components.TradingViewBrandMark
 import com.example.ui.components.circuitTextFieldBackdrop
 import com.example.ui.theme.LgColors
 import com.example.ui.theme.LgThemeState
@@ -330,19 +335,16 @@ fun VaultScreen(
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            ExchangeLogo("Kraken", size = 18.dp)
-                            Text("Kraken", style = MaterialTheme.typography.labelLarge, color = LgColors.InkPrimary)
-                            ExchangeLogo("Coinbase", size = 18.dp)
-                            Text("Coinbase", style = MaterialTheme.typography.labelLarge, color = LgColors.InkPrimary)
+                            PartnerBrandWordmark("Kraken", logoSize = 20.dp, fontSize = 13.sp)
+                            PartnerBrandWordmark("Coinbase", logoSize = 20.dp, fontSize = 13.sp)
                         }
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            ExchangeLogo("NDAX", size = 18.dp)
-                            Text("NDAX", style = MaterialTheme.typography.labelLarge, color = LgColors.InkPrimary)
+                            PartnerBrandWordmark("NDAX Canada", logoSize = 20.dp, fontSize = 13.sp)
                         }
                         Text("3 Spot Venues · Read-Only Feeds & Optional Trade-Only Keys", style = MaterialTheme.typography.labelSmall, color = LgColors.InkSecondary)
                     }
@@ -848,15 +850,31 @@ fun VaultScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(
-                                text = partner.displayName,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                color = LgColors.InkPrimary,
-                                modifier = Modifier.weight(1f),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
+                            if (partner.id == "tradingview") {
+                                TradingViewBrandMark(
+                                    iconSize = 22.dp,
+                                    showWordmark = true,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            } else if (PartnerBrand.resolve(partner.displayName) != null) {
+                                PartnerBrandWordmark(
+                                    name = partner.displayName,
+                                    logoSize = 24.dp,
+                                    fontSize = 14.sp,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            } else {
+                                Text(
+                                    text = partner.displayName,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = LgColors.InkPrimary,
+                                    modifier = Modifier.weight(1f),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            Spacer(Modifier.size(6.dp))
                             StatusPill(partner.badge, LgColors.Turquoise)
                         }
                         Text(
@@ -871,6 +889,10 @@ fun VaultScreen(
                                 .heightIn(min = 48.dp)
                                 .testTag("partner_canadian_${partner.id}")
                         ) {
+                            if (PartnerBrand.resolve(partner.displayName) != null) {
+                                PartnerBrandLogo(name = partner.displayName, size = 18.dp)
+                                Spacer(Modifier.size(8.dp))
+                            }
                             Text(
                                 text = "Open ${partner.displayName}",
                                 color = LgColors.Turquoise,

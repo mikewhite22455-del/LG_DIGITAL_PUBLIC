@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- Bull Bitcoin Official Crimson Red Badge -->
+    <path
+        android:fillColor="#C8102E"
+        android:pathData="M10,0 L38,0 A10,10 0 0,1 48,10 L48,38 A10,10 0 0,1 38,48 L10,48 A10,10 0 0,1 0,38 L0,10 A10,10 0 0,1 10,0 Z" />
+    <!-- Stylized White Bull Horns & Geometric Crest -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M9,14 C11.5,19 15.5,21 19,21 L24,37 L29,21 C32.5,21 36.5,19 39,14 C36.5,15.5 33,16.5 29.5,16 L24,20 L18.5,16 C15,16.5 11.5,15.5 9,14 Z" />
+</vector>

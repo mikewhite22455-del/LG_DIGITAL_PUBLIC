@@ -317,6 +317,13 @@ fun LgDigitalAppShell(
 
     var membershipProfile by remember { mutableStateOf(MembershipBillingPrefs.load(context)) }
     val reviewSession = isPasswordSession(firebaseUser)
+    LaunchedEffect(reviewSession) {
+        com.example.data.remote.ReviewTrading.setReviewerNonTradingSession(reviewSession)
+        if (reviewSession) {
+            com.example.data.remote.SpotMonitorService.stop(context)
+            viewModel.setExecutionMode(com.example.domain.models.ExecutionMode.PAPER)
+        }
+    }
     LaunchedEffect(firebaseUser?.uid) {
         val user = firebaseUser
         if (user != null && isPasswordSession(user)) {
@@ -326,6 +333,7 @@ fun LgDigitalAppShell(
                 throw e
             } catch (_: Exception) { false }
             if (!allowed && Firebase.auth.currentUser?.uid == user.uid) {
+                com.example.data.remote.ReviewTrading.setReviewerNonTradingSession(false)
                 Firebase.auth.signOut()
                 MemberSessionPrefs.clear(context)
                 memberSession = null

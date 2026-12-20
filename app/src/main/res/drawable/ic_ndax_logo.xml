@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- NDAX Deep Navy Background -->
+    <path
+        android:fillColor="#0A1829"
+        android:pathData="M10,0 L38,0 A10,10 0 0,1 48,10 L48,38 A10,10 0 0,1 38,48 L10,48 A10,10 0 0,1 0,38 L0,10 A10,10 0 0,1 10,0 Z" />
+    <!-- NDAX Geometric Left Pillar + Diagonal Ribbon -->
+    <path
+        android:fillColor="#00D4AA"
+        android:pathData="M11,36 L11,12 L17.5,12 L30.5,28.8 L30.5,12 L37,12 L37,36 L30.5,36 L17.5,19.2 L17.5,36 Z" />
+    <!-- Accent Cyan Triangle Highlight on Upper Corner -->
+    <path
+        android:fillColor="#52FFFF"
+        android:pathData="M30.5,12 L37,12 L37,20.5 L30.5,15.5 Z" />
+</vector>

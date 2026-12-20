@@ -51,6 +51,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.core.CoinAssets
 import com.example.core.ExchangeAffiliateCatalog
@@ -694,15 +695,13 @@ fun LabsScreen(
                                             horizontalArrangement = Arrangement.SpaceBetween,
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
-                                            Text(
-                                                text = partner.displayName,
-                                                style = MaterialTheme.typography.titleMedium,
-                                                fontWeight = FontWeight.SemiBold,
-                                                color = LgColors.InkPrimary,
-                                                modifier = Modifier.weight(1f),
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
+                                            com.example.ui.components.PartnerBrandWordmark(
+                                                name = partner.displayName,
+                                                logoSize = 26.dp,
+                                                fontSize = 14.5.sp,
+                                                modifier = Modifier.weight(1f)
                                             )
+                                            Spacer(Modifier.size(6.dp))
                                             StatusPill(partner.badge, LgColors.Turquoise)
                                         }
                                         Text(
@@ -717,6 +716,11 @@ fun LabsScreen(
                                                 .heightIn(min = 48.dp)
                                                 .testTag("partner_pool_${partner.id}")
                                         ) {
+                                            com.example.ui.components.PartnerBrandLogo(
+                                                name = partner.displayName,
+                                                size = 18.dp
+                                            )
+                                            Spacer(Modifier.size(8.dp))
                                             Text(
                                                 text = "Join ${partner.displayName}",
                                                 color = LgColors.Turquoise,
@@ -759,15 +763,13 @@ fun LabsScreen(
                                             horizontalArrangement = Arrangement.SpaceBetween,
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
-                                            Text(
-                                                text = partner.displayName,
-                                                style = MaterialTheme.typography.titleMedium,
-                                                fontWeight = FontWeight.SemiBold,
-                                                color = LgColors.GoldBright,
-                                                modifier = Modifier.weight(1f),
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
+                                            com.example.ui.components.PartnerBrandWordmark(
+                                                name = partner.displayName,
+                                                logoSize = 26.dp,
+                                                fontSize = 14.5.sp,
+                                                modifier = Modifier.weight(1f)
                                             )
+                                            Spacer(Modifier.size(6.dp))
                                             StatusPill(partner.badge, LgColors.GoldBright)
                                         }
                                         Text(
@@ -782,6 +784,11 @@ fun LabsScreen(
                                                 .heightIn(min = 48.dp)
                                                 .testTag("partner_hosting_${partner.id}")
                                         ) {
+                                            com.example.ui.components.PartnerBrandLogo(
+                                                name = partner.displayName,
+                                                size = 18.dp
+                                            )
+                                            Spacer(Modifier.size(8.dp))
                                             Text(
                                                 text = "Explore ${partner.displayName}",
                                                 color = LgColors.GoldBright,
@@ -812,17 +819,12 @@ fun LabsScreen(
                     LabsTool.BREAKOUT -> {
                         item {
                             CyberFrameCard(title = "BREAKOUT WATCH") {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    ExchangeLogo("Kraken", size = 22.dp)
-                                    Text(
-                                        text = "Kraken Live 1h Order Books",
-                                        style = MaterialTheme.typography.labelLarge,
-                                        color = LgColors.Turquoise
-                                    )
-                                }
+                                com.example.ui.components.PartnerBrandWordmark(
+                                    name = "Kraken",
+                                    logoSize = 22.dp,
+                                    fontSize = 13.5.sp,
+                                    customSuffix = "Live 1h Order Books"
+                                )
                                 GoldMetallicButton(
                                     text = if (state.breakoutLoading) "Scanning Kraken 1h Books..." else "Run 20-Bar Breakout Scan",
                                     onClick = onScanBreakouts,

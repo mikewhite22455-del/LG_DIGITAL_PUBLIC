@@ -1,11 +1,10 @@
-"""Check Gradle-generated build settings without enabling a session or sending an order."""
+"""Check Gradle-generated Phase B 2.5.25 (52) release build settings without sending any order."""
 from pathlib import Path
 import re
 import sys
 
 variant, = sys.argv[1:]
 assert variant in {"public", "device"}
-eligible = variant == "device"
 working = Path("app/build/generated")
 configs = [f for f in working.rglob("BuildConfig.java") if "release" in f.parts
            and re.search(r"^package com\.example;$", f.read_text(), re.M)]
@@ -18,8 +17,9 @@ def read_constant(name):
     return match.group(1).strip()
 
 assert read_constant("DEBUG") == "false", "Release is unexpectedly debuggable"
-assert read_constant("PARALLEL_DEVICE_SESSION") == str(eligible).lower()
+assert read_constant("PARALLEL_DEVICE_SESSION") == "true", "Phase B release must enable PARALLEL_DEVICE_SESSION"
 base = "com.aistudio.lgdigital.kxrmqp"
-assert read_constant("APPLICATION_ID").strip('"') == base + (".autopilot" if eligible else "")
-assert read_constant("VERSION_CODE") == "49"
-print(f"{variant} release: verified package, debug flag, trading gate setting, version code 49")
+assert read_constant("APPLICATION_ID").strip('"') == base + (".autopilot" if variant == "device" else "")
+assert read_constant("VERSION_CODE") == "52", f"Expected VERSION_CODE 52, got {read_constant('VERSION_CODE')}"
+assert read_constant("VERSION_NAME").strip('"').startswith("2.5.25")
+print(f"{variant} Phase B release: verified package, non-debug, PARALLEL_DEVICE_SESSION=true, version 2.5.25 (52)")

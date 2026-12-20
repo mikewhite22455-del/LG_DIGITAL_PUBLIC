@@ -641,19 +641,12 @@ fun DashboardScreen(
                                     color = LgColors.Turquoise
                                 )
                                 if (streamMode == DashboardStreamMode.PRICES) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                    ) {
-                                        ExchangeLogo("CoinGecko", size = 16.dp)
-                                        Text(
-                                            text = "CoinGecko USD spot quotes",
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
+                                    com.example.ui.components.PartnerBrandWordmark(
+                                        name = "CoinGecko",
+                                        logoSize = 16.dp,
+                                        fontSize = androidx.compose.ui.unit.TextUnit(12.5f, androidx.compose.ui.unit.TextUnitType.Sp),
+                                        customSuffix = "USD spot quotes"
+                                    )
                                 } else {
                                     Text(
                                         text = "CoinDesk RSS market headlines",
@@ -1391,20 +1384,16 @@ private fun ArbitrageSummaryM3Card(
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(5.dp)
                                     ) {
-                                        ExchangeLogo(opp.buyVenue, size = 16.dp)
-                                        Text(
-                                            text = opp.buyVenue,
-                                            style = MaterialTheme.typography.titleSmall,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
+                                        com.example.ui.components.PartnerBrandWordmark(
+                                            name = opp.buyVenue,
+                                            logoSize = 16.dp,
+                                            fontSize = androidx.compose.ui.unit.TextUnit(12.5f, androidx.compose.ui.unit.TextUnitType.Sp)
                                         )
                                         Text("->", style = MaterialTheme.typography.labelSmall, color = LgColors.Turquoise)
-                                        ExchangeLogo(opp.sellVenue, size = 16.dp)
-                                        Text(
-                                            text = opp.sellVenue,
-                                            style = MaterialTheme.typography.titleSmall,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
+                                        com.example.ui.components.PartnerBrandWordmark(
+                                            name = opp.sellVenue,
+                                            logoSize = 16.dp,
+                                            fontSize = androidx.compose.ui.unit.TextUnit(12.5f, androidx.compose.ui.unit.TextUnitType.Sp)
                                         )
                                     }
                                 },

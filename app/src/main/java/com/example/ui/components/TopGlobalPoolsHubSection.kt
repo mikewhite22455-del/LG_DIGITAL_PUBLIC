@@ -246,14 +246,19 @@ fun TopGlobalPoolsHubSection(
                         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Text(
-                                    text = "#${pool.rank} ${pool.name}",
-                                    fontFamily = NiceHashFontFamily,
+                                    text = "#${pool.rank}",
+                                    fontFamily = DmMonoFontFamily,
                                     fontWeight = FontWeight.ExtraBold,
-                                    fontSize = 13.sp,
-                                    color = NiceHashColors.InkWhite
+                                    fontSize = 12.sp,
+                                    color = if (pool.rank <= 3) NiceHashColors.Yellow else NiceHashColors.InkMuted
+                                )
+                                PartnerBrandWordmark(
+                                    name = pool.name,
+                                    logoSize = 24.dp,
+                                    fontSize = 13.5.sp
                                 )
                                 if (pool.hasLiveApi) {
                                     Text(
@@ -314,20 +319,19 @@ fun TopGlobalPoolsHubSection(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        text = "VIABTC LIVE MULTI-COIN DESK (${selectedFiat.code})",
-                        fontFamily = DmMonoFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 10.sp,
-                        color = ViaBtcTeal
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    PartnerBrandWordmark(
+                        name = "ViaBTC",
+                        logoSize = 24.dp,
+                        fontSize = 15.sp,
+                        customSuffix = "LIVE DESK (${selectedFiat.code})"
                     )
                     Text(
                         text = "Live Payouts, LTC+DOGE Merged & Stratum URLs",
                         fontFamily = NiceHashFontFamily,
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = 14.5.sp,
-                        color = NiceHashColors.InkWhite
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 12.5.sp,
+                        color = NiceHashColors.InkSecondary
                     )
                 }
                 Text(

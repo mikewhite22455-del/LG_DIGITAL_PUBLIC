@@ -153,7 +153,7 @@ fun TwoMinersLiveHubSection(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -165,33 +165,31 @@ fun TwoMinersLiveHubSection(
                                 .background(TwoMinersTeal)
                         )
                         Text(
-                            text = "2MINERS LIVE API · READ-ONLY",
+                            text = "LIVE API · READ-ONLY",
                             fontFamily = DmMonoFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 10.sp,
                             color = TwoMinersTeal
                         )
                     }
-                    Text(
-                        text = "2Miners Wallet & Worker Monitor",
-                        fontFamily = NiceHashFontFamily,
-                        fontWeight = FontWeight.ExtraBold,
+                    PartnerBrandWordmark(
+                        name = "2Miners",
+                        logoSize = 26.dp,
                         fontSize = 16.sp,
-                        color = NiceHashColors.InkWhite
+                        customSuffix = "Wallet & Workers"
                     )
                 }
                 OutlinedButton(
                     onClick = { runCatching { uriHandler.openUri("https://2miners.com/") } },
                     border = BorderStroke(1.dp, TwoMinersTeal.copy(alpha = 0.65f)),
                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                    modifier = Modifier.heightIn(min = 38.dp)
+                    modifier = Modifier.heightIn(min = 48.dp)
                 ) {
+                    PartnerBrandLogo(name = "2Miners", size = 16.dp)
+                    Spacer(Modifier.width(5.dp))
                     Text(
-                        text = "2Miners",
-                        fontFamily = NiceHashFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 11.sp,
-                        color = TwoMinersTeal
+                        text = officialBrandLettering("2Miners", fontSize = 11.5.sp),
+                        maxLines = 1
                     )
                     Spacer(Modifier.width(4.dp))
                     Icon(
@@ -457,13 +455,12 @@ fun TwoMinersLiveHubSection(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "LIVE 2MINERS POOLS (${poolStats.size})",
-                        fontFamily = DmMonoFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 11.sp,
-                        color = TwoMinersTeal
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    PartnerBrandWordmark(
+                        name = "2Miners",
+                        logoSize = 22.dp,
+                        fontSize = 14.sp,
+                        customSuffix = "LIVE POOLS (${poolStats.size})"
                     )
                     Text(
                         text = "Real-time pool hashrate, active miners, 64-block luck & 1% PPLNS daily payout (${selectedFiat.code})",

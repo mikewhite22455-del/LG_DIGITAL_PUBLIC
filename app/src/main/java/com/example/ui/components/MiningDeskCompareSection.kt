@@ -27,6 +27,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.domain.engine.MinerHardwareCatalog
 import com.example.domain.models.MiningProfitAlertRule
 import com.example.domain.models.MiningWorkerSnapshot
@@ -52,6 +53,15 @@ fun MiningDeskCompareSection(
     var alertVenue by remember { mutableStateOf("BEST") }
 
     CyberFrameCard(title = "NICEHASH × VIABTC MINER DESK") {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            PartnerBrandWordmark(name = "NiceHash", logoSize = 22.dp, fontSize = 14.sp)
+            Text("×", color = LgColors.GoldBright, fontWeight = FontWeight.Bold)
+            PartnerBrandWordmark(name = "ViaBTC", logoSize = 22.dp, fontSize = 14.sp)
+        }
         Text(
             text = "Estimated daily returns based on rated speed, public quotes, assumed fees and electricity. Actual payouts require account records. Read-only worker demo unless optional VMDS keys are saved on-device. Never buys hashpower or switches pools.",
             style = MaterialTheme.typography.bodyMedium,
@@ -147,10 +157,20 @@ fun MiningDeskCompareSection(
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("BEST", "NiceHash", "ViaBTC").forEach { venue ->
+                val isBrand = PartnerBrand.resolve(venue) != null
                 FilterChip(
                     selected = alertVenue == venue,
                     onClick = { alertVenue = venue },
-                    label = { Text(venue) },
+                    leadingIcon = if (isBrand) {
+                        { PartnerBrandLogo(name = venue, size = 16.dp) }
+                    } else null,
+                    label = {
+                        if (isBrand) {
+                            Text(text = officialBrandLettering(venue, fontSize = 12.sp))
+                        } else {
+                            Text(venue)
+                        }
+                    },
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = LgColors.Turquoise.copy(alpha = 0.22f),
                         selectedLabelColor = LgColors.CyanGlow
@@ -239,7 +259,11 @@ private fun SideBlock(side: PoolSideEstimate, usdToCad: Double) {
             .padding(10.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        Text(side.venue, color = LgColors.CyanGlow, fontWeight = FontWeight.Bold)
+        PartnerBrandWordmark(
+            name = side.venue,
+            logoSize = 22.dp,
+            fontSize = 14.sp
+        )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             MetricTile("Gross BTC", "%.8f".format(side.grossBtcPerDay), modifier = Modifier.weight(1f))
             MetricTile("Fee ${(side.feeRate * 100).toInt()}%", "%.8f".format(side.feeBtcPerDay), modifier = Modifier.weight(1f))

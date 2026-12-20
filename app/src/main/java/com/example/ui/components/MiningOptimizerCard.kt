@@ -5,11 +5,13 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.data.remote.MiningPublicMarketClient
 import com.example.domain.engine.*
 import com.example.ui.theme.LgColors
@@ -183,7 +185,15 @@ fun MiningOptimizerCard(measuredPowerWatts: Double?, pairingScope: String) {
                 }.onFailure { marketStatus = it.message ?: "Market feed unavailable; enter a quote manually." }
                 loading = false
             }
-        }) { Text(if (loading) "Refreshing…" else "Refresh NiceHash market estimate") }
+        }) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                PartnerBrandLogo(brand = PartnerBrand.NICEHASH, size = 18.dp)
+                Text(if (loading) "Refreshing…" else "Refresh NiceHash market estimate")
+            }
+        }
         Text(marketStatus, style = MaterialTheme.typography.bodySmall, color = LgColors.Turquoise)
         if (quoteExpired) Text("Market estimate expired. Refresh before comparing or saving.", color = LgColors.AmberWarn)
         Text("ViaBTC account earnings need a server-side, read-only API integration and allowlisted IP. No API secrets are requested here.",
@@ -197,9 +207,19 @@ fun MiningOptimizerCard(measuredPowerWatts: Double?, pairingScope: String) {
         field("improvement", "In-app improvement alert (%)")
         field("floor", "In-app alert when net below USD/day (optional)")
         listOf(input("pool") to via, "NiceHash" to nice).forEach { (name, profit) ->
-            Text(name + ": " + (profit?.let { "gross " + money(it.gross) + " · energy " + money(it.electricity) +
-                " · fee " + money(it.poolFee) + " · net " + money(it.net) + "/day · 30-day " + money(it.monthlyNet) }
-                ?: "Enter valid revenue, fees, power and costs."), color = LgColors.Gold)
+            PartnerBrandWordmark(
+                name = name,
+                logoSize = 18.dp,
+                fontSize = 12.5.sp
+            )
+            Text(
+                text = profit?.let {
+                    "gross " + money(it.gross) + " · energy " + money(it.electricity) +
+                        " · fee " + money(it.poolFee) + " · net " + money(it.net) + "/day · 30-day " + money(it.monthlyNet)
+                } ?: "Enter valid revenue, fees, power and costs.",
+                color = LgColors.Gold,
+                style = MaterialTheme.typography.bodySmall
+            )
             if (profit != null && number("floor")?.let { profit.net < it } == true)
                 Text(name + " is below your net earnings alert.", color = LgColors.AmberWarn)
         }

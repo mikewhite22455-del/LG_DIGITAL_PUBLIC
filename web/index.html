@@ -20,8 +20,8 @@
   <meta name="twitter:image" content="https://lg-digital.ca/assets/og-share-card.png">
   <title>LG DIGITAL | Adaptive Agent &amp; Adaptive Miner</title>
   <link rel="icon" type="image/png" href="/assets/android/lg_digital_emblem.png">
-  <link rel="stylesheet" href="/styles.css?v=20261214a">
-  <script type="module" src="/app.js?v=20261215-venues3"></script>
+  <link rel="stylesheet" href="/styles.css?v=20261218-pages1">
+  <script type="module" src="/app.js?v=20261218-pages1"></script>
   <script type="module" src="/walkthrough-player.js?v=20261215-public2"></script>
   <script type="module" src="/affiliates.js?v=20261215-venues3"></script>
   <script type="module" src="/analytics.js"></script>
@@ -43,7 +43,7 @@
   <!-- Sticky Topbar -->
   <header class="topbar">
     <div class="container topbar-inner">
-      <a href="#top" class="brand" aria-label="LG Digital home">
+      <a href="/" class="brand" aria-label="LG Digital home">
         <img src="/assets/android/lg_digital_emblem.png" alt="LG Digital emblem" width="44" height="44" class="brand-emblem">
         <span class="brand-text">
           <strong>LG DIGITAL</strong>
@@ -52,16 +52,16 @@
       </a>
 
       <nav class="main-nav" aria-label="Primary navigation">
-        <a href="#features">App Features</a>
-        <a href="#videos">Video Guides</a>
-        <a href="#live-desk">Trading Desk</a>
+        <a href="/" class="active-nav" aria-current="page">Home</a>
+        <a href="/features">App Features</a>
+        <a href="/videos">Video Guides</a>
+        <a href="/trading-desk">Trading Desk</a>
         <a href="/tools">Free Calculators</a>
-        <a href="#live-desk">Adaptive Agent</a>
         <a href="/hashrate-lab">Adaptive Miner</a>
-        <a href="#memberships">Memberships</a>
-        <a href="#concierge">1-on-1 Setup</a>
-        <a href="#miner-store">Miner Store</a>
-        <a href="#faq">FAQ</a>
+        <a href="/memberships">Memberships</a>
+        <a href="/concierge">1-on-1 Setup</a>
+        <a href="/miner-store">Miner Store</a>
+        <a href="/faq">FAQ</a>
       </nav>
 
       <div class="nav-actions">
@@ -75,8 +75,8 @@
           <span id="cart-badge" class="cart-badge">0</span>
         </button>
 
-        <a href="#download" class="btn btn-gold btn-sm nav-cta">Android availability</a>
-        <a href="#live-desk" class="btn btn-teal btn-sm nav-cta">Launch Desk</a>
+        <a href="/download" class="btn btn-gold btn-sm nav-cta">Android availability</a>
+        <a href="/trading-desk" class="btn btn-teal btn-sm nav-cta">Launch Desk</a>
 
         <button type="button" id="mobile-menu-btn" class="mobile-menu-btn" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="mobile-drawer">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -89,20 +89,20 @@
     </div>
 
     <nav id="mobile-drawer" class="mobile-drawer" aria-label="Mobile navigation" hidden>
-      <a href="#download">Android availability</a>
-      <a href="#features">App Features</a>
-      <a href="#videos">Short Video Guides</a>
-      <a href="#live-desk">Trading Desk &amp; Analytics</a>
+      <a href="/" class="active-nav" aria-current="page">Home</a>
+      <a href="/download">Android availability</a>
+      <a href="/features">App Features</a>
+      <a href="/videos">Short Video Guides</a>
+      <a href="/trading-desk">Trading Desk &amp; Adaptive Agent</a>
       <a href="/tools">Free Risk, CRA Tax &amp; Fee Calculators</a>
-      <a href="#live-desk">Adaptive Agent · Trading Autopilot</a>
       <a href="/hashrate-lab">Adaptive Miner · NiceHash Intelligence (CAD/USD)</a>
-      <a href="#memberships">Memberships</a>
-      <a href="#concierge">1-on-1 Paid Setup Calls</a>
+      <a href="/memberships">Memberships</a>
+      <a href="/concierge">1-on-1 Paid Setup Calls</a>
       <a href="/enterprise">White-Label &amp; Team Licensing</a>
       <a href="/partners">Ecosystem &amp; Partner With Us</a>
-      <a href="#miner-store">ASIC Miner Store</a>
+      <a href="/miner-store">ASIC Miner Store</a>
       <a href="/how-it-works">Full Quick Start Page</a>
-      <a href="#faq">FAQ</a>
+      <a href="/faq">FAQ</a>
     </nav>
   </header>
 
@@ -118,11 +118,11 @@
           </h1>
           <p class="hero-tagline">Trade smarter. <span class="text-gradient">Mine smarter.</span></p>
           <p class="hero-lead">
-            Meet your Android command center. <strong>Adaptive Agent</strong> runs paper-first trading autopilot with Exit-Only drawdown locks, while <strong>Adaptive Miner</strong> delivers NiceHash-powered mining intelligence, Strategy Lab, pools &amp; ASICs.
+            Meet your Android command center. <strong>Adaptive Agent</strong> runs paper-first trading autopilot with Exit-Only drawdown locks and Gemini briefings, while <strong>Adaptive Miner</strong> delivers NiceHash-powered mining intelligence, Strategy Lab, pools &amp; ASICs.
           </p>
           <div class="hero-actions">
-            <a href="#download" class="btn btn-gold btn-lg">Android availability</a>
-            <a href="#live-desk" class="btn btn-teal btn-lg">Open Paper Desk</a>
+            <a href="/download" class="btn btn-gold btn-lg">Android availability</a>
+            <a href="/trading-desk" class="btn btn-teal btn-lg">Open Paper Desk</a>
             <a href="/hashrate-lab" class="btn btn-ghost btn-lg">Open Adaptive Miner</a>
           </div>
           <div class="hero-metrics">
@@ -165,1246 +165,108 @@
       </div>
     </section>
 
-    <!-- Android v2.5.24 release candidate — public installer pending (#download) -->
-    <section id="download" class="section download-section" aria-labelledby="download-heading">
+    <!-- Focused Directory: Open Each Destination on Its Own Dedicated Page -->
+    <section class="section section-alt home-directory-section" aria-labelledby="home-directory-heading">
       <div class="container">
-        <div class="download-grid">
-          <div class="panel download-copy-card">
-            <p class="eyebrow">LG DIGITAL FOR ANDROID · 2.5.24 RELEASE CANDIDATE</p>
-            <h2 id="download-heading">Your command center.<br><span class="text-gradient">Public installer pending.</span></h2>
-            <p class="download-lead">
-              Version 2.5.24 is a release candidate. The public Android installer is not available yet; verification and Google Play approval are pending. Try the browser Paper Desk while the release is being prepared.
-            </p>
-            <ul class="download-highlights">
-              <li><strong>Android exchange rollout:</strong> Kraken Pro, Coinbase Advanced and Ndax (features vary by venue)</li>
-              <li><strong>Paper Mode + AI Advisor:</strong> Simulate strategies with public quotes and drawdown controls</li>
-              <li><strong>NiceHash &amp; Mining Hub:</strong> Live Profit Optimizer, Virtual Mining Studio, ViaBTC/2Miners pools &amp; 47 ASIC hardware profiles</li>
-              <li><strong>Non-Custodial AES-256 Vault:</strong> Optional read-only exchange credentials stay encrypted locally on your Android device</li>
-            </ul>
-            <p class="download-callout">
-              All core Android Command features are unlocked to try in Paper Mode. Optional Pro &amp; Elite memberships will be offered via Google Play.
-            </p>
-          </div>
+        <div class="section-header">
+          <p class="eyebrow">CHOOSE YOUR WORKSPACE · DEDICATED PAGES</p>
+          <h2 id="home-directory-heading">Explore LG Digital</h2>
+          <p class="section-sub">Select any section below or from the top menu to open it on its own clean, dedicated page.</p>
+        </div>
 
-          <div class="panel download-apk-card">
-            <figure class="download-feature-banner">
-              <img src="/assets/app/img_play_store_feature_graphic.jpg" alt="LG Digital gold and turquoise hexagonal circuit core with live candlestick waves" width="1024" height="500" loading="lazy" decoding="async">
-            </figure>
-            <div class="download-card-head">
-              <img src="/assets/app/img_user_lg_coin.png" alt="LG Digital Android icon" width="56" height="56" class="brand-emblem">
-              <div>
-                <strong>LG DIGITAL</strong>
-                <small id="download-version-label">Android Command · v2.5.24 release candidate</small>
-              </div>
+        <div class="home-directory-grid">
+          <a href="/download" class="home-dir-card home-dir-card-gold">
+            <div class="home-dir-head">
+              <span class="eyebrow">ANDROID COMMAND · v2.5.24</span>
               <span class="venue-pill">INSTALLER PENDING</span>
             </div>
+            <h3>Android Availability &amp; Screenshots</h3>
+            <p>View release candidate 2.5.24 status, Paper Mode highlights, and full-size Android app previews.</p>
+            <span class="home-dir-link">Open Android Page &rarr;</span>
+          </a>
 
-            <div class="download-btn-stack"><a href="/how-it-works" class="btn btn-gold btn-lg btn-block">Try the Paper Desk guide</a><a href="mailto:lyle.gough@lg-digital.ca?subject=LG%20Digital%20Android%20Release" class="btn btn-outline btn-block">Ask about Android availability</a></div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Inside the Android App: 8 Framed Play Store Screenshots -->
-    <section id="app-screens" class="section app-screens-section" aria-labelledby="app-screens-heading">
-      <div class="container">
-        <div class="section-header">
-          <p class="eyebrow">LG DIGITAL FOR ANDROID · RELEASE CANDIDATE 2.5.24</p>
-          <h2 id="app-screens-heading">Preview the Android interface</h2>
-          <p class="section-sub">Tap any screen to inspect full-size. These Android preview captures show Paper Mode with Withdrawals OFF and may differ from the pending release candidate.</p>
-        </div>
-
-        <div class="app-screens-rail" role="list" aria-label="LG Digital Android screenshots">
-          <button type="button" class="app-screen-card" role="listitem" data-screen-index="0" data-screen-src="/assets/screenshots/01_live_telemetry_scanner.webp" data-screen-title="01 · Live Telemetry &amp; Scanner">
-            <img src="/assets/screenshots/01_live_telemetry_scanner.webp" alt="LG Digital Android Home Dashboard with live market telemetry and scanner" width="360" height="640" loading="lazy" decoding="async">
-            <span class="app-screen-caption"><strong>01 · Live Telemetry</strong><small>Dashboard &amp; scanner</small></span>
-          </button>
-          <button type="button" class="app-screen-card" role="listitem" data-screen-index="1" data-screen-src="/assets/screenshots/02_live_spot_markets.webp" data-screen-title="02 · Live Spot Markets">
-            <img src="/assets/screenshots/02_live_spot_markets.webp" alt="LG Digital Android live spot market feed across major coins" width="360" height="640" loading="lazy" decoding="async">
-            <span class="app-screen-caption"><strong>02 · Spot Markets</strong><small>Real-time price feeds</small></span>
-          </button>
-          <button type="button" class="app-screen-card" role="listitem" data-screen-index="2" data-screen-src="/assets/screenshots/03_automated_risk_controls.webp" data-screen-title="03 · Automated Risk Controls">
-            <img src="/assets/screenshots/03_automated_risk_controls.webp" alt="LG Digital Android Adaptive Autopilot stop-loss and Exit-Only risk controls" width="360" height="640" loading="lazy" decoding="async">
-            <span class="app-screen-caption"><strong>03 · Risk Guards</strong><small>Exit-Only &amp; stops</small></span>
-          </button>
-
-          <button type="button" class="app-screen-card" role="listitem" data-screen-index="6" data-screen-src="/assets/screenshots/07_paper_portfolio_analytics.webp" data-screen-title="07 · Paper Portfolio Analytics">
-            <img src="/assets/screenshots/07_paper_portfolio_analytics.webp" alt="LG Digital Android Paper Mode portfolio analytics and CSV tax export" width="360" height="640" loading="lazy" decoding="async">
-            <span class="app-screen-caption"><strong>07 · Paper Analytics</strong><small>P&amp;L ledger &amp; CSV</small></span>
-          </button>
-          <button type="button" class="app-screen-card" role="listitem" data-screen-index="7" data-screen-src="/assets/screenshots/08_adaptive_miner_nicehash.webp" data-screen-title="08 · Adaptive Miner &amp; NiceHash">
-            <img src="/assets/screenshots/08_adaptive_miner_nicehash.webp" alt="LG Digital Android Adaptive Miner remote pool monitor and NiceHash portal" width="360" height="640" loading="lazy" decoding="async">
-            <span class="app-screen-caption"><strong>08 · Adaptive Miner</strong><small>Remote pools &amp; NiceHash</small></span>
-          </button>
-        </div>
-      </div>
-
-      <!-- Fullscreen Screenshot Lightbox -->
-      <div id="screen-lightbox" class="screen-lightbox" role="dialog" aria-modal="true" aria-labelledby="screen-lightbox-title" hidden>
-        <div class="screen-lightbox-panel">
-          <div class="screen-lightbox-bar">
-            <strong id="screen-lightbox-title">01 · Live Telemetry</strong>
-            <div class="screen-lightbox-controls">
-              <button type="button" id="screen-lightbox-prev" class="btn btn-outline btn-sm" aria-label="Previous screenshot">← Prev</button>
-              <button type="button" id="screen-lightbox-next" class="btn btn-outline btn-sm" aria-label="Next screenshot">Next →</button>
-              <button type="button" id="screen-lightbox-close" class="btn btn-gold btn-sm" aria-label="Close screenshot preview">Close ✕</button>
+          <a href="/trading-desk" class="home-dir-card home-dir-card-teal">
+            <div class="home-dir-head">
+              <span class="eyebrow">ADAPTIVE AGENT · PAPER MODE</span>
+              <span class="venue-pill live">INTERACTIVE</span>
             </div>
-          </div>
-          <img id="screen-lightbox-img" src="" alt="Full-size LG Digital Android screenshot" class="screen-lightbox-img">
-        </div>
-      </div>
-    </section>
+            <h3>Paper Trading Desk &amp; Risk Analytics</h3>
+            <p>Practice with simulated funds, Historic Replay, RSI (14) chart, 30D Volatility Heatmap, Price Alerts &amp; Web AI Chat.</p>
+            <span class="home-dir-link">Open Trading Desk &rarr;</span>
+          </a>
 
-    <!-- Core Features -->
-    <section id="features" class="section section-alt">
-      <div class="container">
-        <div class="section-header">
-          <p class="eyebrow">BUILT FOR SERIOUS CRYPTO OPERATORS</p>
-          <h2>Everything inside the LG Digital ecosystem</h2>
-          <p class="section-sub">Engineered for synchronized mobile and desktop execution — from paper backtesting to real-time volatility risk analytics.</p>
-        </div>
-
-        <div class="feature-grid">
-          <article class="feature-card">
-            <div class="feature-icon teal" aria-hidden="true">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
+          <a href="/hashrate-lab" class="home-dir-card home-dir-card-gold">
+            <div class="home-dir-head">
+              <span class="eyebrow">ADAPTIVE MINER · CAD / USD</span>
+              <span class="venue-pill">NICEHASH</span>
             </div>
-            <h3>Portfolio Equity &amp; RSI (14)</h3>
-            <p>Track portfolio valuation over 7D, 30D, and 90D windows with an interactive 14-period RSI momentum overlay highlighting overbought (&ge;70) and oversold (&le;30) inflection points.</p>
-          </article>
+            <h3>Adaptive Miner &amp; Hashrate Lab</h3>
+            <p>Compare physical ASICs vs NiceHash rentals, scan ViaBTC &amp; 2Miners pools, and inspect 47 ASIC ROI profiles.</p>
+            <span class="home-dir-link">Open Adaptive Miner &rarr;</span>
+          </a>
 
-          <article class="feature-card">
-            <div class="feature-icon gold" aria-hidden="true">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+          <a href="/features" class="home-dir-card">
+            <div class="home-dir-head">
+              <span class="eyebrow">PLATFORM OVERVIEW</span>
             </div>
-            <h3>30-Day Volatility Heatmap</h3>
-            <p>Color-coded daily standard deviation risk grid with animated tile selection, cross-fading inspector telemetry, adjusted return ratios, and automated threshold toast alerts.</p>
-          </article>
+            <h3>App Features &amp; Gemini Briefings</h3>
+            <p>Explore Exit-Only risk shields, AI Market Advisor briefings, one-click rebalancer, and hardware visuals.</p>
+            <span class="home-dir-link">Open App Features &rarr;</span>
+          </a>
 
-          <article class="feature-card">
-            <div class="feature-icon teal" aria-hidden="true">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+          <a href="/videos" class="home-dir-card">
+            <div class="home-dir-head">
+              <span class="eyebrow">LEARN IN 3 MINUTES</span>
             </div>
-            <h3>Dual-Venue Live &amp; Replay Desk</h3>
-            <p>Explore public quotes and historic market replays with simulated funds.</p>
-          </article>
+            <h3>Short Video Guides &amp; Partners</h3>
+            <p>Watch 8 short interactive walkthroughs covering Paper Mode, CSV tax exports, NiceHash, and pool setups.</p>
+            <span class="home-dir-link">Open Video Guides &rarr;</span>
+          </a>
 
-          <article class="feature-card">
-            <div class="feature-icon gold" aria-hidden="true">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+          <a href="/tools" class="home-dir-card">
+            <div class="home-dir-head">
+              <span class="eyebrow">FREE QUANT UTILITIES</span>
             </div>
-            <h3>Price &amp; Volatility Triggers</h3>
-            <p>Arm custom price alerts across BTC, ETH, SOL, KAS, LTC, DOGE, ADA, and XRP alongside automated Volatility Score regime breach alerts with one-click trade actions.</p>
-          </article>
+            <h3>Free Crypto &amp; CRA Tax Calculators</h3>
+            <p>Position sizing, risk/reward, Canadian CRA capital gains estimates, and exchange fee comparisons.</p>
+            <span class="home-dir-link">Open Calculators &rarr;</span>
+          </a>
 
-          <article class="feature-card">
-            <div class="feature-icon teal" aria-hidden="true">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path></svg>
+          <a href="/memberships" class="home-dir-card">
+            <div class="home-dir-head">
+              <span class="eyebrow">PRO &amp; ELITE ACCESS</span>
             </div>
-            <h3>One-Click Rebalancer</h3>
-            <p>Set exact percentage weights across assets, preview exact buy/sell rebalance orders before execution, and apply Core 60/30/10 or Equal-Weight allocation presets.</p>
-          </article>
+            <h3>Memberships &amp; Founder Pass</h3>
+            <p>Compare annual and monthly plans for Android and desktop with card or BTC/USDC checkout.</p>
+            <span class="home-dir-link">Open Memberships &rarr;</span>
+          </a>
 
-          <article class="feature-card">
-            <div class="feature-icon gold" aria-hidden="true">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg>
+          <a href="/concierge" class="home-dir-card">
+            <div class="home-dir-head">
+              <span class="eyebrow">LIVE SCREEN-SHARE</span>
             </div>
-            <h3>Verified ASIC Miner Store</h3>
-            <p>Live kWh profitability calculator tied directly to spot coin prices for Bitmain, IceRiver, and silent home miners — with BTC/USDC QR checkout and insured CA/US delivery.</p>
-          </article>
-        </div>
+            <h3>1-on-1 Setup Calls</h3>
+            <p>Book private non-custodial onboarding for API keys, risk controls, CSV exports, or 240V ASIC planning.</p>
+            <span class="home-dir-link">Open 1-on-1 Setup &rarr;</span>
+          </a>
 
-        <div class="brand-gallery-grid" aria-label="LG Digital official app and web brand visuals">
-          <figure class="brand-art-card">
-            <img src="/assets/app/img_user_advisor_robot.jpg" alt="LG Digital Android AI Advisor robot with glowing turquoise eyes and gold circuits" loading="lazy" decoding="async">
-            <figcaption>
-              <strong>AI Market Advisor</strong>
-              <span>Built-in Gemini briefings, live RSI/volatility context, and guided non-custodial API setup.</span>
-            </figcaption>
-          </figure>
-          <figure class="brand-art-card">
-            <img src="/assets/app/img_user_walkthrough_bot.jpg" alt="LG Digital chrome and turquoise interactive walkthrough robot" loading="lazy" decoding="async">
-            <figcaption>
-              <strong>Interactive Walkthrough Copilot</strong>
-              <span>Step-by-step Paper Mode onboarding, read-only account setup, and safety guard training.</span>
-            </figcaption>
-          </figure>
-          <figure class="brand-art-card">
-            <img src="/assets/app/img_trading_banner.jpg" alt="Gold and turquoise candlestick chart with glowing circuit traces" loading="lazy" decoding="async">
-            <figcaption>
-              <strong>Multi-Venue Trading Desk</strong>
-              <span>Public market quotes, separate from exchange account and order access.</span>
-            </figcaption>
-          </figure>
-          <figure class="brand-art-card">
-            <img src="/assets/app/img_miner_rig.jpg" alt="Gold and glowing turquoise dual-fan ASIC miner rig on circuit board" loading="lazy" decoding="async">
-            <figcaption>
-              <strong>Adaptive Miner Hardware</strong>
-              <span>Live kWh profitability, 47 ASIC ROI profiles, and insured Canada &amp; US hardware fulfillment.</span>
-            </figcaption>
-          </figure>
-          <figure class="brand-art-card">
-            <img src="/assets/app/img_advisor_orb.jpg" alt="Gold and turquoise luminous quant compass orb" loading="lazy" decoding="async">
-            <figcaption>
-              <strong>Quant Compass &amp; Risk Radar</strong>
-              <span>Real-time volatility scoring, correlation checks, and automated regime breach notifications.</span>
-            </figcaption>
-          </figure>
-          <figure class="brand-art-card">
-            <img src="/assets/brand-art/command-center.webp" alt="LG Digital market chart with gold protection shields" loading="lazy" decoding="async">
-            <figcaption>
-              <strong>Exit-Only Risk Shields</strong>
-              <span>Automated stop-loss, trailing stops, and daily drawdown locks engineered to protect downside.</span>
-            </figcaption>
-          </figure>
-          <figure class="brand-art-card">
-            <img src="/assets/brand-art/mining-racks.webp" alt="LG Digital turquoise-lit ASIC mining hardware racks" loading="lazy" decoding="async">
-            <figcaption>
-              <strong>Industrial ASIC Rack Fleet</strong>
-              <span>NiceHash Profit Optimizer, ViaBTC &amp; 2Miners pools, and 240V fleet power stress testing.</span>
-            </figcaption>
-          </figure>
-          <figure class="brand-art-card">
-            <img src="/assets/brand-art/miner-concept.webp" alt="LG Digital gold and turquoise ASIC miner hardware concept" loading="lazy" decoding="async">
-            <figcaption>
-              <strong>Verified Storefront Hardware</strong>
-              <span>Pre-inspected Bitmain, IceRiver, and silent home miners with BTC &amp; USDC QR settlement.</span>
-            </figcaption>
-          </figure>
-          <figure class="brand-art-card">
-            <img src="/assets/brand-art/strategy-circuit.webp" alt="Teal and gold strategy circuitry with market trend line" loading="lazy" decoding="async">
-            <figcaption>
-              <strong>Backtesting &amp; Paper Sandbox</strong>
-              <span>Simulate strategies across live spot feeds before risking a single dollar or connecting API keys.</span>
-            </figcaption>
-          </figure>
-        </div>
-      </div>
-    </section>
-
-    <!-- Short Video Walkthroughs & 6-Exchange Quick Start -->
-    <section id="videos" class="section">
-      <div class="container">
-        <div class="section-header">
-          <p class="eyebrow">LEARN IN 3 MINUTES · SHORT VIDEO WALKTHROUGHS</p>
-          <h2>See how easy LG Digital is to use</h2>
-          <p class="section-sub">Click any short guide below to walk through Paper Mode, Exit-Only Drawdown safety guards, and 1-tap CSV exports in plain English.</p>
-        </div>
-
-        <div class="exchange-pills-row" aria-label="Android exchange rollout">
-          <span class="exchange-compat-label">ANDROID EXCHANGE ROLLOUT:</span>
-          <span class="exchange-compat-pill">Kraken Pro</span>
-          <span class="exchange-compat-pill">Coinbase Advanced</span>
-          <span class="exchange-compat-pill">NDAX Canada</span>
-        </div>
-
-        <div class="video-hub-grid">
-          <article class="video-card">
-            <button type="button" class="video-thumb tone-gold" data-walkthrough-id="beginner-5-step" aria-label="Play Beginner's 5-Step Start-Here Guide">
-              <img class="video-thumb-img" src="/assets/app/img_user_walkthrough_bot.jpg" alt="" loading="lazy" decoding="async">
-              <span class="video-badge">01 · START HERE</span>
-              <span class="video-duration">1:15</span>
-              <span class="video-play-circle" aria-hidden="true">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
-              </span>
-              <span class="video-thumb-caption">BANK → EXCHANGE → API</span>
-            </button>
-            <div class="video-card-body">
-              <h3>Beginner's 5-Step Start-Here Guide</h3>
-              <p>Brand new to crypto? Follow 5 plain-English steps from online banking to opening a regulated exchange and connecting a Withdrawals-OFF API key.</p>
-              <button type="button" class="btn btn-gold btn-sm" data-walkthrough-id="beginner-5-step">Watch 5-Step Guide</button>
+          <a href="/miner-store" class="home-dir-card">
+            <div class="home-dir-head">
+              <span class="eyebrow">CA / US FULFILLMENT</span>
             </div>
-          </article>
+            <h3>ASIC Miner Hardware Store</h3>
+            <p>Browse verified Bitmain, IceRiver, and silent home miners with live kWh profitability and crypto QR settlement.</p>
+            <span class="home-dir-link">Open Miner Store &rarr;</span>
+          </a>
 
-          <article class="video-card">
-            <button type="button" class="video-thumb tone-teal" data-walkthrough-id="paper-start" aria-label="Play Start Risk-Free in Paper Mode guide">
-              <img class="video-thumb-img" src="/assets/app/img_hero_banner.jpg" alt="" loading="lazy" decoding="async">
-              <span class="video-badge">02 · BEGINNER</span>
-              <span class="video-duration">0:45</span>
-              <span class="video-play-circle" aria-hidden="true">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
-              </span>
-              <span class="video-thumb-caption">PAPER MODE · ZERO API KEYS</span>
-            </button>
-            <div class="video-card-body">
-              <h3>Start Risk-Free in Paper Mode</h3>
-              <p>Explore public market quotes and place simulated USD/CAD trades before connecting a single exchange key.</p>
-              <button type="button" class="btn btn-teal btn-sm" data-walkthrough-id="paper-start">Watch 45s Guide</button>
+          <a href="/faq" class="home-dir-card">
+            <div class="home-dir-head">
+              <span class="eyebrow">QUESTIONS &amp; CHECKLIST</span>
             </div>
-          </article>
-
-
-
-          <article class="video-card">
-            <button type="button" class="video-thumb tone-teal" data-walkthrough-id="autopilot-guards" aria-label="Play Paper Autopilot and risk controls guide">
-              <img class="video-thumb-img" src="/assets/brand-art/command-center.webp" alt="" loading="lazy" decoding="async">
-              <span class="video-badge">04 · RISK CONTROLS</span>
-              <span class="video-duration">1:00</span>
-              <span class="video-play-circle" aria-hidden="true">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
-              </span>
-              <span class="video-thumb-caption">EXIT-ONLY LOCK · STOP-LOSS</span>
-            </button>
-            <div class="video-card-body">
-              <h3>Practice Paper Autopilot</h3>
-              <p>See how caps, drawdown limits and simulated exits behave in Paper Mode.</p>
-              <button type="button" class="btn btn-teal btn-sm" data-walkthrough-id="autopilot-guards">Watch 60s Guide</button>
-            </div>
-          </article>
-
-          <article class="video-card">
-            <button type="button" class="video-thumb tone-gold" data-walkthrough-id="csv-cloud-sync" aria-label="Play Export CSV Ledger and Cloud Sync guide">
-              <img class="video-thumb-img" src="/assets/brand-art/market-circuit.webp" alt="" loading="lazy" decoding="async">
-              <span class="video-badge">05 · LEDGER &amp; SYNC</span>
-              <span class="video-duration">0:30</span>
-              <span class="video-play-circle" aria-hidden="true">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
-              </span>
-              <span class="video-thumb-caption">1-TAP CSV · GOOGLE SYNC</span>
-            </button>
-            <div class="video-card-body">
-              <h3>Export CSV Ledger &amp; Cloud Sync</h3>
-              <p>Export clean CSV tax/audit reports with zero storage permissions and optionally back up your watchlists with Google Sign-In.</p>
-              <button type="button" class="btn btn-gold btn-sm" data-walkthrough-id="csv-cloud-sync">Watch 30s Guide</button>
-            </div>
-          </article>
-
-          <article class="video-card">
-            <button type="button" class="video-thumb tone-nh" data-walkthrough-id="nicehash-virtual-studio" aria-label="Play NiceHash Virtual Mining and Live Payout Chart guide">
-              <img class="video-thumb-img" src="/assets/app/img_play_store_feature_graphic.jpg" alt="" loading="lazy" decoding="async">
-              <span class="video-badge">06 · NICEHASH VIRTUAL</span>
-              <span class="video-duration">1:00</span>
-              <span class="video-play-circle" aria-hidden="true">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
-              </span>
-              <span class="video-thumb-caption">CAD/USD · LIVE PAYOUT CHART</span>
-            </button>
-            <div class="video-card-body">
-              <h3>NiceHash Virtual Mining &amp; Live Chart</h3>
-              <p>Switch all calculators to CAD/USD, scan live Hashpower Rentals &amp; EasyMining packs, and track payout vs spend live.</p>
-              <button type="button" class="btn btn-gold btn-sm" data-walkthrough-id="nicehash-virtual-studio">Watch 60s Guide</button>
-            </div>
-          </article>
-
-          <article class="video-card">
-            <button type="button" class="video-thumb tone-nh" data-walkthrough-id="nicehash-api-workers" aria-label="Play Connect NiceHash Read-Only API and Rig Monitor guide">
-              <img class="video-thumb-img" src="/assets/app/img_user_miner_ae2.jpg" alt="" loading="lazy" decoding="async">
-              <span class="video-badge">07 · NICEHASH API</span>
-              <span class="video-duration">1:15</span>
-              <span class="video-play-circle" aria-hidden="true">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
-              </span>
-              <span class="video-thumb-caption">READ-ONLY KEY · RIG MONITOR</span>
-            </button>
-            <div class="video-card-body">
-              <h3>Connect NiceHash Read-Only API</h3>
-              <p>Create a view-only Org ID + API Key + Secret (Withdrawals OFF) and store it inside your AES-256 hardware vault.</p>
-              <button type="button" class="btn btn-gold btn-sm" data-walkthrough-id="nicehash-api-workers">Watch 75s Guide</button>
-            </div>
-          </article>
-
-          <article class="video-card">
-            <button type="button" class="video-thumb tone-teal" data-walkthrough-id="viabtc-top-pools" aria-label="Play Connect ViaBTC and Biggest Global Pools guide">
-              <img class="video-thumb-img" src="/assets/brand-art/mining-racks.webp" alt="" loading="lazy" decoding="async">
-              <span class="video-badge">08 · VIABTC &amp; TOP POOLS</span>
-              <span class="video-duration">1:00</span>
-              <span class="video-play-circle" aria-hidden="true">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
-              </span>
-              <span class="video-thumb-caption">BIGGEST POOLS · VIABTC + 2MINERS</span>
-            </button>
-            <div class="video-card-body">
-              <h3>ViaBTC &amp; Biggest Global Pools Setup</h3>
-              <p>Compare Foundry USA, AntPool, ViaBTC (LTC+DOGE merged), F2Pool &amp; NiceHash first—plus 2Miners altcoin wallet tracking.</p>
-              <button type="button" class="btn btn-teal btn-sm" data-walkthrough-id="viabtc-top-pools">Watch 60s Guide</button>
-            </div>
-          </article>
-
-          <article class="video-card">
-            <button type="button" class="video-thumb tone-nh" data-walkthrough-id="asic-fleet-movers" aria-label="Play Payout Movers, 47 ASICs and My Fleet ROI guide">
-              <img class="video-thumb-img" src="/assets/app/img_miner_rig.jpg" alt="" loading="lazy" decoding="async">
-              <span class="video-badge">09 · ASICS &amp; FLEET</span>
-              <span class="video-duration">1:00</span>
-              <span class="video-play-circle" aria-hidden="true">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
-              </span>
-              <span class="video-thumb-caption">10-POOL MOVERS · 47 ASICS</span>
-            </button>
-            <div class="video-card-body">
-              <h3>Payout Movers, 47 ASICs &amp; My Fleet</h3>
-              <p>Sort 10-pool top gainers/losers, filter 47 flagship ASICs by Fastest ROI, and stress-test your 240V fleet power draw.</p>
-              <button type="button" class="btn btn-gold btn-sm" data-walkthrough-id="asic-fleet-movers">Watch 60s Guide</button>
-            </div>
-          </article>
-        </div>
-
-        <div class="video-hub-cta">
-          <a href="/how-it-works" class="btn btn-outline btn-sm">Open 5-Step Beginner Roadmap &amp; All 9 Video Guides &rarr;</a>
-        </div>
-
-        <div id="partner-exchanges" class="affiliate-hub-panel" data-affiliate-hub="compact"></div>
-        <div id="tax-wallet-partners" class="affiliate-hub-panel" data-tax-wallet-hub="compact"></div>
-        <div id="canadian-opsec-partners" class="affiliate-hub-panel" data-canadian-opsec-hub="compact"></div>
-      </div>
-    </section>
-
-    <!-- Mid-Page NiceHash & Multi-Pool Mining Command Center Preview (v2.5.4) -->
-    <section id="nicehash-toolkit-preview" class="section section-alt" aria-labelledby="nh-preview-heading">
-      <div class="container">
-        <div class="panel nh-preview-panel">
-          <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1rem">
-            <div style="display:flex;align-items:center;gap:0.85rem;flex-wrap:wrap">
-              <a href="https://www.nicehash.com/marketplace" target="_blank" rel="noopener noreferrer" class="nh-brand-badge">
-                <img src="/assets/nicehash-logo.svg" alt="NiceHash" width="128" height="28">
-              </a>
-              <span class="eyebrow" style="margin:0;color:var(--gold-bright)">ADAPTIVE MINER · NICEHASH-POWERED · PURCHASES OFF</span>
-            </div>
-            <span id="nh-preview-live-pill" class="venue-pill">STRATEGY LAB · STUDIO · POOLS</span>
-          </div>
-          <h2 id="nh-preview-heading" style="margin:0.85rem 0 0.5rem">Adaptive Miner — equal flagship to Adaptive Agent</h2>
-          <p class="section-sub" style="margin:0;max-width:56rem">
-            Physical-vs-rental Strategy Lab, Virtual Mining Studio, biggest-pool rankings, and 47 ASIC ROI tools — all in <strong>CAD or USD</strong>. Advisory estimates only; live hashpower purchases stay disabled pending business approval.
-          </p>
-
-          <div class="nh-preview-banner" aria-label="Adaptive Miner hardware visuals">
-            <figure>
-              <img src="/assets/app/img_user_miner_ae2.jpg" alt="LG Digital gold and turquoise dual-fan IceRiver ASIC miner rig" loading="lazy" decoding="async">
-            </figure>
-            <figure>
-              <img src="/assets/brand-art/miner-concept.webp" alt="LG Digital industrial mining hardware visual" loading="lazy" decoding="async">
-            </figure>
-          </div>
-
-          <div class="nh-preview-grid">
-            <a href="/hashrate-lab#hl-strategy-lab" class="nh-preview-tile">
-              <small>01 · STRATEGY LAB</small>
-              <strong>Physical vs Rental</strong>
-              <span>TOU electricity vs NiceHash rental EV with ACTUAL / ESTIMATE / STALE tags and a disabled order-quote gate.</span>
-            </a>
-            <a href="/hashrate-lab#hl-virtual-studio" class="nh-preview-tile">
-              <small>02 · LIVE LINE CHART</small>
-              <strong>Virtual Mining Studio</strong>
-              <span>Scan Hashpower Rentals &amp; EasyMining packs, simulate live payout vs 3% fee curve, and buy directly on NiceHash.</span>
-            </a>
-            <a href="/hashrate-lab#hl-movers" class="nh-preview-tile">
-              <small>03 · BIGGEST POOLS FIRST</small>
-              <strong>Daily Payout Movers</strong>
-              <span>Biggest &amp; best-payout pools ranked first: Foundry USA, AntPool, ViaBTC Live, F2Pool, NiceHash, Luxor, Braiins &amp; 2Miners.</span>
-            </a>
-            <a href="/hashrate-lab#hl-asics" class="nh-preview-tile">
-              <small>04 · 47 MACHINES + ROI</small>
-              <strong>Top ASICs &amp; My Fleet</strong>
-              <span>Search 47 rigs, sort by Fastest ROI &amp; break-even $/kWh, and calculate 240V breaker amps &amp; power stress tests.</span>
-            </a>
-            <a href="/hashrate-lab#hl-top-pools" class="nh-preview-tile">
-              <small>05 · VIABTC + 2MINERS</small>
-              <strong>ViaBTC &amp; Biggest Pools Hub</strong>
-              <span>Live ViaBTC multi-coin payouts (BTC, LTC+DOGE merged, KAS, BCH, ETC, ZEC) &amp; global pool share—plus 2Miners worker tracker.</span>
-            </a>
-          </div>
-
-          <div style="display:flex;flex-wrap:wrap;gap:0.75rem;align-items:center">
-            <a href="/hashrate-lab" class="btn btn-gold btn-sm">
-              <img src="/assets/nicehash-mark-yellow.svg" alt="" width="18" height="18" style="border-radius:4px">
-              Launch Full NiceHash &amp; ViaBTC Toolkit →
-            </a>
-            <a href="https://www.nicehash.com/marketplace" target="_blank" rel="noopener noreferrer" class="btn btn-teal btn-sm">
-              <img src="/assets/nicehash-mark-yellow.svg" alt="" width="18" height="18" style="border-radius:4px">
-              Buy Hashrate on NiceHash
-            </a>
-            <button type="button" class="btn btn-teal btn-sm" data-walkthrough-id="nicehash-virtual-studio">▶ Watch Virtual Mining Guide</button>
-            <button type="button" class="btn btn-outline btn-sm" data-walkthrough-id="viabtc-top-pools">▶ ViaBTC &amp; Top Pools (60s)</button>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Live Paper / Historic Replay / Live Exchange Trading Desk -->
-    <section id="live-desk" class="section">
-      <div class="container">
-        <div class="section-visual-banner">
-          <div class="section-header">
-            <p class="eyebrow">DESKTOP PAPER DESK · 2.5.24 RELEASE PREVIEW · INTERACTIVE PORTFOLIO ANALYTICS</p>
-            <h2>Paper Trading Desk &amp; Risk Analytics</h2>
-            <p class="section-sub">Switch seamlessly between Paper Trading and Historic Market Replay — complete with RSI (14) overlay, Volume by Asset, Volatility Score alerts, and the 30-Day Volatility Heatmap.</p>
-            <div class="banner-mini-visual">
-              <img src="/assets/app/img_user_advisor_robot.jpg" alt="LG Digital gold and turquoise AI Market Advisor robot" width="110" height="130" loading="lazy" decoding="async">
-              <div>
-                <strong>AI Market Advisor &amp; Live Phone Telemetry</strong>
-                <span>Tap the tabs on the interactive Android preview to inspect live Markets, exchange coverage, AI Desk, and Miners.</span>
-              </div>
-            </div>
-          </div>
-
-          <div class="banner-phone-wrap">
-            <div class="phone-frame" aria-label="Interactive LG Digital Android App preview">
-              <div class="phone-notch"><span></span></div>
-              <div class="phone-screen">
-                <div class="phone-header">
-                  <div>
-                    <span class="phone-brand">LG DIGITAL</span>
-                    <span class="phone-sub">QUANT COMMAND · ANDROID</span>
-                  </div>
-                  <span class="phone-pill">LIVE TELEMETRY</span>
-                </div>
-
-                <div class="phone-tabs" role="tablist" aria-label="Preview screens">
-                  <button type="button" class="phone-tab active" data-preview="dashboard" role="tab" aria-selected="true">Markets</button>
-                  <button type="button" class="phone-tab" data-preview="arbitrage" role="tab" aria-selected="false">Exchanges</button>
-                  <button type="button" class="phone-tab" data-preview="advisor" role="tab" aria-selected="false">AI Desk</button>
-                  <button type="button" class="phone-tab" data-preview="miner" role="tab" aria-selected="false">Miners</button>
-                </div>
-
-                <div id="phone-stage" class="phone-stage" role="tabpanel"></div>
-
-                <div class="phone-bottom-nav" aria-hidden="true">
-                  <span class="active">Home</span>
-                  <span>Trade</span>
-                  <span>Arb</span>
-                  <span>Labs</span>
-                  <span>Miners</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Simulation / Execution Mode Bar -->
-        <div class="sim-mode-bar">
-          <div class="sim-mode-left">
-            <span class="sim-mode-label">PRACTICE MODE</span>
-            <div class="sim-toggle" role="group" aria-label="Trading desk mode">
-
-              <button type="button" class="sim-toggle-btn active" data-sim-mode="live" aria-pressed="true">Paper Trading</button>
-              <button type="button" class="sim-toggle-btn" data-sim-mode="historic" aria-pressed="false">Historic Replay</button>
-            </div>
-          </div>
-          <p id="sim-mode-desc" class="sim-mode-desc">Paper Mode uses simulated money. No real orders are sent.</p>
-        </div>
-
-        <!-- Live Exchange Controls Panel (visible only in Live Exchange Mode) -->
-        <div id="live-exchange-controls" class="panel live-exchange-controls" hidden>
-          <div class="live-controls-top">
-            <div class="live-venue-wrap">
-              <label for="live-venue-select">LIVE EXECUTION VENUE</label>
-              <select id="live-venue-select">
-                <option value="kraken" selected>Kraken Pro (USD Spot · Primary)</option>
-                <option value="coinbase">Coinbase Advanced (USD Spot)</option>
-
-              </select>
-              <div class="live-status-row">
-                <span id="live-cred-status" class="venue-pill">Checking keys…</span>
-                <small id="live-sync-meta" class="live-sync-meta">Server-side signing only · Never exposed to browser</small>
-              </div>
-            </div>
-
-            <div class="live-cap-wrap">
-              <label for="live-cap-input">PER-ORDER SAFETY CAP (USD)</label>
-              <div class="live-cap-row">
-                <div class="input-wrap live-cap-input-wrap">
-                  <span>$</span>
-                  <input id="live-cap-input" type="number" min="1" max="25000" step="1" value="100">
-                </div>
-                <div class="live-cap-presets">
-                  <button type="button" class="preset-chip" data-live-cap="25">$25</button>
-                  <button type="button" class="preset-chip active" data-live-cap="100">$100</button>
-                  <button type="button" class="preset-chip" data-live-cap="250">$250</button>
-                  <button type="button" class="preset-chip" data-live-cap="1000">$1,000</button>
-                </div>
-              </div>
-              <small class="live-sync-meta">Every real order requires explicit review and checkbox confirmation.</small>
-            </div>
-
-            <div class="live-actions-wrap">
-              <button type="button" id="live-sync-btn" class="btn btn-gold btn-sm">Sync Live Balances</button>
-              <button type="button" id="live-back-paper-btn" class="btn btn-ghost btn-sm">Switch to Paper</button>
-            </div>
-          </div>
-
-          <div id="live-setup-banner" class="live-setup-banner" hidden>
-            <div>
-              <strong id="live-setup-title">Server Credentials Required</strong>
-              <p id="live-setup-copy">Add API keys in AI Studio Secrets to enable signed live exchange execution.</p>
-            </div>
-            <code id="live-required-secrets" class="live-secrets-code">KRAKEN_API_KEY · KRAKEN_API_SECRET</code>
-          </div>
-        </div>
-
-        <!-- Historic Market Replay Controls Panel (visible only in Historic Replay Mode) -->
-        <div id="replay-controls" class="panel replay-controls" hidden>
-          <div class="replay-top-row">
-            <div class="replay-scenario-wrap">
-              <label for="replay-scenario">HISTORIC SCENARIO</label>
-              <select id="replay-scenario"></select>
-              <small id="replay-scenario-sub" class="replay-sub">Loading scenario…</small>
-            </div>
-
-            <div class="replay-clock-box">
-              <span class="replay-clock-label">REPLAY CLOCK</span>
-              <strong id="replay-date-label">—</strong>
-              <small id="replay-step-label">Day 1</small>
-            </div>
-
-            <div class="replay-transport">
-              <button type="button" id="replay-prev-btn" class="btn btn-ghost btn-sm" aria-label="Previous day">◀ Step</button>
-              <button type="button" id="replay-play-btn" class="btn btn-gold btn-sm">▶ Play</button>
-              <button type="button" id="replay-next-btn" class="btn btn-ghost btn-sm" aria-label="Next day">Step ▶</button>
-              <select id="replay-speed" class="replay-speed-select" aria-label="Replay playback speed">
-                <option value="1200">0.5×</option>
-                <option value="700" selected>1×</option>
-                <option value="350">2×</option>
-                <option value="180">4×</option>
-              </select>
-              <button type="button" id="replay-reset-btn" class="btn btn-outline btn-sm">Reset</button>
-            </div>
-          </div>
-
-          <div class="replay-scrubber-row">
-            <span id="replay-start-date">—</span>
-            <input id="replay-scrubber" type="range" min="0" max="29" value="0" aria-label="Scrub historic replay timeline">
-            <span id="replay-end-date">—</span>
-          </div>
-        </div>
-
-        <!-- Account Summary Metric Strip -->
-        <section class="summary" aria-label="Portfolio summary">
-          <div class="metric">
-            <div class="metric-top-row">
-              <span id="portfolio-label">PORTFOLIO VALUE</span>
-              <button type="button" id="open-rebalance-btn" class="btn btn-outline btn-xs">Rebalance</button>
-            </div>
-            <strong id="portfolio">—</strong>
-            <small id="portfolio-sub">Cash + current holdings</small>
-          </div>
-
-          <div class="metric">
-            <span id="cash-label">PAPER CASH</span>
-            <strong id="cash">—</strong>
-            <small id="cash-sub">Available to trade (USD)</small>
-          </div>
-
-          <div class="metric">
-            <div class="metric-top-row">
-              <span>MARKET STATUS</span>
-              <a href="#price-alerts-panel" id="jump-alerts-btn" class="btn btn-outline btn-xs">Alerts (0)</a>
-            </div>
-            <strong id="status">Connecting</strong>
-            <small id="updated">Waiting for live prices</small>
-          </div>
-        </section>
-
-        <!-- Portfolio Analytics Grid: Line Chart + RSI + Volume | P&L + Volatility Score + Adjusted Return | 30-Day Volatility Heatmap -->
-        <div class="portfolio-analytics-grid">
-          <!-- React/Recharts Portfolio Value Line Chart (with RSI 14 Overlay & Volume-by-Asset Stacked Bar Chart) -->
-          <section id="portfolio-chart-root" class="panel portfolio-chart-panel" aria-label="Portfolio value chart, RSI overlay, and trade volume"></section>
-
-          <!-- P&L Calculator, Volatility Score + Alert Controls & Adjusted Return -->
-          <section id="pnl-calculator-panel" class="panel pnl-panel" aria-label="Profit and loss, volatility score, and adjusted return">
-            <div class="panel-heading pnl-heading">
-              <div>
-                <p class="eyebrow">RISK &amp; PERFORMANCE</p>
-                <h3>P&amp;L &amp; Volatility</h3>
-              </div>
-              <div class="pnl-presets" role="group" aria-label="P&L range presets">
-                <button type="button" class="preset-chip" data-pnl-preset="7">7D</button>
-                <button type="button" class="preset-chip active" data-pnl-preset="30">30D</button>
-                <button type="button" class="preset-chip" data-pnl-preset="90">90D</button>
-                <button type="button" class="preset-chip" data-pnl-preset="all">ALL</button>
-              </div>
-            </div>
-
-            <div class="pnl-date-grid">
-              <div>
-                <label for="pnl-start-date">START DATE</label>
-                <input id="pnl-start-date" type="date">
-              </div>
-              <div>
-                <label for="pnl-end-date">END DATE</label>
-                <input id="pnl-end-date" type="date">
-              </div>
-            </div>
-
-            <div class="pnl-total-card">
-              <div class="metric-top-row">
-                <span>NET PROFIT &amp; LOSS</span>
-                <span id="pnl-return-badge" class="trend-pill up">▲ +0.00%</span>
-              </div>
-              <strong id="pnl-total-value">$0.00</strong>
-              <small id="pnl-range-summary">0 orders · Selected range</small>
-            </div>
-
-            <div class="pnl-split-cards">
-              <div class="pnl-mini-card">
-                <span>REALIZED P&amp;L</span>
-                <strong id="pnl-realized-value">$0.00</strong>
-                <small id="pnl-realized-sub">0 closed sells in range</small>
-              </div>
-              <div class="pnl-mini-card">
-                <span>UNREALIZED P&amp;L</span>
-                <strong id="pnl-unrealized-value">$0.00</strong>
-                <small id="pnl-unrealized-sub">Cost basis: $0.00</small>
-              </div>
-            </div>
-
-            <div class="pnl-bar-wrap">
-              <div class="pnl-bar-labels">
-                <span id="pnl-bar-realized-lbl">Realized 0%</span>
-                <span id="pnl-bar-unrealized-lbl">Unrealized 0%</span>
-              </div>
-              <div class="pnl-bar-track" aria-hidden="true">
-                <div id="pnl-bar-realized" class="pnl-bar-fill realized" style="width: 50%"></div>
-                <div id="pnl-bar-unrealized" class="pnl-bar-fill unrealized" style="width: 50%"></div>
-              </div>
-            </div>
-
-            <!-- Volatility Score + Automated Threshold Alert Controls -->
-            <div id="pnl-volatility-card" class="pnl-volatility-card vol-low">
-              <div class="pnl-vol-head">
-                <span id="pnl-vol-label">VOLATILITY SCORE (30D σ)</span>
-                <span id="pnl-vol-tier" class="vol-tier-pill low">LOW</span>
-              </div>
-              <div class="pnl-vol-body">
-                <strong id="pnl-vol-score">0<small>/100</small></strong>
-                <span id="pnl-vol-detail" class="pnl-vol-detail">σ 0.00%/day · 0.0% ann.</span>
-              </div>
-              <div class="vol-meter-track" aria-hidden="true">
-                <div id="pnl-vol-meter" class="vol-meter-fill low" style="width: 0%"></div>
-                <div id="pnl-vol-threshold-mark" class="vol-threshold-mark" style="left: 65%"></div>
-              </div>
-              <div class="vol-alert-bar">
-                <label class="vol-alert-toggle">
-                  <input id="vol-alert-toggle" type="checkbox" checked>
-                  <span>Alert &gt;</span>
-                </label>
-                <span class="vol-alert-input-wrap">
-                  <input id="vol-alert-threshold" type="number" min="1" max="99" step="1" value="65" aria-label="Volatility score alert threshold">
-                  <span>/100</span>
-                </span>
-                <span id="vol-alert-status" class="vol-alert-status armed">ARMED</span>
-              </div>
-            </div>
-
-            <!-- Risk-Adjusted Return Card -->
-            <div id="pnl-adjusted-return-card" class="pnl-adjusted-card adj-neutral">
-              <div class="pnl-adj-head">
-                <span>ADJUSTED RETURN (P&amp;L / VOL)</span>
-                <span id="pnl-adj-tier" class="adj-tier-pill neutral">NEUTRAL</span>
-              </div>
-              <div class="pnl-adj-body">
-                <strong id="pnl-adj-value">—</strong>
-                <span id="pnl-adj-ratio" class="pnl-adj-ratio">Ret/σ —</span>
-              </div>
-              <small id="pnl-adj-sub" class="pnl-adj-sub">Requires &gt;0 volatility score (30D daily return variance)</small>
-            </div>
-
-            <div class="pnl-breakdown-section">
-              <div class="pnl-breakdown-head">
-                <h4>Asset Breakdown</h4>
-                <span id="pnl-winrate-tag" class="chart-feed-tag">WIN RATE —</span>
-              </div>
-              <div id="pnl-breakdown-list" class="pnl-breakdown-list">
-                <div class="pnl-empty">No open positions or closed trades in this date range yet.</div>
-              </div>
-            </div>
-
-            <div class="pnl-export-bar" aria-label="Export trade ledger and performance report">
-              <button type="button" id="export-csv-btn" class="btn btn-outline btn-xs">Export CSV</button>
-              <button type="button" id="export-report-btn" class="btn btn-teal btn-xs">P&amp;L Report (.txt)</button>
-            </div>
-          </section>
-
-          <!-- 30-Day Volatility Heatmap Visual (Full-Width Bottom Row of Analytics Grid) -->
-          <section id="volatility-heatmap-panel" class="panel volatility-heatmap-panel" aria-label="30-day portfolio volatility heatmap">
-            <div class="panel-heading vol-heatmap-heading">
-              <div>
-                <p class="eyebrow">30-DAY RISK PROFILE · DAILY STANDARD DEVIATION</p>
-                <h3>Volatility Heatmap</h3>
-              </div>
-              <div class="vol-heatmap-summary-pills">
-                <span class="vol-heatmap-kpi">Peak σ: <strong id="vol-heatmap-peak">0.00%</strong></span>
-                <span class="vol-heatmap-kpi">30D Avg σ: <strong id="vol-heatmap-avg">0.00%</strong></span>
-                <span class="vol-heatmap-kpi">High-Risk Days: <strong id="vol-heatmap-high-days" class="positive">0/30</strong></span>
-              </div>
-            </div>
-
-            <div class="vol-heatmap-legend-row" aria-label="Volatility risk scale">
-              <span class="vol-heatmap-legend-label">DAILY σ RISK SCALE</span>
-              <div class="vol-heatmap-legend-swatches">
-                <span class="vol-heat-legend-item"><i class="vol-heat-swatch tone-flat" aria-hidden="true"></i>Flat (0%)</span>
-                <span class="vol-heat-legend-item"><i class="vol-heat-swatch tone-low" aria-hidden="true"></i>Low (&lt;1.2%)</span>
-                <span class="vol-heat-legend-item"><i class="vol-heat-swatch tone-moderate" aria-hidden="true"></i>Moderate (1.2–2.5%)</span>
-                <span class="vol-heat-legend-item"><i class="vol-heat-swatch tone-elevated" aria-hidden="true"></i>Elevated (2.5–4.5%)</span>
-                <span class="vol-heat-legend-item"><i class="vol-heat-swatch tone-high" aria-hidden="true"></i>High (&ge;4.5%)</span>
-              </div>
-            </div>
-
-            <div id="volatility-heatmap-grid" class="vol-heatmap-grid" role="list" aria-label="Last 30 days daily volatility tiles"></div>
-
-            <div id="vol-heatmap-inspector" class="vol-heatmap-inspector tone-flat" aria-live="polite">
-              <div class="vol-heatmap-inspector-left">
-                <span id="vol-heatmap-insp-tier" class="vol-tier-pill low">FLAT</span>
-                <strong id="vol-heatmap-insp-date">Select a day tile</strong>
-                <span id="vol-heatmap-insp-iso" class="vol-heatmap-insp-iso">Hover or click any day to inspect daily risk</span>
-              </div>
-              <div class="vol-heatmap-inspector-metrics">
-                <span>Daily σ: <strong id="vol-heatmap-insp-sigma">0.00%/day</strong></span>
-                <span>Day Ret: <strong id="vol-heatmap-insp-ret">0.00%</strong></span>
-                <span>Risk Score: <strong id="vol-heatmap-insp-score">0/100</strong></span>
-                <span>Equity: <strong id="vol-heatmap-insp-val">$100,000.00</strong></span>
-              </div>
-            </div>
-          </section>
-
-          <!-- Asset Correlation Heatmap (Full-Width Row) -->
-          <section id="correlation-heatmap-panel" class="panel correlation-heatmap-panel" aria-label="Asset correlation matrix heatmap">
-            <div class="panel-heading vol-heatmap-heading">
-              <div>
-                <p class="eyebrow">CROSS-ASSET CO-MOVEMENT · PEARSON MATRIX</p>
-                <h3>Asset Correlation Heatmap</h3>
-              </div>
-              <div class="vol-heatmap-summary-pills">
-                <span class="vol-heatmap-kpi">Diversification: <strong id="corr-div-score" class="positive">0/100</strong></span>
-                <span class="vol-heatmap-kpi">Avg Corr: <strong id="corr-avg-val">0.00</strong></span>
-                <span class="vol-heatmap-kpi">Highest: <strong id="corr-high-pair">—</strong></span>
-                <span class="vol-heatmap-kpi">Best Hedge: <strong id="corr-low-pair">—</strong></span>
-              </div>
-            </div>
-            <div id="correlation-matrix-grid" class="corr-matrix-wrap" aria-label="Asset correlation matrix grid"></div>
-            <div id="corr-pair-inspector" class="corr-pair-inspector" aria-live="polite">
-              Hover or click any pair cell to inspect Pearson correlation (−1.00 hedge to +1.00 lockstep).
-            </div>
-          </section>
-
-          <!-- DCA & Trailing Stop Strategy Simulator + Cloud Sync (Two-Column Row) -->
-          <section id="dca-simulator-panel" class="panel dca-simulator-panel" aria-label="DCA and trailing stop strategy simulator">
-            <div class="panel-heading">
-              <div>
-                <p class="eyebrow">AUTOMATED RULES BACKTESTER</p>
-                <h3>DCA &amp; Trailing Stop Simulator</h3>
-              </div>
-              <span id="dca-alpha-pill" class="trend-pill up">Alpha +0.00%</span>
-            </div>
-
-            <div class="dca-controls-grid">
-              <div>
-                <label for="dca-coin">ASSET</label>
-                <select id="dca-coin"></select>
-              </div>
-              <div>
-                <label for="dca-amount">DCA AMOUNT (USD)</label>
-                <input id="dca-amount" type="number" min="10" max="50000" step="10" value="250">
-              </div>
-              <div>
-                <label for="dca-cadence">CADENCE</label>
-                <select id="dca-cadence">
-                  <option value="1">Daily (1D)</option>
-                  <option value="3">Every 3D</option>
-                  <option value="7" selected>Weekly (7D)</option>
-                  <option value="14">Bi-Weekly (14D)</option>
-                </select>
-              </div>
-              <div>
-                <label for="dca-trail-pct">TRAILING STOP %</label>
-                <input id="dca-trail-pct" type="number" min="1" max="50" step="0.5" value="8">
-              </div>
-              <div>
-                <label for="dca-tp-pct">TAKE PROFIT %</label>
-                <input id="dca-tp-pct" type="number" min="2" max="300" step="1" value="25">
-              </div>
-              <div class="dca-save-wrap">
-                <button type="button" id="dca-save-rule-btn" class="btn btn-gold btn-sm">Save Rule</button>
-              </div>
-            </div>
-
-            <div class="dca-results-grid">
-              <div class="dca-kpi-box">
-                <span>TOTAL DEPLOYED</span>
-                <strong id="dca-invested-val">$0.00</strong>
-                <small id="dca-triggers-meta">0 buys · 0 trail stops · 0 TP</small>
-              </div>
-              <div class="dca-kpi-box highlight">
-                <span>DCA + TRAILING STOP</span>
-                <strong id="dca-strategy-val">$0.00</strong>
-                <small id="dca-strategy-roi" class="positive">+0.00% ROI</small>
-              </div>
-              <div class="dca-kpi-box">
-                <span>PLAIN DCA BENCHMARK</span>
-                <strong id="dca-bench-val">$0.00</strong>
-                <small id="dca-bench-roi">+0.00% ROI</small>
-              </div>
-            </div>
-
-            <div id="dca-saved-rules-list" class="dca-saved-rules"></div>
-          </section>
-
-          <section id="cloud-sync-panel" class="panel cloud-sync-panel" aria-label="Cloud sync between Android and Web">
-            <div class="panel-heading">
-              <div>
-                <p class="eyebrow">ANDROID ↔ DESKTOP CONTINUITY</p>
-                <h3>Cloud Portfolio Sync</h3>
-              </div>
-              <span id="cloud-sync-badge" class="venue-pill live">FIRESTORE READY</span>
-            </div>
-
-            <p id="cloud-sync-project-meta" class="cloud-sync-meta">
-              Provisioned Firebase Firestore project <code>gen-lang-client-0651956804</code> (DB <code>ai-studio-android-lg-094ea793-65d7-4a4f-b1f4-62d68fe697df</code>) syncs paper equity, trades, price alerts, volatility threshold, and DCA rules with the LG Digital Android app.
-            </p>
-
-            <div id="cloud-sync-summary-grid" class="cloud-sync-summary"></div>
-
-            <div class="cloud-sync-actions">
-              <button type="button" id="cloud-sync-copy-btn" class="btn btn-teal btn-xs">Copy Sync Snapshot</button>
-              <button type="button" id="cloud-sync-export-btn" class="btn btn-outline btn-xs">Download Sync JSON</button>
-              <button type="button" id="cloud-sync-import-btn" class="btn btn-gold btn-xs">Import Sync JSON</button>
-              <input id="cloud-sync-file-input" type="file" accept="application/json" hidden>
-            </div>
-
-            <details class="cloud-rest-details">
-              <summary>Direct Firebase Firestore REST Sync (Signed-in Google UID + Token)</summary>
-              <div class="cloud-rest-form">
-                <input id="cloud-uid-input" type="text" placeholder="Firebase User UID (from Android Cloud Sync card)" autocomplete="off">
-                <input id="cloud-token-input" type="password" placeholder="Firebase ID Token (Bearer)" autocomplete="off">
-                <div class="cloud-rest-btns">
-                  <button type="button" id="cloud-rest-push-btn" class="btn btn-teal btn-xs">Push to Firestore</button>
-                  <button type="button" id="cloud-rest-pull-btn" class="btn btn-outline btn-xs">Pull from Firestore</button>
-                </div>
-              </div>
-            </details>
-
-            <p id="cloud-sync-status-msg" class="cloud-sync-status" role="status" aria-live="polite"></p>
-          </section>
-
-          <section id="web-ai-chat-panel" class="panel web-ai-chat-panel" aria-label="Web AI Chat with Firebase App Check">
-            <div class="panel-heading">
-              <div>
-                <p class="eyebrow">FIREBASE AI LOGIC · APP CHECK ENFORCED</p>
-                <h3>Web AI Chat</h3>
-              </div>
-              <span id="web-ai-badge" class="venue-pill">CONNECTING…</span>
-            </div>
-            <p class="cloud-sync-meta">
-              Uses the official Firebase Web App Check SDK (reCAPTCHA Enterprise) and Firebase AI Logic — the same enforcement path as Android AI Chat. This is a live model response, not Firestore sync.
-            </p>
-            <div id="web-ai-transcript" class="web-ai-transcript" aria-live="polite"></div>
-            <form id="web-ai-form" class="web-ai-form">
-              <label class="sr-only" for="web-ai-input">Ask the LG Digital trading copilot</label>
-              <textarea id="web-ai-input" rows="3" maxlength="4000" placeholder="Ask about portfolio risk, position sizing, or mining desk research…" required></textarea>
-              <div class="web-ai-actions">
-                <button type="submit" id="web-ai-send-btn" class="btn btn-gold btn-sm">Send AI Chat</button>
-                <button type="button" id="web-ai-clear-btn" class="btn btn-ghost btn-sm">Clear</button>
-              </div>
-            </form>
-            <p id="web-ai-status" class="cloud-sync-status" role="status" aria-live="polite"></p>
-          </section>
-        </div>
-
-        <!-- Markets Table & Order Ticket -->
-        <div class="desk-layout">
-          <section class="panel markets">
-            <div class="panel-heading">
-              <div>
-                <p class="eyebrow">PUBLIC MARKET DATA</p>
-                <h3>Live Crypto Prices</h3>
-              </div>
-              <button type="button" id="refresh" class="btn btn-ghost btn-sm">Refresh</button>
-            </div>
-
-            <div class="exchange-feed-bar">
-              <div class="exchange-source-group" role="group" aria-label="Price feed source">
-                <button type="button" class="exchange-source-btn active" data-feed-source="aggregated" aria-pressed="true">Aggregated</button>
-                <button type="button" class="exchange-source-btn" data-feed-source="coinbase" aria-pressed="false">Coinbase</button>
-                <button type="button" class="exchange-source-btn" data-feed-source="coingecko" aria-pressed="false">CoinGecko</button>
-              </div>
-              <div class="exchange-status-badges">
-                <span id="venue-coinbase-status" class="venue-pill">Coinbase: Syncing</span>
-              </div>
-            </div>
-
-            <p id="market-error" class="error" role="status" hidden></p>
-
-            <div class="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>ASSET</th>
-                    <th>PRICE (USD)</th>
-                    <th>24H</th>
-                    <th>COINBASE QUOTE</th>
-                    <th id="holdings-col-header">PAPER HOLDINGS</th>
-                    <th>ALERTS</th>
-                  </tr>
-                </thead>
-                <tbody id="market-list">
-                  <tr><td colspan="6">Loading live prices…</td></tr>
-                </tbody>
-              </table>
-            </div>
-            <p class="footnote">Public market-data sources include Coinbase Exchange and CoinGecko. A data feed does not mean the app supports placing trades on that venue.</p>
-          </section>
-
-          <section id="order-ticket-panel" class="panel ticket">
-            <div class="panel-heading">
-              <div>
-                <p id="ticket-eyebrow" class="eyebrow">SIMULATED EXECUTION</p>
-                <h3 id="ticket-title">Paper Order Ticket</h3>
-              </div>
-            </div>
-
-            <form id="trade-form">
-              <label for="coin">Asset</label>
-              <select id="coin" required disabled>
-                <option>Waiting for prices</option>
-              </select>
-
-              <label for="side">Order Side</label>
-              <select id="side">
-                <option value="BUY">Buy</option>
-                <option value="SELL">Sell</option>
-              </select>
-
-              <label for="amount">Amount in USD</label>
-              <div class="input-wrap">
-                <span>$</span>
-                <input id="amount" type="number" min="1" max="1000000" step="0.01" placeholder="250.00" required>
-              </div>
-
-              <button id="submit" class="btn btn-gold btn-block" type="submit" disabled>Place Paper Order</button>
-              <p id="trade-message" role="status" aria-live="polite"></p>
-            </form>
-
-            <p id="ticket-footnote" class="footnote">Paper balances &amp; trades stay locally in your browser. No real funds or exchange accounts are touched.</p>
-          </section>
-        </div>
-
-        <!-- Price Alerts Panel -->
-        <section id="price-alerts-panel" class="panel alerts-panel" aria-label="Custom price alerts">
-          <div class="panel-heading alerts-heading">
-            <div>
-              <p class="eyebrow">AUTOMATED PRICE TRIGGERS</p>
-              <h3>Price Alerts</h3>
-            </div>
-            <div class="alerts-heading-actions">
-              <span id="alerts-active-badge" class="venue-pill live">0 ACTIVE</span>
-              <button type="button" id="clear-triggered-alerts-btn" class="btn btn-outline btn-xs" hidden>Clear Triggered</button>
-            </div>
-          </div>
-
-          <form id="alert-form" class="alert-form">
-            <div class="alert-field">
-              <label for="alert-coin">
-                <span>Asset</span>
-                <span id="alert-current-price" class="alert-spot-hint">Spot: —</span>
-              </label>
-              <select id="alert-coin" disabled></select>
-            </div>
-
-            <div class="alert-field">
-              <label for="alert-direction">Condition</label>
-              <select id="alert-direction">
-                <option value="ABOVE">Rises above (&ge;)</option>
-                <option value="BELOW">Drops below (&le;)</option>
-              </select>
-            </div>
-
-            <div class="alert-field">
-              <label for="alert-target">Target Price (USD)</label>
-              <div class="input-wrap">
-                <span>$</span>
-                <input id="alert-target" type="number" min="0.000001" step="any" placeholder="0.00" required disabled>
-              </div>
-            </div>
-
-            <div class="alert-submit-wrap">
-              <button type="submit" id="alert-submit" class="btn btn-teal btn-block" disabled>Arm Alert</button>
-            </div>
-          </form>
-
-          <div class="alert-quick-offsets" aria-label="Quick target percentage offsets">
-            <span>Quick offset:</span>
-            <button type="button" class="preset-chip" data-alert-offset="-5">-5%</button>
-            <button type="button" class="preset-chip" data-alert-offset="-2">-2%</button>
-            <button type="button" class="preset-chip" data-alert-offset="2">+2%</button>
-            <button type="button" class="preset-chip" data-alert-offset="5">+5%</button>
-            <button type="button" class="preset-chip" data-alert-offset="10">+10%</button>
-          </div>
-
-          <p id="alert-message" class="alert-message" role="status" aria-live="polite" hidden></p>
-          <div id="alerts-list" class="alerts-list"></div>
-        </section>
-
-        <!-- Order Execution History Ledger -->
-        <section class="panel history">
-          <div class="panel-heading">
-            <div>
-              <p id="history-eyebrow" class="eyebrow">SIMULATION LEDGER</p>
-              <h3 id="history-title">Recent Paper Orders</h3>
-              <p class="history-click-hint">Click any order row to inspect execution RSI (14), 24H volume, venue quotes, and pre-fill price sparkline.</p>
-            </div>
-            <button type="button" id="reset" class="btn btn-ghost btn-sm">Reset $100k Account</button>
-          </div>
-
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>TIME</th>
-                  <th>ORDER</th>
-                  <th>AMOUNT</th>
-                  <th>FILL PRICE</th>
-                  <th>TREND &amp; CONDITIONS</th>
-                </tr>
-              </thead>
-              <tbody id="orders"></tbody>
-            </table>
-          </div>
-        </section>
-      </div>
-    </section>
-
-    <!-- Memberships Section -->
-    <section id="memberships" class="section section-alt">
-      <div class="container">
-        <div class="section-header">
-          <p class="eyebrow">PRO TRADER &amp; ELITE DESK ACCESS</p>
-          <h2>Upgrade your LG Digital edge</h2>
-          <p class="section-sub">Unlock whole-exchange profit scanning, unlimited backtesting, AI Quant Copilot, and VIP multi-rig fleet tools across Android and web.</p>
-
-          <div class="billing-controls">
-            <div class="billing-toggle" role="group" aria-label="Membership billing cycle">
-              <button type="button" class="bill-btn active" data-billing="annual">Annual <span class="save-chip">SAVE 20%</span></button>
-              <button type="button" class="bill-btn" data-billing="monthly">Monthly</button>
-            </div>
-          </div>
-        </div>
-
-        <div id="membership-grid" class="membership-grid"></div>
-        <div id="founder-pass-slot" class="founder-pass-slot"></div>
-
-        <div class="membership-banner">
-          <div>
-            <strong>Instant Activation Across Android &amp; Desktop</strong>
-            <p>Memberships sync via your verified receipt email and support Visa, Mastercard, Apple Pay, Google Pay, or BTC/USDC checkout at <code>lg-digital.ca</code>.</p>
-          </div>
-          <a href="#live-desk" class="btn btn-teal btn-sm">Try Paper Desk Free</a>
-        </div>
-      </div>
-    </section>
-
-    <!-- 1-on-1 Paid Setup & Onboarding Calls (Concierge Desk) -->
-    <section id="concierge" class="section">
-      <div class="container">
-        <div class="section-header">
-          <p class="eyebrow">HANDS-ON HUMAN ONBOARDING · LIVE SCREEN-SHARE SESSIONS</p>
-          <h2>1-on-1 Paid Setup &amp; Onboarding Calls</h2>
-          <p class="section-sub">Want an operator to walk you through exchange API keys, risk guards, CSV crypto tax exports, or 240V ASIC rig planning live? Book a private 1-on-1 video session directly with the LG Digital desk.</p>
-        </div>
-
-        <div id="concierge-grid" class="membership-grid concierge-grid"></div>
-
-        <div class="membership-banner concierge-banner">
-          <div>
-            <strong>100% Non-Custodial Security Guarantee</strong>
-            <p>During every 1-on-1 session you stay in full control of your screen and accounts. We <strong>never</strong> ask for exchange passwords, 2FA codes, seed phrases, or withdrawal permissions. Running a trading group or mining operation? Explore <a href="/enterprise">White-Label &amp; Team Licensing &rarr;</a></p>
-          </div>
-          <a href="/enterprise" class="btn btn-outline btn-sm">White-Label &amp; Teams</a>
-        </div>
-      </div>
-    </section>
-
-    <!-- ASIC Miner Hardware Store -->
-    <section id="miner-store" class="section">
-      <div class="container">
-        <div class="store-visual-banner">
-          <div class="section-header">
-            <p class="eyebrow">VERIFIED CANADIAN &amp; US HARDWARE FULFILLMENT</p>
-            <h2>LG Digital ASIC Miner Store</h2>
-            <p class="section-sub">Real-time profitability estimates powered by live spot prices and your local electricity rate. Free insured CA/US shipping on hardware orders over <strong id="free-ship-threshold">$3,500</strong>.</p>
-          </div>
-          <figure class="store-banner-art">
-            <img src="/assets/brand-art/mining-racks.webp" alt="LG Digital ASIC mining hardware racks lit in turquoise" width="1376" height="768" loading="lazy" decoding="async">
-          </figure>
-        </div>
-
-        <div class="power-bar">
-          <div class="power-bar-info">
-            <span class="power-label">LIVE PROFITABILITY CALCULATOR</span>
-            <strong>Power Rate: <span id="kwh-display">$0.08/kWh</span></strong>
-            <small id="miner-price-source">Connecting to live spot prices…</small>
-          </div>
-
-          <div class="power-controls">
-            <input id="kwh-slider" type="range" min="0.03" max="0.25" step="0.01" value="0.08" aria-label="Electricity cost per kilowatt hour">
-            <div class="kwh-presets">
-              <button type="button" class="preset-chip" data-kwh="0.05">$0.05 Hydro</button>
-              <button type="button" class="preset-chip active" data-kwh="0.08">$0.08 Hosting</button>
-              <button type="button" class="preset-chip" data-kwh="0.12">$0.12 Home CA</button>
-              <button type="button" class="preset-chip" data-kwh="0.18">$0.18 Peak</button>
-            </div>
-          </div>
-        </div>
-
-        <div class="store-toolbar">
-          <div id="miner-categories" class="category-pills" role="group" aria-label="Hardware categories"></div>
-          <div class="store-search-sort">
-            <input id="miner-search" type="search" placeholder="Search S21, Kaspa, Scrypt, Bitaxe…" aria-label="Search miners">
-            <select id="miner-sort" aria-label="Sort miners">
-              <option value="featured">Sort: Featured</option>
-              <option value="profit-desc">Sort: Highest Daily Net</option>
-              <option value="price-asc">Sort: Price Low → High</option>
-              <option value="price-desc">Sort: Price High → Low</option>
-            </select>
-          </div>
-        </div>
-
-        <div id="miner-grid" class="miner-grid"></div>
-
-        <div class="store-trust-strip">
-          <div>
-            <strong>Insured Canada &amp; USA Logistics</strong>
-            <span>Pre-inspected units shipped with tracking, customs documentation, and optional Canadian warehouse pickup.</span>
-          </div>
-          <div>
-            <strong>BTC &amp; USDC QR Settlement</strong>
-            <span>Lock a 15-minute live spot crypto quote directly in checkout with instant BIP-21 / EIP-681 QR generation.</span>
-          </div>
-          <div>
-            <strong>Direct Operator Support</strong>
-            <span>Pool setup, 240V PDU guidance, and firmware tuning from our desk at lyle.gough@lg-digital.ca.</span>
-          </div>
-        </div>
-
-        <div id="mining-partners" class="affiliate-hub-panel" data-mining-hub="compact"></div>
-      </div>
-    </section>
-
-    <!-- Free Paper-to-Live Risk Checklist Email Lead-Capture Funnel -->
-    <section id="checklist" class="section">
-      <div class="container">
-        <div data-lead-funnel="full"></div>
-      </div>
-    </section>
-
-    <!-- FAQ -->
-    <section id="faq" class="section section-alt">
-      <div class="container faq-container">
-        <div class="section-header">
-          <p class="eyebrow">QUESTIONS &amp; TRANSPARENCY</p>
-          <h2>Frequently Asked Questions</h2>
-        </div>
-
-        <div class="faq-list">
-          <details class="faq-item" open>
-            <summary>How do the RSI (14) overlay and 30-Day Volatility Heatmap work?</summary>
-            <p>The Portfolio Value chart computes a 14-period Wilder RSI over your active equity history to highlight overbought (&ge;70) and oversold (&le;30) conditions. Below it, the 30-Day Volatility Heatmap evaluates rolling daily return standard deviation (σ) for each of the last 30 days, allowing you to click any tile for animated inspection.</p>
-          </details>
-          <details class="faq-item">
-            <summary>Are paper trades simulated or executed on real exchanges?</summary>
-            <p>The public desk uses a simulated portfolio in your browser and cannot place real orders.</p>
-          </details>
-          <details class="faq-item">
-            <summary>Can I pay for ASIC miners with Bitcoin or USDC?</summary>
-            <p>Yes. Add hardware to your cart and select Pay with Crypto (BTC / USDC) to generate a live 15-minute rate-locked settlement QR code alongside an official LGD- invoice reference.</p>
-          </details>
+            <h3>FAQ &amp; Free Risk Checklist</h3>
+            <p>Plain-English answers on Paper Mode, RSI/Volatility telemetry, crypto checkout, and the Paper-to-Live checklist.</p>
+            <span class="home-dir-link">Open FAQ &rarr;</span>
+          </a>
         </div>
       </div>
     </section>
@@ -1415,7 +277,7 @@
     <div class="container">
       <div class="footer-grid">
         <div class="footer-brand">
-          <a href="#top" class="brand">
+          <a href="/" class="brand">
             <img src="/assets/android/lg_digital_emblem.png" alt="LG Digital emblem" width="40" height="40" class="brand-emblem">
             <span class="brand-text">
               <strong>LG DIGITAL</strong>
@@ -1425,40 +287,41 @@
           <p>Quantitative crypto analytics, risk telemetry, paper &amp; live execution desk, and verified ASIC hardware for Canadian and North American operators.</p>
           <div class="social-row">
             <a href="mailto:lyle.gough@lg-digital.ca">lyle.gough@lg-digital.ca</a>
-            <a href="#live-desk">Owner Desk</a>
-            <a href="#miner-store">Hardware Catalog</a>
+            <a href="/trading-desk">Paper Desk</a>
+            <a href="/miner-store">Hardware Catalog</a>
           </div>
         </div>
 
         <div class="footer-col">
           <h4>Platform</h4>
-          <a href="#features">App Features</a>
-          <a href="#live-desk">Portfolio &amp; RSI Chart</a>
-          <a href="#volatility-heatmap-panel">30D Volatility Heatmap</a>
-          <a href="#price-alerts-panel">Price Alerts</a>
+          <a href="/download">Android Availability</a>
+          <a href="/features">App Features</a>
+          <a href="/trading-desk">Portfolio &amp; RSI Chart</a>
+          <a href="/trading-desk#volatility-heatmap-panel">30D Volatility Heatmap</a>
+          <a href="/trading-desk#price-alerts-panel">Price Alerts</a>
         </div>
 
         <div class="footer-col">
           <h4>Miner Store</h4>
-          <a href="#miner-store" data-jump-cat="sha256">Bitcoin SHA-256</a>
-          <a href="#miner-store" data-jump-cat="kheavyhash">Kaspa kHeavyHash</a>
-          <a href="#miner-store" data-jump-cat="scrypt">Scrypt LTC / DOGE</a>
-          <a href="#miner-store" data-jump-cat="home">Home / Silent Miners</a>
+          <a href="/miner-store?cat=sha256">Bitcoin SHA-256</a>
+          <a href="/miner-store?cat=kheavyhash">Kaspa kHeavyHash</a>
+          <a href="/miner-store?cat=scrypt">Scrypt LTC / DOGE</a>
+          <a href="/miner-store?cat=home">Home / Silent Miners</a>
         </div>
 
         <div class="footer-col">
           <h4>Account &amp; Support</h4>
-          <a href="/how-it-works">Short Video Guides</a>
+          <a href="/videos">Short Video Guides</a>
+          <a href="/how-it-works">Full Quick Start Guide</a>
           <a href="/tools">Free Crypto Calculators</a>
           <a href="/hashrate-lab">NiceHash Mining Profit Optimizing Toolkit</a>
           <a href="/links">Official Bio Links Hub</a>
-          <a href="#memberships">Pro &amp; Elite Plans</a>
-          <a href="#concierge">1-on-1 Setup Calls</a>
+          <a href="/memberships">Pro &amp; Elite Plans</a>
+          <a href="/concierge">1-on-1 Setup Calls</a>
           <a href="/enterprise">White-Label &amp; Teams</a>
           <a href="/partners">Partner With Us</a>
-          <a href="#checklist">Free Risk Checklist</a>
+          <a href="/faq">FAQ &amp; Risk Checklist</a>
           <a href="/owner">Owner Analytics</a>
-          <a href="#faq">FAQ</a>
           <a href="/privacy">Privacy Policy</a>
           <a href="/terms">Terms &amp; Risk</a>
           <a href="/delete-account">Delete Account</a>
@@ -1549,7 +412,6 @@
             <option value="etransfer">Canadian Interac e-Transfer / Wire Invoice</option>
           </select>
 
-          <!-- Live Crypto Payment QR Panel -->
           <div id="crypto-pay-panel" class="crypto-pay-panel" hidden>
             <div class="crypto-pay-head">
               <div>
@@ -1628,162 +490,6 @@
           <a id="confirm-mailto-link" href="#" class="btn btn-gold btn-sm">Email Order to LG Digital</a>
           <button type="button" id="download-receipt-btn" class="btn btn-ghost btn-sm">Download Receipt (.txt)</button>
         </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Hardware Specs Modal -->
-  <div id="specs-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="specs-title" hidden>
-    <div class="modal-card modal-sm">
-      <div class="modal-header">
-        <div>
-          <p id="specs-brand" class="eyebrow">HARDWARE SPECS</p>
-          <h3 id="specs-title">Miner Specification</h3>
-        </div>
-        <button type="button" id="close-specs-btn" class="icon-close" aria-label="Close specs">&times;</button>
-      </div>
-      <div id="specs-body" class="specs-body"></div>
-      <div class="specs-footer">
-        <strong id="specs-price" class="specs-price">$0</strong>
-        <button type="button" id="specs-add-btn" class="btn btn-gold btn-sm">Add to Cart</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Portfolio Rebalance Modal -->
-  <div id="rebalance-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="rebalance-modal-title" hidden>
-    <div class="modal-card modal-lg">
-      <div class="modal-header">
-        <div>
-          <p class="eyebrow">PORTFOLIO ALLOCATION ENGINE</p>
-          <h3 id="rebalance-modal-title">Rebalance Portfolio</h3>
-        </div>
-        <button type="button" id="close-rebalance-btn" class="icon-close" aria-label="Close rebalance modal">&times;</button>
-      </div>
-
-      <div class="rebalance-body">
-        <div class="rebalance-status-bar">
-          <div><span>TOTAL PORTFOLIO</span><strong id="rebalance-total-val">$0.00</strong></div>
-          <div><span>TARGET ALLOCATED</span><strong id="rebalance-alloc-pct">0.0%</strong></div>
-          <div><span>TARGET CASH</span><strong id="rebalance-cash-pct">100.0%</strong></div>
-        </div>
-
-        <p id="rebalance-error" class="error" role="alert" hidden></p>
-
-        <div class="rebalance-presets" role="group" aria-label="Target allocation presets">
-          <button type="button" class="preset-chip" data-rebalance-preset="current">Current Weights</button>
-          <button type="button" class="preset-chip" data-rebalance-preset="core">Core 60/30/10</button>
-          <button type="button" class="preset-chip" data-rebalance-preset="equal">Equal Weight</button>
-          <button type="button" class="preset-chip" data-rebalance-preset="cash">100% Cash</button>
-        </div>
-
-        <div id="rebalance-rows" class="rebalance-rows"></div>
-
-        <div class="rebalance-orders-section">
-          <div class="rebalance-orders-header">
-            <h4>Generated Rebalance Orders</h4>
-            <span id="rebalance-order-count" class="chart-feed-tag">0 ORDERS</span>
-          </div>
-          <div id="rebalance-orders-list" class="rebalance-orders-list"></div>
-        </div>
-      </div>
-
-      <div class="rebalance-footer">
-        <button type="button" id="cancel-rebalance-btn" class="btn btn-ghost btn-sm">Cancel</button>
-        <button type="button" id="execute-rebalance-btn" class="btn btn-gold btn-sm" disabled>Execute Rebalance Orders</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Order Execution Market Conditions Modal -->
-  <div id="order-detail-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="order-modal-title" hidden>
-    <div class="modal-card modal-lg">
-      <div class="modal-header">
-        <div>
-          <p class="eyebrow">ORDER EXECUTION TELEMETRY</p>
-          <h3 id="order-modal-title">Order Details</h3>
-          <p id="order-modal-sub" class="order-modal-sub"></p>
-        </div>
-        <button type="button" id="close-order-detail-btn" class="icon-close" aria-label="Close order details">&times;</button>
-      </div>
-
-      <div class="order-detail-body">
-        <div class="order-kpi-grid">
-          <div class="order-kpi-card">
-            <span>FILL PRICE</span>
-            <strong id="order-modal-price">$0.00</strong>
-            <small id="order-modal-drift">—</small>
-          </div>
-
-          <div class="order-kpi-card">
-            <div class="order-kpi-head">
-              <span>RSI (14) AT FILL</span>
-              <span id="order-modal-rsi-badge" class="trend-pill">Neutral</span>
-            </div>
-            <strong id="order-modal-rsi">—</strong>
-            <div class="rsi-gauge" aria-hidden="true">
-              <div class="rsi-gauge-zones">
-                <span class="rsi-zone oversold"></span>
-                <span class="rsi-zone neutral"></span>
-                <span class="rsi-zone overbought"></span>
-              </div>
-              <span id="order-modal-rsi-marker" class="rsi-gauge-marker" style="left: 50%"></span>
-            </div>
-            <div class="rsi-scale-labels"><span>0</span><span>30</span><span>70</span><span>100</span></div>
-          </div>
-
-          <div class="order-kpi-card">
-            <span>24H MARKET VOLUME</span>
-            <strong id="order-modal-volume">—</strong>
-            <small id="order-modal-volume-sub">—</small>
-          </div>
-        </div>
-
-        <div class="order-chart-card">
-          <div class="order-chart-head">
-            <span>PRE-EXECUTION PRICE ACTION</span>
-            <span id="order-modal-trend-pill" class="trend-pill">—</span>
-          </div>
-          <div id="order-modal-chart" class="order-modal-chart"></div>
-        </div>
-
-        <div id="order-modal-grid" class="order-telemetry-grid"></div>
-      </div>
-
-      <div class="rebalance-footer">
-        <button type="button" id="order-modal-close-footer-btn" class="btn btn-ghost btn-sm">Close</button>
-        <button type="button" id="order-modal-trade-btn" class="btn btn-gold btn-sm">Trade Again</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Live Exchange Order Confirmation Modal -->
-  <div id="live-order-confirm-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="live-confirm-title" hidden>
-    <div class="modal-card live-confirm-card">
-      <div class="modal-header">
-        <div>
-          <p class="eyebrow live-danger-eyebrow">REAL EXCHANGE EXECUTION · FINAL REVIEW</p>
-          <h3 id="live-confirm-title">Confirm Live Order</h3>
-        </div>
-        <button type="button" id="close-live-confirm-btn" class="icon-close" aria-label="Close live order confirmation">&times;</button>
-      </div>
-
-      <div class="live-confirm-body">
-        <p id="live-confirm-summary" class="live-confirm-summary"></p>
-        <div id="live-confirm-list" class="live-confirm-list"></div>
-        <div id="live-confirm-cap-pill" class="live-confirm-cap-pill"></div>
-
-        <label class="live-confirm-check">
-          <input id="live-confirm-ack" type="checkbox">
-          <span>I understand this dispatches a real market order on my connected exchange account using server-signed API keys.</span>
-        </label>
-
-        <p id="live-confirm-error" class="error" role="alert" hidden></p>
-      </div>
-
-      <div class="rebalance-footer">
-        <button type="button" id="cancel-live-order-btn" class="btn btn-ghost btn-sm">Cancel</button>
-        <button type="button" id="confirm-live-order-btn" class="btn btn-crimson btn-sm" disabled>Confirm &amp; Send Live Order</button>
       </div>
     </div>
   </div>

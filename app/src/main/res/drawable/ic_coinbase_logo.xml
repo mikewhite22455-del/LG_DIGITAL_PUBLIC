@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- Coinbase Official Blue (#0052FF) Circle -->
+    <path
+        android:fillColor="#0052FF"
+        android:pathData="M24,0 A24,24 0 1,1 23.999,0 Z" />
+    <!-- Iconic Coinbase White C Ring with right-side horizontal opening -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M24,10 C16.27,10 10,16.27 10,24 C10,31.73 16.27,38 24,38 C30.48,38 35.93,33.59 37.53,27.6 L30.22,27.6 C28.94,29.88 26.64,31.4 24,31.4 C19.91,31.4 16.6,28.09 16.6,24 C16.6,19.91 19.91,16.6 24,16.6 C26.64,16.6 28.94,18.12 30.22,20.4 L37.53,20.4 C35.93,14.41 30.48,10 24,10 Z" />
+</vector>

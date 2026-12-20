@@ -92,6 +92,7 @@ private data class TopNavSubItem(
     val icon: ImageVector,
     val selected: Boolean,
     val tag: String,
+    val brandLogo: PartnerBrand? = null,
     val onClick: () -> Unit
 )
 
@@ -258,6 +259,7 @@ fun GroupedTopTabsDropdownMenu(
                         icon = Icons.Filled.Bolt,
                         selected = isNiceHashActive,
                         tag = "dropdown_tab_adaptive_miner",
+                        brandLogo = PartnerBrand.NICEHASH,
                         onClick = onSelectNiceHash
                     )
                 )
@@ -538,12 +540,19 @@ fun GroupedTopTabsDropdownMenu(
                                     )
                             )
 
-                            Icon(
-                                imageVector = item.icon,
-                                contentDescription = null,
-                                tint = if (item.selected) LgColors.Gold else LgColors.Turquoise.copy(alpha = 0.85f),
-                                modifier = Modifier.size(16.dp)
-                            )
+                            if (item.brandLogo != null) {
+                                PartnerBrandLogo(
+                                    brand = item.brandLogo,
+                                    size = 18.dp
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = item.icon,
+                                    contentDescription = null,
+                                    tint = if (item.selected) LgColors.Gold else LgColors.Turquoise.copy(alpha = 0.85f),
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
 
                             Text(
                                 text = item.label,

@@ -1,0 +1,1104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#020A0D">
+  <meta name="description" content="LG DIGITAL Paper Trading Desk &amp; Risk Analytics — simulate crypto trades with public quotes, Historic Market Replay, RSI (14), 30-Day Volatility Heatmap, Price Alerts, and Web AI Chat.">
+  <link rel="canonical" href="https://lg-digital.ca/trading-desk">
+  <meta property="og:title" content="Paper Trading Desk &amp; Adaptive Agent | LG DIGITAL">
+  <meta property="og:description" content="Interactive Paper Mode trading desk with RSI (14), 30-Day Volatility Heatmap, DCA Simulator, Price Alerts, and Cloud Sync.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://lg-digital.ca/trading-desk">
+  <meta property="og:image" content="https://lg-digital.ca/assets/og-share-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Paper Trading Desk &amp; Adaptive Agent | LG DIGITAL">
+  <meta name="twitter:description" content="Interactive Paper Mode trading desk with RSI (14), 30-Day Volatility Heatmap, and Price Alerts.">
+  <meta name="twitter:image" content="https://lg-digital.ca/assets/og-share-card.png">
+  <title>Paper Trading Desk &amp; Adaptive Agent | LG DIGITAL</title>
+  <link rel="icon" type="image/png" href="/assets/android/lg_digital_emblem.png">
+  <link rel="stylesheet" href="/styles.css?v=20261218-pages1">
+  <script type="module" src="/app.js?v=20261218-pages1"></script>
+  <script type="module" src="/analytics.js"></script>
+</head>
+<body>
+  <canvas id="circuit-bg" class="circuit-bg" aria-hidden="true"></canvas>
+
+  <!-- Live Market Ticker Bar -->
+  <div class="ticker-bar" aria-label="Live cryptocurrency ticker">
+    <div class="ticker-inner">
+      <span class="ticker-pill"><span class="pulse-dot" aria-hidden="true"></span>LIVE SPOT</span>
+      <div id="ticker-track" class="ticker-track">
+        <span class="ticker-loading">Connecting to live spot feeds…</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sticky Topbar -->
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="/" class="brand" aria-label="LG Digital home">
+        <img src="/assets/android/lg_digital_emblem.png" alt="LG Digital emblem" width="44" height="44" class="brand-emblem">
+        <span class="brand-text">
+          <strong>LG DIGITAL</strong>
+          <small>ANDROID COMMAND</small>
+        </span>
+      </a>
+
+      <nav class="main-nav" aria-label="Primary navigation">
+        <a href="/">Home</a>
+        <a href="/features">App Features</a>
+        <a href="/videos">Video Guides</a>
+        <a href="/trading-desk" class="active-nav" aria-current="page">Trading Desk</a>
+        <a href="/tools">Free Calculators</a>
+        <a href="/hashrate-lab">Adaptive Miner</a>
+        <a href="/memberships">Memberships</a>
+        <a href="/concierge">1-on-1 Setup</a>
+        <a href="/miner-store">Miner Store</a>
+        <a href="/faq">FAQ</a>
+      </nav>
+
+      <div class="nav-actions">
+        <div class="currency-switch" role="group" aria-label="Display currency">
+          <button type="button" class="curr-btn active" data-currency="USD">USD</button>
+          <button type="button" class="curr-btn" data-currency="CAD">CAD</button>
+        </div>
+
+        <button type="button" id="open-cart-btn" class="cart-btn" aria-label="Open shopping cart">
+          <span>Cart</span>
+          <span id="cart-badge" class="cart-badge">0</span>
+        </button>
+
+        <a href="/download" class="btn btn-gold btn-sm nav-cta">Android availability</a>
+        <a href="/trading-desk" class="btn btn-teal btn-sm nav-cta active-nav" aria-current="page">Launch Desk</a>
+
+        <button type="button" id="mobile-menu-btn" class="mobile-menu-btn" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="mobile-drawer">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <nav id="mobile-drawer" class="mobile-drawer" aria-label="Mobile navigation" hidden>
+      <a href="/">Home</a>
+      <a href="/download">Android availability</a>
+      <a href="/features">App Features</a>
+      <a href="/videos">Short Video Guides</a>
+      <a href="/trading-desk" class="active-nav" aria-current="page">Trading Desk &amp; Adaptive Agent</a>
+      <a href="/tools">Free Risk, CRA Tax &amp; Fee Calculators</a>
+      <a href="/hashrate-lab">Adaptive Miner · NiceHash Intelligence (CAD/USD)</a>
+      <a href="/memberships">Memberships</a>
+      <a href="/concierge">1-on-1 Paid Setup Calls</a>
+      <a href="/enterprise">White-Label &amp; Team Licensing</a>
+      <a href="/partners">Ecosystem &amp; Partner With Us</a>
+      <a href="/miner-store">ASIC Miner Store</a>
+      <a href="/how-it-works">Full Quick Start Page</a>
+      <a href="/faq">FAQ</a>
+    </nav>
+  </header>
+
+  <main id="top" class="page-main">
+    <!-- Live Paper / Historic Replay Trading Desk -->
+    <section id="live-desk" class="section">
+      <div class="container">
+        <div class="section-visual-banner">
+          <div class="section-header">
+            <p class="eyebrow">DESKTOP PAPER DESK · 2.5.24 RELEASE PREVIEW · INTERACTIVE PORTFOLIO ANALYTICS</p>
+            <h1>Paper Trading Desk &amp; Risk Analytics</h1>
+            <p class="section-sub">Switch seamlessly between Paper Trading and Historic Market Replay — complete with RSI (14) overlay, Volume by Asset, Volatility Score alerts, and the 30-Day Volatility Heatmap.</p>
+            <div class="banner-mini-visual">
+              <img src="/assets/app/img_user_advisor_robot.jpg" alt="LG Digital gold and turquoise AI Market Advisor robot" width="110" height="130" loading="lazy" decoding="async">
+              <div>
+                <strong>AI Market Advisor &amp; Live Phone Telemetry</strong>
+                <span>Tap the tabs on the interactive Android preview to inspect live Markets, exchange coverage, AI Desk, and Miners.</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="banner-phone-wrap">
+            <div class="phone-frame" aria-label="Interactive LG Digital Android App preview">
+              <div class="phone-notch"><span></span></div>
+              <div class="phone-screen">
+                <div class="phone-header">
+                  <div>
+                    <span class="phone-brand">LG DIGITAL</span>
+                    <span class="phone-sub">QUANT COMMAND · ANDROID</span>
+                  </div>
+                  <span class="phone-pill">LIVE TELEMETRY</span>
+                </div>
+
+                <div class="phone-tabs" role="tablist" aria-label="Preview screens">
+                  <button type="button" class="phone-tab active" data-preview="dashboard" role="tab" aria-selected="true">Markets</button>
+                  <button type="button" class="phone-tab" data-preview="arbitrage" role="tab" aria-selected="false">Exchanges</button>
+                  <button type="button" class="phone-tab" data-preview="advisor" role="tab" aria-selected="false">AI Desk</button>
+                  <button type="button" class="phone-tab" data-preview="miner" role="tab" aria-selected="false">Miners</button>
+                </div>
+
+                <div id="phone-stage" class="phone-stage" role="tabpanel"></div>
+
+                <div class="phone-bottom-nav" aria-hidden="true">
+                  <span class="active">Home</span>
+                  <span>Trade</span>
+                  <span>Arb</span>
+                  <span>Labs</span>
+                  <span>Miners</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Simulation / Execution Mode Bar -->
+        <div class="sim-mode-bar">
+          <div class="sim-mode-left">
+            <span class="sim-mode-label">PRACTICE MODE</span>
+            <div class="sim-toggle" role="group" aria-label="Trading desk mode">
+              <button type="button" class="sim-toggle-btn active" data-sim-mode="live" aria-pressed="true">Paper Trading</button>
+              <button type="button" class="sim-toggle-btn" data-sim-mode="historic" aria-pressed="false">Historic Replay</button>
+            </div>
+          </div>
+          <p id="sim-mode-desc" class="sim-mode-desc">Paper Mode uses simulated money. No real orders are sent.</p>
+        </div>
+
+        <!-- Live Exchange Controls Panel (visible only in Live Exchange Mode) -->
+        <div id="live-exchange-controls" class="panel live-exchange-controls" hidden>
+          <div class="live-controls-top">
+            <div class="live-venue-wrap">
+              <label for="live-venue-select">LIVE EXECUTION VENUE</label>
+              <select id="live-venue-select">
+                <option value="kraken" selected>Kraken Pro (USD Spot · Primary)</option>
+                <option value="coinbase">Coinbase Advanced (USD Spot)</option>
+              </select>
+              <div class="live-status-row">
+                <span id="live-cred-status" class="venue-pill">Checking keys…</span>
+                <small id="live-sync-meta" class="live-sync-meta">Server-side signing only · Never exposed to browser</small>
+              </div>
+            </div>
+
+            <div class="live-cap-wrap">
+              <label for="live-cap-input">PER-ORDER SAFETY CAP (USD)</label>
+              <div class="live-cap-row">
+                <div class="input-wrap live-cap-input-wrap">
+                  <span>$</span>
+                  <input id="live-cap-input" type="number" min="1" max="25000" step="1" value="100">
+                </div>
+                <div class="live-cap-presets">
+                  <button type="button" class="preset-chip" data-live-cap="25">$25</button>
+                  <button type="button" class="preset-chip active" data-live-cap="100">$100</button>
+                  <button type="button" class="preset-chip" data-live-cap="250">$250</button>
+                  <button type="button" class="preset-chip" data-live-cap="1000">$1,000</button>
+                </div>
+              </div>
+              <small class="live-sync-meta">Every real order requires explicit review and checkbox confirmation.</small>
+            </div>
+
+            <div class="live-actions-wrap">
+              <button type="button" id="live-sync-btn" class="btn btn-gold btn-sm">Sync Live Balances</button>
+              <button type="button" id="live-back-paper-btn" class="btn btn-ghost btn-sm">Switch to Paper</button>
+            </div>
+          </div>
+
+          <div id="live-setup-banner" class="live-setup-banner" hidden>
+            <div>
+              <strong id="live-setup-title">Server Credentials Required</strong>
+              <p id="live-setup-copy">Add API keys in AI Studio Secrets to enable signed live exchange execution.</p>
+            </div>
+            <code id="live-required-secrets" class="live-secrets-code">KRAKEN_API_KEY · KRAKEN_API_SECRET</code>
+          </div>
+        </div>
+
+        <!-- Historic Market Replay Controls Panel (visible only in Historic Replay Mode) -->
+        <div id="replay-controls" class="panel replay-controls" hidden>
+          <div class="replay-top-row">
+            <div class="replay-scenario-wrap">
+              <label for="replay-scenario">HISTORIC SCENARIO</label>
+              <select id="replay-scenario"></select>
+              <small id="replay-scenario-sub" class="replay-sub">Loading scenario…</small>
+            </div>
+
+            <div class="replay-clock-box">
+              <span class="replay-clock-label">REPLAY CLOCK</span>
+              <strong id="replay-date-label">—</strong>
+              <small id="replay-step-label">Day 1</small>
+            </div>
+
+            <div class="replay-transport">
+              <button type="button" id="replay-prev-btn" class="btn btn-ghost btn-sm" aria-label="Previous day">◀ Step</button>
+              <button type="button" id="replay-play-btn" class="btn btn-gold btn-sm">▶ Play</button>
+              <button type="button" id="replay-next-btn" class="btn btn-ghost btn-sm" aria-label="Next day">Step ▶</button>
+              <select id="replay-speed" class="replay-speed-select" aria-label="Replay playback speed">
+                <option value="1200">0.5×</option>
+                <option value="700" selected>1×</option>
+                <option value="350">2×</option>
+                <option value="180">4×</option>
+              </select>
+              <button type="button" id="replay-reset-btn" class="btn btn-outline btn-sm">Reset</button>
+            </div>
+          </div>
+
+          <div class="replay-scrubber-row">
+            <span id="replay-start-date">—</span>
+            <input id="replay-scrubber" type="range" min="0" max="29" value="0" aria-label="Scrub historic replay timeline">
+            <span id="replay-end-date">—</span>
+          </div>
+        </div>
+
+        <!-- Account Summary Metric Strip -->
+        <section class="summary" aria-label="Portfolio summary">
+          <div class="metric">
+            <div class="metric-top-row">
+              <span id="portfolio-label">PORTFOLIO VALUE</span>
+              <button type="button" id="open-rebalance-btn" class="btn btn-outline btn-xs">Rebalance</button>
+            </div>
+            <strong id="portfolio">—</strong>
+            <small id="portfolio-sub">Cash + current holdings</small>
+          </div>
+
+          <div class="metric">
+            <span id="cash-label">PAPER CASH</span>
+            <strong id="cash">—</strong>
+            <small id="cash-sub">Available to trade (USD)</small>
+          </div>
+
+          <div class="metric">
+            <div class="metric-top-row">
+              <span>MARKET STATUS</span>
+              <a href="#price-alerts-panel" id="jump-alerts-btn" class="btn btn-outline btn-xs">Alerts (0)</a>
+            </div>
+            <strong id="status">Connecting</strong>
+            <small id="updated">Waiting for live prices</small>
+          </div>
+        </section>
+
+        <!-- Portfolio Analytics Grid -->
+        <div class="portfolio-analytics-grid">
+          <section id="portfolio-chart-root" class="panel portfolio-chart-panel" aria-label="Portfolio value chart, RSI overlay, and trade volume"></section>
+
+          <section id="pnl-calculator-panel" class="panel pnl-panel" aria-label="Profit and loss, volatility score, and adjusted return">
+            <div class="panel-heading pnl-heading">
+              <div>
+                <p class="eyebrow">RISK &amp; PERFORMANCE</p>
+                <h3>P&amp;L &amp; Volatility</h3>
+              </div>
+              <div class="pnl-presets" role="group" aria-label="P&L range presets">
+                <button type="button" class="preset-chip" data-pnl-preset="7">7D</button>
+                <button type="button" class="preset-chip active" data-pnl-preset="30">30D</button>
+                <button type="button" class="preset-chip" data-pnl-preset="90">90D</button>
+                <button type="button" class="preset-chip" data-pnl-preset="all">ALL</button>
+              </div>
+            </div>
+
+            <div class="pnl-date-grid">
+              <div>
+                <label for="pnl-start-date">START DATE</label>
+                <input id="pnl-start-date" type="date">
+              </div>
+              <div>
+                <label for="pnl-end-date">END DATE</label>
+                <input id="pnl-end-date" type="date">
+              </div>
+            </div>
+
+            <div class="pnl-total-card">
+              <div class="metric-top-row">
+                <span>NET PROFIT &amp; LOSS</span>
+                <span id="pnl-return-badge" class="trend-pill up">▲ +0.00%</span>
+              </div>
+              <strong id="pnl-total-value">$0.00</strong>
+              <small id="pnl-range-summary">0 orders · Selected range</small>
+            </div>
+
+            <div class="pnl-split-cards">
+              <div class="pnl-mini-card">
+                <span>REALIZED P&amp;L</span>
+                <strong id="pnl-realized-value">$0.00</strong>
+                <small id="pnl-realized-sub">0 closed sells in range</small>
+              </div>
+              <div class="pnl-mini-card">
+                <span>UNREALIZED P&amp;L</span>
+                <strong id="pnl-unrealized-value">$0.00</strong>
+                <small id="pnl-unrealized-sub">Cost basis: $0.00</small>
+              </div>
+            </div>
+
+            <div class="pnl-bar-wrap">
+              <div class="pnl-bar-labels">
+                <span id="pnl-bar-realized-lbl">Realized 0%</span>
+                <span id="pnl-bar-unrealized-lbl">Unrealized 0%</span>
+              </div>
+              <div class="pnl-bar-track" aria-hidden="true">
+                <div id="pnl-bar-realized" class="pnl-bar-fill realized" style="width: 50%"></div>
+                <div id="pnl-bar-unrealized" class="pnl-bar-fill unrealized" style="width: 50%"></div>
+              </div>
+            </div>
+
+            <div id="pnl-volatility-card" class="pnl-volatility-card vol-low">
+              <div class="pnl-vol-head">
+                <span id="pnl-vol-label">VOLATILITY SCORE (30D σ)</span>
+                <span id="pnl-vol-tier" class="vol-tier-pill low">LOW</span>
+              </div>
+              <div class="pnl-vol-body">
+                <strong id="pnl-vol-score">0<small>/100</small></strong>
+                <span id="pnl-vol-detail" class="pnl-vol-detail">σ 0.00%/day · 0.0% ann.</span>
+              </div>
+              <div class="vol-meter-track" aria-hidden="true">
+                <div id="pnl-vol-meter" class="vol-meter-fill low" style="width: 0%"></div>
+                <div id="pnl-vol-threshold-mark" class="vol-threshold-mark" style="left: 65%"></div>
+              </div>
+              <div class="vol-alert-bar">
+                <label class="vol-alert-toggle">
+                  <input id="vol-alert-toggle" type="checkbox" checked>
+                  <span>Alert &gt;</span>
+                </label>
+                <span class="vol-alert-input-wrap">
+                  <input id="vol-alert-threshold" type="number" min="1" max="99" step="1" value="65" aria-label="Volatility score alert threshold">
+                  <span>/100</span>
+                </span>
+                <span id="vol-alert-status" class="vol-alert-status armed">ARMED</span>
+              </div>
+            </div>
+
+            <div id="pnl-adjusted-return-card" class="pnl-adjusted-card adj-neutral">
+              <div class="pnl-adj-head">
+                <span>ADJUSTED RETURN (P&amp;L / VOL)</span>
+                <span id="pnl-adj-tier" class="adj-tier-pill neutral">NEUTRAL</span>
+              </div>
+              <div class="pnl-adj-body">
+                <strong id="pnl-adj-value">—</strong>
+                <span id="pnl-adj-ratio" class="pnl-adj-ratio">Ret/σ —</span>
+              </div>
+              <small id="pnl-adj-sub" class="pnl-adj-sub">Requires &gt;0 volatility score (30D daily return variance)</small>
+            </div>
+
+            <div class="pnl-breakdown-section">
+              <div class="pnl-breakdown-head">
+                <h4>Asset Breakdown</h4>
+                <span id="pnl-winrate-tag" class="chart-feed-tag">WIN RATE —</span>
+              </div>
+              <div id="pnl-breakdown-list" class="pnl-breakdown-list">
+                <div class="pnl-empty">No open positions or closed trades in this date range yet.</div>
+              </div>
+            </div>
+
+            <div class="pnl-export-bar" aria-label="Export trade ledger and performance report">
+              <button type="button" id="export-csv-btn" class="btn btn-outline btn-xs">Export CSV</button>
+              <button type="button" id="export-report-btn" class="btn btn-teal btn-xs">P&amp;L Report (.txt)</button>
+            </div>
+          </section>
+
+          <section id="volatility-heatmap-panel" class="panel volatility-heatmap-panel" aria-label="30-day portfolio volatility heatmap">
+            <div class="panel-heading vol-heatmap-heading">
+              <div>
+                <p class="eyebrow">30-DAY RISK PROFILE · DAILY STANDARD DEVIATION</p>
+                <h3>Volatility Heatmap</h3>
+              </div>
+              <div class="vol-heatmap-summary-pills">
+                <span class="vol-heatmap-kpi">Peak σ: <strong id="vol-heatmap-peak">0.00%</strong></span>
+                <span class="vol-heatmap-kpi">30D Avg σ: <strong id="vol-heatmap-avg">0.00%</strong></span>
+                <span class="vol-heatmap-kpi">High-Risk Days: <strong id="vol-heatmap-high-days" class="positive">0/30</strong></span>
+              </div>
+            </div>
+
+            <div class="vol-heatmap-legend-row" aria-label="Volatility risk scale">
+              <span class="vol-heatmap-legend-label">DAILY σ RISK SCALE</span>
+              <div class="vol-heatmap-legend-swatches">
+                <span class="vol-heat-legend-item"><i class="vol-heat-swatch tone-flat" aria-hidden="true"></i>Flat (0%)</span>
+                <span class="vol-heat-legend-item"><i class="vol-heat-swatch tone-low" aria-hidden="true"></i>Low (&lt;1.2%)</span>
+                <span class="vol-heat-legend-item"><i class="vol-heat-swatch tone-moderate" aria-hidden="true"></i>Moderate (1.2–2.5%)</span>
+                <span class="vol-heat-legend-item"><i class="vol-heat-swatch tone-elevated" aria-hidden="true"></i>Elevated (2.5–4.5%)</span>
+                <span class="vol-heat-legend-item"><i class="vol-heat-swatch tone-high" aria-hidden="true"></i>High (&ge;4.5%)</span>
+              </div>
+            </div>
+
+            <div id="volatility-heatmap-grid" class="vol-heatmap-grid" role="list" aria-label="Last 30 days daily volatility tiles"></div>
+
+            <div id="vol-heatmap-inspector" class="vol-heatmap-inspector tone-flat" aria-live="polite">
+              <div class="vol-heatmap-inspector-left">
+                <span id="vol-heatmap-insp-tier" class="vol-tier-pill low">FLAT</span>
+                <strong id="vol-heatmap-insp-date">Select a day tile</strong>
+                <span id="vol-heatmap-insp-iso" class="vol-heatmap-insp-iso">Hover or click any day to inspect daily risk</span>
+              </div>
+              <div class="vol-heatmap-inspector-metrics">
+                <span>Daily σ: <strong id="vol-heatmap-insp-sigma">0.00%/day</strong></span>
+                <span>Day Ret: <strong id="vol-heatmap-insp-ret">0.00%</strong></span>
+                <span>Risk Score: <strong id="vol-heatmap-insp-score">0/100</strong></span>
+                <span>Equity: <strong id="vol-heatmap-insp-val">$100,000.00</strong></span>
+              </div>
+            </div>
+          </section>
+
+          <section id="correlation-heatmap-panel" class="panel correlation-heatmap-panel" aria-label="Asset correlation matrix heatmap">
+            <div class="panel-heading vol-heatmap-heading">
+              <div>
+                <p class="eyebrow">CROSS-ASSET CO-MOVEMENT · PEARSON MATRIX</p>
+                <h3>Asset Correlation Heatmap</h3>
+              </div>
+              <div class="vol-heatmap-summary-pills">
+                <span class="vol-heatmap-kpi">Diversification: <strong id="corr-div-score" class="positive">0/100</strong></span>
+                <span class="vol-heatmap-kpi">Avg Corr: <strong id="corr-avg-val">0.00</strong></span>
+                <span class="vol-heatmap-kpi">Highest: <strong id="corr-high-pair">—</strong></span>
+                <span class="vol-heatmap-kpi">Best Hedge: <strong id="corr-low-pair">—</strong></span>
+              </div>
+            </div>
+            <div id="correlation-matrix-grid" class="corr-matrix-wrap" aria-label="Asset correlation matrix grid"></div>
+            <div id="corr-pair-inspector" class="corr-pair-inspector" aria-live="polite">
+              Hover or click any pair cell to inspect Pearson correlation (−1.00 hedge to +1.00 lockstep).
+            </div>
+          </section>
+
+          <section id="dca-simulator-panel" class="panel dca-simulator-panel" aria-label="DCA and trailing stop strategy simulator">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">AUTOMATED RULES BACKTESTER</p>
+                <h3>DCA &amp; Trailing Stop Simulator</h3>
+              </div>
+              <span id="dca-alpha-pill" class="trend-pill up">Alpha +0.00%</span>
+            </div>
+
+            <div class="dca-controls-grid">
+              <div>
+                <label for="dca-coin">ASSET</label>
+                <select id="dca-coin"></select>
+              </div>
+              <div>
+                <label for="dca-amount">DCA AMOUNT (USD)</label>
+                <input id="dca-amount" type="number" min="10" max="50000" step="10" value="250">
+              </div>
+              <div>
+                <label for="dca-cadence">CADENCE</label>
+                <select id="dca-cadence">
+                  <option value="1">Daily (1D)</option>
+                  <option value="3">Every 3D</option>
+                  <option value="7" selected>Weekly (7D)</option>
+                  <option value="14">Bi-Weekly (14D)</option>
+                </select>
+              </div>
+              <div>
+                <label for="dca-trail-pct">TRAILING STOP %</label>
+                <input id="dca-trail-pct" type="number" min="1" max="50" step="0.5" value="8">
+              </div>
+              <div>
+                <label for="dca-tp-pct">TAKE PROFIT %</label>
+                <input id="dca-tp-pct" type="number" min="2" max="300" step="1" value="25">
+              </div>
+              <div class="dca-save-wrap">
+                <button type="button" id="dca-save-rule-btn" class="btn btn-gold btn-sm">Save Rule</button>
+              </div>
+            </div>
+
+            <div class="dca-results-grid">
+              <div class="dca-kpi-box">
+                <span>TOTAL DEPLOYED</span>
+                <strong id="dca-invested-val">$0.00</strong>
+                <small id="dca-triggers-meta">0 buys · 0 trail stops · 0 TP</small>
+              </div>
+              <div class="dca-kpi-box highlight">
+                <span>DCA + TRAILING STOP</span>
+                <strong id="dca-strategy-val">$0.00</strong>
+                <small id="dca-strategy-roi" class="positive">+0.00% ROI</small>
+              </div>
+              <div class="dca-kpi-box">
+                <span>PLAIN DCA BENCHMARK</span>
+                <strong id="dca-bench-val">$0.00</strong>
+                <small id="dca-bench-roi">+0.00% ROI</small>
+              </div>
+            </div>
+
+            <div id="dca-saved-rules-list" class="dca-saved-rules"></div>
+          </section>
+
+          <section id="cloud-sync-panel" class="panel cloud-sync-panel" aria-label="Cloud sync between Android and Web">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">ANDROID ↔ DESKTOP CONTINUITY</p>
+                <h3>Cloud Portfolio Sync</h3>
+              </div>
+              <span id="cloud-sync-badge" class="venue-pill live">FIRESTORE READY</span>
+            </div>
+
+            <p id="cloud-sync-project-meta" class="cloud-sync-meta">
+              Provisioned Firebase Firestore project <code>gen-lang-client-0651956804</code> (DB <code>ai-studio-android-lg-094ea793-65d7-4a4f-b1f4-62d68fe697df</code>) syncs paper equity, trades, price alerts, volatility threshold, and DCA rules with the LG Digital Android app.
+            </p>
+
+            <div id="cloud-sync-summary-grid" class="cloud-sync-summary"></div>
+
+            <div class="cloud-sync-actions">
+              <button type="button" id="cloud-sync-copy-btn" class="btn btn-teal btn-xs">Copy Sync Snapshot</button>
+              <button type="button" id="cloud-sync-export-btn" class="btn btn-outline btn-xs">Download Sync JSON</button>
+              <button type="button" id="cloud-sync-import-btn" class="btn btn-gold btn-xs">Import Sync JSON</button>
+              <input id="cloud-sync-file-input" type="file" accept="application/json" hidden>
+            </div>
+
+            <details class="cloud-rest-details">
+              <summary>Direct Firebase Firestore REST Sync (Signed-in Google UID + Token)</summary>
+              <div class="cloud-rest-form">
+                <input id="cloud-uid-input" type="text" placeholder="Firebase User UID (from Android Cloud Sync card)" autocomplete="off">
+                <input id="cloud-token-input" type="password" placeholder="Firebase ID Token (Bearer)" autocomplete="off">
+                <div class="cloud-rest-btns">
+                  <button type="button" id="cloud-rest-push-btn" class="btn btn-teal btn-xs">Push to Firestore</button>
+                  <button type="button" id="cloud-rest-pull-btn" class="btn btn-outline btn-xs">Pull from Firestore</button>
+                </div>
+              </div>
+            </details>
+
+            <p id="cloud-sync-status-msg" class="cloud-sync-status" role="status" aria-live="polite"></p>
+          </section>
+
+          <section id="web-ai-chat-panel" class="panel web-ai-chat-panel" aria-label="Web AI Chat with Firebase App Check">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">FIREBASE AI LOGIC · APP CHECK ENFORCED</p>
+                <h3>Web AI Chat</h3>
+              </div>
+              <span id="web-ai-badge" class="venue-pill">CONNECTING…</span>
+            </div>
+            <p class="cloud-sync-meta">
+              Uses the official Firebase Web App Check SDK (reCAPTCHA Enterprise) and Firebase AI Logic — the same enforcement path as Android AI Chat. This is a live model response, not Firestore sync.
+            </p>
+            <div id="web-ai-transcript" class="web-ai-transcript" aria-live="polite"></div>
+            <form id="web-ai-form" class="web-ai-form">
+              <label class="sr-only" for="web-ai-input">Ask the LG Digital trading copilot</label>
+              <textarea id="web-ai-input" rows="3" maxlength="4000" placeholder="Ask about portfolio risk, position sizing, or mining desk research…" required></textarea>
+              <div class="web-ai-actions">
+                <button type="submit" id="web-ai-send-btn" class="btn btn-gold btn-sm">Send AI Chat</button>
+                <button type="button" id="web-ai-clear-btn" class="btn btn-ghost btn-sm">Clear</button>
+              </div>
+            </form>
+            <p id="web-ai-status" class="cloud-sync-status" role="status" aria-live="polite"></p>
+          </section>
+        </div>
+
+        <!-- Markets Table & Order Ticket -->
+        <div class="desk-layout">
+          <section class="panel markets">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">PUBLIC MARKET DATA</p>
+                <h3>Live Crypto Prices</h3>
+              </div>
+              <button type="button" id="refresh" class="btn btn-ghost btn-sm">Refresh</button>
+            </div>
+
+            <div class="exchange-feed-bar">
+              <div class="exchange-source-group" role="group" aria-label="Price feed source">
+                <button type="button" class="exchange-source-btn active" data-feed-source="aggregated" aria-pressed="true">Aggregated</button>
+                <button type="button" class="exchange-source-btn" data-feed-source="coinbase" aria-pressed="false">Coinbase</button>
+                <button type="button" class="exchange-source-btn" data-feed-source="coingecko" aria-pressed="false">CoinGecko</button>
+              </div>
+              <div class="exchange-status-badges">
+                <span id="venue-coinbase-status" class="venue-pill">Coinbase: Syncing</span>
+              </div>
+            </div>
+
+            <p id="market-error" class="error" role="status" hidden></p>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>ASSET</th>
+                    <th>PRICE (USD)</th>
+                    <th>24H</th>
+                    <th>COINBASE QUOTE</th>
+                    <th id="holdings-col-header">PAPER HOLDINGS</th>
+                    <th>ALERTS</th>
+                  </tr>
+                </thead>
+                <tbody id="market-list">
+                  <tr><td colspan="6">Loading live prices…</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="footnote">Public market-data sources include Coinbase Exchange and CoinGecko. A data feed does not mean the app supports placing trades on that venue.</p>
+          </section>
+
+          <section id="order-ticket-panel" class="panel ticket">
+            <div class="panel-heading">
+              <div>
+                <p id="ticket-eyebrow" class="eyebrow">SIMULATED EXECUTION</p>
+                <h3 id="ticket-title">Paper Order Ticket</h3>
+              </div>
+            </div>
+
+            <form id="trade-form">
+              <label for="coin">Asset</label>
+              <select id="coin" required disabled>
+                <option>Waiting for prices</option>
+              </select>
+
+              <label for="side">Order Side</label>
+              <select id="side">
+                <option value="BUY">Buy</option>
+                <option value="SELL">Sell</option>
+              </select>
+
+              <label for="amount">Amount in USD</label>
+              <div class="input-wrap">
+                <span>$</span>
+                <input id="amount" type="number" min="1" max="1000000" step="0.01" placeholder="250.00" required>
+              </div>
+
+              <button id="submit" class="btn btn-gold btn-block" type="submit" disabled>Place Paper Order</button>
+              <p id="trade-message" role="status" aria-live="polite"></p>
+            </form>
+
+            <p id="ticket-footnote" class="footnote">Paper balances &amp; trades stay locally in your browser. No real funds or exchange accounts are touched.</p>
+          </section>
+        </div>
+
+        <!-- Price Alerts Panel -->
+        <section id="price-alerts-panel" class="panel alerts-panel" aria-label="Custom price alerts">
+          <div class="panel-heading alerts-heading">
+            <div>
+              <p class="eyebrow">AUTOMATED PRICE TRIGGERS</p>
+              <h3>Price Alerts</h3>
+            </div>
+            <div class="alerts-heading-actions">
+              <span id="alerts-active-badge" class="venue-pill live">0 ACTIVE</span>
+              <button type="button" id="clear-triggered-alerts-btn" class="btn btn-outline btn-xs" hidden>Clear Triggered</button>
+            </div>
+          </div>
+
+          <form id="alert-form" class="alert-form">
+            <div class="alert-field">
+              <label for="alert-coin">
+                <span>Asset</span>
+                <span id="alert-current-price" class="alert-spot-hint">Spot: —</span>
+              </label>
+              <select id="alert-coin" disabled></select>
+            </div>
+
+            <div class="alert-field">
+              <label for="alert-direction">Condition</label>
+              <select id="alert-direction">
+                <option value="ABOVE">Rises above (&ge;)</option>
+                <option value="BELOW">Drops below (&le;)</option>
+              </select>
+            </div>
+
+            <div class="alert-field">
+              <label for="alert-target">Target Price (USD)</label>
+              <div class="input-wrap">
+                <span>$</span>
+                <input id="alert-target" type="number" min="0.000001" step="any" placeholder="0.00" required disabled>
+              </div>
+            </div>
+
+            <div class="alert-submit-wrap">
+              <button type="submit" id="alert-submit" class="btn btn-teal btn-block" disabled>Arm Alert</button>
+            </div>
+          </form>
+
+          <div class="alert-quick-offsets" aria-label="Quick target percentage offsets">
+            <span>Quick offset:</span>
+            <button type="button" class="preset-chip" data-alert-offset="-5">-5%</button>
+            <button type="button" class="preset-chip" data-alert-offset="-2">-2%</button>
+            <button type="button" class="preset-chip" data-alert-offset="2">+2%</button>
+            <button type="button" class="preset-chip" data-alert-offset="5">+5%</button>
+            <button type="button" class="preset-chip" data-alert-offset="10">+10%</button>
+          </div>
+
+          <p id="alert-message" class="alert-message" role="status" aria-live="polite" hidden></p>
+          <div id="alerts-list" class="alerts-list"></div>
+        </section>
+
+        <!-- Order Execution History Ledger -->
+        <section class="panel history">
+          <div class="panel-heading">
+            <div>
+              <p id="history-eyebrow" class="eyebrow">SIMULATION LEDGER</p>
+              <h3 id="history-title">Recent Paper Orders</h3>
+              <p class="history-click-hint">Click any order row to inspect execution RSI (14), 24H volume, venue quotes, and pre-fill price sparkline.</p>
+            </div>
+            <button type="button" id="reset" class="btn btn-ghost btn-sm">Reset $100k Account</button>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>TIME</th>
+                  <th>ORDER</th>
+                  <th>AMOUNT</th>
+                  <th>FILL PRICE</th>
+                  <th>TREND &amp; CONDITIONS</th>
+                </tr>
+              </thead>
+              <tbody id="orders"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <!-- Site Footer -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a href="/" class="brand">
+            <img src="/assets/android/lg_digital_emblem.png" alt="LG Digital emblem" width="40" height="40" class="brand-emblem">
+            <span class="brand-text">
+              <strong>LG DIGITAL</strong>
+              <small>YOUR MARKETS. YOUR CONTROL.</small>
+            </span>
+          </a>
+          <p>Quantitative crypto analytics, risk telemetry, paper &amp; live execution desk, and verified ASIC hardware for Canadian and North American operators.</p>
+          <div class="social-row">
+            <a href="mailto:lyle.gough@lg-digital.ca">lyle.gough@lg-digital.ca</a>
+            <a href="/trading-desk">Paper Desk</a>
+            <a href="/miner-store">Hardware Catalog</a>
+          </div>
+        </div>
+
+        <div class="footer-col">
+          <h4>Platform</h4>
+          <a href="/download">Android Availability</a>
+          <a href="/features">App Features</a>
+          <a href="/trading-desk">Portfolio &amp; RSI Chart</a>
+          <a href="/trading-desk#volatility-heatmap-panel">30D Volatility Heatmap</a>
+          <a href="/trading-desk#price-alerts-panel">Price Alerts</a>
+        </div>
+
+        <div class="footer-col">
+          <h4>Miner Store</h4>
+          <a href="/miner-store?cat=sha256">Bitcoin SHA-256</a>
+          <a href="/miner-store?cat=kheavyhash">Kaspa kHeavyHash</a>
+          <a href="/miner-store?cat=scrypt">Scrypt LTC / DOGE</a>
+          <a href="/miner-store?cat=home">Home / Silent Miners</a>
+        </div>
+
+        <div class="footer-col">
+          <h4>Account &amp; Support</h4>
+          <a href="/videos">Short Video Guides</a>
+          <a href="/how-it-works">Full Quick Start Guide</a>
+          <a href="/tools">Free Crypto Calculators</a>
+          <a href="/hashrate-lab">NiceHash Mining Profit Optimizing Toolkit</a>
+          <a href="/links">Official Bio Links Hub</a>
+          <a href="/memberships">Pro &amp; Elite Plans</a>
+          <a href="/concierge">1-on-1 Setup Calls</a>
+          <a href="/enterprise">White-Label &amp; Teams</a>
+          <a href="/partners">Partner With Us</a>
+          <a href="/faq">FAQ &amp; Risk Checklist</a>
+          <a href="/owner">Owner Analytics</a>
+          <a href="/privacy">Privacy Policy</a>
+          <a href="/terms">Terms &amp; Risk</a>
+          <a href="/delete-account">Delete Account</a>
+          <a href="mailto:lyle.gough@lg-digital.ca">Order Desk Email</a>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>&copy; LG Digital (Operated by Seal It Inc.) · lg-digital.ca · Android release candidate 2.5.24 · Google Play approval pending</span>
+        <span>Not investment advice. Market data and mining estimates are informational and subject to network conditions.</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Shopping Cart Drawer -->
+  <div id="cart-backdrop" class="drawer-backdrop" hidden></div>
+  <aside id="cart-drawer" class="cart-drawer" aria-label="Shopping cart" hidden>
+    <div class="drawer-header">
+      <div>
+        <p class="eyebrow">LG DIGITAL STORE</p>
+        <h3>Your Cart</h3>
+      </div>
+      <button type="button" id="close-cart-btn" class="icon-close" aria-label="Close cart">&times;</button>
+    </div>
+
+    <div id="cart-items" class="cart-items"></div>
+
+    <div class="cart-footer">
+      <div id="shipping-row" class="shipping-selector" hidden>
+        <label for="shipping-region">Hardware Shipping Region</label>
+        <select id="shipping-region">
+          <option value="canada">Canada Insured Courier ($39+)</option>
+          <option value="us">USA Insured Courier ($65+)</option>
+          <option value="pickup">Canadian Warehouse Pickup ($0)</option>
+        </select>
+        <p id="free-ship-note" class="ship-note" hidden></p>
+      </div>
+
+      <div class="totals-box">
+        <div class="total-line"><span>Subtotal</span><strong id="cart-subtotal">$0.00</strong></div>
+        <div class="total-line"><span>Shipping</span><strong id="cart-shipping">$0.00</strong></div>
+        <div class="total-line grand"><span>Total</span><strong id="cart-total">$0.00</strong></div>
+      </div>
+
+      <div class="cart-cta-stack">
+        <button type="button" id="proceed-checkout-btn" class="btn btn-teal btn-block" disabled>Proceed to Checkout</button>
+        <button type="button" id="proceed-crypto-btn" class="btn btn-gold btn-block" hidden>Pay with Crypto (BTC / USDC QR)</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Checkout Modal -->
+  <div id="checkout-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="checkout-modal-title" hidden>
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <p class="eyebrow">VERIFIED ORDER CHECKOUT</p>
+          <h3 id="checkout-modal-title">Complete Your Order</h3>
+        </div>
+        <button type="button" id="close-checkout-btn" class="icon-close" aria-label="Close checkout">&times;</button>
+      </div>
+
+      <div id="checkout-form-wrap">
+        <div id="checkout-summary-pill" class="checkout-summary-pill">0 item(s) · Total $0.00</div>
+        <form id="checkout-form" class="checkout-form">
+          <p id="checkout-error" class="error" role="alert" hidden></p>
+
+          <div class="form-row-2">
+            <div>
+              <label for="cust-name">Full Name</label>
+              <input id="cust-name" type="text" required placeholder="Alex Rivera">
+            </div>
+            <div>
+              <label for="cust-email">Receipt &amp; Member Email</label>
+              <input id="cust-email" type="email" required placeholder="you@domain.com">
+            </div>
+          </div>
+
+          <div id="hardware-address-fields" hidden>
+            <label for="cust-address">Shipping Address (Canada / USA)</label>
+            <input id="cust-address" type="text" placeholder="Street, City, Province/State, Postal Code">
+          </div>
+
+          <label for="payment-rail">Payment Method</label>
+          <select id="payment-rail">
+            <option value="stripe">Card / Apple Pay / Google Pay (Stripe)</option>
+            <option value="crypto">Crypto QR Settlement (BTC / USDC)</option>
+            <option value="etransfer">Canadian Interac e-Transfer / Wire Invoice</option>
+          </select>
+
+          <div id="crypto-pay-panel" class="crypto-pay-panel" hidden>
+            <div class="crypto-pay-head">
+              <div>
+                <span class="crypto-pay-kicker">LIVE CRYPTO SETTLEMENT QUOTE</span>
+                <small id="crypto-rate-note">Calculating live rate…</small>
+              </div>
+              <div class="crypto-asset-switch" role="group" aria-label="Select cryptocurrency">
+                <button type="button" class="crypto-asset-btn active" data-crypto-asset="BTC" aria-pressed="true">BTC</button>
+                <button type="button" class="crypto-asset-btn" data-crypto-asset="USDC" aria-pressed="false">USDC</button>
+              </div>
+            </div>
+
+            <div class="crypto-qr-layout">
+              <div class="crypto-qr-card">
+                <div id="crypto-qr-box" class="crypto-qr-box"></div>
+                <span id="crypto-countdown" class="crypto-countdown">Rate lock: 15:00</span>
+              </div>
+
+              <div class="crypto-qr-details">
+                <div class="crypto-due-block">
+                  <span>EXACT AMOUNT DUE</span>
+                  <strong id="crypto-amount-due">—</strong>
+                  <small id="crypto-usd-equiv">—</small>
+                </div>
+
+                <div class="crypto-meta-line">
+                  <span>Network</span>
+                  <strong id="crypto-network">—</strong>
+                </div>
+
+                <div class="crypto-addr-block">
+                  <span>SETTLEMENT ADDRESS</span>
+                  <code id="crypto-address">—</code>
+                </div>
+
+                <div class="crypto-qr-actions">
+                  <button type="button" id="copy-crypto-amount-btn" class="btn btn-outline btn-xs">Copy Amount</button>
+                  <button type="button" id="copy-crypto-addr-btn" class="btn btn-outline btn-xs">Copy Address</button>
+                  <a id="crypto-wallet-uri-link" href="#" class="btn btn-ghost btn-xs">Open Wallet</a>
+                  <button type="button" id="crypto-refresh-rate-btn" class="btn btn-ghost btn-xs">Refresh Rate</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <label for="cust-notes">Order Notes (Optional)</label>
+          <textarea id="cust-notes" placeholder="Pool config, voltage preference, or delivery instructions…"></textarea>
+
+          <button type="submit" id="checkout-submit-btn" class="btn btn-teal btn-block">Generate Verified Order &amp; Payment Link</button>
+        </form>
+      </div>
+
+      <div id="checkout-confirmation" class="checkout-confirmation" hidden>
+        <span class="confirm-badge">ORDER REFERENCE CREATED</span>
+        <h4 id="confirm-ref">LGD-000000</h4>
+        <p id="confirm-copy"></p>
+
+        <div id="confirm-crypto-box" class="confirm-crypto-box" hidden>
+          <div id="confirm-crypto-qr" class="crypto-qr-box"></div>
+          <div class="confirm-crypto-info">
+            <strong id="confirm-crypto-amount">—</strong>
+            <small id="confirm-crypto-network">—</small>
+            <code id="confirm-crypto-addr">—</code>
+            <div class="crypto-qr-actions">
+              <button type="button" id="confirm-copy-amount-btn" class="btn btn-outline btn-xs">Copy Amount</button>
+              <button type="button" id="confirm-copy-addr-btn" class="btn btn-outline btn-xs">Copy Address</button>
+              <a id="confirm-wallet-uri-link" href="#" class="btn btn-ghost btn-xs">Open Wallet</a>
+            </div>
+          </div>
+        </div>
+
+        <pre id="confirm-receipt" class="receipt-box"></pre>
+
+        <div class="confirm-actions">
+          <a id="confirm-stripe-link" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-teal btn-sm" hidden>Pay Now via Stripe</a>
+          <a id="confirm-mailto-link" href="#" class="btn btn-gold btn-sm">Email Order to LG Digital</a>
+          <button type="button" id="download-receipt-btn" class="btn btn-ghost btn-sm">Download Receipt (.txt)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Portfolio Rebalance Modal -->
+  <div id="rebalance-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="rebalance-modal-title" hidden>
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <div>
+          <p class="eyebrow">PORTFOLIO ALLOCATION ENGINE</p>
+          <h3 id="rebalance-modal-title">Rebalance Portfolio</h3>
+        </div>
+        <button type="button" id="close-rebalance-btn" class="icon-close" aria-label="Close rebalance modal">&times;</button>
+      </div>
+
+      <div class="rebalance-body">
+        <div class="rebalance-status-bar">
+          <div><span>TOTAL PORTFOLIO</span><strong id="rebalance-total-val">$0.00</strong></div>
+          <div><span>TARGET ALLOCATED</span><strong id="rebalance-alloc-pct">0.0%</strong></div>
+          <div><span>TARGET CASH</span><strong id="rebalance-cash-pct">100.0%</strong></div>
+        </div>
+
+        <p id="rebalance-error" class="error" role="alert" hidden></p>
+
+        <div class="rebalance-presets" role="group" aria-label="Target allocation presets">
+          <button type="button" class="preset-chip" data-rebalance-preset="current">Current Weights</button>
+          <button type="button" class="preset-chip" data-rebalance-preset="core">Core 60/30/10</button>
+          <button type="button" class="preset-chip" data-rebalance-preset="equal">Equal Weight</button>
+          <button type="button" class="preset-chip" data-rebalance-preset="cash">100% Cash</button>
+        </div>
+
+        <div id="rebalance-rows" class="rebalance-rows"></div>
+
+        <div class="rebalance-orders-section">
+          <div class="rebalance-orders-header">
+            <h4>Generated Rebalance Orders</h4>
+            <span id="rebalance-order-count" class="chart-feed-tag">0 ORDERS</span>
+          </div>
+          <div id="rebalance-orders-list" class="rebalance-orders-list"></div>
+        </div>
+      </div>
+
+      <div class="rebalance-footer">
+        <button type="button" id="cancel-rebalance-btn" class="btn btn-ghost btn-sm">Cancel</button>
+        <button type="button" id="execute-rebalance-btn" class="btn btn-gold btn-sm" disabled>Execute Rebalance Orders</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Order Execution Market Conditions Modal -->
+  <div id="order-detail-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="order-modal-title" hidden>
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <div>
+          <p class="eyebrow">ORDER EXECUTION TELEMETRY</p>
+          <h3 id="order-modal-title">Order Details</h3>
+          <p id="order-modal-sub" class="order-modal-sub"></p>
+        </div>
+        <button type="button" id="close-order-detail-btn" class="icon-close" aria-label="Close order details">&times;</button>
+      </div>
+
+      <div class="order-detail-body">
+        <div class="order-kpi-grid">
+          <div class="order-kpi-card">
+            <span>FILL PRICE</span>
+            <strong id="order-modal-price">$0.00</strong>
+            <small id="order-modal-drift">—</small>
+          </div>
+
+          <div class="order-kpi-card">
+            <div class="order-kpi-head">
+              <span>RSI (14) AT FILL</span>
+              <span id="order-modal-rsi-badge" class="trend-pill">Neutral</span>
+            </div>
+            <strong id="order-modal-rsi">—</strong>
+            <div class="rsi-gauge" aria-hidden="true">
+              <div class="rsi-gauge-zones">
+                <span class="rsi-zone oversold"></span>
+                <span class="rsi-zone neutral"></span>
+                <span class="rsi-zone overbought"></span>
+              </div>
+              <span id="order-modal-rsi-marker" class="rsi-gauge-marker" style="left: 50%"></span>
+            </div>
+            <div class="rsi-scale-labels"><span>0</span><span>30</span><span>70</span><span>100</span></div>
+          </div>
+
+          <div class="order-kpi-card">
+            <span>24H MARKET VOLUME</span>
+            <strong id="order-modal-volume">—</strong>
+            <small id="order-modal-volume-sub">—</small>
+          </div>
+        </div>
+
+        <div class="order-chart-card">
+          <div class="order-chart-head">
+            <span>PRE-EXECUTION PRICE ACTION</span>
+            <span id="order-modal-trend-pill" class="trend-pill">—</span>
+          </div>
+          <div id="order-modal-chart" class="order-modal-chart"></div>
+        </div>
+
+        <div id="order-modal-grid" class="order-telemetry-grid"></div>
+      </div>
+
+      <div class="rebalance-footer">
+        <button type="button" id="order-modal-close-footer-btn" class="btn btn-ghost btn-sm">Close</button>
+        <button type="button" id="order-modal-trade-btn" class="btn btn-gold btn-sm">Trade Again</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Live Exchange Order Confirmation Modal -->
+  <div id="live-order-confirm-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="live-confirm-title" hidden>
+    <div class="modal-card live-confirm-card">
+      <div class="modal-header">
+        <div>
+          <p class="eyebrow live-danger-eyebrow">REAL EXCHANGE EXECUTION · FINAL REVIEW</p>
+          <h3 id="live-confirm-title">Confirm Live Order</h3>
+        </div>
+        <button type="button" id="close-live-confirm-btn" class="icon-close" aria-label="Close live order confirmation">&times;</button>
+      </div>
+
+      <div class="live-confirm-body">
+        <p id="live-confirm-summary" class="live-confirm-summary"></p>
+        <div id="live-confirm-list" class="live-confirm-list"></div>
+        <div id="live-confirm-cap-pill" class="live-confirm-cap-pill"></div>
+
+        <label class="live-confirm-check">
+          <input id="live-confirm-ack" type="checkbox">
+          <span>I understand this dispatches a real market order on my connected exchange account using server-signed API keys.</span>
+        </label>
+
+        <p id="live-confirm-error" class="error" role="alert" hidden></p>
+      </div>
+
+      <div class="rebalance-footer">
+        <button type="button" id="cancel-live-order-btn" class="btn btn-ghost btn-sm">Cancel</button>
+        <button type="button" id="confirm-live-order-btn" class="btn btn-crimson btn-sm" disabled>Confirm &amp; Send Live Order</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notifications -->
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <div id="toast-stack" class="toast-stack" aria-live="polite"></div>
+</body>
+</html>

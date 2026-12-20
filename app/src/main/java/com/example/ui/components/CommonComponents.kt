@@ -1582,9 +1582,10 @@ fun Modifier.circuitTextFieldBackdrop(
 }
 
 /**
- * Displays an authentic official Exchange Logo beside every exchange title across the app
- * (Kraken, KuCoin, Coinbase, Bitstamp, Crypto.com, CoinGecko, Binance, All Connected).
- * Loads crisp high-res official exchange icons via Coil with color-matched vector fallback.
+ * Displays an authentic official Exchange or Mining Pool logo beside every venue title across the app
+ * (Kraken, Coinbase, NDAX, Newton, Bull Bitcoin, CoinGecko, NiceHash, ViaBTC, Foundry USA, AntPool,
+ * F2Pool, 2Miners, Braiins Pool, Luxor, SpiderPool, HiveOS, plus legacy fallback venues).
+ * Always renders crisp bundled offline VectorDrawable brand marks first with zero network flicker.
  */
 @Composable
 fun ExchangeLogo(
@@ -1592,17 +1593,19 @@ fun ExchangeLogo(
     size: Dp = 20.dp,
     modifier: Modifier = Modifier
 ) {
+    val bundledBrand = PartnerBrand.resolve(exchangeName)
+    if (bundledBrand != null) {
+        PartnerBrandLogo(brand = bundledBrand, size = size, modifier = modifier)
+        return
+    }
+
     val norm = exchangeName.trim().lowercase()
     val logoUrl = when {
-        norm.contains("kraken") -> "https://www.google.com/s2/favicons?domain=kraken.com&sz=128"
         norm.contains("kucoin") -> "https://www.google.com/s2/favicons?domain=kucoin.com&sz=128"
-        norm.contains("coinbase") -> "https://www.google.com/s2/favicons?domain=coinbase.com&sz=128"
         norm.contains("bitstamp") -> "https://www.google.com/s2/favicons?domain=bitstamp.net&sz=128"
         norm.contains("crypto.com") || norm.contains("cryptocom") -> "https://www.google.com/s2/favicons?domain=crypto.com&sz=128"
-        norm.contains("coingecko") -> "https://www.google.com/s2/favicons?domain=coingecko.com&sz=128"
         norm.contains("binance") -> "https://www.google.com/s2/favicons?domain=binance.com&sz=128"
         norm.contains("gemini") -> "https://www.google.com/s2/favicons?domain=gemini.com&sz=128"
-        norm.contains("ndax") -> "https://www.google.com/s2/favicons?domain=ndax.io&sz=128"
         norm.contains("dydx") -> "https://www.google.com/s2/favicons?domain=dydx.trade&sz=128"
         norm.contains("okx") -> "https://www.google.com/s2/favicons?domain=okx.com&sz=128"
         norm.contains("bybit") -> "https://www.google.com/s2/favicons?domain=bybit.com&sz=128"
@@ -1610,15 +1613,11 @@ fun ExchangeLogo(
     }
 
     val ringColor = when {
-        norm.contains("kraken") -> Color(0xFF7132F5)
         norm.contains("kucoin") -> Color(0xFF23AF91)
-        norm.contains("coinbase") -> Color(0xFF0052FF)
         norm.contains("bitstamp") -> Color(0xFF16A34A)
         norm.contains("crypto.com") || norm.contains("cryptocom") -> Color(0xFF1199FA)
-        norm.contains("coingecko") -> Color(0xFF8DC63F)
         norm.contains("binance") -> Color(0xFFF3BA2F)
         norm.contains("gemini") -> Color(0xFF00DCFA)
-        norm.contains("ndax") -> Color(0xFF00D4AA)
         norm.contains("dydx") -> Color(0xFF6966FF)
         else -> LgColors.Gold
     }

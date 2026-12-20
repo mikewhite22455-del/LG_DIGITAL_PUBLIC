@@ -779,7 +779,7 @@ fun PortfolioValueLineChart(
         }
 
         // Interactive Canvas with Hover + Touch Scrubbing + Tap Pinning
-        BoxWithConstraints(
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(152.dp)

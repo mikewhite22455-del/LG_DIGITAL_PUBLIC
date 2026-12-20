@@ -375,7 +375,7 @@ test("compliance pages, SEO files, healthz, security headers, and Kraken Pro liv
     assert.equal(healthBody.version, "2.5.24");
     assert.equal(healthBody.releaseStatus, "release-candidate");
 
-    for (const route of ["/privacy", "/terms", "/delete-account", "/how-it-works", "/how-it-works.html", "/links", "/links.html", "/links.js", "/share", "/share.html", "/share.js", "/enterprise", "/enterprise.html", "/enterprise.js", "/partners", "/partners.html", "/partners.js", "/tools", "/tools.html", "/tools.js", "/screen-recorder.js", "/screen-recorder.mjs", "/hashrate-lab", "/hashrate-lab.html", "/hashrate-lab.js", "/hashrate-lab.mjs", "/mining-hub-live.mjs", "/nicehash-public.mjs", "/assets/nicehash-logo.svg", "/assets/mining-circuit-circle.jpg", "/assets/lg-turquoise-circuit-background-v1.webp", "/assets/lg-coin.png", "/assets/android/lg_digital_emblem.png", "/assets/android/orbitron.ttf", "/assets/brand-art/command-portrait.webp", "/assets/brand-art/mining-racks.webp", "/assets/og-share-card.png", "/assets/lg-digital-share-hero.webp", "/assets/lg-digital-share-square.png", "/assets/screenshots/01_live_telemetry_scanner.webp", "/assets/screenshots/08_adaptive_miner_nicehash.webp", "/owner", "/owner.html", "/owner.js", "/lead-funnel.js", "/analytics.js", "/walkthrough-player.js", "/affiliates.js", "/legal.js", "/firebase-app-check.js", "/firebase-ai-chat.js", "/api/firebase-web-config", "/robots.txt", "/sitemap.xml"]) {
+    for (const route of ["/download", "/download.html", "/features", "/features.html", "/videos", "/videos.html", "/trading-desk", "/trading-desk.html", "/live-desk", "/desk", "/memberships", "/memberships.html", "/concierge", "/concierge.html", "/miner-store", "/miner-store.html", "/faq", "/faq.html", "/privacy", "/terms", "/delete-account", "/how-it-works", "/how-it-works.html", "/links", "/links.html", "/links.js", "/share", "/share.html", "/share.js", "/enterprise", "/enterprise.html", "/enterprise.js", "/partners", "/partners.html", "/partners.js", "/tools", "/tools.html", "/tools.js", "/screen-recorder.js", "/screen-recorder.mjs", "/hashrate-lab", "/hashrate-lab.html", "/hashrate-lab.js", "/hashrate-lab.mjs", "/mining-hub-live.mjs", "/nicehash-public.mjs", "/assets/nicehash-logo.svg", "/assets/mining-circuit-circle.jpg", "/assets/lg-turquoise-circuit-background-v1.webp", "/assets/lg-coin.png", "/assets/android/lg_digital_emblem.png", "/assets/android/orbitron.ttf", "/assets/brand-art/command-portrait.webp", "/assets/brand-art/mining-racks.webp", "/assets/og-share-card.png", "/assets/lg-digital-share-hero.webp", "/assets/lg-digital-share-square.png", "/assets/screenshots/01_live_telemetry_scanner.webp", "/assets/screenshots/08_adaptive_miner_nicehash.webp", "/owner", "/owner.html", "/owner.js", "/lead-funnel.js", "/analytics.js", "/walkthrough-player.js", "/affiliates.js", "/legal.js", "/firebase-app-check.js", "/firebase-ai-chat.js", "/api/firebase-web-config", "/robots.txt", "/sitemap.xml"]) {
       const res = await fetch(`${base}${route}`);
       assert.equal(res.status, 200, `Expected 200 for ${route}`);
     }
@@ -469,9 +469,18 @@ test("compliance pages, SEO files, healthz, security headers, and Kraken Pro liv
     const homepage = await (await fetch(base)).text();
     assert.doesNotMatch(homepage, /releases\/download\/v2\.5\.20/);
     assert.match(homepage, /INSTALLER PENDING/);
-    assert.match(homepage, /data-sim-mode="live" aria-pressed="true"/);
     assert.doesNotMatch(homepage, /data-sim-mode="live_exchange"/);
     assert.ok(homepage.includes(`Android Command · v${affBody.appVersion}`));
+    const downloadPage = await (await fetch(`${base}/download`)).text();
+    assert.doesNotMatch(downloadPage, /releases\/download\/v2\.5\.20/);
+    assert.match(downloadPage, /INSTALLER PENDING/);
+    assert.ok(downloadPage.includes(`Android Command · v${affBody.appVersion}`));
+    const deskPage = await (await fetch(`${base}/trading-desk`)).text();
+    assert.match(deskPage, /data-sim-mode="live" aria-pressed="true"/);
+    assert.doesNotMatch(deskPage, /data-sim-mode="live_exchange"/);
+    assert.doesNotMatch(homepage, /id="live-desk"/, "Home page should not stack the Trading Desk section inline");
+    assert.doesNotMatch(homepage, /id="miner-store"/, "Home page should not stack the Miner Store section inline");
+    assert.doesNotMatch(homepage, /id="faq"/, "Home page should not stack the FAQ section inline");
     const sharePage = await (await fetch(`${base}/share`)).text();
     assert.ok(sharePage.includes('property="og:image" content="https://lg-digital.ca/assets/og-share-card.png"'));
     assert.ok(sharePage.includes('/assets/lg-digital-share-hero.webp'));

@@ -496,11 +496,11 @@ private fun StrategyDiagnosticsCard(
             Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.weight(1f)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    ExchangeLogo("Kraken", size = 18.dp)
-                    ExchangeLogo("NDAX", size = 18.dp)
-                    Text("Kraken Pro · Coinbase · NDAX", style = MaterialTheme.typography.labelMedium, color = LgColors.Turquoise)
+                    com.example.ui.components.PartnerBrandWordmark("Kraken", logoSize = 18.dp, fontSize = androidx.compose.ui.unit.TextUnit(11.5f, androidx.compose.ui.unit.TextUnitType.Sp))
+                    com.example.ui.components.PartnerBrandWordmark("Coinbase", logoSize = 18.dp, fontSize = androidx.compose.ui.unit.TextUnit(11.5f, androidx.compose.ui.unit.TextUnitType.Sp))
+                    com.example.ui.components.PartnerBrandWordmark("NDAX", logoSize = 18.dp, fontSize = androidx.compose.ui.unit.TextUnit(11.5f, androidx.compose.ui.unit.TextUnitType.Sp))
                 }
                 Text(
                     text = "Signal: ${tradeState.liveSignal?.action?.name ?: "LOADING"} · Backtest ${tradeState.backtestResult?.let { Formatters.formatPct(it.totalReturnPct) } ?: "--"}",

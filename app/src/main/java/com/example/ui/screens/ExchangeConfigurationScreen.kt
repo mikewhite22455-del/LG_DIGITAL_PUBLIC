@@ -91,6 +91,8 @@ import com.example.data.local.EncryptedExchangeCredentialStore
 import com.example.data.local.EncryptedExchangeCredentials
 import com.example.ui.components.CyberFrameCard
 import com.example.ui.components.ExchangeLogo
+import com.example.ui.components.PartnerBrandLogo
+import com.example.ui.components.PartnerBrandWordmark
 import com.example.ui.components.GlassPanelCard
 import com.example.ui.components.GoldMetallicButton
 import com.example.ui.components.LgCircuitBackground
@@ -565,6 +567,7 @@ fun ExchangeConfigurationScreen(
                                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                                         ) {
                                             LiveBeaconDot(state = entry.state)
+                                            PartnerBrandLogo(name = entry.exchangeName, size = 18.dp)
                                             Column(modifier = Modifier.weight(1f)) {
                                                 Row(
                                                     modifier = Modifier.fillMaxWidth(),
@@ -682,14 +685,11 @@ fun ExchangeConfigurationScreen(
                                                 .heightIn(min = 48.dp)
                                                 .testTag("affiliate_open_${partner.exchangeId}")
                                         ) {
-                                            ExchangeLogo(exchangeName = partner.displayName, size = 18.dp)
-                                            Spacer(modifier = Modifier.size(6.dp))
-                                            Text(
-                                                text = partner.displayName.substringBefore(" "),
-                                                color = LgColors.GoldBright,
-                                                fontWeight = FontWeight.Bold,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
+                                            PartnerBrandWordmark(
+                                                name = partner.displayName,
+                                                logoSize = 20.dp,
+                                                fontSize = 13.sp,
+                                                includeVariantSuffix = false
                                             )
                                             Spacer(modifier = Modifier.size(4.dp))
                                             Icon(
@@ -1100,13 +1100,11 @@ private fun LiveExchangeStatusTile(
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         LiveBeaconDot(state = status.state)
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.titleSmall,
-                color = LgColors.InkPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            PartnerBrandWordmark(
+                name = label,
+                logoSize = 18.dp,
+                fontSize = 12.5.sp
             )
             Text(
                 text = statusText,
@@ -1170,8 +1168,13 @@ private fun ExchangeCredentialCard(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier.weight(1f)
             ) {
-                ExchangeLogo(exchangeName = venueName, size = 30.dp)
-                Column {
+                ExchangeLogo(exchangeName = venueName, size = 32.dp)
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    PartnerBrandWordmark(
+                        name = title.removeSuffix(" API"),
+                        showLogo = false,
+                        fontSize = 14.5.sp
+                    )
                     Text(
                         text = subtitle,
                         style = MaterialTheme.typography.bodySmall,

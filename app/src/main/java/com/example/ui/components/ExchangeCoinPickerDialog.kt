@@ -227,15 +227,26 @@ fun ExchangeCoinPickerDialog(
                 ) {
                     items(filterChoices, key = { it.first.id }) { (ex, chipLabel) ->
                         val selected = catalog.selectedFilter == ex
+                        val brand = PartnerBrand.resolve(chipLabel)
                         FilterChip(
                             selected = selected,
                             onClick = { ExchangeCoinCatalogStore.requestRefresh(ex) },
+                            leadingIcon = brand?.let { b ->
+                                { PartnerBrandLogo(brand = b, size = 16.dp) }
+                            },
                             label = {
-                                Text(
-                                    text = chipLabel.uppercase(),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.Bold
-                                )
+                                if (brand != null) {
+                                    Text(
+                                        text = officialBrandLettering(chipLabel, fontSize = 11.5.sp),
+                                        maxLines = 1
+                                    )
+                                } else {
+                                    Text(
+                                        text = chipLabel.uppercase(),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
                             },
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = LgColors.Turquoise.copy(alpha = 0.24f),

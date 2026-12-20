@@ -383,11 +383,22 @@ fun DashboardCoinSearchAutocomplete(
                                         { ExchangeLogo(exchangeName = exName, size = 16.dp) }
                                     },
                                     label = {
-                                        Text(
-                                            text = "${filter.label} ($count)",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            fontWeight = FontWeight.Bold
-                                        )
+                                        if (filter.exchangeName != null) {
+                                            Text(
+                                                text = officialBrandLettering(
+                                                    nameOrId = filter.exchangeName,
+                                                    fontSize = androidx.compose.ui.unit.TextUnit(11.5f, androidx.compose.ui.unit.TextUnitType.Sp),
+                                                    customSuffix = "($count)"
+                                                ),
+                                                maxLines = 1
+                                            )
+                                        } else {
+                                            Text(
+                                                text = "${filter.label} ($count)",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                        }
                                     },
                                     colors = FilterChipDefaults.filterChipColors(
                                         selectedContainerColor = LgColors.Turquoise.copy(alpha = 0.24f),

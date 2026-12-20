@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- CoinGecko Signature Lime Green Circle -->
+    <path
+        android:fillColor="#8DC63F"
+        android:pathData="M24,0 A24,24 0 1,1 23.999,0 Z" />
+    <!-- Stylized Gecko Head Crest -->
+    <path
+        android:fillColor="#1B3A0A"
+        android:pathData="M11,28 C11,18.5 18.5,12 28,12 C34,12 38,15.5 38,20.5 C38,24.8 34.5,28 29.5,28 L24,28 C21.5,28 20,30.2 20,33 L20,37 C14.5,35.5 11,32.2 11,28 Z" />
+    <!-- Eye Outer White + Inner Pupil -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M28.5,17 A3.5,3.5 0 1,1 28.499,17 Z" />
+    <path
+        android:fillColor="#1B3A0A"
+        android:pathData="M29.3,18.4 A1.6,1.6 0 1,1 29.299,18.4 Z" />
+</vector>

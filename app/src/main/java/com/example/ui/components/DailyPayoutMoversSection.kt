@@ -421,16 +421,29 @@ fun DailyPayoutMoversSection(
                 ) {
                     pools.forEach { pool ->
                         val isSel = selectedPool == pool
+                        val resolvedPool = PartnerBrand.resolve(pool)
                         FilterChip(
                             selected = isSel,
                             onClick = { selectedPool = pool },
+                            leadingIcon = if (resolvedPool != null) {
+                                { PartnerBrandLogo(brand = resolvedPool, size = 16.dp) }
+                            } else {
+                                null
+                            },
                             label = {
-                                Text(
-                                    text = pool,
-                                    fontFamily = NiceHashFontFamily,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 11.sp
-                                )
+                                if (resolvedPool != null) {
+                                    Text(
+                                        text = officialBrandLettering(pool, fontSize = 11.sp),
+                                        maxLines = 1
+                                    )
+                                } else {
+                                    Text(
+                                        text = pool,
+                                        fontFamily = NiceHashFontFamily,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 11.sp
+                                    )
+                                }
                             },
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = NiceHashColors.Yellow.copy(alpha = 0.24f),
@@ -561,11 +574,10 @@ private fun MoverSpotlightTile(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                Text(
-                    text = row.poolName,
-                    fontFamily = DmMonoFontFamily,
-                    fontSize = 10.sp,
-                    color = NiceHashColors.InkMuted
+                PartnerBrandWordmark(
+                    name = row.poolName,
+                    logoSize = 14.dp,
+                    fontSize = 10.sp
                 )
             }
         }
@@ -656,15 +668,13 @@ private fun PayoutMoverCard(
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(6.dp))
-                            .background(NiceHashColors.Yellow.copy(alpha = 0.16f))
-                            .padding(horizontal = 5.dp, vertical = 1.dp)
+                            .background(NiceHashColors.Yellow.copy(alpha = 0.14f))
+                            .padding(horizontal = 5.dp, vertical = 2.dp)
                     ) {
-                        Text(
-                            text = row.poolName,
-                            fontFamily = DmMonoFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 9.5.sp,
-                            color = NiceHashColors.Yellow
+                        PartnerBrandWordmark(
+                            name = row.poolName,
+                            logoSize = 14.dp,
+                            fontSize = 9.5.sp
                         )
                     }
                     Text(

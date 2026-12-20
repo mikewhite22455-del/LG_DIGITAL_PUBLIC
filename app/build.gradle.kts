@@ -21,8 +21,8 @@ android {
         minSdk = 26
         targetSdk = 36
         buildConfigField("boolean","PARALLEL_DEVICE_SESSION","false")
-        versionCode = 51
-        versionName = "2.5.24"
+        versionCode = 52
+        versionName = "2.5.25"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -51,6 +51,7 @@ android {
             signingConfig = signingConfigs.getByName("debugConfig")
         }
         release {
+            buildConfigField("boolean", "PARALLEL_DEVICE_SESSION", "true")
             isMinifyEnabled = true
             isShrinkResources = true
             signingConfig = signingConfigs.getByName("release")
@@ -59,8 +60,6 @@ android {
                 "proguard-rules.pro"
             )
             if (parallelReviewBuild) {
-                // Only the separately installed device-test APK can arm parallel spot.
-                buildConfigField("boolean", "PARALLEL_DEVICE_SESSION", "true")
                 isShrinkResources = false
                 isMinifyEnabled = false
                 applicationIdSuffix = ".autopilot"

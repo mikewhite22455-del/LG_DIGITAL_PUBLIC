@@ -18,6 +18,46 @@
     "cleanUrls": true,
     "rewrites": [
       {
+        "source": "/download",
+        "destination": "/download.html"
+      },
+      {
+        "source": "/features",
+        "destination": "/features.html"
+      },
+      {
+        "source": "/videos",
+        "destination": "/videos.html"
+      },
+      {
+        "source": "/trading-desk",
+        "destination": "/trading-desk.html"
+      },
+      {
+        "source": "/live-desk",
+        "destination": "/trading-desk.html"
+      },
+      {
+        "source": "/desk",
+        "destination": "/trading-desk.html"
+      },
+      {
+        "source": "/memberships",
+        "destination": "/memberships.html"
+      },
+      {
+        "source": "/concierge",
+        "destination": "/concierge.html"
+      },
+      {
+        "source": "/miner-store",
+        "destination": "/miner-store.html"
+      },
+      {
+        "source": "/faq",
+        "destination": "/faq.html"
+      },
+      {
         "source": "/hashrate-lab",
         "destination": "/hashrate-lab.html"
       },

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- Braiins Deep Indigo Background -->
+    <path
+        android:fillColor="#15112B"
+        android:pathData="M10,0 L38,0 A10,10 0 0,1 48,10 L48,38 A10,10 0 0,1 38,48 L10,48 A10,10 0 0,1 0,38 L0,10 A10,10 0 0,1 10,0 Z" />
+    <!-- Braiins Official Violet Geometric Circuit B-Diamond Mark -->
+    <path
+        android:fillColor="#7C69EF"
+        android:pathData="M24,8 L38,16 L31,24 L38,32 L24,40 L10,32 L17,24 L10,16 Z" />
+    <path
+        android:fillColor="#15112B"
+        android:pathData="M24,14.5 L30.5,18.2 L24,22 L17.5,18.2 Z M24,26 L30.5,29.8 L24,33.5 L17.5,29.8 Z" />
+    <path
+        android:fillColor="#C4B5FD"
+        android:pathData="M24,17 L27.5,19 L24,21 L20.5,19 Z" />
+</vector>

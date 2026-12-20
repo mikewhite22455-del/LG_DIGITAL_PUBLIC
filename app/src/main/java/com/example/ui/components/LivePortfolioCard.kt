@@ -22,6 +22,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.core.Formatters
 import com.example.domain.models.LiveAccountSnapshot
@@ -68,13 +69,16 @@ fun LivePortfolioCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Image(
-                    painter = painterResource(R.drawable.kraken_logo),
-                    contentDescription = "Kraken",
-                    modifier = Modifier.size(36.dp)
+                PartnerBrandLogo(
+                    name = routeBadge,
+                    size = 36.dp
                 )
                 Column {
-                    Text("LIVE $routeBadge".let { if (tradeState.liveExecutionRoute.id == "kraken_direct") "LIVE KRAKEN PRO" else it }, color = Color.White, fontWeight = FontWeight.Bold)
+                    val venueTitle = if (tradeState.liveExecutionRoute.id == "kraken_direct") "Kraken Pro" else routeBadge
+                    Text(
+                        text = officialBrandLettering(venueTitle, fontSize = 15.sp, customSuffix = "LIVE"),
+                        maxLines = 1
+                    )
                     Text("READ ONLY", color = Color.White, style = MaterialTheme.typography.labelSmall)
                 }
             }

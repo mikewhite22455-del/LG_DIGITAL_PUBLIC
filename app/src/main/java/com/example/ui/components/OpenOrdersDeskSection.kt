@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.core.Formatters
 import com.example.domain.engine.OpenOrderItem
 import com.example.domain.engine.OrderTicketType
@@ -174,12 +175,18 @@ fun OpenOrdersDeskCard(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = "Active Kraken Live & Paper Limit / Stop / TP orders",
-                style = MaterialTheme.typography.labelSmall,
-                color = LgColors.InkMuted,
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
                 modifier = Modifier.weight(1f)
-            )
+            ) {
+                PartnerBrandLogo(brand = PartnerBrand.KRAKEN, size = 18.dp)
+                Text(
+                    text = "Active Kraken Live & Paper Limit / Stop / TP orders",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = LgColors.InkMuted
+                )
+            }
             IconButton(
                 onClick = onRefresh,
                 enabled = !isLoading,
@@ -242,8 +249,13 @@ fun OpenOrdersDeskCard(
                                     fontWeight = FontWeight.Bold
                                 )
                                 StatusPill(
-                                    text = "${order.orderType.label} · ${order.exchangeName}",
+                                    text = order.orderType.label,
                                     color = if (order.isLive) LgColors.GoldBright else LgColors.CyanGlow
+                                )
+                                PartnerBrandWordmark(
+                                    name = order.exchangeName,
+                                    logoSize = 15.dp,
+                                    fontSize = 10.sp
                                 )
                             }
                             Text(

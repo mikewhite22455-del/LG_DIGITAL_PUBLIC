@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- SpiderPool Deep Cobalt Background -->
+    <path
+        android:fillColor="#0C172B"
+        android:pathData="M10,0 L38,0 A10,10 0 0,1 48,10 L48,38 A10,10 0 0,1 38,48 L10,48 A10,10 0 0,1 0,38 L0,10 A10,10 0 0,1 10,0 Z" />
+    <!-- SpiderPool Cobalt Octagon Web Ring -->
+    <path
+        android:fillColor="#2563EB"
+        android:fillType="evenOdd"
+        android:pathData="M17,8 L31,8 L40,17 L40,31 L31,40 L17,40 L8,31 L8,17 Z M19,12.5 L12.5,19 L12.5,29 L19,35.5 L29,35.5 L35.5,29 L35.5,19 L29,12.5 Z" />
+    <!-- Inner Bright Cyan Core & Legs -->
+    <path
+        android:fillColor="#38BDF8"
+        android:pathData="M24,17 A7,7 0 1,1 23.999,17 Z" />
+    <path
+        android:fillColor="#0C172B"
+        android:pathData="M24,20.5 A3.5,3.5 0 1,1 23.999,20.5 Z" />
+</vector>

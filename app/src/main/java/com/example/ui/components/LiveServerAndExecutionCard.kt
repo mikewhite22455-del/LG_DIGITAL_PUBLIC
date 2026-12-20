@@ -33,6 +33,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.core.Formatters
 import com.example.domain.models.ExecutionMode
 import com.example.domain.models.LiveExecutionRoute
@@ -160,17 +161,23 @@ fun LiveServerAndExecutionCard(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = when {
-                                isLive -> "LIVE ${state.liveExecutionRoute.shortBadge} BALANCE"
-                                routeReadOnly -> "${state.liveExecutionRoute.shortBadge} ACCOUNT BALANCE (READ ONLY)"
-                                else -> "${state.liveExecutionRoute.shortBadge} ACCOUNT BALANCE"
-                            },
-                            style = MaterialTheme.typography.labelSmall,
-                            color = LgColors.Turquoise,
-                            fontWeight = FontWeight.Bold
-                        )
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            PartnerBrandLogo(name = state.liveExecutionRoute.shortBadge, size = 18.dp)
+                            Text(
+                                text = when {
+                                    isLive -> "LIVE ${state.liveExecutionRoute.shortBadge} BALANCE"
+                                    routeReadOnly -> "${state.liveExecutionRoute.shortBadge} ACCOUNT BALANCE (READ ONLY)"
+                                    else -> "${state.liveExecutionRoute.shortBadge} ACCOUNT BALANCE"
+                                },
+                                style = MaterialTheme.typography.labelSmall,
+                                color = LgColors.Turquoise,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
                         Text(
                             text = when {
                                 state.isSyncingLiveBalance -> "Syncing exchange account balances..."
@@ -260,10 +267,10 @@ fun LiveServerAndExecutionCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Text(
-                        text = route.shortBadge,
-                        style = TabLabelTextStyle,
-                        color = if (selected) LgColors.GoldBright else LgColors.InkPrimary
+                    PartnerBrandWordmark(
+                        name = route.shortBadge,
+                        logoSize = 20.dp,
+                        fontSize = 12.5.sp
                     )
                     StatusPill(
                         text = when {
