@@ -1,0 +1,796 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0B0A12">
+  <meta name="description" content="HASHCADE — Standalone free-to-play Virtual Hash Credits Arcade (ASIC Reels, Block Hunt Wheel, Plinko Hash Drop & Block Mines) paired with a non-custodial Solo-Mining Odds Calculator & Worker Tracker.">
+  <meta property="og:title" content="HASHCADE — Neon Foundry Mining Arcade & Solo Block-Hunt Telemetry">
+  <meta property="og:description" content="4 free-to-play mining arcade games with $0 cash value + live NiceHash & 2Miners solo block-hunt odds tracker.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="/hashcade-share-card.svg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="/hashcade-share-card.svg">
+  <title>HASHCADE — Neon Foundry Arcade &amp; Solo Block-Hunt Tracker</title>
+  <link rel="icon" type="image/svg+xml" href="/hashcade-favicon.svg">
+  <link rel="stylesheet" href="/hashcade.css">
+  <script type="module" src="/hashcade.js"></script>
+</head>
+<body>
+  <header class="hc-header">
+    <div class="hc-header-inner">
+      <a href="/hashcade" class="hc-brand" aria-label="HASHCADE Home">
+        <span class="hc-brand-badge" aria-hidden="true">
+          <svg viewBox="0 0 36 36" width="24" height="24">
+            <path d="M7 6h6v9h10V6h6v24h-6v-9H13v9H7V6z" fill="#FF9F1C"/>
+            <circle cx="29" cy="7" r="3" fill="#22C55E"/>
+          </svg>
+        </span>
+        <span class="hc-brand-title">
+          <strong>HASHCADE</strong>
+          <small>NEON FOUNDRY ARCADE</small>
+        </span>
+      </a>
+
+      <div class="hc-compliance-pill" role="note" aria-label="Non-gambling disclosure">
+        <span class="hc-compliance-dot" aria-hidden="true"></span>
+        <span>Free Virtual Credits · $0 Cash Value · Non-Custodial</span>
+      </div>
+
+      <div class="hc-header-controls">
+        <div id="hc-wallet-chip" class="hc-wallet-chip" aria-live="polite">
+          <span>Hash Credits</span>
+          <strong id="hc-credits-value">2,500 HC</strong>
+        </div>
+
+        <button type="button" id="hc-header-refill" class="hc-refill-btn" hidden>
+          ⚡ +1,000 Free HC
+        </button>
+
+        <button type="button" id="hc-currency-btn" class="hc-icon-btn" aria-label="Toggle solo tracker currency">
+          CAD $
+        </button>
+
+        <button type="button" id="hc-sound-btn" class="hc-icon-btn active" aria-pressed="true" aria-label="Toggle cabinet sound">
+          🔊 Sound
+        </button>
+
+        <button type="button" id="hc-paytable-btn" class="hc-icon-btn" aria-haspopup="dialog">
+          ℹ Odds &amp; Rules
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="hc-shell">
+    <!-- Miner Rank, Daily Check-In, Missions & Share Bar -->
+    <section class="hc-rank-strip" aria-label="Miner rank and daily rewards">
+      <div class="hc-rank-info">
+        <div id="hc-rank-emblem" class="hc-rank-emblem" aria-hidden="true">⛏</div>
+        <div class="hc-rank-meta">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:0.5rem">
+            <strong id="hc-rank-title">Home Rig</strong>
+            <small id="hc-rank-xp">0 / 1,500 XP</small>
+          </div>
+          <div class="hc-progress-track" style="margin-top:0.32rem">
+            <div id="hc-rank-fill" class="hc-progress-fill" style="width:0%"></div>
+          </div>
+        </div>
+      </div>
+      <div class="hc-rank-actions">
+        <button type="button" id="hc-checkin-btn" class="hc-checkin-btn">🎁 Daily Check-In (+500 HC)</button>
+        <button type="button" id="hc-missions-btn" class="hc-icon-btn" aria-haspopup="dialog">🏆 Missions &amp; Ranks</button>
+        <button type="button" id="hc-share-btn" class="hc-icon-btn" aria-haspopup="dialog">📤 Share Card</button>
+        <a id="hc-nh-header-signup" class="hc-icon-btn" href="https://www.nicehash.com/my/register" target="_blank" rel="noopener noreferrer" style="border-color:rgba(255,159,28,0.55);color:var(--primary-bright);text-decoration:none">
+          ⚡ Join NiceHash ↗
+        </a>
+      </div>
+    </section>
+
+    <nav class="hc-tabs-bar hc-tabs-5" role="tablist" aria-label="HASHCADE modes">
+      <button type="button" role="tab" id="hc-tab-slots" class="hc-tab-btn active" data-hc-tab="slots" aria-selected="true" aria-controls="hc-panel-slots">
+        <span>🎰 ASIC Reels</span>
+        <span class="hc-tab-badge">5 LINES</span>
+      </button>
+      <button type="button" role="tab" id="hc-tab-wheel" class="hc-tab-btn" data-hc-tab="wheel" aria-selected="false" aria-controls="hc-panel-wheel">
+        <span>🎡 Block Wheel</span>
+        <span class="hc-tab-badge">50× MAX</span>
+      </button>
+      <button type="button" role="tab" id="hc-tab-plinko" class="hc-tab-btn" data-hc-tab="plinko" aria-selected="false" aria-controls="hc-panel-plinko">
+        <span>🟣 Plinko Drop</span>
+        <span class="hc-tab-badge">30× HV</span>
+      </button>
+      <button type="button" role="tab" id="hc-tab-mines" class="hc-tab-btn" data-hc-tab="mines" aria-selected="false" aria-controls="hc-panel-mines">
+        <span>💎 Block Mines</span>
+        <span class="hc-tab-badge">5×5 GRID</span>
+      </button>
+      <button type="button" role="tab" id="hc-tab-tracker" class="hc-tab-btn" data-hc-tab="tracker" aria-selected="false" aria-controls="hc-panel-tracker">
+        <span>📡 Solo Tracker</span>
+        <span class="hc-tab-badge">LIVE API</span>
+      </button>
+    </nav>
+
+    <!-- ════════════════════════════════════════════════════════════
+         TAB 1: HASHRATE SLOT MACHINE ("ASIC REELS")
+         ════════════════════════════════════════════════════════════ -->
+    <section id="hc-panel-slots" class="hc-tab-panel" role="tabpanel" aria-labelledby="hc-tab-slots">
+      <div class="hc-workspace-grid">
+        <div id="hc-slot-cabinet" class="hc-cabinet">
+          <div class="hc-marquee">
+            <div>
+              <p class="hc-eyebrow">CABINET 01 · 3×3 PROOF-OF-WORK SLOTS · VIRTUAL CREDITS ONLY</p>
+              <div id="hc-slot-marquee" class="hc-marquee-msg" aria-live="polite">
+                Ready to hash — pick your virtual HC stake and press SPIN (or Spacebar).
+              </div>
+            </div>
+            <div id="hc-streak-pill" class="hc-streak-pill">🔥 Streak: 0 (3+ = +10% HC)</div>
+          </div>
+
+          <div class="hc-slot-stage">
+            <div id="hc-reels-grid" class="hc-reels-grid" aria-label="3 by 3 slot machine reels">
+              <div class="hc-reel-col" data-reel-col="0"></div>
+              <div class="hc-reel-col" data-reel-col="1"></div>
+              <div class="hc-reel-col" data-reel-col="2"></div>
+            </div>
+            <svg id="hc-payline-svg" class="hc-payline-svg" viewBox="0 0 600 360" preserveAspectRatio="none" aria-hidden="true"></svg>
+          </div>
+
+          <div id="hc-slot-refill-banner" class="hc-refill-banner" hidden>
+            <p><strong>Low Virtual Hash Credits:</strong> Claim your free instant <strong>+1,000 HC</strong> refill — zero paywalls, zero real money.</p>
+            <button type="button" id="hc-slot-refill-btn" class="hc-refill-btn">⚡ Claim +1,000 Free HC</button>
+          </div>
+
+          <div class="hc-controls-deck">
+            <div class="hc-stake-row">
+              <div class="hc-stake-group" role="group" aria-label="Slot virtual stake">
+                <span class="hc-stake-label">Stake (HC):</span>
+                <button type="button" class="hc-stake-pill" data-slot-stake="10">10</button>
+                <button type="button" class="hc-stake-pill active" data-slot-stake="25">25</button>
+                <button type="button" class="hc-stake-pill" data-slot-stake="50">50</button>
+                <button type="button" class="hc-stake-pill" data-slot-stake="100">100</button>
+                <button type="button" class="hc-stake-pill" data-slot-stake="250">250</button>
+              </div>
+              <div class="hc-stake-group">
+                <button type="button" id="hc-turbo-btn" class="hc-sec-btn" aria-pressed="false">⚡ Turbo: OFF</button>
+                <button type="button" id="hc-autospin-btn" class="hc-sec-btn" aria-pressed="false">🔁 Auto 5×</button>
+              </div>
+            </div>
+
+            <div class="hc-action-row">
+              <button type="button" id="hc-slot-spin-btn" class="hc-spin-btn">
+                SPIN REELS · 25 HC
+              </button>
+              <button type="button" id="hc-slot-paytable-btn" class="hc-sec-btn">
+                Paytable &amp; 5 Lines
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <aside class="hc-side-stack">
+          <div class="hc-side-card">
+            <p class="hc-eyebrow">SESSION TELEMETRY · LOCAL ONLY</p>
+            <h2 class="hc-card-title">Arcade Ledger</h2>
+            <div class="hc-kpi-grid">
+              <div class="hc-kpi-tile">
+                <small>Total Plays</small>
+                <strong id="hc-stat-spins">0</strong>
+              </div>
+              <div class="hc-kpi-tile">
+                <small>Biggest Hit</small>
+                <strong id="hc-stat-biggest">0 HC</strong>
+              </div>
+              <div class="hc-kpi-tile">
+                <small>Total Won</small>
+                <strong id="hc-stat-won">0 HC</strong>
+              </div>
+              <div class="hc-kpi-tile">
+                <small>Best Streak</small>
+                <strong id="hc-stat-streak">0</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="hc-side-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem">
+              <div>
+                <p class="hc-eyebrow">LAST 25 PLAYS</p>
+                <h2 class="hc-card-title" style="font-size:1rem">Session Feed</h2>
+              </div>
+              <button type="button" id="hc-reset-ledger-btn" class="hc-icon-btn" style="min-height:32px;font-size:0.7rem">Reset Session</button>
+            </div>
+            <ul id="hc-history-list" class="hc-history-list" aria-live="polite"></ul>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ════════════════════════════════════════════════════════════
+         TAB 2: BLOCK HUNT WHEEL ("SOLO ODDS SPIN")
+         ════════════════════════════════════════════════════════════ -->
+    <section id="hc-panel-wheel" class="hc-tab-panel" role="tabpanel" aria-labelledby="hc-tab-wheel" hidden>
+      <div class="hc-workspace-grid">
+        <div id="hc-wheel-cabinet" class="hc-cabinet">
+          <div class="hc-marquee">
+            <div>
+              <p class="hc-eyebrow">CABINET 02 · 12-SLICE SOLO ODDS WHEEL · VIRTUAL CREDITS ONLY</p>
+              <div id="hc-wheel-marquee" class="hc-marquee-msg" aria-live="polite">
+                Pick a virtual tier and spin the 12-segment Block Hunt Wheel — up to 50× JACKPOT BLOCK.
+              </div>
+            </div>
+            <div id="hc-wheel-last-pill" class="hc-streak-pill">🎯 Ready</div>
+          </div>
+
+          <div class="hc-wheel-stage">
+            <div class="hc-wheel-wrap">
+              <div id="hc-wheel-pointer" class="hc-wheel-pointer" aria-hidden="true"></div>
+              <canvas id="hc-wheel-canvas" class="hc-wheel-canvas" width="520" height="520" role="img" aria-label="12 segment Block Hunt Wheel"></canvas>
+              <button type="button" id="hc-wheel-hub-btn" class="hc-wheel-hub" aria-label="Spin Block Hunt Wheel">SPIN</button>
+            </div>
+          </div>
+
+          <div id="hc-wheel-refill-banner" class="hc-refill-banner" hidden>
+            <p><strong>Need more Virtual HC?</strong> Grab a free <strong>+1,000 HC</strong> refill anytime below 50 HC.</p>
+            <button type="button" id="hc-wheel-refill-btn" class="hc-refill-btn">⚡ Claim +1,000 Free HC</button>
+          </div>
+
+          <div class="hc-controls-deck">
+            <div class="hc-stake-row">
+              <div class="hc-stake-group" role="group" aria-label="Wheel virtual stake">
+                <span class="hc-stake-label">Spin Tier (HC):</span>
+                <button type="button" class="hc-stake-pill" data-wheel-stake="25">25</button>
+                <button type="button" class="hc-stake-pill active" data-wheel-stake="50">50</button>
+                <button type="button" class="hc-stake-pill" data-wheel-stake="100">100</button>
+                <button type="button" class="hc-stake-pill" data-wheel-stake="250">250</button>
+              </div>
+            </div>
+
+            <div class="hc-action-row">
+              <button type="button" id="hc-wheel-spin-btn" class="hc-spin-btn">
+                SPIN WHEEL · 50 HC
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <aside class="hc-side-stack">
+          <div class="hc-side-card">
+            <p class="hc-eyebrow">TRANSPARENT SEGMENT PROBABILITIES</p>
+            <h2 class="hc-card-title">Wheel Odds Table</h2>
+            <table class="hc-odds-table">
+              <thead>
+                <tr>
+                  <th>Outcome</th>
+                  <th>Mult</th>
+                  <th>Chance</th>
+                </tr>
+              </thead>
+              <tbody id="hc-wheel-odds-body"></tbody>
+            </table>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ════════════════════════════════════════════════════════════
+         TAB 3: PLINKO HASH DROP (8-ROW DIFFICULTY PEG BOARD)
+         ════════════════════════════════════════════════════════════ -->
+    <section id="hc-panel-plinko" class="hc-tab-panel" role="tabpanel" aria-labelledby="hc-tab-plinko" hidden>
+      <div class="hc-workspace-grid">
+        <div id="hc-plinko-cabinet" class="hc-cabinet">
+          <div class="hc-marquee">
+            <div>
+              <p class="hc-eyebrow">CABINET 03 · 8-ROW HASH DIFFICULTY PEGS · VIRTUAL CREDITS ONLY</p>
+              <div id="hc-plinko-marquee" class="hc-marquee-msg" aria-live="polite">
+                Drop a neon hash ball through 8 difficulty peg rows into up to 30× edge multiplier bins.
+              </div>
+            </div>
+            <div id="hc-plinko-last-pill" class="hc-streak-pill">🟣 Ready</div>
+          </div>
+
+          <div class="hc-plinko-stage">
+            <canvas id="hc-plinko-canvas" class="hc-plinko-canvas" width="560" height="350" role="img" aria-label="Plinko Hash Drop 8 row peg board"></canvas>
+            <div id="hc-plinko-bins" class="hc-plinko-bins" aria-label="Plinko multiplier bins"></div>
+          </div>
+
+          <div id="hc-plinko-refill-banner" class="hc-refill-banner" hidden>
+            <p><strong>Low Virtual HC?</strong> Claim a free <strong>+1,000 HC</strong> refill anytime below 50 HC.</p>
+            <button type="button" id="hc-plinko-refill-btn" class="hc-refill-btn">⚡ Claim +1,000 Free HC</button>
+          </div>
+
+          <div class="hc-controls-deck">
+            <div class="hc-stake-row">
+              <div class="hc-stake-group" role="group" aria-label="Plinko virtual stake">
+                <span class="hc-stake-label">Ball Stake (HC):</span>
+                <button type="button" class="hc-stake-pill" data-plinko-stake="10">10</button>
+                <button type="button" class="hc-stake-pill active" data-plinko-stake="25">25</button>
+                <button type="button" class="hc-stake-pill" data-plinko-stake="50">50</button>
+                <button type="button" class="hc-stake-pill" data-plinko-stake="100">100</button>
+                <button type="button" class="hc-stake-pill" data-plinko-stake="250">250</button>
+              </div>
+              <div class="hc-stake-group" role="group" aria-label="Plinko risk mode">
+                <button type="button" class="hc-sec-btn active" data-plinko-risk="balanced">Balanced (12×)</button>
+                <button type="button" class="hc-sec-btn" data-plinko-risk="high">High-Voltage (30×)</button>
+              </div>
+            </div>
+
+            <div class="hc-action-row">
+              <button type="button" id="hc-plinko-drop-btn" class="hc-spin-btn">
+                DROP HASH BALL · 25 HC
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <aside class="hc-side-stack">
+          <div class="hc-side-card">
+            <p class="hc-eyebrow">EXACT BINOMIAL ODDS (2⁸ = 256 PATHS)</p>
+            <h2 class="hc-card-title">Plinko Bin Probabilities</h2>
+            <table class="hc-odds-table">
+              <thead>
+                <tr>
+                  <th>Bin</th>
+                  <th>Multiplier</th>
+                  <th>Exact Chance</th>
+                </tr>
+              </thead>
+              <tbody id="hc-plinko-odds-body"></tbody>
+            </table>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ════════════════════════════════════════════════════════════
+         TAB 4: BLOCK MINES (5×5 NEON MINING TILE GRID)
+         ════════════════════════════════════════════════════════════ -->
+    <section id="hc-panel-mines" class="hc-tab-panel" role="tabpanel" aria-labelledby="hc-tab-mines" hidden>
+      <div class="hc-workspace-grid">
+        <div id="hc-mines-cabinet" class="hc-cabinet">
+          <div class="hc-marquee">
+            <div>
+              <p class="hc-eyebrow">CABINET 04 · 5×5 BLOCK MINES · DODGE OVERHEAT &amp; ORPHAN TILES</p>
+              <div id="hc-mines-marquee" class="hc-marquee-msg" aria-live="polite">
+                Pick your virtual stake &amp; Overheat hazard count, start a round, and cash out before hitting a mine!
+              </div>
+            </div>
+            <div id="hc-mines-mult-pill" class="hc-streak-pill">💎 1.00×</div>
+          </div>
+
+          <div id="hc-mines-grid" class="hc-mines-grid" role="grid" aria-label="5 by 5 Block Mines grid"></div>
+
+          <div id="hc-mines-refill-banner" class="hc-refill-banner" hidden>
+            <p><strong>Low Virtual HC?</strong> Grab a free <strong>+1,000 HC</strong> refill anytime below 50 HC.</p>
+            <button type="button" id="hc-mines-refill-btn" class="hc-refill-btn">⚡ Claim +1,000 Free HC</button>
+          </div>
+
+          <div class="hc-controls-deck">
+            <div class="hc-stake-row">
+              <div class="hc-stake-group" role="group" aria-label="Block Mines virtual stake">
+                <span class="hc-stake-label">Stake (HC):</span>
+                <button type="button" class="hc-stake-pill" data-mines-stake="25">25</button>
+                <button type="button" class="hc-stake-pill active" data-mines-stake="50">50</button>
+                <button type="button" class="hc-stake-pill" data-mines-stake="100">100</button>
+                <button type="button" class="hc-stake-pill" data-mines-stake="250">250</button>
+              </div>
+              <div class="hc-stake-group" role="group" aria-label="Overheat hazard count">
+                <span class="hc-stake-label">Overheat Mines:</span>
+                <button type="button" class="hc-stake-pill" data-mines-count="3">3</button>
+                <button type="button" class="hc-stake-pill active" data-mines-count="5">5</button>
+                <button type="button" class="hc-stake-pill" data-mines-count="8">8</button>
+              </div>
+            </div>
+
+            <div class="hc-action-row">
+              <button type="button" id="hc-mines-start-btn" class="hc-spin-btn">
+                START MINES ROUND · 50 HC
+              </button>
+              <button type="button" id="hc-mines-cashout-btn" class="hc-cashout-btn" disabled>
+                CASH OUT · 0 HC
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <aside class="hc-side-stack">
+          <div class="hc-side-card">
+            <p class="hc-eyebrow">LIVE ROUND TELEMETRY</p>
+            <h2 class="hc-card-title">Block Mines Stats</h2>
+            <div class="hc-kpi-grid">
+              <div class="hc-kpi-tile">
+                <small>Safe Blocks Found</small>
+                <strong id="hc-mines-found">0</strong>
+              </div>
+              <div class="hc-kpi-tile">
+                <small>Current Multiplier</small>
+                <strong id="hc-mines-curr">1.00×</strong>
+              </div>
+              <div class="hc-kpi-tile">
+                <small>Next Safe Tile</small>
+                <strong id="hc-mines-next">1.21×</strong>
+              </div>
+              <div class="hc-kpi-tile">
+                <small>Cashout Value</small>
+                <strong id="hc-mines-value">0 HC</strong>
+              </div>
+            </div>
+            <p style="margin:0.85rem 0 0;font-size:0.78rem;color:var(--ink-muted);line-height:1.5">
+              Each valid golden block tile multiplies your virtual round value based on exact remaining safe odds. Cash out anytime after 1 safe block — or clear the whole board for max payout!
+            </p>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ════════════════════════════════════════════════════════════
+         TAB 5: LIVE SOLO-MINING TRACKER, ODDS CALCULATOR & WALLET MONITOR
+         ════════════════════════════════════════════════════════════ -->
+    <section id="hc-panel-tracker" class="hc-tab-panel" role="tabpanel" aria-labelledby="hc-tab-tracker" hidden>
+      <div class="hc-workspace-grid">
+        <div class="hc-cabinet">
+          <div class="hc-tracker-head">
+            <div>
+              <p class="hc-eyebrow">READ-ONLY PUBLIC TELEMETRY · ZERO CUSTODY · REAL PROOF-OF-WORK ODDS</p>
+              <h2 class="hc-card-title">Live NiceHash EasyMining Solo Packages</h2>
+            </div>
+            <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap">
+              <a id="hc-nh-badge-link" class="hc-nh-badge" href="https://www.nicehash.com/easymining" target="_blank" rel="noopener noreferrer" aria-label="Official NiceHash EasyMining">
+                <img src="/assets/nicehash-logo.svg" alt="NiceHash" width="96" height="20">
+              </a>
+              <button type="button" id="hc-tracker-refresh" class="hc-icon-btn">↻ Refresh Live</button>
+            </div>
+          </div>
+
+          <div id="hc-tracker-fx-bar" class="hc-alert-banner">
+            Loading live BTC spot &amp; CAD/USD reference rates…
+          </div>
+
+          <div id="hc-tracker-status" class="hc-alert-banner" style="margin-top:0.55rem">
+            Scanning live public NiceHash EasyMining packages…
+          </div>
+
+          <ol id="hc-pkg-list" class="hc-pkg-list" aria-live="polite"></ol>
+        </div>
+
+        <aside class="hc-side-stack">
+          <div class="hc-side-card">
+            <p class="hc-eyebrow">LIVE PROOF-OF-WORK VARIANCE VISUALIZER</p>
+            <h2 id="hc-radar-title" class="hc-card-title">Block-Hunt Radar</h2>
+
+            <div class="hc-radar-box">
+              <svg class="hc-radar-svg" viewBox="0 0 220 220" role="img" aria-label="Solo Block Hunt Probability Radar">
+                <defs>
+                  <radialGradient id="hc-radar-grad" cx="50%" cy="50%" r="50%">
+                    <stop offset="0%" stop-color="rgba(168,85,247,0.34)"/>
+                    <stop offset="70%" stop-color="rgba(168,85,247,0.08)"/>
+                    <stop offset="100%" stop-color="rgba(11,10,18,0)"/>
+                  </radialGradient>
+                  <linearGradient id="hc-sweep-grad" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0%" stop-color="rgba(255,159,28,0.65)"/>
+                    <stop offset="100%" stop-color="rgba(255,159,28,0)"/>
+                  </linearGradient>
+                </defs>
+                <circle cx="110" cy="110" r="102" fill="url(#hc-radar-grad)" stroke="rgba(168,85,247,0.45)" stroke-width="1.5"/>
+                <circle cx="110" cy="110" r="70" fill="none" stroke="rgba(168,85,247,0.32)" stroke-dasharray="4 4"/>
+                <circle cx="110" cy="110" r="38" fill="none" stroke="rgba(255,159,28,0.42)"/>
+                <line x1="8" y1="110" x2="212" y2="110" stroke="rgba(248,250,252,0.08)"/>
+                <line x1="110" y1="8" x2="110" y2="212" stroke="rgba(248,250,252,0.08)"/>
+                <g class="hc-radar-sweep">
+                  <path d="M110,110 L110,8 A102,102 0 0,1 182,38 Z" fill="url(#hc-sweep-grad)"/>
+                  <line x1="110" y1="110" x2="110" y2="8" stroke="#FFD166" stroke-width="2"/>
+                </g>
+                <circle class="hc-radar-ping" cx="155" cy="64" r="3" fill="#22C55E"/>
+                <circle class="hc-radar-ping" cx="68" cy="148" r="3" fill="#FF9F1C" style="animation-delay:0.8s"/>
+                <circle class="hc-radar-ping" cx="144" cy="158" r="3" fill="#A855F7" style="animation-delay:1.5s"/>
+              </svg>
+              <div class="hc-radar-center-readout">
+                <strong id="hc-radar-odds">—</strong>
+                <small id="hc-radar-algo">SELECT PACKAGE</small>
+              </div>
+            </div>
+
+            <div class="hc-kpi-grid">
+              <div class="hc-kpi-tile">
+                <small>Package Cost</small>
+                <strong id="hc-radar-cost">—</strong>
+              </div>
+              <div class="hc-kpi-tile">
+                <small>Block Reward</small>
+                <strong id="hc-radar-reward">—</strong>
+              </div>
+              <div class="hc-kpi-tile">
+                <small>Duration</small>
+                <strong id="hc-radar-duration">—</strong>
+              </div>
+              <div class="hc-kpi-tile">
+                <small>Stated EV Edge</small>
+                <strong id="hc-radar-edge">—</strong>
+              </div>
+            </div>
+
+            <button type="button" id="hc-sim-variance-btn" class="hc-sec-btn" style="width:100%;margin-top:0.75rem">
+              🎲 Simulate 100 Solo Attempts (Variance Demo)
+            </button>
+            <div id="hc-sim-variance-out" class="hc-alert-banner" style="margin-top:0.55rem">
+              Select a live EasyMining package to run an honest 1-in-N luck variance check.
+            </div>
+
+            <a
+              id="hc-nh-buy-link"
+              class="hc-ext-cta"
+              href="https://www.nicehash.com/easymining"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <img src="/assets/nicehash-mark-yellow.svg" alt="" width="18" height="18" style="border-radius:4px">
+              <span>Buy Directly on NiceHash ↗</span>
+            </a>
+          </div>
+        </aside>
+      </div>
+
+      <!-- NiceHash New-User Referral & Partner Onboarding Card -->
+      <section class="hc-nh-partner-card" aria-label="New to NiceHash account signup">
+        <div class="hc-nh-partner-head">
+          <div>
+            <p class="hc-eyebrow">NEW TO NICEHASH? · OFFICIAL PARTNER REFERRAL ONBOARDING</p>
+            <h2 class="hc-card-title">Create Your NiceHash Account &amp; Hunt Real Blocks</h2>
+          </div>
+          <img src="/assets/nicehash-logo.svg" alt="NiceHash" width="128" height="26">
+        </div>
+
+        <div class="hc-nh-steps">
+          <div class="hc-nh-step">
+            <strong>1. Sign Up Directly on NiceHash</strong>
+            Open your own personal or organization NiceHash account using our partner link below.
+          </div>
+          <div class="hc-nh-step">
+            <strong>2. Choose Solo EasyMining Packages</strong>
+            Browse real BTC, LTC, or other solo packages with transparent 1-in-N odds inside NiceHash.
+          </div>
+          <div class="hc-nh-step">
+            <strong>3. Compare Odds &amp; Variance Here</strong>
+            Use HASHCADE's live feed, solo-odds calculator, and free arcade anytime — zero custody.
+          </div>
+        </div>
+
+        <div class="hc-nh-partner-actions">
+          <a
+            id="hc-nh-register-cta"
+            class="hc-nh-signup-btn"
+            href="https://www.nicehash.com/my/register"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <img src="/assets/nicehash-mark-yellow.svg" alt="" width="18" height="18" style="border-radius:4px">
+            <span>Create Free NiceHash Account ↗</span>
+          </a>
+          <a
+            id="hc-nh-easy-cta"
+            class="hc-sec-btn"
+            href="https://www.nicehash.com/easymining"
+            target="_blank"
+            rel="noopener noreferrer"
+            style="text-decoration:none;display:inline-flex;align-items:center"
+          >
+            Explore NiceHash EasyMining ↗
+          </a>
+          <button type="button" id="hc-nh-ref-badge" class="hc-nh-ref-chip" hidden aria-label="Copy NiceHash referral code">
+            <span>Referral Code:</span>
+            <strong id="hc-nh-ref-code"></strong>
+            <span id="hc-nh-ref-copy-label">📋 Copy</span>
+          </button>
+        </div>
+
+        <p id="hc-nh-disclosure" class="hc-nh-disclosure">
+          Independent companion arcade &amp; mining telemetry tool. Outbound links may carry a NiceHash referral tag at no extra cost to you. Account registration, KYC, and real hashpower purchases occur exclusively on NiceHash. HASHCADE never holds funds or places orders.
+        </p>
+      </section>
+
+      <!-- Interactive Solo-Odds Target Calculator (BTC / LTC / ZEC / KAS) -->
+      <div class="hc-side-card hc-wallet-card">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0.75rem">
+          <div>
+            <p class="hc-eyebrow">INTERACTIVE SOLO-ODDS CALCULATOR · PROOF-OF-WORK PROBABILITY MATH</p>
+            <h2 class="hc-card-title">How Many Solo Packages to Hit 10%, 25%, 50%, or 75% Odds?</h2>
+          </div>
+          <a id="hc-calc-ext-link" href="https://www.nicehash.com/easymining" target="_blank" rel="noopener noreferrer" class="hc-icon-btn">
+            Open Official Pool ↗
+          </a>
+        </div>
+
+        <div class="hc-stake-group" style="margin-top:0.8rem" role="group" aria-label="Solo coin preset">
+          <button type="button" class="hc-stake-pill active" data-solo-preset="btc">BTC · SHA-256</button>
+          <button type="button" class="hc-stake-pill" data-solo-preset="ltc">LTC · Scrypt</button>
+          <button type="button" class="hc-stake-pill" data-solo-preset="zec">ZEC · Equihash</button>
+          <button type="button" class="hc-stake-pill" data-solo-preset="kas">KAS · kHeavyHash</button>
+          <button type="button" class="hc-stake-pill" data-solo-preset="live">Use Live Package</button>
+        </div>
+
+        <div class="hc-wallet-form" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:0.75rem">
+          <label class="hc-field">
+            <span>Single-Attempt Odds (1 in N)</span>
+            <input id="hc-calc-denom" type="number" min="2" step="1" value="1800">
+          </label>
+          <label class="hc-field">
+            <span>Estimated Package Cost (BTC)</span>
+            <input id="hc-calc-cost-btc" type="number" min="0.00001" step="0.0001" value="0.0022">
+          </label>
+        </div>
+
+        <p id="hc-calc-note" style="margin:0.55rem 0 0;font-size:0.78rem;color:var(--ink-muted)"></p>
+        <div id="hc-solo-calc-grid" class="hc-solo-calc-grid" aria-live="polite"></div>
+      </div>
+
+      <!-- Public Wallet Worker Monitor (2Miners Read-Only) -->
+      <div class="hc-side-card hc-wallet-card">
+        <p class="hc-eyebrow">PUBLIC WALLET WORKER MONITOR · READ-ONLY · ZERO PRIVATE KEYS</p>
+        <h2 class="hc-card-title">Track Your Live Solo / Pool Rig Workers (2Miners)</h2>
+        <p style="margin:0.3rem 0 0;font-size:0.84rem;color:var(--ink-muted)">
+          Paste any public mining wallet address to inspect live worker status lamps, hashrate, and unpaid balance directly from 2Miners public pool feeds.
+        </p>
+
+        <form id="hc-wallet-form" class="hc-wallet-form">
+          <label class="hc-field">
+            <span>Coin / Pool</span>
+            <select id="hc-wallet-coin">
+              <option value="zec">ZEC (Equihash)</option>
+              <option value="kas">KAS (kHeavyHash)</option>
+              <option value="etc">ETC (Etchash)</option>
+              <option value="rvn">RVN (KawPow)</option>
+              <option value="erg">ERG (Autolykos2)</option>
+              <option value="flux">FLUX (ZelHash)</option>
+              <option value="ckb">CKB (Eaglesong)</option>
+            </select>
+          </label>
+
+          <label class="hc-field">
+            <span>Public Mining Wallet Address</span>
+            <input id="hc-wallet-address" type="text" placeholder="Paste public wallet address (never a seed phrase or private key)" autocomplete="off" spellcheck="false">
+          </label>
+
+          <button type="submit" id="hc-wallet-submit" class="hc-spin-btn" style="min-height:44px;flex:0 0 auto;font-size:0.82rem;padding:0.6rem 1.15rem">
+            Check Workers
+          </button>
+        </form>
+
+        <div id="hc-wallet-status" class="hc-alert-banner" hidden></div>
+
+        <div id="hc-wallet-result" hidden style="margin-top:0.85rem">
+          <div class="hc-kpi-grid" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr))">
+            <div class="hc-kpi-tile">
+              <small>Workers Online</small>
+              <strong id="hc-w-workers">—</strong>
+            </div>
+            <div class="hc-kpi-tile">
+              <small>Current Hashrate</small>
+              <strong id="hc-w-hashrate">—</strong>
+            </div>
+            <div class="hc-kpi-tile">
+              <small>Unpaid Balance</small>
+              <strong id="hc-w-unpaid">—</strong>
+            </div>
+            <div class="hc-kpi-tile">
+              <small>24h Est. Reward</small>
+              <strong id="hc-w-reward24">—</strong>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:0.72rem;color:var(--ink-muted);margin-top:0.65rem">
+            <span id="hc-w-progress-label">Payout progress: 0%</span>
+            <a id="hc-w-pool-link" href="https://2miners.com/" target="_blank" rel="noopener noreferrer" style="color:var(--primary-bright)">Open on 2Miners ↗</a>
+          </div>
+          <div class="hc-progress-track"><div id="hc-w-progress-fill" class="hc-progress-fill" style="width:0%"></div></div>
+          <div id="hc-worker-pills" class="hc-worker-pills"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Paytable, Odds & Compliance Modal -->
+  <div id="hc-modal-backdrop" class="hc-modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="hc-modal-title">
+    <div class="hc-modal">
+      <div class="hc-modal-head">
+        <div>
+          <p class="hc-eyebrow">TRANSPARENT MATH &amp; NON-GAMBLING RULES</p>
+          <h2 id="hc-modal-title" class="hc-card-title">HASHCADE Paytable &amp; Odds</h2>
+        </div>
+        <button type="button" id="hc-modal-close" class="hc-icon-btn" aria-label="Close Paytable">✕ Close</button>
+      </div>
+
+      <div class="hc-alert-banner warn" style="margin-top:0.85rem">
+        <strong>100% Free-to-Play Entertainment &amp; Read-Only Mining Telemetry:</strong>
+        Virtual Hash Credits (HC) have <strong>$0 cash value</strong>, cannot be purchased, and cannot be redeemed or exchanged for money, crypto, or real hashpower. Running below 50 HC always unlocks a free +1,000 HC refill.
+      </div>
+
+      <h3 style="font-family:var(--font-arcade);margin:1rem 0 0.35rem;color:var(--primary-bright)">ASIC Reels — Symbol Multipliers (per line stake = total stake ÷ 5)</h3>
+      <table class="hc-odds-table">
+        <thead>
+          <tr>
+            <th>Symbol</th>
+            <th>3× Line</th>
+            <th>2× Left</th>
+            <th>Reel Freq</th>
+            <th>Role</th>
+          </tr>
+        </thead>
+        <tbody id="hc-modal-slots-body"></tbody>
+      </table>
+
+      <h3 style="font-family:var(--font-arcade);margin:1rem 0 0.35rem;color:var(--primary-bright)">5 Active Paylines</h3>
+      <div id="hc-modal-paylines" class="hc-payline-mini-grid"></div>
+
+      <h3 style="font-family:var(--font-arcade);margin:1rem 0 0.35rem;color:var(--primary-bright)">Block Hunt Wheel — 12 Segment Probabilities</h3>
+      <table class="hc-odds-table">
+        <thead>
+          <tr>
+            <th>Segment</th>
+            <th>Multiplier</th>
+            <th>Exact Probability</th>
+          </tr>
+        </thead>
+        <tbody id="hc-modal-wheel-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Daily Missions & Free Virtual Leaderboard Modal -->
+  <div id="hc-missions-backdrop" class="hc-modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="hc-missions-title">
+    <div class="hc-modal">
+      <div class="hc-modal-head">
+        <div>
+          <p class="hc-eyebrow">DAILY MISSIONS &amp; VIRTUAL RANK BENCHMARKS · $0 CASH VALUE</p>
+          <h2 id="hc-missions-title" class="hc-card-title">Missions &amp; Miner Ranks</h2>
+        </div>
+        <button type="button" id="hc-missions-close" class="hc-icon-btn" aria-label="Close Missions">✕ Close</button>
+      </div>
+
+      <h3 style="font-family:var(--font-arcade);margin:1rem 0 0.35rem;color:var(--primary-bright)">Today's Free Virtual HC Missions</h3>
+      <ul id="hc-missions-list" class="hc-mission-list"></ul>
+
+      <h3 style="font-family:var(--font-arcade);margin:1.25rem 0 0.35rem;color:var(--primary-bright)">Arcade XP Board (Your Local Session vs Benchmarks)</h3>
+      <table class="hc-odds-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Miner</th>
+            <th>Rank</th>
+            <th>Arcade XP</th>
+          </tr>
+        </thead>
+        <tbody id="hc-leaderboard-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Social Share Card PNG Exporter Modal -->
+  <div id="hc-share-backdrop" class="hc-modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="hc-share-title">
+    <div class="hc-modal">
+      <div class="hc-modal-head">
+        <div>
+          <p class="hc-eyebrow">SOCIAL SHARE CARD GENERATOR · 1200×630 PNG</p>
+          <h2 id="hc-share-title" class="hc-card-title">Share Your HASHCADE Rank &amp; Best Hit</h2>
+        </div>
+        <button type="button" id="hc-share-close" class="hc-icon-btn" aria-label="Close Share Card">✕ Close</button>
+      </div>
+      <canvas id="hc-share-canvas" class="hc-share-canvas" width="1200" height="630" role="img" aria-label="HASHCADE social share preview card"></canvas>
+      <div class="hc-action-row" style="margin-top:0.85rem">
+        <button type="button" id="hc-share-download-btn" class="hc-spin-btn" style="min-height:46px;font-size:0.88rem">⬇ Download PNG Share Card</button>
+        <button type="button" id="hc-share-copy-btn" class="hc-sec-btn">🔗 Copy HASHCADE Link</button>
+      </div>
+      <div id="hc-share-status" class="hc-alert-banner" hidden style="margin-top:0.55rem"></div>
+    </div>
+  </div>
+
+  <footer class="hc-footer">
+    <p>
+      <strong>HASHCADE</strong> is a standalone free-to-play mining arcade and non-custodial proof-of-work telemetry visualizer.
+      Virtual Hash Credits (HC) are entertainment points stored locally in your browser with <strong>zero monetary value</strong> and no deposit, purchase, or cashout mechanism.
+      Real solo-mining packages listed in the Block-Hunt Tracker are read-only public feeds from NiceHash and 2Miners; any real hashpower purchase occurs strictly on official third-party platforms inside your own external account.
+    </p>
+    <p style="margin-top:0.5rem">
+      <a href="/hashcade-terms" style="color:var(--primary-bright);margin-right:1rem">HASHCADE Terms of Use</a>
+      <a href="/hashcade-privacy" style="color:var(--primary-bright)">HASHCADE Privacy Policy</a>
+    </p>
+  </footer>
+</body>
+</html>

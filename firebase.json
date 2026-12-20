@@ -62,6 +62,18 @@
         "destination": "/hashrate-lab.html"
       },
       {
+        "source": "/hashcade",
+        "destination": "/hashcade.html"
+      },
+      {
+        "source": "/hashcade-terms",
+        "destination": "/hashcade-terms.html"
+      },
+      {
+        "source": "/hashcade-privacy",
+        "destination": "/hashcade-privacy.html"
+      },
+      {
         "source": "/how-it-works",
         "destination": "/how-it-works.html"
       },

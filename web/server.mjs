@@ -68,6 +68,12 @@ const files = {
   "/tools.html": ["tools.html", "text/html; charset=utf-8"],
   "/hashrate-lab": ["hashrate-lab.html", "text/html; charset=utf-8"],
   "/hashrate-lab.html": ["hashrate-lab.html", "text/html; charset=utf-8"],
+  "/hashcade": ["hashcade.html", "text/html; charset=utf-8"],
+  "/hashcade.html": ["hashcade.html", "text/html; charset=utf-8"],
+  "/hashcade-terms": ["hashcade-terms.html", "text/html; charset=utf-8"],
+  "/hashcade-terms.html": ["hashcade-terms.html", "text/html; charset=utf-8"],
+  "/hashcade-privacy": ["hashcade-privacy.html", "text/html; charset=utf-8"],
+  "/hashcade-privacy.html": ["hashcade-privacy.html", "text/html; charset=utf-8"],
   "/owner": ["owner.html", "text/html; charset=utf-8"],
   "/owner.html": ["owner.html", "text/html; charset=utf-8"],
   "/app.js": ["app.js", "text/javascript; charset=utf-8"],
@@ -101,8 +107,13 @@ const files = {
   "/trading.mjs": ["trading.mjs", "text/javascript; charset=utf-8"],
   "/replay.mjs": ["replay.mjs", "text/javascript; charset=utf-8"],
   "/qr.mjs": ["qr.mjs", "text/javascript; charset=utf-8"],
+  "/hashcade.js": ["hashcade.js", "text/javascript; charset=utf-8"],
+  "/hashcade-engine.mjs": ["hashcade-engine.mjs", "text/javascript; charset=utf-8"],
   "/styles.css": ["styles.css", "text/css; charset=utf-8"],
+  "/hashcade.css": ["hashcade.css", "text/css; charset=utf-8"],
   "/favicon.svg": ["favicon.svg", "image/svg+xml; charset=utf-8"],
+  "/hashcade-favicon.svg": ["hashcade-favicon.svg", "image/svg+xml; charset=utf-8"],
+  "/hashcade-share-card.svg": ["hashcade-share-card.svg", "image/svg+xml; charset=utf-8"],
   "/assets/nicehash-logo.svg": ["assets/nicehash-logo.svg", "image/svg+xml; charset=utf-8"],
   "/assets/nicehash-mark-yellow.svg": ["assets/nicehash-mark-yellow.svg", "image/svg+xml; charset=utf-8"],
   "/assets/nicehash-mark.svg": ["assets/nicehash-mark.svg", "image/svg+xml; charset=utf-8"],
@@ -298,6 +309,47 @@ function getAndroidApkUrl(env = {}) {
 function getEnterpriseCallUrl(env = {}) {
   const raw = String(env.ENTERPRISE_CALL_URL || "").trim();
   return /^https:\/\//i.test(raw) && !/placeholder/i.test(raw) ? raw : "";
+}
+
+function getHashcadeNiceHashPartner(env = {}) {
+  const rawUrl = String(env.NICEHASH_AFFILIATE_URL || "").trim();
+  const validUrl = /^https:\/\//i.test(rawUrl) && !/placeholder/i.test(rawUrl) ? rawUrl : "";
+
+  const rawCode = String(env.NICEHASH_REFERRAL_CODE || "").trim();
+  let referralCode = /^[A-Za-z0-9_-]{2,64}$/.test(rawCode) && !/placeholder/i.test(rawCode) ? rawCode : "";
+
+  if (!referralCode && validUrl) {
+    try {
+      const parsed = new URL(validUrl);
+      const fromQuery = (parsed.searchParams.get("ref") || parsed.searchParams.get("r") || "").trim();
+      if (/^[A-Za-z0-9_-]{2,64}$/.test(fromQuery) && !/placeholder/i.test(fromQuery)) {
+        referralCode = fromQuery;
+      }
+    } catch {
+      // Ignore malformed URL query extraction
+    }
+  }
+
+  const registerUrl = validUrl
+    ? validUrl
+    : referralCode
+      ? `https://www.nicehash.com/my/register?ref=${encodeURIComponent(referralCode)}`
+      : "https://www.nicehash.com/my/register";
+
+  const easyMiningUrl = validUrl && /easymining/i.test(validUrl)
+    ? validUrl
+    : referralCode
+      ? `https://www.nicehash.com/easymining?ref=${encodeURIComponent(referralCode)}`
+      : validUrl || "https://www.nicehash.com/easymining";
+
+  return {
+    partner: "NiceHash",
+    registerUrl,
+    easyMiningUrl,
+    referralCode,
+    referralActive: Boolean(validUrl || referralCode),
+    disclosure: "Independent companion tool. Outbound links may carry a NiceHash referral tag at no extra cost to you. Account signup, KYC, and real hashpower purchases happen exclusively on NiceHash.",
+  };
 }
 
 function extractSparkline(rawPrices, currentPrice) {
@@ -716,6 +768,11 @@ export function createApp({
         socialLinks: getSocialLinks(env),
         enterpriseCallUrl: getEnterpriseCallUrl(env),
       }));
+      return;
+    }
+    if (path === "/api/hashcade/partner") {
+      res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+      res.end(JSON.stringify(getHashcadeNiceHashPartner(env)));
       return;
     }
     if (path === "/api/live/status") {
