@@ -217,7 +217,17 @@ private fun AccountSession(store:EncryptedExchangeCredentialStore, close:()->Uni
                                             ensureActive()
                                             plans[v]=plan
                                         } catch (e:CancellationException) { throw e }
-                                        catch (_:Exception) { messages[v]="$v unavailable. Check trading permissions, supported pairs and fee access." }
+                                        catch (e:Exception) {
+                                            messages[v] = when {
+                                                v == SpotVenue.NDAX && e.message?.startsWith("No verified CAD trading pairs") == true ->
+                                                    "NDAX: no verified CAD pairs among selected coins. Try a smaller supported selection."
+                                                v == SpotVenue.NDAX && e.message?.startsWith("NDAX found no verified pairs") == true ->
+                                                    "NDAX: selected pairs failed price, fee, or market-rule verification. Live trading remains blocked."
+                                                v == SpotVenue.NDAX ->
+                                                    "NDAX account verification failed. Check API authentication, account access, and network connectivity."
+                                                else -> "$v unavailable. Check trading permissions, supported pairs and fee access."
+                                            }
+                                        }
                                     }
                                 }
                             } catch(e:CancellationException) { throw e }
