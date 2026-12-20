@@ -18,6 +18,18 @@
       "**/hashcade/**"
     ],
     "cleanUrls": true,
+    "redirects": [
+      {
+        "source": "/membership",
+        "destination": "/memberships",
+        "type": 301
+      },
+      {
+        "source": "/app-info",
+        "destination": "/features",
+        "type": 301
+      }
+    ],
     "rewrites": [
       {
         "source": "/download",
