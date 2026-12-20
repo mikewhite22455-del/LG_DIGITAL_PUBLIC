@@ -132,7 +132,11 @@ internal object SpotPreflight {
                                         p.money("quantityincrement"),p.money("minimumquantity"),D.ZERO),
                                     Unit
                                 )
-                            }.getOrElse { failedMarketChecks++; continue }
+                            }.getOrNull()
+                            if (verified == null) {
+                                failedMarketChecks++
+                                continue
+                            }
                             products[verified.first.first.first] = verified.first.first.second
                             products[verified.first.second.first] = verified.first.second.second
                             rate = maxOf(rate, verified.first.third)
