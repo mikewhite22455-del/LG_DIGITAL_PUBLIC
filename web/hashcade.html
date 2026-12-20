@@ -3,32 +3,27 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0B0A12">
-  <meta name="description" content="HASHCADE — Standalone free-to-play Virtual Hash Credits Arcade (ASIC Reels, Block Hunt Wheel, Plinko Hash Drop & Block Mines) paired with a non-custodial Solo-Mining Odds Calculator & Worker Tracker.">
-  <meta property="og:title" content="HASHCADE — Neon Foundry Mining Arcade & Solo Block-Hunt Telemetry">
+  <meta name="theme-color" content="#020A0D">
+  <meta name="description" content="LG DIGITAL HASHCADE — Free-to-play Virtual Hash Credits Arcade (ASIC Reels, Block Hunt Wheel, Plinko Hash Drop & Block Mines) paired with a non-custodial Solo-Mining Odds Calculator & Worker Tracker.">
+  <meta property="og:title" content="LG DIGITAL · HASHCADE — Mining Arcade & Solo Block-Hunt Telemetry">
   <meta property="og:description" content="4 free-to-play mining arcade games with $0 cash value + live NiceHash & 2Miners solo block-hunt odds tracker.">
   <meta property="og:type" content="website">
   <meta property="og:image" content="/hashcade-share-card.svg">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="/hashcade-share-card.svg">
-  <title>HASHCADE — Neon Foundry Arcade &amp; Solo Block-Hunt Tracker</title>
-  <link rel="icon" type="image/svg+xml" href="/hashcade-favicon.svg">
+  <title>LG DIGITAL · HASHCADE — Mining Arcade &amp; Solo Block-Hunt Tracker</title>
+  <link rel="icon" type="image/png" href="/assets/android/lg_digital_emblem.png">
   <link rel="stylesheet" href="/hashcade.css">
   <script type="module" src="/hashcade.js"></script>
 </head>
 <body>
   <header class="hc-header">
     <div class="hc-header-inner">
-      <a href="/hashcade" class="hc-brand" aria-label="HASHCADE Home">
-        <span class="hc-brand-badge" aria-hidden="true">
-          <svg viewBox="0 0 36 36" width="24" height="24">
-            <path d="M7 6h6v9h10V6h6v24h-6v-9H13v9H7V6z" fill="#FF9F1C"/>
-            <circle cx="29" cy="7" r="3" fill="#22C55E"/>
-          </svg>
-        </span>
+      <a href="/hashcade" class="hc-brand" aria-label="LG Digital HASHCADE Home">
+        <img src="/assets/android/lg_digital_emblem.png" alt="LG Digital emblem" width="44" height="44" class="hc-brand-emblem">
         <span class="hc-brand-title">
-          <strong>HASHCADE</strong>
-          <small>NEON FOUNDRY ARCADE</small>
+          <strong>LG DIGITAL</strong>
+          <small>HASHCADE · MINING ARCADE</small>
         </span>
       </a>
 
@@ -39,6 +34,7 @@
 
       <div class="hc-header-controls">
         <div id="hc-wallet-chip" class="hc-wallet-chip" aria-live="polite">
+          <img src="/assets/lg-coin.png" alt="" width="22" height="22" class="hc-wallet-coin">
           <span>Hash Credits</span>
           <strong id="hc-credits-value">2,500 HC</strong>
         </div>
@@ -61,6 +57,25 @@
       </div>
     </div>
   </header>
+
+  <!-- Live Market Pulse & Partner Quick-Strip -->
+  <div class="hc-live-ribbon" aria-label="Live Bitcoin market pulse and partner links">
+    <div class="hc-live-ribbon-inner">
+      <div class="hc-ribbon-metrics">
+        <span class="hc-ribbon-pill"><span class="hc-compliance-dot" aria-hidden="true"></span> LIVE PULSE</span>
+        <span id="hc-ribbon-btc-cad" class="hc-ribbon-stat">BTC/CAD: —</span>
+        <span id="hc-ribbon-btc-usd" class="hc-ribbon-stat">BTC/USD: —</span>
+        <span id="hc-ribbon-missions" class="hc-ribbon-stat">Missions: 0/5 Ready</span>
+      </div>
+      <div class="hc-ribbon-partners">
+        <span class="hc-ribbon-label">PARTNERS:</span>
+        <a id="hc-ribbon-nh" href="https://www.nicehash.com/my/register" target="_blank" rel="noopener noreferrer">NiceHash ↗</a>
+        <a id="hc-ribbon-ndax" href="https://ndax.io/" target="_blank" rel="noopener noreferrer">NDAX Canada ↗</a>
+        <a id="hc-ribbon-viabtc" href="https://www.viabtc.com/" target="_blank" rel="noopener noreferrer">ViaBTC ↗</a>
+        <a id="hc-ribbon-kraken" href="https://www.kraken.com/" target="_blank" rel="noopener noreferrer">Kraken Pro ↗</a>
+      </div>
+    </div>
+  </div>
 
   <main class="hc-shell">
     <!-- Miner Rank, Daily Check-In, Missions & Share Bar -->
@@ -87,26 +102,66 @@
       </div>
     </section>
 
-    <nav class="hc-tabs-bar hc-tabs-5" role="tablist" aria-label="HASHCADE modes">
-      <button type="button" role="tab" id="hc-tab-slots" class="hc-tab-btn active" data-hc-tab="slots" aria-selected="true" aria-controls="hc-panel-slots">
-        <span>🎰 ASIC Reels</span>
-        <span class="hc-tab-badge">5 LINES</span>
+    <nav class="hc-tabs-bar hc-tabs-6 hc-game-deck" role="tablist" aria-label="HASHCADE modes">
+      <button type="button" role="tab" id="hc-tab-slots" class="hc-tab-btn hc-tab-card active" data-hc-tab="slots" aria-selected="true" aria-controls="hc-panel-slots">
+        <span class="hc-tab-art-wrap">
+          <img src="/assets/hashcade/asic-reels.jpg" alt="ASIC Reels 3D cabinet artwork" class="hc-tab-thumb" loading="eager">
+          <span class="hc-tab-badge">5 LINES</span>
+        </span>
+        <span class="hc-tab-meta">
+          <strong>ASIC Reels</strong>
+          <small>3×3 PoW Slots</small>
+        </span>
       </button>
-      <button type="button" role="tab" id="hc-tab-wheel" class="hc-tab-btn" data-hc-tab="wheel" aria-selected="false" aria-controls="hc-panel-wheel">
-        <span>🎡 Block Wheel</span>
-        <span class="hc-tab-badge">50× MAX</span>
+      <button type="button" role="tab" id="hc-tab-wheel" class="hc-tab-btn hc-tab-card" data-hc-tab="wheel" aria-selected="false" aria-controls="hc-panel-wheel">
+        <span class="hc-tab-art-wrap">
+          <img src="/assets/hashcade/block-wheel.jpg" alt="Block Hunt Wheel 3D artwork" class="hc-tab-thumb" loading="eager">
+          <span class="hc-tab-badge">50× MAX</span>
+        </span>
+        <span class="hc-tab-meta">
+          <strong>Block Wheel</strong>
+          <small>12-Slice Solo Spin</small>
+        </span>
       </button>
-      <button type="button" role="tab" id="hc-tab-plinko" class="hc-tab-btn" data-hc-tab="plinko" aria-selected="false" aria-controls="hc-panel-plinko">
-        <span>🟣 Plinko Drop</span>
-        <span class="hc-tab-badge">30× HV</span>
+      <button type="button" role="tab" id="hc-tab-plinko" class="hc-tab-btn hc-tab-card" data-hc-tab="plinko" aria-selected="false" aria-controls="hc-panel-plinko">
+        <span class="hc-tab-art-wrap">
+          <img src="/assets/hashcade/plinko-drop.jpg" alt="Plinko Hash Drop 3D artwork" class="hc-tab-thumb" loading="eager">
+          <span class="hc-tab-badge">30× HV</span>
+        </span>
+        <span class="hc-tab-meta">
+          <strong>Plinko Drop</strong>
+          <small>8-Row Hash Pegs</small>
+        </span>
       </button>
-      <button type="button" role="tab" id="hc-tab-mines" class="hc-tab-btn" data-hc-tab="mines" aria-selected="false" aria-controls="hc-panel-mines">
-        <span>💎 Block Mines</span>
-        <span class="hc-tab-badge">5×5 GRID</span>
+      <button type="button" role="tab" id="hc-tab-mines" class="hc-tab-btn hc-tab-card" data-hc-tab="mines" aria-selected="false" aria-controls="hc-panel-mines">
+        <span class="hc-tab-art-wrap">
+          <img src="/assets/hashcade/block-mines.jpg" alt="Block Mines 3D vault grid artwork" class="hc-tab-thumb" loading="eager">
+          <span class="hc-tab-badge">5×5 GRID</span>
+        </span>
+        <span class="hc-tab-meta">
+          <strong>Block Mines</strong>
+          <small>Dodge Overheat</small>
+        </span>
       </button>
-      <button type="button" role="tab" id="hc-tab-tracker" class="hc-tab-btn" data-hc-tab="tracker" aria-selected="false" aria-controls="hc-panel-tracker">
-        <span>📡 Solo Tracker</span>
-        <span class="hc-tab-badge">LIVE API</span>
+      <button type="button" role="tab" id="hc-tab-pickem" class="hc-tab-btn hc-tab-card" data-hc-tab="pickem" aria-selected="false" aria-controls="hc-panel-pickem">
+        <span class="hc-tab-art-wrap">
+          <img src="/assets/hashcade/daily-pickem.jpg" alt="Daily Pick'em 3D crypto prediction arena artwork" class="hc-tab-thumb" loading="eager">
+          <span class="hc-tab-badge">12× SWEEP</span>
+        </span>
+        <span class="hc-tab-meta">
+          <strong>Daily Pick'em</strong>
+          <small>4-Call Crypto Card</small>
+        </span>
+      </button>
+      <button type="button" role="tab" id="hc-tab-tracker" class="hc-tab-btn hc-tab-card" data-hc-tab="tracker" aria-selected="false" aria-controls="hc-panel-tracker">
+        <span class="hc-tab-art-wrap">
+          <img src="/assets/hashcade/solo-radar.jpg" alt="Solo Block-Hunt Radar command deck artwork" class="hc-tab-thumb" loading="eager">
+          <span class="hc-tab-badge">LIVE API</span>
+        </span>
+        <span class="hc-tab-meta">
+          <strong>Solo Tracker</strong>
+          <small>NiceHash &amp; NDAX</small>
+        </span>
       </button>
     </nav>
 
@@ -116,6 +171,14 @@
     <section id="hc-panel-slots" class="hc-tab-panel" role="tabpanel" aria-labelledby="hc-tab-slots">
       <div class="hc-workspace-grid">
         <div id="hc-slot-cabinet" class="hc-cabinet">
+          <div class="hc-cabinet-banner">
+            <img src="/assets/hashcade/asic-reels.jpg" alt="ASIC Reels futuristic turquoise and gold slot cabinet" class="hc-cabinet-banner-img">
+            <div class="hc-cabinet-banner-overlay">
+              <span class="hc-banner-chip">CABINET 01 · 5 PAYLINES</span>
+              <h3>ASIC Reels — Proof-of-Work Slots</h3>
+            </div>
+          </div>
+
           <div class="hc-marquee">
             <div>
               <p class="hc-eyebrow">CABINET 01 · 3×3 PROOF-OF-WORK SLOTS · VIRTUAL CREDITS ONLY</p>
@@ -211,6 +274,14 @@
     <section id="hc-panel-wheel" class="hc-tab-panel" role="tabpanel" aria-labelledby="hc-tab-wheel" hidden>
       <div class="hc-workspace-grid">
         <div id="hc-wheel-cabinet" class="hc-cabinet">
+          <div class="hc-cabinet-banner">
+            <img src="/assets/hashcade/block-wheel.jpg" alt="Block Hunt Wheel obsidian turquoise and gold prize wheel" class="hc-cabinet-banner-img" loading="lazy">
+            <div class="hc-cabinet-banner-overlay">
+              <span class="hc-banner-chip">CABINET 02 · UP TO 50× JACKPOT</span>
+              <h3>Block Hunt Wheel — Solo Odds Spin</h3>
+            </div>
+          </div>
+
           <div class="hc-marquee">
             <div>
               <p class="hc-eyebrow">CABINET 02 · 12-SLICE SOLO ODDS WHEEL · VIRTUAL CREDITS ONLY</p>
@@ -278,6 +349,14 @@
     <section id="hc-panel-plinko" class="hc-tab-panel" role="tabpanel" aria-labelledby="hc-tab-plinko" hidden>
       <div class="hc-workspace-grid">
         <div id="hc-plinko-cabinet" class="hc-cabinet">
+          <div class="hc-cabinet-banner">
+            <img src="/assets/hashcade/plinko-drop.jpg" alt="Plinko Hash Drop neon cyan peg board and golden orb" class="hc-cabinet-banner-img" loading="lazy">
+            <div class="hc-cabinet-banner-overlay">
+              <span class="hc-banner-chip">CABINET 03 · 8-ROW BINOMIAL PEGS</span>
+              <h3>Plinko Hash Drop — High-Voltage Cascade</h3>
+            </div>
+          </div>
+
           <div class="hc-marquee">
             <div>
               <p class="hc-eyebrow">CABINET 03 · 8-ROW HASH DIFFICULTY PEGS · VIRTUAL CREDITS ONLY</p>
@@ -285,7 +364,7 @@
                 Drop a neon hash ball through 8 difficulty peg rows into up to 30× edge multiplier bins.
               </div>
             </div>
-            <div id="hc-plinko-last-pill" class="hc-streak-pill">🟣 Ready</div>
+            <div id="hc-plinko-last-pill" class="hc-streak-pill">⚡ Ready</div>
           </div>
 
           <div class="hc-plinko-stage">
@@ -347,6 +426,14 @@
     <section id="hc-panel-mines" class="hc-tab-panel" role="tabpanel" aria-labelledby="hc-tab-mines" hidden>
       <div class="hc-workspace-grid">
         <div id="hc-mines-cabinet" class="hc-cabinet">
+          <div class="hc-cabinet-banner">
+            <img src="/assets/hashcade/block-mines.jpg" alt="Block Mines holographic 5x5 golden vault and thermal hazard grid" class="hc-cabinet-banner-img" loading="lazy">
+            <div class="hc-cabinet-banner-overlay">
+              <span class="hc-banner-chip">CABINET 04 · 5×5 VAULT GRID</span>
+              <h3>Block Mines — Dodge Overheat Cores</h3>
+            </div>
+          </div>
+
           <div class="hc-marquee">
             <div>
               <p class="hc-eyebrow">CABINET 04 · 5×5 BLOCK MINES · DODGE OVERHEAT &amp; ORPHAN TILES</p>
@@ -423,11 +510,118 @@
     </section>
 
     <!-- ════════════════════════════════════════════════════════════
-         TAB 5: LIVE SOLO-MINING TRACKER, ODDS CALCULATOR & WALLET MONITOR
+         TAB 5: DAILY CRYPTO & MINING PICK'EM (NDAX ICE-INSPIRED)
+         ════════════════════════════════════════════════════════════ -->
+    <section id="hc-panel-pickem" class="hc-tab-panel" role="tabpanel" aria-labelledby="hc-tab-pickem" hidden>
+      <div class="hc-workspace-grid">
+        <div id="hc-pickem-cabinet" class="hc-cabinet">
+          <div class="hc-cabinet-banner">
+            <img src="/assets/hashcade/daily-pickem.jpg" alt="Daily Pick'em holographic crypto prediction arena" class="hc-cabinet-banner-img" loading="lazy">
+            <div class="hc-cabinet-banner-overlay">
+              <span class="hc-banner-chip">CABINET 05 · 4-CALL PREDICTION CARD · UP TO 12× SWEEP</span>
+              <h3>Daily Crypto &amp; Mining Pick'em</h3>
+            </div>
+          </div>
+
+          <div class="hc-marquee">
+            <div>
+              <p class="hc-eyebrow">CABINET 05 · 4-MATCHUP FREE-TO-PLAY PICK'EM · VIRTUAL CREDITS ONLY</p>
+              <div id="hc-pickem-marquee" class="hc-marquee-msg" aria-live="polite">
+                Pick a side on all 4 crypto &amp; Proof-of-Work calls — hit 2/4 (1.5×), 3/4 (4×), or sweep 4/4 for 12× Virtual HC!
+              </div>
+            </div>
+            <div id="hc-pickem-score-pill" class="hc-streak-pill">⚡ 0/4 Selected</div>
+          </div>
+
+          <div id="hc-pickem-grid" class="hc-pickem-grid" aria-label="4 Daily Crypto and Mining Pick'em matchups"></div>
+
+          <div id="hc-pickem-refill-banner" class="hc-refill-banner" hidden>
+            <p><strong>Low Virtual HC?</strong> Claim a free <strong>+1,000 HC</strong> refill anytime below 50 HC.</p>
+            <button type="button" id="hc-pickem-refill-btn" class="hc-refill-btn">⚡ Claim +1,000 Free HC</button>
+          </div>
+
+          <div class="hc-controls-deck">
+            <div class="hc-stake-row">
+              <div class="hc-stake-group" role="group" aria-label="Pick'em virtual stake">
+                <span class="hc-stake-label">Card Stake (HC):</span>
+                <button type="button" class="hc-stake-pill" data-pickem-stake="25">25</button>
+                <button type="button" class="hc-stake-pill active" data-pickem-stake="50">50</button>
+                <button type="button" class="hc-stake-pill" data-pickem-stake="100">100</button>
+                <button type="button" class="hc-stake-pill" data-pickem-stake="250">250</button>
+              </div>
+              <div class="hc-stake-group">
+                <button type="button" id="hc-pickem-quick-btn" class="hc-sec-btn">🎲 Quick Pick 4</button>
+              </div>
+            </div>
+
+            <div class="hc-action-row">
+              <button type="button" id="hc-pickem-lock-btn" class="hc-spin-btn" disabled>
+                LOCK IN 4-PICK CARD · 50 HC
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <aside class="hc-side-stack">
+          <div class="hc-side-card">
+            <p class="hc-eyebrow">TRANSPARENT PARLAY PAYOUTS</p>
+            <h2 class="hc-card-title">4-Pick Multiplier Table</h2>
+            <table class="hc-odds-table">
+              <thead>
+                <tr>
+                  <th>Correct Calls</th>
+                  <th>Multiplier</th>
+                  <th>Chance</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td>4 / 4 Perfect Sweep</td><td style="color:var(--primary-bright);font-family:var(--font-mono)">12.0×</td><td style="font-family:var(--font-mono)">6.25%</td></tr>
+                <tr><td>3 / 4 Strong Card</td><td style="color:var(--accent-bright);font-family:var(--font-mono)">4.0×</td><td style="font-family:var(--font-mono)">25.00%</td></tr>
+                <tr><td>2 / 4 Split Card</td><td style="color:var(--win);font-family:var(--font-mono)">1.5×</td><td style="font-family:var(--font-mono)">37.50%</td></tr>
+                <tr><td>1 / 4 Consolation</td><td style="color:var(--ink-muted);font-family:var(--font-mono)">0.5×</td><td style="font-family:var(--font-mono)">25.00%</td></tr>
+                <tr><td>0 / 4 Miss</td><td style="color:#FDA4AF;font-family:var(--font-mono)">0.0×</td><td style="font-family:var(--font-mono)">6.25%</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="hc-side-card hc-ndax-spotlight">
+            <p class="hc-eyebrow">CANADIAN EXCHANGE PARTNER · INTERAC E-TRANSFER CAD</p>
+            <h2 class="hc-card-title">Trade &amp; Fund in CAD with NDAX Canada</h2>
+            <p style="margin:0.45rem 0 0;font-size:0.82rem;color:var(--ink-muted);line-height:1.5">
+              CIRO-regulated Canadian platform with instant Interac e-Transfer CAD funding, native BTC/ETH/SOL staking, and low 0.2% trading fees.
+            </p>
+            <div id="hc-pickem-btc-cad" class="hc-alert-banner" style="margin-top:0.65rem">
+              Live BTC/CAD Reference: loading…
+            </div>
+            <a
+              id="hc-ndax-pickem-cta"
+              class="hc-nh-signup-btn"
+              href="https://ndax.io/"
+              target="_blank"
+              rel="noopener noreferrer"
+              style="width:100%;margin-top:0.75rem"
+            >
+              <span>🍁 Open NDAX Canada Account ↗</span>
+            </a>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ════════════════════════════════════════════════════════════
+         TAB 6: LIVE SOLO-MINING TRACKER, PARTNER HUB & ODDS CALCULATOR
          ════════════════════════════════════════════════════════════ -->
     <section id="hc-panel-tracker" class="hc-tab-panel" role="tabpanel" aria-labelledby="hc-tab-tracker" hidden>
       <div class="hc-workspace-grid">
         <div class="hc-cabinet">
+          <div class="hc-cabinet-banner">
+            <img src="/assets/hashcade/solo-radar.jpg" alt="Solo Block-Hunt Radar command deck with ASIC mining rigs" class="hc-cabinet-banner-img" loading="lazy">
+            <div class="hc-cabinet-banner-overlay">
+              <span class="hc-banner-chip">LIVE TELEMETRY · READ-ONLY</span>
+              <h3>Solo Block-Hunt Command Deck</h3>
+            </div>
+          </div>
+
           <div class="hc-tracker-head">
             <div>
               <p class="hc-eyebrow">READ-ONLY PUBLIC TELEMETRY · ZERO CUSTODY · REAL PROOF-OF-WORK ODDS</p>
@@ -461,27 +655,27 @@
               <svg class="hc-radar-svg" viewBox="0 0 220 220" role="img" aria-label="Solo Block Hunt Probability Radar">
                 <defs>
                   <radialGradient id="hc-radar-grad" cx="50%" cy="50%" r="50%">
-                    <stop offset="0%" stop-color="rgba(168,85,247,0.34)"/>
-                    <stop offset="70%" stop-color="rgba(168,85,247,0.08)"/>
-                    <stop offset="100%" stop-color="rgba(11,10,18,0)"/>
+                    <stop offset="0%" stop-color="rgba(66,217,213,0.34)"/>
+                    <stop offset="70%" stop-color="rgba(66,217,213,0.08)"/>
+                    <stop offset="100%" stop-color="rgba(2,10,13,0)"/>
                   </radialGradient>
                   <linearGradient id="hc-sweep-grad" x1="0" y1="0" x2="1" y2="0">
-                    <stop offset="0%" stop-color="rgba(255,159,28,0.65)"/>
-                    <stop offset="100%" stop-color="rgba(255,159,28,0)"/>
+                    <stop offset="0%" stop-color="rgba(237,197,106,0.65)"/>
+                    <stop offset="100%" stop-color="rgba(237,197,106,0)"/>
                   </linearGradient>
                 </defs>
-                <circle cx="110" cy="110" r="102" fill="url(#hc-radar-grad)" stroke="rgba(168,85,247,0.45)" stroke-width="1.5"/>
-                <circle cx="110" cy="110" r="70" fill="none" stroke="rgba(168,85,247,0.32)" stroke-dasharray="4 4"/>
-                <circle cx="110" cy="110" r="38" fill="none" stroke="rgba(255,159,28,0.42)"/>
-                <line x1="8" y1="110" x2="212" y2="110" stroke="rgba(248,250,252,0.08)"/>
-                <line x1="110" y1="8" x2="110" y2="212" stroke="rgba(248,250,252,0.08)"/>
+                <circle cx="110" cy="110" r="102" fill="url(#hc-radar-grad)" stroke="rgba(66,217,213,0.52)" stroke-width="1.5"/>
+                <circle cx="110" cy="110" r="70" fill="none" stroke="rgba(66,217,213,0.34)" stroke-dasharray="4 4"/>
+                <circle cx="110" cy="110" r="38" fill="none" stroke="rgba(237,197,106,0.48)"/>
+                <line x1="8" y1="110" x2="212" y2="110" stroke="rgba(66,217,213,0.14)"/>
+                <line x1="110" y1="8" x2="110" y2="212" stroke="rgba(66,217,213,0.14)"/>
                 <g class="hc-radar-sweep">
                   <path d="M110,110 L110,8 A102,102 0 0,1 182,38 Z" fill="url(#hc-sweep-grad)"/>
-                  <line x1="110" y1="110" x2="110" y2="8" stroke="#FFD166" stroke-width="2"/>
+                  <line x1="110" y1="110" x2="110" y2="8" stroke="#FFDA7B" stroke-width="2"/>
                 </g>
-                <circle class="hc-radar-ping" cx="155" cy="64" r="3" fill="#22C55E"/>
-                <circle class="hc-radar-ping" cx="68" cy="148" r="3" fill="#FF9F1C" style="animation-delay:0.8s"/>
-                <circle class="hc-radar-ping" cx="144" cy="158" r="3" fill="#A855F7" style="animation-delay:1.5s"/>
+                <circle class="hc-radar-ping" cx="155" cy="64" r="3" fill="#45F4EE"/>
+                <circle class="hc-radar-ping" cx="68" cy="148" r="3" fill="#FFDA7B" style="animation-delay:0.8s"/>
+                <circle class="hc-radar-ping" cx="144" cy="158" r="3" fill="#42D9D5" style="animation-delay:1.5s"/>
               </svg>
               <div class="hc-radar-center-readout">
                 <strong id="hc-radar-odds">—</strong>
@@ -583,8 +777,42 @@
         </div>
 
         <p id="hc-nh-disclosure" class="hc-nh-disclosure">
-          Independent companion arcade &amp; mining telemetry tool. Outbound links may carry a NiceHash referral tag at no extra cost to you. Account registration, KYC, and real hashpower purchases occur exclusively on NiceHash. HASHCADE never holds funds or places orders.
+          Independent companion arcade &amp; mining telemetry tool. Outbound links may carry NiceHash, NDAX, ViaBTC, or Kraken referral tags at no extra cost to you. Account registration, KYC, and real hashpower purchases occur exclusively on those partner platforms. HASHCADE never holds funds or places orders.
         </p>
+      </section>
+
+      <!-- Official Partner Ecosystem (Canadian On-Ramp, Partner Pool & Spot Liquidity) -->
+      <section class="hc-side-card hc-wallet-card" aria-label="Official exchange and mining pool partners">
+        <p class="hc-eyebrow">VERIFIED PARTNER ECOSYSTEM · DIRECT AFFILIATE &amp; ON-RAMP LINKS</p>
+        <h2 class="hc-card-title">Fund CAD, Mine on Partner Pools &amp; Cash Out Safely</h2>
+        <div class="hc-partners-hub-grid">
+          <article class="hc-partner-tile">
+            <span class="hc-partner-tag">CANADIAN ON-RAMP · CIRO</span>
+            <h3>NDAX Canada</h3>
+            <p>Deposit CAD via Interac e-Transfer, buy BTC to fund mining, or convert mined payouts back to your Canadian bank.</p>
+            <a id="hc-ndax-partner-cta" class="hc-nh-signup-btn" href="https://ndax.io/" target="_blank" rel="noopener noreferrer">
+              🍁 Open NDAX Canada ↗
+            </a>
+          </article>
+
+          <article class="hc-partner-tile">
+            <span class="hc-partner-tag">PARTNER MINING POOL · BTC/LTC/KAS</span>
+            <h3>ViaBTC Pool</h3>
+            <p>Top-5 global multi-coin mining pool supporting PPS+, PPLNS, and SOLO mining for ASIC rigs with automated payouts.</p>
+            <a id="hc-viabtc-partner-cta" class="hc-sec-btn hc-partner-btn" href="https://www.viabtc.com/" target="_blank" rel="noopener noreferrer">
+              ⛏ Join ViaBTC Pool ↗
+            </a>
+          </article>
+
+          <article class="hc-partner-tile">
+            <span class="hc-partner-tag">GLOBAL SPOT LIQUIDITY · CAD/USD</span>
+            <h3>Kraken Pro</h3>
+            <p>Deep global BTC, LTC, ZEC, and KAS orderbooks with proof-of-reserves audits and low maker/taker pro fees.</p>
+            <a id="hc-kraken-partner-cta" class="hc-sec-btn hc-partner-btn" href="https://www.kraken.com/" target="_blank" rel="noopener noreferrer">
+              📈 Open Kraken Pro ↗
+            </a>
+          </article>
+        </div>
       </section>
 
       <!-- Interactive Solo-Odds Target Calculator (BTC / LTC / ZEC / KAS) -->
@@ -622,12 +850,19 @@
         <div id="hc-solo-calc-grid" class="hc-solo-calc-grid" aria-live="polite"></div>
       </div>
 
-      <!-- Public Wallet Worker Monitor (2Miners Read-Only) -->
+      <!-- Public Wallet Worker Monitor (Optional Read-Only Pool Lookup) -->
       <div class="hc-side-card hc-wallet-card">
-        <p class="hc-eyebrow">PUBLIC WALLET WORKER MONITOR · READ-ONLY · ZERO PRIVATE KEYS</p>
-        <h2 class="hc-card-title">Track Your Live Solo / Pool Rig Workers (2Miners)</h2>
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0.75rem">
+          <div>
+            <p class="hc-eyebrow">OPTIONAL PUBLIC WORKER MONITOR · READ-ONLY · ZERO PRIVATE KEYS</p>
+            <h2 class="hc-card-title">Check Live Public Rig Workers (2Miners Open Feed)</h2>
+          </div>
+          <a id="hc-worker-viabtc-cta" href="https://www.viabtc.com/" target="_blank" rel="noopener noreferrer" class="hc-icon-btn">
+            ⛏ Mine on Partner Pool: ViaBTC ↗
+          </a>
+        </div>
         <p style="margin:0.3rem 0 0;font-size:0.84rem;color:var(--ink-muted)">
-          Paste any public mining wallet address to inspect live worker status lamps, hashrate, and unpaid balance directly from 2Miners public pool feeds.
+          2Miners exposes a public no-login API for quick read-only worker checks — paste any public wallet address below, or connect your ASICs to our partner pool ViaBTC above.
         </p>
 
         <form id="hc-wallet-form" class="hc-wallet-form">
@@ -730,6 +965,13 @@
         </thead>
         <tbody id="hc-modal-wheel-body"></tbody>
       </table>
+
+      <h3 style="font-family:var(--font-arcade);margin:1rem 0 0.35rem;color:var(--primary-bright)">Plinko, Block Mines &amp; Daily Pick'em — Transparent Rules</h3>
+      <p style="margin:0.35rem 0 0;font-size:0.82rem;color:var(--ink-muted);line-height:1.55">
+        <strong>Plinko Hash Drop:</strong> 8 independent 50/50 peg rows (256 exact binomial paths) paying up to 12× Balanced or 30× High-Voltage.<br>
+        <strong>Block Mines:</strong> 5×5 grid with 3, 5, or 8 hidden Overheat hazards; each safe block increases your multiplier by exact remaining odds.<br>
+        <strong>Daily Pick'em:</strong> Pick all 4 calls — 1/4 = 0.5×, 2/4 = 1.5×, 3/4 = 4×, and a 4/4 Perfect Sweep pays 12× Virtual HC.
+      </p>
     </div>
   </div>
 
@@ -781,15 +1023,20 @@
     </div>
   </div>
 
+  <!-- Floating Toast & Celebration Confetti Overlay -->
+  <div id="hc-toast" class="hc-toast" role="status" aria-live="polite" hidden></div>
+  <canvas id="hc-confetti-canvas" class="hc-confetti-canvas" aria-hidden="true"></canvas>
+
   <footer class="hc-footer">
     <p>
-      <strong>HASHCADE</strong> is a standalone free-to-play mining arcade and non-custodial proof-of-work telemetry visualizer.
+      <strong>LG DIGITAL · HASHCADE</strong> (operated by <strong>Seal It Inc.</strong>, Canada) is a standalone free-to-play mining arcade and non-custodial proof-of-work telemetry hub.
       Virtual Hash Credits (HC) are entertainment points stored locally in your browser with <strong>zero monetary value</strong> and no deposit, purchase, or cashout mechanism.
-      Real solo-mining packages listed in the Block-Hunt Tracker are read-only public feeds from NiceHash and 2Miners; any real hashpower purchase occurs strictly on official third-party platforms inside your own external account.
+      Real exchange accounts, deposits, mining pools, and hashpower orders occur exclusively on official third-party partner platforms (NiceHash, NDAX Canada, ViaBTC, Kraken Pro).
     </p>
-    <p style="margin-top:0.5rem">
-      <a href="/hashcade-terms" style="color:var(--primary-bright);margin-right:1rem">HASHCADE Terms of Use</a>
-      <a href="/hashcade-privacy" style="color:var(--primary-bright)">HASHCADE Privacy Policy</a>
+    <p class="hc-footer-links">
+      <a href="/hashcade-terms">HASHCADE Terms of Use</a>
+      <a href="/hashcade-privacy">HASHCADE Privacy Policy</a>
+      <span class="hc-kbd-hint">Shortcuts: <kbd>Space</kbd> Play · <kbd>Esc</kbd> Close Modal</span>
     </p>
   </footer>
 </body>

@@ -1,0 +1,71 @@
+name: HASHCADE Private Preview (Auto-Expire)
+
+on:
+  workflow_dispatch:
+    inputs:
+      expires:
+        description: "Preview link expiration (e.g. 1d, 3d, 7d)"
+        required: true
+        default: "7d"
+        type: choice
+        options:
+          - "1d"
+          - "3d"
+          - "7d"
+          - "14d"
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    name: Deploy auto-expiring HASHCADE preview channel
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Require Firebase CI token
+        env:
+          FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
+        run: |
+          if [ -z "${FIREBASE_TOKEN:-}" ]; then
+            echo "::error::Missing GitHub Actions secret FIREBASE_TOKEN."
+            exit 1
+          fi
+
+      - name: Run HASHCADE checks
+        run: node --test web/hashcade.test.mjs
+
+      - name: Deploy temporary preview channel (never touches live lg-digital.ca)
+        env:
+          FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
+          PREVIEW_EXPIRES: ${{ inputs.expires }}
+        run: |
+          set -eo pipefail
+          OUTPUT=$(npx --yes firebase-tools@15 hosting:channel:deploy hashcade-preview \
+            --config firebase.hashcade-preview.json \
+            --project gen-lang-client-0651956804 \
+            --expires "$PREVIEW_EXPIRES" \
+            --non-interactive \
+            --json)
+          PREVIEW_URL=$(node -e '
+            const raw = process.argv[1];
+            const parsed = JSON.parse(raw);
+            const result = parsed.result || {};
+            const firstSite = Object.values(result)[0] || {};
+            console.log(firstSite.url || "");
+          ' "$OUTPUT")
+          echo "HASHCADE Preview URL: ${PREVIEW_URL}"
+          {
+            echo "## HASHCADE Private Preview Ready"
+            echo ""
+            echo "- **Preview Link:** ${PREVIEW_URL}/hashcade"
+            echo "- **Auto-Expires In:** ${PREVIEW_EXPIRES}"
+            echo "- **Live Site Safety:** \`lg-digital.ca\` was NOT modified (HASHCADE remains excluded from \`firebase.json\`)."
+          } >> "$GITHUB_STEP_SUMMARY"

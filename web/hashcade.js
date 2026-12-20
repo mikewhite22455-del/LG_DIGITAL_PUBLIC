@@ -2,6 +2,8 @@ import {
   MINES_COUNTS,
   MINES_GRID_SIZE,
   MINES_STAKES,
+  PICKEM_MARKETS,
+  PICKEM_STAKES,
   PLINKO_BINS,
   PLINKO_ROWS,
   PLINKO_STAKES,
@@ -11,6 +13,7 @@ import {
   SOLO_COIN_PRESETS,
   WHEEL_SEGMENTS,
   WHEEL_STAKES,
+  applyPickemSlate,
   applyPlinkoDrop,
   applySlotSpin,
   applyWheelSpin,
@@ -50,38 +53,38 @@ const SYMBOL_MAP = Object.fromEntries(SLOT_SYMBOLS.map((s) => [s.id, s]));
 /* ── Bespoke SVG Icons for Each Mining Slot Symbol ── */
 const SYMBOL_SVGS = {
   WILD: `<svg viewBox="0 0 48 48" width="42" height="42" aria-hidden="true">
-    <polygon points="24,3 30,16 44,18 33,28 36,43 24,35 12,43 15,28 4,18 18,16" fill="#A855F7" stroke="#FFD166" stroke-width="2.2"/>
-    <text x="24" y="28" text-anchor="middle" fill="#FFF" font-family="Orbitron,sans-serif" font-weight="900" font-size="11">2×</text>
+    <polygon points="24,3 30,16 44,18 33,28 36,43 24,35 12,43 15,28 4,18 18,16" fill="#42D9D5" stroke="#FFDA7B" stroke-width="2.2"/>
+    <text x="24" y="28" text-anchor="middle" fill="#020A0D" font-family="Orbitron,sans-serif" font-weight="900" font-size="11">2×</text>
   </svg>`,
   BLOCK: `<svg viewBox="0 0 48 48" width="42" height="42" aria-hidden="true">
-    <polygon points="24,5 42,15 42,33 24,43 6,33 6,15" fill="#FF9F1C" stroke="#FFD166" stroke-width="2"/>
-    <polygon points="24,5 42,15 24,25 6,15" fill="#FFD166" opacity="0.85"/>
+    <polygon points="24,5 42,15 42,33 24,43 6,33 6,15" fill="#EDC56A" stroke="#FFDA7B" stroke-width="2"/>
+    <polygon points="24,5 42,15 24,25 6,15" fill="#FFDA7B" opacity="0.88"/>
     <line x1="24" y1="25" x2="24" y2="43" stroke="#78350F" stroke-width="2"/>
   </svg>`,
   ASIC: `<svg viewBox="0 0 48 48" width="42" height="42" aria-hidden="true">
-    <rect x="6" y="10" width="36" height="28" rx="6" fill="#0F172A" stroke="#38BDF8" stroke-width="2.2"/>
-    <circle cx="17" cy="24" r="7" fill="none" stroke="#38BDF8" stroke-width="2"/>
-    <circle cx="31" cy="24" r="7" fill="none" stroke="#38BDF8" stroke-width="2"/>
-    <circle cx="17" cy="24" r="2.2" fill="#FFD166"/>
-    <circle cx="31" cy="24" r="2.2" fill="#FFD166"/>
+    <rect x="6" y="10" width="36" height="28" rx="6" fill="#020B10" stroke="#42D9D5" stroke-width="2.2"/>
+    <circle cx="17" cy="24" r="7" fill="none" stroke="#45F4EE" stroke-width="2"/>
+    <circle cx="31" cy="24" r="7" fill="none" stroke="#45F4EE" stroke-width="2"/>
+    <circle cx="17" cy="24" r="2.2" fill="#FFDA7B"/>
+    <circle cx="31" cy="24" r="2.2" fill="#FFDA7B"/>
   </svg>`,
   BOLT: `<svg viewBox="0 0 48 48" width="42" height="42" aria-hidden="true">
-    <circle cx="24" cy="24" r="19" fill="#1E1B2E" stroke="#FACC15" stroke-width="2.2"/>
-    <polygon points="26,8 14,26 23,26 21,40 34,21 25,21" fill="#FACC15"/>
+    <circle cx="24" cy="24" r="19" fill="#071E26" stroke="#FFDA7B" stroke-width="2.2"/>
+    <polygon points="26,8 14,26 23,26 21,40 34,21 25,21" fill="#FFDA7B"/>
   </svg>`,
   SHA: `<svg viewBox="0 0 48 48" width="42" height="42" aria-hidden="true">
-    <rect x="9" y="9" width="30" height="30" rx="7" fill="#0D261A" stroke="#22C55E" stroke-width="2.2"/>
+    <rect x="9" y="9" width="30" height="30" rx="7" fill="#071E26" stroke="#22C55E" stroke-width="2.2"/>
     <path d="M16 18h16M16 24h16M16 30h10" stroke="#86EFAC" stroke-width="2.4" stroke-linecap="round"/>
-    <circle cx="31" cy="30" r="2.5" fill="#22C55E"/>
+    <circle cx="31" cy="30" r="2.5" fill="#45F4EE"/>
   </svg>`,
   PICK: `<svg viewBox="0 0 48 48" width="42" height="42" aria-hidden="true">
-    <path d="M12 16 C20 8, 32 8, 39 16" fill="none" stroke="#2DD4BF" stroke-width="4" stroke-linecap="round"/>
-    <line x1="26" y1="13" x2="12" y2="39" stroke="#FFD166" stroke-width="3.6" stroke-linecap="round"/>
+    <path d="M12 16 C20 8, 32 8, 39 16" fill="none" stroke="#42D9D5" stroke-width="4" stroke-linecap="round"/>
+    <line x1="26" y1="13" x2="12" y2="39" stroke="#FFDA7B" stroke-width="3.6" stroke-linecap="round"/>
   </svg>`,
   FAN: `<svg viewBox="0 0 48 48" width="42" height="42" aria-hidden="true">
-    <circle cx="24" cy="24" r="18" fill="#141827" stroke="#94A3B8" stroke-width="2"/>
-    <path d="M24 24 C20 12, 28 8, 30 16 Z M24 24 C36 20, 40 28, 32 30 Z M24 24 C28 36, 20 40, 18 32 Z M24 24 C12 28, 8 20, 16 18 Z" fill="#CBD5E1"/>
-    <circle cx="24" cy="24" r="4" fill="#A855F7"/>
+    <circle cx="24" cy="24" r="18" fill="#071E26" stroke="#8EAFBA" stroke-width="2"/>
+    <path d="M24 24 C20 12, 28 8, 30 16 Z M24 24 C36 20, 40 28, 32 30 Z M24 24 C28 36, 20 40, 18 32 Z M24 24 C12 28, 8 20, 16 18 Z" fill="#C7D5D3"/>
+    <circle cx="24" cy="24" r="4" fill="#42D9D5"/>
   </svg>`,
 };
 
@@ -181,6 +184,9 @@ let plinkoRisk = "balanced";
 let minesStake = 50;
 let minesCount = 5;
 let activeMinesRound = null;
+let pickemStake = 50;
+let pickemPicks = {};
+let lastPickemOutcome = null;
 let isBusy = false;
 let autoSpinRemaining = 0;
 let currentGrid = rollSlotGrid();
@@ -205,10 +211,106 @@ const partnerState = {
   easyMiningUrl: "https://www.nicehash.com/easymining",
   referralCode: "",
   referralActive: false,
+  ndaxUrl: "https://ndax.io/",
+  viabtcUrl: "https://www.viabtc.com/",
+  krakenUrl: "https://www.kraken.com/",
 };
 
 const el = (id) => document.getElementById(id);
 const fmtNum = (n) => Math.round(Number(n) || 0).toLocaleString("en-US");
+let toastTimer = null;
+let lastKnownRankId = getMinerRank(account).current.id;
+let shareEmblemImg = null;
+
+if (typeof Image !== "undefined") {
+  shareEmblemImg = new Image();
+  shareEmblemImg.crossOrigin = "anonymous";
+  shareEmblemImg.src = "/assets/android/lg_digital_emblem.png";
+}
+
+function showToast(message) {
+  const node = el("hc-toast");
+  if (!node || !message) return;
+  node.textContent = message;
+  node.hidden = false;
+  if (toastTimer) window.clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => {
+    node.hidden = true;
+  }, 3400);
+}
+
+function triggerConfettiBurst(count = 46) {
+  const canvas = el("hc-confetti-canvas");
+  if (!canvas || typeof window === "undefined") return;
+  if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  const colors = ["#FFDA7B", "#EDC56A", "#45F4EE", "#42D9D5", "#22C55E", "#F2FAFC"];
+  const particles = Array.from({ length: count }, () => {
+    const angle = Math.random() * Math.PI * 2;
+    const speed = 4 + Math.random() * 9;
+    return {
+      x: canvas.width * (0.25 + Math.random() * 0.5),
+      y: canvas.height * 0.34,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed - 5.5,
+      size: 5 + Math.random() * 6,
+      rot: Math.random() * Math.PI * 2,
+      vrot: (Math.random() - 0.5) * 0.25,
+      color: colors[Math.floor(Math.random() * colors.length)],
+      life: 1,
+    };
+  });
+
+  function frame() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    let alive = false;
+    for (const p of particles) {
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += 0.28;
+      p.rot += p.vrot;
+      p.life -= 0.018;
+      if (p.life > 0) {
+        alive = true;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.65);
+        ctx.restore();
+      }
+    }
+    if (alive) {
+      window.requestAnimationFrame(frame);
+    } else {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+  }
+  window.requestAnimationFrame(frame);
+}
+
+function updateLiveRibbon() {
+  const btcCad = Math.round(trackerState.btcUsd * trackerState.usdToCad);
+  const cadNode = el("hc-ribbon-btc-cad");
+  const usdNode = el("hc-ribbon-btc-usd");
+  const mNode = el("hc-ribbon-missions");
+  if (cadNode) cadNode.innerHTML = `BTC/CAD: <strong>$${btcCad.toLocaleString("en-US")}</strong>`;
+  if (usdNode) usdNode.innerHTML = `BTC/USD: <strong>$${Math.round(trackerState.btcUsd).toLocaleString("en-US")}</strong>`;
+  if (mNode) {
+    const statuses = getMissionStatuses(account);
+    const done = statuses.filter((m) => m.completed).length;
+    const ready = statuses.filter((m) => m.claimable).length;
+    mNode.innerHTML = ready > 0
+      ? `Missions: <strong>${ready} Ready to Claim!</strong>`
+      : `Missions: <strong>${done}/${statuses.length}</strong>`;
+  }
+}
+
 const fmtFiat = (usdAmount) => {
   if (!Number.isFinite(usdAmount)) return "—";
   const mult = trackerState.currency === "CAD" ? trackerState.usdToCad : 1;
@@ -230,19 +332,25 @@ function renderAccountChrome(pulseWallet = false) {
   }
 
   const refillAvailable = canClaimRefill(account);
-  ["hc-header-refill", "hc-slot-refill-banner", "hc-wheel-refill-banner", "hc-plinko-refill-banner", "hc-mines-refill-banner"].forEach((id) => {
+  ["hc-header-refill", "hc-slot-refill-banner", "hc-wheel-refill-banner", "hc-plinko-refill-banner", "hc-mines-refill-banner", "hc-pickem-refill-banner"].forEach((id) => {
     const node = el(id);
     if (node) node.hidden = !refillAvailable;
   });
 
-  // Miner Rank Strip
+  // Miner Rank Strip + Rank-Up Celebration
   const rank = getMinerRank(account);
+  if (rank.current.id !== lastKnownRankId) {
+    lastKnownRankId = rank.current.id;
+    showToast(`${rank.current.badge} RANK UP! Welcome to ${rank.current.title}!`);
+    triggerConfettiBurst(60);
+  }
   el("hc-rank-emblem").textContent = rank.current.badge;
   el("hc-rank-title").textContent = rank.current.title;
   el("hc-rank-xp").textContent = rank.next
     ? `${fmtNum(rank.xp)} / ${fmtNum(rank.next.minXp)} XP → ${rank.next.title}`
     : `${fmtNum(rank.xp)} XP · MAX RANK`;
   el("hc-rank-fill").style.width = `${rank.progressPct}%`;
+  updateLiveRibbon();
 
   // Daily Check-In Button
   const checkInBtn = el("hc-checkin-btn");
@@ -307,6 +415,7 @@ function updateActionButtons() {
   autoBtn.textContent = autoSpinRemaining > 0 ? `⏹ Stop Auto (${autoSpinRemaining})` : "🔁 Auto 5×";
 
   renderMinesControls();
+  renderPickemControls();
 }
 
 function renderHistory() {
@@ -345,7 +454,7 @@ function renderHistory() {
 
 /* ── Tabs ── */
 function setActiveTab(tabName) {
-  const valid = ["slots", "wheel", "plinko", "mines", "tracker"].includes(tabName) ? tabName : "slots";
+  const valid = ["slots", "wheel", "plinko", "mines", "pickem", "tracker"].includes(tabName) ? tabName : "slots";
   account.activeTab = valid;
   if (valid === "tracker") {
     account = recordSoloTrackerCheck(account);
@@ -358,8 +467,9 @@ function setActiveTab(tabName) {
     btn.setAttribute("aria-selected", String(active));
   });
 
-  ["slots", "wheel", "plinko", "mines", "tracker"].forEach((name) => {
-    el(`hc-panel-${name}`).hidden = valid !== name;
+  ["slots", "wheel", "plinko", "mines", "pickem", "tracker"].forEach((name) => {
+    const panel = el(`hc-panel-${name}`);
+    if (panel) panel.hidden = valid !== name;
   });
 
   if (valid === "wheel") {
@@ -368,6 +478,9 @@ function setActiveTab(tabName) {
     drawPlinkoBoard();
   } else if (valid === "mines") {
     renderMinesGrid();
+  } else if (valid === "pickem") {
+    renderPickemBoard();
+    if (!trackerState.fxLoaded && !trackerState.loading) loadSoloTrackerData();
   } else if (valid === "tracker") {
     if (!trackerState.loadedOnce) loadSoloTrackerData();
     renderSoloCalculator();
@@ -510,6 +623,10 @@ async function handleSlotSpin() {
       `${prefix} +${fmtNum(outcome.totalPayout)} HC across ${outcome.winningLines.length} line${outcome.winningLines.length > 1 ? "s" : ""}${bonusNote}`,
       "win",
     );
+    if (outcome.isJackpot || outcome.isBigWin) {
+      showToast(`${prefix} +${fmtNum(outcome.totalPayout)} Virtual HC!`);
+      triggerConfettiBurst(outcome.isJackpot ? 64 : 36);
+    }
   } else {
     sfx.miss();
     setSlotMarquee(`No matching payline (-${slotStake} virtual HC). Try another spin!`, "miss");
@@ -562,14 +679,14 @@ function drawWheel(rotationDeg = 0) {
     ctx.fillStyle = seg.color;
     ctx.fill();
     ctx.lineWidth = 2;
-    ctx.strokeStyle = "#0B0A12";
+    ctx.strokeStyle = "#020A0D";
     ctx.stroke();
 
     ctx.save();
     ctx.translate(cx, cy);
     ctx.rotate(start + sliceRad / 2);
     ctx.textAlign = "right";
-    ctx.fillStyle = seg.tone === "miss" ? "#CBD5E1" : "#0B0A12";
+    ctx.fillStyle = seg.tone === "miss" ? "#C7D5D3" : "#020A0D";
     ctx.font = "900 22px Orbitron, sans-serif";
     ctx.fillText(seg.short, radius - 22, 8);
     ctx.restore();
@@ -578,16 +695,16 @@ function drawWheel(rotationDeg = 0) {
     const pegY = cy + Math.sin(start) * (radius - 4);
     ctx.beginPath();
     ctx.arc(pegX, pegY, 4.2, 0, Math.PI * 2);
-    ctx.fillStyle = "#FFD166";
+    ctx.fillStyle = "#FFDA7B";
     ctx.fill();
   });
 
   ctx.beginPath();
   ctx.arc(cx, cy, 46, 0, Math.PI * 2);
-  ctx.fillStyle = "#0B0A12";
+  ctx.fillStyle = "#020A0D";
   ctx.fill();
   ctx.lineWidth = 3;
-  ctx.strokeStyle = "#A855F7";
+  ctx.strokeStyle = "#42D9D5";
   ctx.stroke();
 }
 
@@ -654,6 +771,10 @@ function handleWheelSpin() {
       sfx.win(outcome.isJackpot);
       marquee.textContent = `${outcome.isJackpot ? "🏆" : "✅"} Landed ${outcome.segment.label} — Won +${fmtNum(outcome.payout)} HC!`;
       marquee.className = "hc-marquee-msg win";
+      if (outcome.isJackpot) {
+        showToast(`🏆 WHEEL JACKPOT! ${outcome.segment.label} → +${fmtNum(outcome.payout)} HC!`);
+        triggerConfettiBurst(64);
+      }
     } else if (outcome.isPush) {
       sfx.reelStop(1);
       marquee.textContent = `🔄 Landed ${outcome.segment.label} — ${fmtNum(outcome.stake)} HC refunded for another spin.`;
@@ -729,10 +850,10 @@ function drawPlinkoBoard(ballPos = null, trail = []) {
       const { x, y } = getPlinkoPegCoord(r, c, width, height);
       ctx.beginPath();
       ctx.arc(x, y, 5, 0, Math.PI * 2);
-      ctx.fillStyle = "#C084FC";
+      ctx.fillStyle = "#42D9D5";
       ctx.fill();
       ctx.lineWidth = 1.5;
-      ctx.strokeStyle = "rgba(255, 209, 102, 0.5)";
+      ctx.strokeStyle = "rgba(255, 218, 123, 0.55)";
       ctx.stroke();
     }
   }
@@ -744,7 +865,7 @@ function drawPlinkoBoard(ballPos = null, trail = []) {
       if (idx === 0) ctx.moveTo(pt.x, pt.y);
       else ctx.lineTo(pt.x, pt.y);
     });
-    ctx.strokeStyle = "rgba(255, 159, 28, 0.45)";
+    ctx.strokeStyle = "rgba(69, 244, 238, 0.5)";
     ctx.lineWidth = 4;
     ctx.lineCap = "round";
     ctx.stroke();
@@ -754,8 +875,8 @@ function drawPlinkoBoard(ballPos = null, trail = []) {
   if (ballPos) {
     ctx.beginPath();
     ctx.arc(ballPos.x, ballPos.y, 10, 0, Math.PI * 2);
-    ctx.fillStyle = "#FFD166";
-    ctx.shadowColor = "#FF9F1C";
+    ctx.fillStyle = "#FFDA7B";
+    ctx.shadowColor = "#EDC56A";
     ctx.shadowBlur = 16;
     ctx.fill();
     ctx.shadowBlur = 0;
@@ -785,7 +906,7 @@ function handlePlinkoDrop() {
   el("hc-credits-value").textContent = `${fmtNum(account.credits - plinkoStake)} HC`;
   el("hc-plinko-marquee").textContent = `Dropping ${plinkoStake} HC hash ball through 8 difficulty rows…`;
   el("hc-plinko-marquee").className = "hc-marquee-msg";
-  el("hc-plinko-last-pill").textContent = "🟣 Dropping…";
+  el("hc-plinko-last-pill").textContent = "⚡ Dropping…";
   updateActionButtons();
 
   const canvas = el("hc-plinko-canvas");
@@ -839,13 +960,17 @@ function handlePlinkoDrop() {
     renderPlinkoBinsAndOdds();
 
     const { outcome } = res;
-    el("hc-plinko-last-pill").textContent = `🟣 ${outcome.multiplier}×`;
+    el("hc-plinko-last-pill").textContent = `⚡ ${outcome.multiplier}×`;
     const mq = el("hc-plinko-marquee");
     if (outcome.isWin) {
       cabinet.classList.add(outcome.isJackpot ? "jackpot-flash" : "win-flash");
       sfx.win(outcome.isJackpot);
       mq.textContent = `${outcome.isJackpot ? "🏆 EDGE JACKPOT!" : "✅ NICE DROP!"} Bin #${outcome.binIndex + 1} (${outcome.multiplier}×) → +${fmtNum(outcome.payout)} HC!`;
       mq.className = "hc-marquee-msg win";
+      if (outcome.isJackpot) {
+        showToast(`🏆 PLINKO EDGE JACKPOT (${outcome.multiplier}×) → +${fmtNum(outcome.payout)} HC!`);
+        triggerConfettiBurst(60);
+      }
     } else if (outcome.multiplier === 1) {
       sfx.reelStop(1);
       mq.textContent = `🔄 Landed 1× bin — ${fmtNum(outcome.stake)} HC returned.`;
@@ -969,6 +1094,8 @@ function handleMinesTileClick(tileIndex) {
     sfx.win(true);
     mq.textContent = `🏆 FULL BOARD CLEARED! Auto-cashed +${fmtNum(res.payout)} HC!`;
     mq.className = "hc-marquee-msg win";
+    showToast(`🏆 FULL MINES BOARD CLEARED! +${fmtNum(res.payout)} Virtual HC!`);
+    triggerConfettiBurst(72);
   } else {
     sfx.safeTile(activeMinesRound.revealedIndices.length);
     const cashVal = Math.round(activeMinesRound.stake * activeMinesRound.currentMultiplier);
@@ -1004,6 +1131,8 @@ function handleDailyCheckIn() {
   saveAccount();
   sfx.refill();
   setSlotMarquee(`🎁 Daily Check-In Day ${res.streak} claimed: +${fmtNum(res.reward)} Free Virtual HC!`, "win");
+  showToast(`🎁 Daily Check-In Day ${res.streak}: +${fmtNum(res.reward)} Free Virtual HC!`);
+  triggerConfettiBurst(38);
   renderAccountChrome(true);
 }
 
@@ -1078,46 +1207,83 @@ function drawShareCardCanvas() {
   const rank = getMinerRank(account);
 
   const grad = ctx.createLinearGradient(0, 0, w, h);
-  grad.addColorStop(0, "#191330");
-  grad.addColorStop(0.55, "#0B0A12");
-  grad.addColorStop(1, "#120D22");
+  grad.addColorStop(0, "#071E26");
+  grad.addColorStop(0.52, "#020A0D");
+  grad.addColorStop(1, "#01090E");
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, w, h);
 
-  ctx.strokeStyle = "rgba(168, 85, 247, 0.55)";
+  // Subtle turquoise circuit grid lines
+  ctx.strokeStyle = "rgba(66, 217, 213, 0.08)";
+  ctx.lineWidth = 1;
+  for (let gx = 60; gx < w; gx += 60) {
+    ctx.beginPath();
+    ctx.moveTo(gx, 28);
+    ctx.lineTo(gx, h - 28);
+    ctx.stroke();
+  }
+  for (let gy = 60; gy < h; gy += 60) {
+    ctx.beginPath();
+    ctx.moveTo(28, gy);
+    ctx.lineTo(w - 28, gy);
+    ctx.stroke();
+  }
+
+  // Outer frame + gold corner brackets
+  ctx.strokeStyle = "rgba(66, 217, 213, 0.65)";
   ctx.lineWidth = 4;
   ctx.strokeRect(28, 28, w - 56, h - 56);
 
-  // Header
-  ctx.fillStyle = "#FF9F1C";
-  ctx.font = "900 54px Orbitron, sans-serif";
-  ctx.fillText("HASHCADE", 76, 126);
+  ctx.strokeStyle = "#FFDA7B";
+  ctx.lineWidth = 4;
+  const bLen = 28;
+  [[28, 28, 1, 1], [w - 28, 28, -1, 1], [28, h - 28, 1, -1], [w - 28, h - 28, -1, -1]].forEach(([cx, cy, dx, dy]) => {
+    ctx.beginPath();
+    ctx.moveTo(cx, cy + dy * bLen);
+    ctx.lineTo(cx, cy);
+    ctx.lineTo(cx + dx * bLen, cy);
+    ctx.stroke();
+  });
 
-  ctx.fillStyle = "#9CA3AF";
+  // Emblem watermark top-right if loaded
+  if (shareEmblemImg && shareEmblemImg.complete && shareEmblemImg.naturalWidth > 0) {
+    ctx.save();
+    ctx.shadowColor = "rgba(66, 217, 213, 0.5)";
+    ctx.shadowBlur = 18;
+    ctx.drawImage(shareEmblemImg, w - 186, 62, 112, 112);
+    ctx.restore();
+  }
+
+  // Header
+  ctx.fillStyle = "#FFDA7B";
+  ctx.font = "900 50px Orbitron, sans-serif";
+  ctx.fillText("LG DIGITAL · HASHCADE", 76, 124);
+
+  ctx.fillStyle = "#42D9D5";
   ctx.font = "700 20px monospace";
-  ctx.fillText("NEON FOUNDRY MINING ARCADE · SOLO BLOCK-HUNT TELEMETRY", 76, 164);
+  ctx.fillText("TURQUOISE CIRCUIT MINING ARCADE · SOLO BLOCK-HUNT TELEMETRY", 76, 162);
 
   // Rank Hero
-  ctx.fillStyle = "#F8FAFC";
+  ctx.fillStyle = "#F2FAFC";
   ctx.font = "800 44px sans-serif";
-  ctx.fillText(`${rank.current.badge} Rank: ${rank.current.title}`, 76, 252);
+  ctx.fillText(`${rank.current.badge} Rank: ${rank.current.title}`, 76, 248);
 
   // 3 KPI Boxes
   const boxes = [
-    { label: "VIRTUAL HASH CREDITS", val: `${fmtNum(account.credits)} HC`, color: "#FFD166" },
-    { label: "BIGGEST ARCADE HIT", val: `${fmtNum(account.biggestWin)} HC`, color: "#22C55E" },
-    { label: "BEST STREAK / PLAYS", val: `${account.bestStreak} / ${fmtNum(account.totalSpins)}`, color: "#C084FC" },
+    { label: "VIRTUAL HASH CREDITS", val: `${fmtNum(account.credits)} HC`, color: "#FFDA7B" },
+    { label: "BIGGEST ARCADE HIT", val: `${fmtNum(account.biggestWin)} HC`, color: "#45F4EE" },
+    { label: "BEST STREAK / PLAYS", val: `${account.bestStreak} / ${fmtNum(account.totalSpins)}`, color: "#EDC56A" },
   ];
   boxes.forEach((b, idx) => {
     const x = 76 + idx * 356;
-    const y = 304;
-    ctx.fillStyle = "#141222";
+    const y = 298;
+    ctx.fillStyle = "#020B10";
     ctx.fillRect(x, y, 332, 146);
-    ctx.strokeStyle = "rgba(168, 85, 247, 0.45)";
+    ctx.strokeStyle = "rgba(66, 217, 213, 0.55)";
     ctx.lineWidth = 2;
     ctx.strokeRect(x, y, 332, 146);
 
-    ctx.fillStyle = "#9CA3AF";
+    ctx.fillStyle = "#8EAFBA";
     ctx.font = "700 16px monospace";
     ctx.fillText(b.label, x + 22, y + 46);
 
@@ -1127,13 +1293,13 @@ function drawShareCardCanvas() {
   });
 
   // Compliance Footer Badge
-  ctx.fillStyle = "rgba(34, 197, 94, 0.16)";
-  ctx.fillRect(76, 500, 740, 56);
-  ctx.strokeStyle = "rgba(34, 197, 94, 0.65)";
-  ctx.strokeRect(76, 500, 740, 56);
-  ctx.fillStyle = "#86EFAC";
+  ctx.fillStyle = "rgba(7, 30, 38, 0.92)";
+  ctx.fillRect(76, 496, 1044, 58);
+  ctx.strokeStyle = "rgba(237, 197, 106, 0.65)";
+  ctx.strokeRect(76, 496, 1044, 58);
+  ctx.fillStyle = "#F4DD9A";
   ctx.font = "700 20px monospace";
-  ctx.fillText("100% Free Virtual Credits · $0 Cash Value · Non-Custodial", 102, 535);
+  ctx.fillText("100% Free Virtual Credits · $0 Cash Value · Non-Custodial · LG DIGITAL (Canada)", 102, 532);
 }
 
 /* ── Paytable & Odds Modal ── */
@@ -1245,8 +1411,137 @@ function applySoloPreset(presetId) {
   el("hc-calc-note").textContent = preset.note;
   el("hc-calc-ext-link").href = /nicehash\.com/i.test(preset.externalUrl)
     ? partnerState.easyMiningUrl
-    : preset.externalUrl;
+    : /viabtc\.com/i.test(preset.externalUrl)
+      ? partnerState.viabtcUrl
+      : preset.externalUrl;
   renderSoloCalculator();
+}
+
+/* ── Game 5: Daily Crypto & Mining Pick'em ── */
+function renderPickemControls() {
+  const lockBtn = el("hc-pickem-lock-btn");
+  if (!lockBtn) return;
+  const selectedCount = PICKEM_MARKETS.filter((m) => pickemPicks[m.id] === "A" || pickemPicks[m.id] === "B").length;
+  const allChosen = selectedCount === PICKEM_MARKETS.length;
+  lockBtn.disabled = isBusy || !allChosen || !canAffordStake(account, pickemStake, PICKEM_STAKES);
+  lockBtn.textContent = allChosen
+    ? `LOCK IN 4-PICK CARD · ${pickemStake} HC`
+    : `SELECT ALL 4 CALLS (${selectedCount}/4) · ${pickemStake} HC`;
+  const pill = el("hc-pickem-score-pill");
+  if (pill && !lastPickemOutcome) {
+    pill.textContent = `⚡ ${selectedCount}/4 Selected`;
+  }
+  const btcCadEl = el("hc-pickem-btc-cad");
+  if (btcCadEl) {
+    const cadPrice = Math.round(trackerState.btcUsd * trackerState.usdToCad);
+    btcCadEl.textContent = `Live BTC/CAD Reference: $${cadPrice.toLocaleString("en-US")} CAD (USD/CAD ${trackerState.usdToCad.toFixed(4)})`;
+  }
+}
+
+function renderPickemBoard() {
+  const grid = el("hc-pickem-grid");
+  if (!grid) return;
+  grid.replaceChildren();
+
+  const resultByMarket = lastPickemOutcome
+    ? Object.fromEntries(lastPickemOutcome.results.map((r) => [r.marketId, r]))
+    : {};
+
+  for (const market of PICKEM_MARKETS) {
+    const res = resultByMarket[market.id];
+    const card = document.createElement("article");
+    card.className = `hc-pickem-card${res ? (res.correct ? " hit" : " miss") : ""}`;
+
+    const top = document.createElement("div");
+    top.className = "hc-pickem-card-top";
+    const badge = document.createElement("span");
+    badge.className = "hc-pickem-badge";
+    badge.textContent = market.badge;
+    const status = document.createElement("span");
+    status.className = "hc-pickem-status";
+    status.textContent = res
+      ? (res.correct ? `✓ HIT (${res.winningLabel})` : `✕ ${res.winningLabel}`)
+      : (pickemPicks[market.id] ? "Picked" : "Open");
+    top.append(badge, status);
+
+    const title = document.createElement("h4");
+    title.textContent = market.title;
+    const prompt = document.createElement("p");
+    prompt.textContent = market.prompt;
+
+    const choices = document.createElement("div");
+    choices.className = "hc-pickem-choices";
+
+    for (const opt of [market.optionA, market.optionB]) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `hc-pickem-choice${pickemPicks[market.id] === opt.id ? " selected" : ""}`;
+      btn.innerHTML = `<span>${opt.label}</span><small>${opt.hint}</small>`;
+      btn.addEventListener("click", () => {
+        if (isBusy) return;
+        lastPickemOutcome = null;
+        pickemPicks[market.id] = opt.id;
+        sfx.reelStop(0);
+        renderPickemBoard();
+      });
+      choices.appendChild(btn);
+    }
+
+    card.append(top, title, prompt, choices);
+    grid.appendChild(card);
+  }
+
+  renderPickemControls();
+}
+
+function handlePickemQuickPick() {
+  if (isBusy) return;
+  lastPickemOutcome = null;
+  for (const market of PICKEM_MARKETS) {
+    pickemPicks[market.id] = Math.random() < 0.5 ? "A" : "B";
+  }
+  sfx.reelStop(1);
+  renderPickemBoard();
+}
+
+function handlePickemLockIn() {
+  if (isBusy) return;
+  const res = applyPickemSlate(account, pickemPicks, pickemStake);
+  if (!res.ok) {
+    el("hc-pickem-marquee").textContent = res.reason;
+    el("hc-pickem-marquee").className = "hc-marquee-msg danger";
+    return;
+  }
+
+  account = res.nextAccount;
+  saveAccount();
+  lastPickemOutcome = res.outcome;
+
+  const cabinet = el("hc-pickem-cabinet");
+  cabinet.classList.remove("win-flash", "jackpot-flash");
+  const mq = el("hc-pickem-marquee");
+  el("hc-pickem-score-pill").textContent = `⚡ ${res.outcome.correctCount}/4 (${res.outcome.multiplier}×)`;
+
+  if (res.outcome.isSweep) {
+    cabinet.classList.add("jackpot-flash");
+    sfx.win(true);
+    mq.textContent = `🏆 4/4 PERFECT SWEEP! Won +${fmtNum(res.outcome.payout)} HC (${res.outcome.multiplier}×) — pick again!`;
+    mq.className = "hc-marquee-msg win";
+    showToast(`🏆 4/4 PERFECT SWEEP! +${fmtNum(res.outcome.payout)} Virtual HC!`);
+    triggerConfettiBurst(64);
+  } else if (res.outcome.isWin) {
+    cabinet.classList.add("win-flash");
+    sfx.win(false);
+    mq.textContent = `✅ ${res.outcome.correctCount}/4 Calls Hit (${res.outcome.multiplier}×) — Won +${fmtNum(res.outcome.payout)} HC!`;
+    mq.className = "hc-marquee-msg win";
+  } else {
+    sfx.miss();
+    mq.textContent = `${res.outcome.correctCount}/4 Calls Hit (${res.outcome.multiplier}× · ${fmtNum(res.outcome.payout)} HC returned). Try another 4-pick card!`;
+    mq.className = "hc-marquee-msg miss";
+  }
+
+  renderPickemBoard();
+  renderAccountChrome(res.outcome.isWin);
 }
 
 function applyPartnerConfig() {
@@ -1259,9 +1554,20 @@ function applyPartnerConfig() {
   setHref("hc-nh-easy-cta", partnerState.easyMiningUrl);
   setHref("hc-nh-buy-link", partnerState.easyMiningUrl);
   setHref("hc-nh-badge-link", partnerState.easyMiningUrl);
+  setHref("hc-ndax-pickem-cta", partnerState.ndaxUrl);
+  setHref("hc-ndax-partner-cta", partnerState.ndaxUrl);
+  setHref("hc-viabtc-partner-cta", partnerState.viabtcUrl);
+  setHref("hc-worker-viabtc-cta", partnerState.viabtcUrl);
+  setHref("hc-kraken-partner-cta", partnerState.krakenUrl);
+  setHref("hc-ribbon-nh", partnerState.registerUrl);
+  setHref("hc-ribbon-ndax", partnerState.ndaxUrl);
+  setHref("hc-ribbon-viabtc", partnerState.viabtcUrl);
+  setHref("hc-ribbon-kraken", partnerState.krakenUrl);
 
   if (trackerState.activePreset === "btc" || trackerState.activePreset === "ltc" || trackerState.activePreset === "live") {
     setHref("hc-calc-ext-link", partnerState.easyMiningUrl);
+  } else if (trackerState.activePreset === "zec" || trackerState.activePreset === "kas") {
+    setHref("hc-calc-ext-link", partnerState.viabtcUrl);
   }
 
   const badge = el("hc-nh-ref-badge");
@@ -1283,6 +1589,9 @@ async function loadPartnerConfig() {
     const data = await res.json();
     if (/^https:\/\//i.test(data?.registerUrl)) partnerState.registerUrl = data.registerUrl;
     if (/^https:\/\//i.test(data?.easyMiningUrl)) partnerState.easyMiningUrl = data.easyMiningUrl;
+    if (/^https:\/\//i.test(data?.partners?.ndax?.url)) partnerState.ndaxUrl = data.partners.ndax.url;
+    if (/^https:\/\//i.test(data?.partners?.viabtc?.url)) partnerState.viabtcUrl = data.partners.viabtc.url;
+    if (/^https:\/\//i.test(data?.partners?.kraken?.url)) partnerState.krakenUrl = data.partners.kraken.url;
     partnerState.referralCode = typeof data?.referralCode === "string" ? data.referralCode : "";
     partnerState.referralActive = Boolean(data?.referralActive);
     if (data?.disclosure && el("hc-nh-disclosure")) {
@@ -1290,7 +1599,7 @@ async function loadPartnerConfig() {
     }
     applyPartnerConfig();
   } catch {
-    // Keep official NiceHash fallback URLs on network failure
+    // Keep official partner fallback URLs on network failure
   }
 }
 
@@ -1385,6 +1694,8 @@ async function loadSoloTrackerData() {
     renderTrackerPackages();
     renderSelectedRadar();
     renderSoloCalculator();
+    renderPickemControls();
+    updateLiveRibbon();
   }
 }
 
@@ -1595,10 +1906,12 @@ function boot() {
   renderPlinkoBinsAndOdds();
   drawPlinkoBoard();
   renderMinesGrid();
+  renderPickemBoard();
   applySoloPreset("btc");
   renderAccountChrome(false);
   setActiveTab(account.activeTab);
   loadPartnerConfig();
+  loadSoloTrackerData();
 
   // Copy NiceHash referral code badge
   el("hc-nh-ref-badge")?.addEventListener("click", async () => {
@@ -1729,9 +2042,24 @@ function boot() {
   el("hc-plinko-drop-btn").addEventListener("click", handlePlinkoDrop);
   el("hc-mines-start-btn").addEventListener("click", handleStartMinesRound);
   el("hc-mines-cashout-btn").addEventListener("click", handleMinesCashOut);
+  el("hc-pickem-quick-btn")?.addEventListener("click", handlePickemQuickPick);
+  el("hc-pickem-lock-btn")?.addEventListener("click", handlePickemLockIn);
+
+  document.querySelectorAll("[data-pickem-stake]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (isBusy) return;
+      const val = Number(btn.dataset.pickemStake);
+      if (!PICKEM_STAKES.includes(val)) return;
+      pickemStake = val;
+      document.querySelectorAll("[data-pickem-stake]").forEach((b) => {
+        b.classList.toggle("active", Number(b.dataset.pickemStake) === pickemStake);
+      });
+      renderPickemControls();
+    });
+  });
 
   // Refill & Daily Check-In
-  ["hc-header-refill", "hc-slot-refill-btn", "hc-wheel-refill-btn", "hc-plinko-refill-btn", "hc-mines-refill-btn"].forEach((id) => {
+  ["hc-header-refill", "hc-slot-refill-btn", "hc-wheel-refill-btn", "hc-plinko-refill-btn", "hc-mines-refill-btn", "hc-pickem-refill-btn"].forEach((id) => {
     el(id)?.addEventListener("click", handleClaimRefill);
   });
   el("hc-checkin-btn").addEventListener("click", handleDailyCheckIn);

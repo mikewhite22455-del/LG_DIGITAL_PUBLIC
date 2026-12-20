@@ -19,13 +19,57 @@ export const PLINKO_STAKES = Object.freeze([10, 25, 50, 100, 250]);
 export const MINES_STAKES = Object.freeze([25, 50, 100, 250]);
 export const MINES_COUNTS = Object.freeze([3, 5, 8]);
 export const MINES_GRID_SIZE = 25;
+export const PICKEM_STAKES = Object.freeze([25, 50, 100, 250]);
+
+export const PICKEM_MARKETS = Object.freeze([
+  {
+    id: "btc_cad",
+    badge: "BTC / CAD",
+    title: "Bitcoin CAD Pulse",
+    prompt: "Which side wins the next virtual BTC/CAD candle?",
+    optionA: { id: "A", label: "Bull Surge ▲", hint: "Higher Close" },
+    optionB: { id: "B", label: "Bear Dip ▼", hint: "Pullback" },
+  },
+  {
+    id: "ltc_scrypt",
+    badge: "LTC · SCRYPT",
+    title: "Scrypt Miner Momentum",
+    prompt: "Will Litecoin + DOGE Scrypt outpace BTC this round?",
+    optionA: { id: "A", label: "Scrypt Leads ⚡", hint: "Outperform" },
+    optionB: { id: "B", label: "BTC Dominates ₿", hint: "Bitcoin Holds" },
+  },
+  {
+    id: "btc_diff",
+    badge: "SHA-256",
+    title: "Difficulty Adjustment Call",
+    prompt: "Next Proof-of-Work network hashrate pressure?",
+    optionA: { id: "A", label: "Hashrate Up ▲", hint: "More ASICs" },
+    optionB: { id: "B", label: "Difficulty Cools ▼", hint: "Lower Target" },
+  },
+  {
+    id: "solo_block",
+    badge: "SOLO HUNT",
+    title: "Solo Block-Hunt Call",
+    prompt: "Will the simulated solo hashburst crack the block target?",
+    optionA: { id: "A", label: "Block Found 🏆", hint: "Golden Nonce" },
+    optionB: { id: "B", label: "No Block Yet 🛡", hint: "Variance Holds" },
+  },
+]);
+
+export const PICKEM_PARLAY_MULTIPLIERS = Object.freeze({
+  0: 0,
+  1: 0.5,
+  2: 1.5,
+  3: 4,
+  4: 12,
+});
 
 export const SLOT_SYMBOLS = Object.freeze([
   {
     id: "WILD",
     label: "Multiplier Wild",
     short: "2× WILD",
-    color: "#A855F7",
+    color: "#45F4EE",
     weight: 4,
     payout3: 75,
     payout2: 6,
@@ -36,7 +80,7 @@ export const SLOT_SYMBOLS = Object.freeze([
     id: "BLOCK",
     label: "Golden Block",
     short: "BLOCK",
-    color: "#FF9F1C",
+    color: "#FFDA7B",
     weight: 5,
     payout3: 50,
     payout2: 4,
@@ -78,7 +122,7 @@ export const SLOT_SYMBOLS = Object.freeze([
   },
   {
     id: "PICK",
-    label: "2Miners Pickaxe",
+    label: "Solo Pickaxe",
     short: "PICKAXE",
     color: "#2DD4BF",
     weight: 16,
@@ -101,26 +145,26 @@ export const SLOT_SYMBOLS = Object.freeze([
 ]);
 
 export const SLOT_PAYLINES = Object.freeze([
-  { id: 1, name: "Center Hashline", rows: [1, 1, 1], color: "#FF9F1C" },
-  { id: 2, name: "Top Stratum", rows: [0, 0, 0], color: "#A855F7" },
-  { id: 3, name: "Bottom Stratum", rows: [2, 2, 2], color: "#38BDF8" },
+  { id: 1, name: "Center Hashline", rows: [1, 1, 1], color: "#FFDA7B" },
+  { id: 2, name: "Top Stratum", rows: [0, 0, 0], color: "#45F4EE" },
+  { id: 3, name: "Bottom Stratum", rows: [2, 2, 2], color: "#42D9D5" },
   { id: 4, name: "Diagonal Surge ↘", rows: [0, 1, 2], color: "#22C55E" },
-  { id: 5, name: "Diagonal Surge ↗", rows: [2, 1, 0], color: "#FACC15" },
+  { id: 5, name: "Diagonal Surge ↗", rows: [2, 1, 0], color: "#EDC56A" },
 ]);
 
 export const WHEEL_SEGMENTS = Object.freeze([
-  { id: "jackpot", label: "50× JACKPOT BLOCK", short: "50×", multiplier: 50, weight: 1, tone: "jackpot", color: "#FF9F1C" },
-  { id: "spike1", label: "0× Difficulty Spike", short: "0×", multiplier: 0, weight: 15, tone: "miss", color: "#1E1A33" },
+  { id: "jackpot", label: "50× JACKPOT BLOCK", short: "50×", multiplier: 50, weight: 1, tone: "jackpot", color: "#FFDA7B" },
+  { id: "spike1", label: "0× Difficulty Spike", short: "0×", multiplier: 0, weight: 15, tone: "miss", color: "#071E26" },
   { id: "x2a", label: "2× Share Hit", short: "2×", multiplier: 2, weight: 14, tone: "win", color: "#22C55E" },
-  { id: "respin1", label: "1× Re-Spin", short: "1×", multiplier: 1, weight: 14, tone: "push", color: "#3B82F6" },
-  { id: "x5", label: "5× Hash Surge", short: "5×", multiplier: 5, weight: 6, tone: "big", color: "#A855F7" },
-  { id: "spike2", label: "0× Difficulty Spike", short: "0×", multiplier: 0, weight: 15, tone: "miss", color: "#271830" },
+  { id: "respin1", label: "1× Re-Spin", short: "1×", multiplier: 1, weight: 14, tone: "push", color: "#0E7490" },
+  { id: "x5", label: "5× Hash Surge", short: "5×", multiplier: 5, weight: 6, tone: "big", color: "#42D9D5" },
+  { id: "spike2", label: "0× Difficulty Spike", short: "0×", multiplier: 0, weight: 15, tone: "miss", color: "#04141B" },
   { id: "x3", label: "3× Pool Boost", short: "3×", multiplier: 3, weight: 10, tone: "win", color: "#14B8A6" },
-  { id: "x25", label: "25× Golden Nonce", short: "25×", multiplier: 25, weight: 1.5, tone: "jackpot", color: "#FACC15" },
-  { id: "orphan", label: "0× Orphan Block", short: "0×", multiplier: 0, weight: 14, tone: "miss", color: "#331626" },
+  { id: "x25", label: "25× Golden Nonce", short: "25×", multiplier: 25, weight: 1.5, tone: "jackpot", color: "#EDC56A" },
+  { id: "orphan", label: "0× Orphan Block", short: "0×", multiplier: 0, weight: 14, tone: "miss", color: "#1F1219" },
   { id: "x2b", label: "2× Share Hit", short: "2×", multiplier: 2, weight: 14, tone: "win", color: "#16A34A" },
-  { id: "respin2", label: "1× Re-Spin", short: "1×", multiplier: 1, weight: 13, tone: "push", color: "#6366F1" },
-  { id: "x10", label: "10× Block Bonus", short: "10×", multiplier: 10, weight: 2.5, tone: "big", color: "#EC4899" },
+  { id: "respin2", label: "1× Re-Spin", short: "1×", multiplier: 1, weight: 13, tone: "push", color: "#0284C7" },
+  { id: "x10", label: "10× Block Bonus", short: "10×", multiplier: 10, weight: 2.5, tone: "big", color: "#45F4EE" },
 ]);
 
 export const PLINKO_ROWS = 8;
@@ -134,7 +178,7 @@ export const MINER_RANKS = Object.freeze([
   { id: "garage_miner", title: "Garage Miner", minXp: 1500, badge: "⚡" },
   { id: "rack_tech", title: "Rack Tech", minXp: 5000, badge: "🧊" },
   { id: "farm_operator", title: "Farm Operator", minXp: 15000, badge: "🏭" },
-  { id: "hash_architect", title: "Hash Architect", minXp: 40000, badge: "🟣" },
+  { id: "hash_architect", title: "Hash Architect", minXp: 40000, badge: "💎" },
   { id: "foundry_boss", title: "Foundry Boss", minXp: 100000, badge: "👑" },
 ]);
 
@@ -142,6 +186,7 @@ export const DAILY_MISSIONS = Object.freeze([
   { id: "spin_5", title: "Spin ASIC Reels or Wheel 5×", target: 5, rewardHc: 250, metric: "spinsToday" },
   { id: "drop_3", title: "Drop 3 Plinko Hash Balls", target: 3, rewardHc: 250, metric: "plinkoToday" },
   { id: "mines_win", title: "Cash Out a Block Mines Round", target: 1, rewardHc: 350, metric: "minesWinsToday" },
+  { id: "pickem_1", title: "Lock In a Daily Pick'em Card", target: 1, rewardHc: 300, metric: "pickemToday" },
   { id: "check_solo", title: "Inspect Solo Block-Hunt Odds", target: 1, rewardHc: 200, metric: "soloChecksToday" },
 ]);
 
@@ -184,7 +229,7 @@ export const SOLO_COIN_PRESETS = Object.freeze([
     blockRewardCoin: 1.25,
     typicalDenom: 180,
     typicalPkgBtc: 0.00035,
-    externalUrl: "https://zec.2miners.com/",
+    externalUrl: "https://www.viabtc.com/",
     note: "Popular ASIC solo-hunt coin (e.g., Antminer Z15 Pro) with 75-second block target.",
   },
   {
@@ -195,7 +240,7 @@ export const SOLO_COIN_PRESETS = Object.freeze([
     blockRewardCoin: 78.0,
     typicalDenom: 95,
     typicalPkgBtc: 0.00028,
-    externalUrl: "https://kas.2miners.com/",
+    externalUrl: "https://www.viabtc.com/",
     note: "High block-rate BlockDAG network with frequent small solo rewards.",
   },
 ]);
@@ -217,6 +262,7 @@ function createDailyTracker(dayKey = todayKeyUtc()) {
     spinsToday: 0,
     plinkoToday: 0,
     minesWinsToday: 0,
+    pickemToday: 0,
     soloChecksToday: 0,
     claimedMissionIds: [],
   };
@@ -251,7 +297,7 @@ export function sanitizeAccount(raw, nowMs = Date.now()) {
     const n = Number(v);
     return Number.isFinite(n) && n >= min ? Math.floor(n) : fallback;
   };
-  const validTab = ["slots", "wheel", "plinko", "mines", "tracker"].includes(raw.activeTab)
+  const validTab = ["slots", "wheel", "plinko", "mines", "pickem", "tracker"].includes(raw.activeTab)
     ? raw.activeTab
     : base.activeTab;
   const history = Array.isArray(raw.history)
@@ -264,6 +310,7 @@ export function sanitizeAccount(raw, nowMs = Date.now()) {
       spinsToday: num(raw.daily.spinsToday, 0, 0),
       plinkoToday: num(raw.daily.plinkoToday, 0, 0),
       minesWinsToday: num(raw.daily.minesWinsToday, 0, 0),
+      pickemToday: num(raw.daily.pickemToday, 0, 0),
       soloChecksToday: num(raw.daily.soloChecksToday, 0, 0),
       claimedMissionIds: Array.isArray(raw.daily.claimedMissionIds)
         ? raw.daily.claimedMissionIds.filter((id) => typeof id === "string")
@@ -950,6 +997,91 @@ export function cashOutMinesRound(account, round, nowMs = Date.now()) {
     history: [entry, ...account.history].slice(0, MAX_HISTORY),
   };
   return { ok: true, payout, netDelta, round: cashedRound, nextAccount };
+}
+
+/* ── Game 5: Daily Crypto & Mining Pick'em (NDAX Ice-Inspired Prediction Card) ── */
+export function applyPickemSlate(account, picks, stake, rng = Math.random, nowMs = Date.now()) {
+  if (!canAffordStake(account, stake, PICKEM_STAKES)) {
+    return {
+      ok: false,
+      reason: account.credits < stake ? "Not enough Virtual Hash Credits. Claim a Free Refill or lower stake." : "Invalid stake.",
+      nextAccount: account,
+      outcome: null,
+    };
+  }
+  if (!picks || typeof picks !== "object") {
+    return { ok: false, reason: "Select all 4 Daily Pick'em calls before locking in.", nextAccount: account, outcome: null };
+  }
+
+  const results = [];
+  let correctCount = 0;
+
+  for (const market of PICKEM_MARKETS) {
+    const choice = picks[market.id] === "A" ? "A" : picks[market.id] === "B" ? "B" : null;
+    if (!choice) {
+      return { ok: false, reason: `Choose an outcome for ${market.title} before locking in.`, nextAccount: account, outcome: null };
+    }
+    const winningSide = Number(rng()) < 0.5 ? "A" : "B";
+    const correct = choice === winningSide;
+    if (correct) correctCount += 1;
+    results.push({
+      marketId: market.id,
+      title: market.title,
+      badge: market.badge,
+      choice,
+      winningSide,
+      correct,
+      winningLabel: winningSide === "A" ? market.optionA.label : market.optionB.label,
+    });
+  }
+
+  const multiplier = PICKEM_PARLAY_MULTIPLIERS[correctCount] ?? 0;
+  const payout = Math.round(stake * multiplier);
+  const netDelta = payout - stake;
+  const isWin = payout > stake;
+  const isSweep = correctCount === PICKEM_MARKETS.length;
+  const nextStreak = isWin ? account.currentStreak + 1 : 0;
+
+  const entry = {
+    id: `pickem-${nowMs}-${account.totalSpins + 1}`,
+    game: "PICKEM",
+    stake,
+    payout,
+    netDelta,
+    label: isSweep
+      ? `4/4 PERFECT SWEEP (${multiplier}×)`
+      : `Pick'em ${correctCount}/${PICKEM_MARKETS.length} (${multiplier}×)`,
+    timestamp: nowMs,
+  };
+
+  const daily = ensureDaily(account, nowMs);
+  const nextAccount = {
+    ...account,
+    credits: account.credits - stake + payout,
+    totalSpins: account.totalSpins + 1,
+    totalWon: account.totalWon + payout,
+    biggestWin: Math.max(account.biggestWin, payout),
+    currentStreak: nextStreak,
+    bestStreak: Math.max(account.bestStreak, nextStreak),
+    daily: { ...daily, pickemToday: (daily.pickemToday || 0) + 1 },
+    history: [entry, ...account.history].slice(0, MAX_HISTORY),
+  };
+
+  return {
+    ok: true,
+    nextAccount,
+    outcome: {
+      stake,
+      payout,
+      netDelta,
+      multiplier,
+      correctCount,
+      totalPicks: PICKEM_MARKETS.length,
+      isWin,
+      isSweep,
+      results,
+    },
+  };
 }
 
 /* ── Solo Mining & Odds Calculator Helpers ── */

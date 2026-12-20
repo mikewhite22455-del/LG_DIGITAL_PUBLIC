@@ -1,0 +1,62 @@
+{
+  "hosting": {
+    "public": "web",
+    "ignore": [
+      "firebase.json",
+      "firebase.hashcade-preview.json",
+      "**/.*",
+      "**/node_modules/**",
+      "**/*.test.mjs",
+      "**/server.mjs",
+      "**/package*.json"
+    ],
+    "cleanUrls": true,
+    "rewrites": [
+      {
+        "source": "/",
+        "destination": "/hashcade.html"
+      },
+      {
+        "source": "/hashcade",
+        "destination": "/hashcade.html"
+      },
+      {
+        "source": "/hashcade-terms",
+        "destination": "/hashcade-terms.html"
+      },
+      {
+        "source": "/hashcade-privacy",
+        "destination": "/hashcade-privacy.html"
+      }
+    ],
+    "headers": [
+      {
+        "source": "**",
+        "headers": [
+          {
+            "key": "X-Robots-Tag",
+            "value": "noindex, nofollow"
+          }
+        ]
+      },
+      {
+        "source": "**/*.html",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache, must-revalidate"
+          }
+        ]
+      },
+      {
+        "source": "**/*.@(js|css|webp|svg|png|jpg|jpeg|woff2|ttf)",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "public,max-age=300"
+          }
+        ]
+      }
+    ]
+  }
+}

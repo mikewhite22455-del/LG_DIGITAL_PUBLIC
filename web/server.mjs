@@ -114,6 +114,12 @@ const files = {
   "/favicon.svg": ["favicon.svg", "image/svg+xml; charset=utf-8"],
   "/hashcade-favicon.svg": ["hashcade-favicon.svg", "image/svg+xml; charset=utf-8"],
   "/hashcade-share-card.svg": ["hashcade-share-card.svg", "image/svg+xml; charset=utf-8"],
+  "/assets/hashcade/asic-reels.jpg": ["assets/hashcade/asic-reels.jpg", "image/jpeg"],
+  "/assets/hashcade/block-wheel.jpg": ["assets/hashcade/block-wheel.jpg", "image/jpeg"],
+  "/assets/hashcade/plinko-drop.jpg": ["assets/hashcade/plinko-drop.jpg", "image/jpeg"],
+  "/assets/hashcade/block-mines.jpg": ["assets/hashcade/block-mines.jpg", "image/jpeg"],
+  "/assets/hashcade/daily-pickem.jpg": ["assets/hashcade/daily-pickem.jpg", "image/jpeg"],
+  "/assets/hashcade/solo-radar.jpg": ["assets/hashcade/solo-radar.jpg", "image/jpeg"],
   "/assets/nicehash-logo.svg": ["assets/nicehash-logo.svg", "image/svg+xml; charset=utf-8"],
   "/assets/nicehash-mark-yellow.svg": ["assets/nicehash-mark-yellow.svg", "image/svg+xml; charset=utf-8"],
   "/assets/nicehash-mark.svg": ["assets/nicehash-mark.svg", "image/svg+xml; charset=utf-8"],
@@ -342,13 +348,50 @@ function getHashcadeNiceHashPartner(env = {}) {
       ? `https://www.nicehash.com/easymining?ref=${encodeURIComponent(referralCode)}`
       : validUrl || "https://www.nicehash.com/easymining";
 
+  const safeAffiliate = (key, fallback) => {
+    const val = String(env[key] || "").trim();
+    const active = /^https:\/\//i.test(val) && !/placeholder/i.test(val);
+    return { url: active ? val : fallback, affiliateActive: active };
+  };
+
+  const ndax = safeAffiliate("NDAX_AFFILIATE_URL", "https://ndax.io/");
+  const viabtc = safeAffiliate("VIABTC_AFFILIATE_URL", "https://www.viabtc.com/");
+  const kraken = safeAffiliate("KRAKEN_AFFILIATE_URL", "https://www.kraken.com/");
+
   return {
     partner: "NiceHash",
     registerUrl,
     easyMiningUrl,
     referralCode,
     referralActive: Boolean(validUrl || referralCode),
-    disclosure: "Independent companion tool. Outbound links may carry a NiceHash referral tag at no extra cost to you. Account signup, KYC, and real hashpower purchases happen exclusively on NiceHash.",
+    partners: {
+      nicehash: {
+        name: "NiceHash",
+        registerUrl,
+        easyMiningUrl,
+        referralCode,
+        referralActive: Boolean(validUrl || referralCode),
+      },
+      ndax: {
+        name: "NDAX Canada",
+        url: ndax.url,
+        affiliateActive: ndax.affiliateActive,
+        region: "Canada · Interac e-Transfer CAD",
+      },
+      viabtc: {
+        name: "ViaBTC Pool",
+        url: viabtc.url,
+        affiliateActive: viabtc.affiliateActive,
+        region: "Global · BTC / LTC / ZEC / KAS Pool",
+      },
+      kraken: {
+        name: "Kraken Pro",
+        url: kraken.url,
+        affiliateActive: kraken.affiliateActive,
+        region: "Global · Spot Liquidity & CAD/USD",
+      },
+    },
+    disclosure: "Independent companion tool. Outbound links may carry NiceHash, NDAX, ViaBTC, or Kraken referral tags at no extra cost to you. Account signup, KYC, deposits, and real hashpower orders happen exclusively on those partner platforms.",
   };
 }
 

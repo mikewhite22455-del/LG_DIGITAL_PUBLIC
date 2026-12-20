@@ -6,11 +6,13 @@ import {
   INITIAL_CREDITS,
   MAX_HISTORY,
   MINES_GRID_SIZE,
+  PICKEM_MARKETS,
   PLINKO_ROWS,
   REFILL_AMOUNT,
   REFILL_THRESHOLD,
   SOLO_COIN_PRESETS,
   WHEEL_SEGMENTS,
+  applyPickemSlate,
   applyPlinkoDrop,
   applySlotSpin,
   applyWheelSpin,
@@ -306,7 +308,7 @@ test("solo mining helpers parse EasyMining offers, calculate solo-odds targets, 
   assert.equal(validatePublicWalletAddress("zec", "t1abcdefghijklmnopqrstuvwxyz12345").valid, true);
 });
 
-test("HASHCADE server routes serve standalone arcade, legal pages, and share card with compliance copy and zero LG Digital bleed", async () => {
+test("HASHCADE server routes serve LG Digital themed arcade, legal pages, and share card with compliance copy", async () => {
   const server = createApp({ fetchNiceHash: async () => ({ ok: false, status: 503, json: async () => ({}) }) });
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const { port } = server.address();
@@ -317,21 +319,32 @@ test("HASHCADE server routes serve standalone arcade, legal pages, and share car
     assert.equal(htmlRes.status, 200);
     const html = await htmlRes.text();
     assert.match(html, /HASHCADE/);
+    assert.match(html, /LG DIGITAL/i);
+    assert.match(html, /lg_digital_emblem\.png/);
+    assert.match(html, /lg-coin\.png/);
     assert.match(html, /\$0 Cash Value/i);
     assert.match(html, /Non-Custodial/i);
     assert.match(html, /ASIC Reels/);
     assert.match(html, /Block Hunt Wheel/);
     assert.match(html, /Plinko Hash Drop/);
     assert.match(html, /Block Mines/);
+    assert.match(html, /Daily Pick'em/);
+    assert.match(html, /NDAX Canada/i);
+    assert.match(html, /ViaBTC Pool/i);
+    assert.match(html, /Kraken Pro/i);
     assert.match(html, /Solo-Odds Calculator/i);
     assert.match(html, /Create Your NiceHash Account/i);
     assert.match(html, /hc-nh-register-cta/);
     assert.match(html, /\/hashcade-terms/);
     assert.match(html, /\/hashcade-privacy/);
     assert.match(html, /\/hashcade-share-card\.svg/);
-    // Strict brand isolation: zero LG Digital branding bleed
-    assert.doesNotMatch(html, /LG DIGITAL/i);
-    assert.doesNotMatch(html, /lg_digital_emblem/i);
+
+    const cssRes = await fetch(`${base}/hashcade.css`);
+    assert.equal(cssRes.status, 200);
+    const css = await cssRes.text();
+    assert.match(css, /lg-turquoise-circuit-background-v1\.webp/);
+    assert.match(css, /#42D9D5/i);
+    assert.match(css, /#EDC56A/i);
 
     const defaultPartnerRes = await fetch(`${base}/api/hashcade/partner`);
     assert.equal(defaultPartnerRes.status, 200);
@@ -339,30 +352,66 @@ test("HASHCADE server routes serve standalone arcade, legal pages, and share car
     assert.equal(defaultPartner.registerUrl, "https://www.nicehash.com/my/register");
     assert.equal(defaultPartner.easyMiningUrl, "https://www.nicehash.com/easymining");
     assert.equal(defaultPartner.referralActive, false);
-    assert.doesNotMatch(JSON.stringify(defaultPartner), /LG DIGITAL/i);
+    assert.equal(defaultPartner.partners.ndax.url, "https://ndax.io/");
+    assert.equal(defaultPartner.partners.viabtc.url, "https://www.viabtc.com/");
+    assert.equal(defaultPartner.partners.kraken.url, "https://www.kraken.com/");
 
     for (const legalPath of ["/hashcade-terms", "/hashcade-privacy"]) {
       const legalRes = await fetch(`${base}${legalPath}`);
       assert.equal(legalRes.status, 200, `Expected 200 for ${legalPath}`);
       const legalHtml = await legalRes.text();
       assert.match(legalHtml, /HASHCADE/);
-      assert.doesNotMatch(legalHtml, /LG DIGITAL/i);
-      assert.doesNotMatch(legalHtml, /lg_digital_emblem/i);
+      assert.match(legalHtml, /lg_digital_emblem\.png/);
     }
 
     const shareRes = await fetch(`${base}/hashcade-share-card.svg`);
     assert.equal(shareRes.status, 200);
     const shareSvg = await shareRes.text();
     assert.match(shareSvg, /HASHCADE/);
-    assert.doesNotMatch(shareSvg, /LG DIGITAL/i);
+    assert.match(shareSvg, /#42D9D5/i);
 
-    for (const assetPath of ["/hashcade.css", "/hashcade.js", "/hashcade-engine.mjs", "/hashcade-favicon.svg"]) {
+    for (const assetPath of [
+      "/hashcade.css",
+      "/hashcade.js",
+      "/hashcade-engine.mjs",
+      "/hashcade-favicon.svg",
+      "/assets/hashcade/asic-reels.jpg",
+      "/assets/hashcade/block-wheel.jpg",
+      "/assets/hashcade/plinko-drop.jpg",
+      "/assets/hashcade/block-mines.jpg",
+      "/assets/hashcade/daily-pickem.jpg",
+      "/assets/hashcade/solo-radar.jpg",
+    ]) {
       const res = await fetch(`${base}${assetPath}`);
       assert.equal(res.status, 200, `Expected 200 for ${assetPath}`);
+      if (assetPath.endsWith(".jpg")) {
+        assert.match(html, new RegExp(assetPath.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+      }
     }
   } finally {
     await new Promise((resolve) => server.close(resolve));
   }
+});
+
+test("Daily Pick'em resolves 4-call crypto/mining cards, awards 12x sweep, and triggers daily mission", () => {
+  const acc = createInitialAccount({ credits: 1000 });
+  const incomplete = applyPickemSlate(acc, { btc_cad: "A" }, 50);
+  assert.equal(incomplete.ok, false);
+
+  const allA = Object.fromEntries(PICKEM_MARKETS.map((m) => [m.id, "A"]));
+  // rng returning 0.1 always selects option "A" -> 4/4 perfect sweep = 12x
+  const sweep = applyPickemSlate(acc, allA, 50, () => 0.1);
+  assert.equal(sweep.ok, true);
+  assert.equal(sweep.outcome.correctCount, 4);
+  assert.equal(sweep.outcome.isSweep, true);
+  assert.equal(sweep.outcome.multiplier, 12);
+  assert.equal(sweep.outcome.payout, 600);
+  assert.equal(sweep.nextAccount.credits, 1550);
+  assert.equal(sweep.nextAccount.daily.pickemToday, 1);
+
+  const missions = getMissionStatuses(sweep.nextAccount);
+  const pickemMission = missions.find((m) => m.id === "pickem_1");
+  assert.equal(pickemMission.claimable, true);
 });
 
 test("/api/hashcade/partner applies NiceHash referral code or affiliate URL and rejects placeholders", async () => {
@@ -384,7 +433,12 @@ test("/api/hashcade/partner applies NiceHash referral code or affiliate URL and 
   }
 
   const urlServer = createApp({
-    env: { NICEHASH_AFFILIATE_URL: "https://www.nicehash.com/my/register?ref=ORG777" },
+    env: {
+      NICEHASH_AFFILIATE_URL: "https://www.nicehash.com/my/register?ref=ORG777",
+      NDAX_AFFILIATE_URL: "https://refer.ndax.io/lgdigital",
+      VIABTC_AFFILIATE_URL: "https://www.viabtc.com/signup?refer=999888",
+      KRAKEN_AFFILIATE_URL: "https://kraken.app.link/lgdigital",
+    },
   });
   await new Promise((resolve) => urlServer.listen(0, "127.0.0.1", resolve));
   try {
@@ -396,6 +450,12 @@ test("/api/hashcade/partner applies NiceHash referral code or affiliate URL and 
     assert.equal(data.referralCode, "ORG777");
     assert.equal(data.registerUrl, "https://www.nicehash.com/my/register?ref=ORG777");
     assert.equal(data.easyMiningUrl, "https://www.nicehash.com/easymining?ref=ORG777");
+    assert.equal(data.partners.ndax.url, "https://refer.ndax.io/lgdigital");
+    assert.equal(data.partners.ndax.affiliateActive, true);
+    assert.equal(data.partners.viabtc.url, "https://www.viabtc.com/signup?refer=999888");
+    assert.equal(data.partners.viabtc.affiliateActive, true);
+    assert.equal(data.partners.kraken.url, "https://kraken.app.link/lgdigital");
+    assert.equal(data.partners.kraken.affiliateActive, true);
   } finally {
     await new Promise((resolve) => urlServer.close(resolve));
   }
