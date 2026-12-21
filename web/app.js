@@ -4720,6 +4720,13 @@ function applyInitialPageQueryParams() {
   if (cat && MINER_CATEGORIES.some(item => item.id === cat)) {
     state.category = cat;
   }
+  if (["/features", "/features.html"].includes(window.location.pathname) && params.get("openCart") === "1") {
+    state.currency = params.get("displayCurrency") === "CAD" ? "CAD" : "USD";
+    document.querySelectorAll(".curr-btn").forEach(button => {
+      button.classList.toggle("active", button.dataset.currency === state.currency);
+    });
+    openCartDrawer();
+  }
 }
 
 /* ---------- Boot ---------- */

@@ -30,24 +30,20 @@
 #home [data-slot="7"]{left:40.7%;top:72%;width:14%;height:22%}
 #home [data-slot="8"]{left:55.2%;top:72%;width:17.8%;height:22%}
 #home [data-slot="9"]{left:73.1%;top:72%;width:15.3%;height:22%}
-#home [data-slot="10"]{left:1.6%;top:8%;width:23.9%;height:82%}
-#home [data-slot="11"]{left:26.2%;top:8%;width:23%;height:82%}
-#home [data-slot="12"]{left:50%;top:8%;width:23%;height:82%}
-#home [data-slot="13"]{left:74%;top:8%;width:24%;height:82%}
 #home [data-slot="14"]{color:var(--teal)}
 #home [data-slot="15"]{color:#45F4EE}
 .home-title{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.mobile-head>a{display:contents}.loss{color:var(--gold)}.gain{color:var(--teal)}
 
 /* Approved Home artwork and public spot ticker. */
 
-@media(max-width:800px){
+/* Shared single-column Full Site Menu on desktop and mobile. */
+.drawer-links > nav{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;min-width:0}
 .drawer-head strong,.drawer-links a .menu-title{font-family:'Arial Narrow','Arial',sans-serif;font-weight:900;font-style:italic;letter-spacing:-.012em}
 .drawer-head strong{color:#ffce66}
 .drawer-links a .menu-title{display:inline-block;color:#f5f9ff;font-size:16px}
 .drawer-links a .menu-accent{color:#ffd36b}
 .drawer-links a:hover,.drawer-links a:focus-visible{border-color:#4ee2dd}
 .drawer-links a:hover .menu-title,.drawer-links a:focus-visible .menu-title{color:#fff}
-}
 
 /* Same artwork, positioning and scrim as the main LG Digital site. */
 body {
@@ -154,9 +150,6 @@ body {
              linear-gradient(to bottom,transparent,#000 4px,#000 calc(100% - 9px),transparent);
   mask-composite:intersect;
 }
-.desktop-stage[aria-label="Feature shortcuts"]>img{
-  mask-image:linear-gradient(to bottom,transparent,#000 8px,#000 calc(100% - 8px),transparent);
-}
 @media(min-width:801px){.ticker-bar{padding-right:142px}.ticker-bar .menu-toggle{position:absolute;right:14px;top:4px;padding:5px 9px;font-size:12px;line-height:1.25}}
 .lg-mobile-coin-frame{position:relative;width:100%;max-width:580px;margin:auto;overflow:hidden;border-radius:12px}
 .desktop-stage[aria-label="LG Digital hero banner"]{border-radius:12px}
@@ -167,27 +160,57 @@ body {
 @font-face{font-family:"Orbitron";src:url("/assets/android/orbitron.ttf") format("truetype");font-display:swap}
 @font-face{font-family:"Archivo Black";src:url("/assets/android/archivo_black.ttf") format("truetype");font-display:swap}
 @font-face{font-family:"Chakra Petch";src:url("/assets/android/chakra_petch.ttf") format("truetype");font-display:swap}
-.home-desktop-topbar{display:none}
+.home-desktop-topbar,.home-desktop-cards{display:none}
 @media(min-width:801px){
-  .home-desktop-topbar{display:block;position:sticky;top:0;z-index:40;background:rgba(1,9,14,.96);backdrop-filter:blur(14px);border-bottom:2px solid #42d9d5;box-shadow:0 2px 18px rgba(66,217,213,.16)}
+  #home{--desktop-home-rail:calc(min(100%,1672px) - clamp(30px,3.2vw,54px));--desktop-home-row-gap:43px}
+  .home-desktop-topbar{display:block;position:sticky;top:0;z-index:40;background:rgba(1,9,14,.96);backdrop-filter:blur(14px);padding-bottom:2px}
+  .home-desktop-topbar::after{content:"";position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:var(--desktop-home-rail);height:2px;background:#42d9d5;box-shadow:0 0 12px rgba(66,217,213,.22)}
+  .ticker-bar{padding-right:0}
+  .ticker-inner{width:var(--desktop-home-rail);padding-inline:0 142px}
+  .ticker-bar .menu-toggle{right:max(calc(clamp(30px,3.2vw,54px) / 2),calc((100% - 1672px + 54px) / 2))}
+  .home-desktop-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(8px,1vw,16px);width:var(--desktop-home-rail);margin:var(--desktop-home-row-gap) auto 0;padding:0;background:none}
+  .home-card-art{position:absolute;pointer-events:none}
+  .home-desktop-cards a{display:block;min-width:0;border-radius:3.5% / 14%;transition:filter .2s}
+  .home-desktop-cards a:hover{filter:brightness(1.12)}
+  .desktop-stage[aria-label="LG Digital hero banner"],.panels,.notice,#mining{width:var(--desktop-home-rail);margin-inline:auto}
+  .panels,.notice{padding-inline:0}
+  .panels{margin-block-start:var(--desktop-home-row-gap)}
+  .home-desktop-cards a svg{display:block;width:100%;aspect-ratio:400/116;height:auto;overflow:hidden;border-radius:inherit}
   /* App Features desktop gap: 42px section padding plus its 1px top rule. */
-  .home-desktop-topbar + .shell{padding-top:43px}
-  .home-desktop-topbar-inner{display:flex;align-items:center;justify-content:space-between;gap:14px;width:min(1240px,100%);margin:0 auto;padding:0 24px;min-height:72px}
-  .home-desktop-emblem{display:inline-flex;align-items:center;gap:11px;flex:none}
+  .home-desktop-topbar + .shell{padding-top:var(--desktop-home-row-gap)}
+  .home-desktop-topbar-inner{display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:center;gap:14px;width:var(--desktop-home-rail);margin:0 auto;min-height:72px}
+  .home-desktop-emblem{justify-self:start;display:inline-flex;align-items:center;gap:11px;flex:none}
   .home-desktop-emblem img{width:44px;height:44px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 1.5px rgba(66,217,213,.72),0 0 14px rgba(66,217,213,.25)}
   .home-desktop-brand-text{display:flex;flex-direction:column;line-height:1.1}
   .home-desktop-brand-text strong{font-family:"Orbitron","Archivo Black","Chakra Petch",system-ui,sans-serif;font-weight:600;font-size:1.05rem;letter-spacing:.08em;color:#ffda7b;text-shadow:0 1px 4px rgba(0,0,0,.75)}
   .home-desktop-brand-text small{font-family:"DM Mono",ui-monospace,SFMono-Regular,monospace;font-weight:400;font-size:.6875rem;letter-spacing:.22em;color:#c7d5d3;margin-top:2px;white-space:nowrap}
-  .home-desktop-links{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));flex:1;max-width:840px;align-items:center;gap:clamp(6px,.8vw,12px);color:#edc56a;font:500 clamp(11px,1.25vw,13px)/1.2 "Chakra Petch","Segoe UI",system-ui,sans-serif;white-space:nowrap}
-  .home-desktop-links a{display:flex;align-items:center;justify-content:center;min-width:0;height:36px;padding:0 3px;border:1px solid #42d9d5;border-radius:8px;background:rgba(7,30,38,.9);text-align:center}
-  .home-desktop-links a[aria-current="page"]{color:#42d9d5;background:rgba(66,217,213,.13)}
-  .home-desktop-links a:hover,.home-desktop-links a:focus-visible{color:#42d9d5;background:rgba(66,217,213,.13)}
+  /* App Features primary-nav typography, spacing and link states. */
+  .home-desktop-links{display:flex;align-items:center;gap:16px;color:var(--ink-muted);font:500 13px/1.6 "Chakra Petch","DM Sans","Segoe UI",system-ui,-apple-system,sans-serif;white-space:nowrap;-webkit-font-smoothing:antialiased}
+  .home-desktop-links a{display:flex;align-items:center;justify-content:center;min-width:0;height:36px;color:var(--warm);transition:color .18s ease;text-align:center}
+  .home-desktop-links a:hover,.home-desktop-links a:focus-visible,.home-desktop-links a[aria-current="page"]{color:var(--teal)}
+  .home-desktop-actions{justify-self:end;display:flex;align-items:center;gap:8px;white-space:nowrap;font:400 16px/1.6 "Chakra Petch","DM Sans","Segoe UI",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+  .home-currency-switch{display:inline-flex;background:#000b10;border:1px solid var(--teal);border-radius:999px;padding:3px}
+  .home-curr-btn{border:0;background:transparent;color:var(--ink-muted);font-family:var(--font-mono);font-size:11px;font-weight:500;padding:5px 10px;border-radius:999px;transition:background .18s,color .18s}
+  .home-curr-btn.active{background:var(--teal);color:#020a0d;font-weight:700}
+  .home-cart-btn{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 12px;background:rgba(1,9,14,.95);border:1px solid rgba(66,217,213,.55);border-radius:10px;color:var(--ink);font-size:13px;font-weight:600}
+  .home-cart-btn:hover{border-color:var(--teal)}
+  .home-cart-badge{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--gold);color:#020a0d;font-family:var(--font-mono);font-size:11px;font-weight:700}
+  .home-get-android{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:38px;padding:7px 14px;border-radius:11px;background:linear-gradient(125deg,#ffe09b,#dbaa40);color:#041015;border:2px solid var(--teal);box-shadow:0 0 17px rgba(66,217,213,.16);font-size:13px;font-weight:700;transition:transform .16s,box-shadow .16s,background .16s,border-color .16s}
+  .home-get-android:hover{transform:translateY(-1px);background:#ffe5a4;box-shadow:0 0 24px rgba(66,217,213,.36)}
+  .home-desktop-links a[aria-current="page"] span{position:relative}
+  .home-desktop-links a[aria-current="page"] span::after{content:"";position:absolute;left:0;right:0;bottom:-6px;height:2px;border-radius:999px;background:linear-gradient(90deg,var(--teal),var(--gold))}
   .desktop-stage[aria-label="LG Digital hero banner"]::after{border-color:#42d9d5}
   .ticker-bar .menu-toggle,.panel,.sim-controls button:not(.run),.refresh{border-color:#42d9d5}
-  #mining{scroll-margin-top:max(84px,var(--lab-offset,12px))}
+  #mining{margin-block:var(--desktop-home-row-gap) 0;scroll-margin-top:max(84px,var(--lab-offset,12px))}
 }
 
-@media(min-width:801px) and (max-width:950px){.home-desktop-topbar-inner{padding-inline:16px}}
+
+@media(min-width:801px) and (max-width:1200px){
+  .home-desktop-topbar-inner{grid-template-columns:1fr 1fr;grid-template-areas:"brand actions" "links links";gap:0;padding-top:6px}
+  .home-desktop-emblem{grid-area:brand}
+  .home-desktop-actions{grid-area:actions}
+  .home-desktop-links{grid-area:links;justify-self:start}
+}
 
 /* Trade Desk’s shared footer, scoped so Home’s other components stay intact. */
 @font-face{font-family:"DM Sans";src:url("/assets/android/dm_sans.ttf") format("truetype");font-display:swap}

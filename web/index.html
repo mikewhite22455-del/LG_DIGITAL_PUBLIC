@@ -24,8 +24,8 @@
   <script type="application/ld+json">
   {"@context": "https://schema.org", "@type": "WebSite", "name": "LG Digital", "url": "https://lg-digital.ca/"}
   </script>
-<link rel="stylesheet" href="/home-center.css?v=gold-4cd64ea062999441">
-<script defer src="/home-center.js?v=gold-46af4b413ba147d4"></script>
+<link rel="stylesheet" href="/home-center.css?v=gold-ccf56be6e5d39dd3">
+<script defer src="/home-center.js?v=gold-f860b9a13508f0fc"></script>
 <script defer src="/home-mining.js"></script>
   <script type="module" src="/walkthrough-player.js?v=20261215-public2"></script>
   <script type="module" src="/affiliates.js?v=20261215-venues3"></script>
@@ -44,14 +44,24 @@
       <span class="home-desktop-brand-text"><strong>LG DIGITAL</strong><small>ANDROID COMMAND</small></span>
     </a>
     <nav class="home-desktop-links" aria-label="Desktop primary navigation">
-      <a href="/" aria-current="page">Home</a>
-      <a href="/trading-desk">Trading Desk</a>
-      <a href="#mining">Mining Lab</a>
-      <a href="/trading-desk">Arbitrage</a>
-      <a href="/tools">Tools</a>
-      <a href="/how-it-works">Guides</a>
-      <a href="/faq">Support</a>
+      <a href="/" aria-current="page"><span>Home</span></a>
+      <a href="/trading-desk"><span>Trading Desk</span></a>
+      <a href="#mining"><span>Mining Lab</span></a>
+      <a href="/trading-desk"><span>Arbitrage</span></a>
+      <a href="/tools"><span>Tools</span></a>
+      <a href="/how-it-works"><span>Guides</span></a>
+      <a href="/faq"><span>Support</span></a>
     </nav>
+    <div class="home-desktop-actions">
+      <div class="home-currency-switch" role="group" aria-label="Display currency">
+        <button type="button" class="home-curr-btn active" data-home-currency="USD" aria-pressed="true">USD</button>
+        <button type="button" class="home-curr-btn" data-home-currency="CAD" aria-pressed="false">CAD</button>
+      </div>
+      <a href="/features?openCart=1" class="home-cart-btn" aria-label="Open shopping cart">
+        <span>Cart</span><span id="home-cart-badge" class="home-cart-badge">0</span>
+      </a>
+      <a href="/download" class="home-get-android">Get Android App</a>
+    </div>
   </div>
 </header>
 <div class="shell">
@@ -79,11 +89,12 @@
 <a href="https://www.coinbase.com/advanced-trade" aria-label="Coinbase Advanced"><svg viewBox="936 250 294 68" overflow="hidden" aria-hidden="true" focusable="false"><use href="#lg-banner-art"/></svg></a>
 <a href="https://ndax.io/" aria-label="NDAX Canada"><svg viewBox="1238 250 247 68" overflow="hidden" aria-hidden="true" focusable="false"><use href="#lg-banner-art"/></svg></a>
 </nav><div class="mobile-tag"><svg viewBox="706 168 715 54" role="img" aria-label="Trade Smarter. Mine Smarter." overflow="hidden"><use href="#lg-banner-art"/></svg></div></div>
-<nav class="desktop-stage desktop-nav" aria-label="Feature shortcuts"><img src="/assets/home/cards.webp" alt="Trading Desk, Mining Lab, Analysis and Tools feature cards" />
-<a class="hotspot" data-slot="10" href="/trading-desk" aria-label="Open Trading Desk"></a>
-<a class="hotspot" data-slot="11" href="#mining" aria-label="Open Mining Lab"></a>
-<a class="hotspot" data-slot="12" href="/trading-desk#volatility-heatmap-panel" aria-label="Market Analysis"></a>
-<a class="hotspot" data-slot="13" href="/tools" aria-label="Tools and resources"></a></nav>
+<nav class="desktop-nav home-desktop-cards" aria-label="Feature shortcuts">
+<svg width="0" height="0" class="home-card-art" aria-hidden="true"><defs><image id="lg-desktop-card-art" width="1672" height="138" href="/assets/home/cards.webp"/></defs></svg>
+<a href="/trading-desk" aria-label="Open Trading Desk"><svg viewBox="27 15 400 116" preserveAspectRatio="none" aria-hidden="true" focusable="false"><use href="#lg-desktop-card-art"/></svg></a>
+<a href="#mining" aria-label="Open Mining Lab"><svg viewBox="442 15 389 116" preserveAspectRatio="none" aria-hidden="true" focusable="false"><use href="#lg-desktop-card-art"/></svg></a>
+<a href="/trading-desk#volatility-heatmap-panel" aria-label="Market Analysis"><svg viewBox="846 15 391 116" preserveAspectRatio="none" aria-hidden="true" focusable="false"><use href="#lg-desktop-card-art"/></svg></a>
+<a href="/tools" aria-label="Tools and resources"><svg viewBox="1251 15 397 116" preserveAspectRatio="none" aria-hidden="true" focusable="false"><use href="#lg-desktop-card-art"/></svg></a></nav>
 <nav class="mobile-cards" aria-label="Feature shortcuts"><a href="/trading-desk"><img src="/assets/home/card-trading.webp" alt="Trading Desk card"></a><a href="#mining"><img src="/assets/home/card-mining.webp" alt="Mining Lab card"></a><a href="/trading-desk#volatility-heatmap-panel"><img src="/assets/home/card-analysis.webp" alt="Analysis card"></a><a href="/tools"><img src="/assets/home/card-tools.webp" alt="Tools card"></a></nav>
 
 <section class="panel" id="mining" hidden>
@@ -114,7 +125,7 @@
   <div class="market-footer"><span id="market-status" role="status">Requesting public market data…</span><span>Source: <a href="https://www.coingecko.com/" target="_blank" rel="noopener" data-slot="15">CoinGecko ↗</a></span></div>
   </article></section>
 <p class="notice"><strong>PAPER SIMULATION.</strong> The simulator uses synthetic candles and cannot connect to exchange accounts or place orders. Real public price quotes may be delayed or unavailable.</p></div>
-<div id="drawer" class="drawer" role="dialog" aria-modal="true" aria-label="LG Digital existing website menu"><div class="drawer-shade" data-close="1"></div><div class="drawer-panel"><div class="drawer-head"><strong>LG DIGITAL · FULL SITE MENU</strong><button data-close="1">✕</button></div><p>Explore NiceHash mining tools and Gemini briefings under App Features.</p><div class="drawer-links" id="menu-links"><nav class="main-nav" aria-label="Main pages" style="display:grid;gap:7px"><a href="/" aria-current="page">Home</a>
+<div id="drawer" class="drawer" role="dialog" aria-modal="true" aria-label="LG Digital existing website menu"><div class="drawer-shade" data-close="1"></div><div class="drawer-panel"><div class="drawer-head"><strong>LG DIGITAL · FULL SITE MENU</strong><button data-close="1">✕</button></div><p>Explore NiceHash mining tools and Gemini briefings under App Features.</p><div class="drawer-links" id="menu-links"><nav class="main-nav" aria-label="Main pages"><a href="/" aria-current="page">Home</a>
 <a href="/trading-desk">Trading Desk</a>
 <a href="/trading-desk">Arbitrage</a>
 <a href="/tools">Tools &amp; Calculators</a>
@@ -133,7 +144,7 @@
 <a href="/delete-account">Delete Account</a>
 <a href="/links">Official links</a>
 <a href="/share">Share LG Digital</a></nav>
-<nav aria-label="Shortcuts" style="display:grid;gap:7px"><a href="#mining">Mining Lab</a>
+<nav aria-label="Shortcuts"><a href="#mining">Mining Lab</a>
 <a href="/trading-desk#volatility-heatmap-panel">Market Analysis</a>
 <a href="https://play.google.com/store/apps/details?id=com.aistudio.lgdigital.kxrmqp" target="_blank" rel="noopener">View on Google Play</a>
 <a href="/hashrate-lab#hl-asics">Mining fleet ROI</a></nav></div></div></div>

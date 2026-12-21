@@ -107,7 +107,7 @@ test("clean Home HTML revalidates and loads content-versioned artwork resources"
 test("Home uses the compact seven-link desktop row without replacing mobile or the coin hero", async () => {
   const home = await read("index.html");
   const desktop = home.match(/<nav class="home-desktop-links" aria-label="Desktop primary navigation">([\s\S]*?)<\/nav>/)[1];
-  assert.deepEqual([...desktop.matchAll(/<a href="([^"]+)"[^>]*>([^<]+)<\/a>/g)]
+  assert.deepEqual([...desktop.matchAll(/<a href="([^"]+)"[^>]*><span>([^<]+)<\/span><\/a>/g)]
     .map(([, href, label]) => [label, href]), [
     ["Home", "/"], ["Trading Desk", "/trading-desk"], ["Mining Lab", "#mining"],
     ["Arbitrage", "/trading-desk"], ["Tools", "/tools"], ["Guides", "/how-it-works"], ["Support", "/faq"]
@@ -128,10 +128,13 @@ test("desktop Home uses the same LG Digital Android Command emblem and typograph
   assert.match(css, /\.home-desktop-brand-text small\{font-family:"DM Mono"/);
 });
 
-test("desktop Home links have seven equal grid tracks and site turquoise borders", async () => {
+test("desktop Home left-aligns seven links with App Features text-link styling", async () => {
   const css = await read("home-center.css");
-  assert.match(css, /\.home-desktop-links\{display:grid;grid-template-columns:repeat\(7,minmax\(0,1fr\)\)/);
-  assert.match(css, /\.home-desktop-links a\{[^}]*height:36px;[^}]*border:1px solid #42d9d5/);
+  assert.match(css, /\.home-desktop-topbar-inner\{display:grid;grid-template-columns:auto auto minmax\(0,1fr\)/);
+  assert.match(css, /\.home-desktop-links\{display:flex;align-items:center;gap:16px/);
+  assert.match(css, /\.home-desktop-links\{[^}]*font:500 13px\/1\.6 "Chakra Petch","DM Sans"/);
+  assert.match(css, /\.home-desktop-links a\[aria-current="page"\] span::after\{[^}]*bottom:-6px;[^}]*linear-gradient/);
+  assert.doesNotMatch(css, /\.home-desktop-links a\{[^}]*border:/);
 });
 
 test("desktop Home footer matches the Trading Desk footer without including its trading controls", async () => {
@@ -140,4 +143,34 @@ test("desktop Home footer matches the Trading Desk footer without including its 
   assert.equal(home.replace(/\s+/g, " "), extract(await read("trading-desk.html")).replace(/\s+/g, " "));
   const css = await read("home-center.css");
   assert.match(css, /\.home-desktop-footer\{display:none\}\s*@media\(min-width:801px\)/);
+});
+
+test("desktop Home feature cards are four individually clipped links on the shared page background", async () => {
+  const home = await read("index.html");
+  const cards = home.match(/<nav class="desktop-nav home-desktop-cards"[^>]*>([\s\S]*?)<\/nav>/)[1];
+  assert.deepEqual([...cards.matchAll(/<a href="([^"]+)"/g)].map(m => m[1]),
+    ["/trading-desk", "#mining", "/trading-desk#volatility-heatmap-panel", "/tools"]);
+  assert.equal([...cards.matchAll(/<svg viewBox=/g)].length, 4);
+  assert.doesNotMatch(cards, /<img/);
+  const css = await read("home-center.css");
+  assert.match(css, /\.home-desktop-cards\{display:grid;[^}]*width:var\(--desktop-home-rail\);[^}]*background:none/);
+  assert.match(css, /\.desktop-stage\[aria-label="LG Digital hero banner"\],\.panels,\.notice,#mining\{width:var\(--desktop-home-rail\)/);
+});
+
+
+test("desktop Home uses one row-gap token for its topbar, hero, feature cards and panels", async () => {
+  const css = await read("home-center.css");
+  assert.match(css, /--desktop-home-row-gap:43px/);
+  assert.match(css, /\.home-desktop-topbar \+ \.shell\{padding-top:var\(--desktop-home-row-gap\)/);
+  assert.match(css, /\.home-desktop-cards\{display:grid;[^}]*margin:var\(--desktop-home-row-gap\) auto 0/);
+  assert.match(css, /\.panels\{margin-block-start:var\(--desktop-home-row-gap\)/);
+});
+
+
+test("Full Site Menu keeps each set of dropdown links in one column", async () => {
+  const css = await read("home-center.css");
+  assert.match(css, /\.drawer-links > nav\{display:grid;grid-template-columns:minmax\(0,1fr\);gap:7px/);
+  const home = await read("index.html");
+  assert.match(home, /aria-label="Main pages">/);
+  assert.match(home, /aria-label="Shortcuts">/);
 });
