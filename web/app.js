@@ -54,9 +54,13 @@ import {
   computeCryptoPaymentQuote,
   estimateMinerDaily,
   formatCurrency,
+  formatMinerPrice,
+  formatCartLine,
+  formatCartTotal,
+  refreshMinerCartPrices,
   generateOrderReference,
   updateCartQuantity,
-} from "./store.mjs";
+} from "./store.mjs?v=20261221-miner-checkout";
 import {
   appCheckHeaders,
   ensureAppCheckInitialized,
@@ -554,7 +558,7 @@ function loadCart() {
   try {
     const raw = localStorage.getItem(CART_STORAGE_KEY);
     const parsed = raw ? JSON.parse(raw) : [];
-    state.cart = Array.isArray(parsed) ? parsed.filter(item => item && typeof item.sku === "string") : [];
+    state.cart = Array.isArray(parsed) ? refreshMinerCartPrices(parsed.filter(item => item && typeof item.sku === "string")) : [];
   } catch {
     state.cart = [];
   }
@@ -1052,7 +1056,7 @@ function createMinerVisualMedia(product) {
     }
 
     const footer = el("div", "miner-footer");
-    footer.append(el("span", "miner-price", formatCurrency(product.priceUsd, state.currency, 0)));
+    footer.append(el("span", "miner-price", formatMinerPrice(product, state.currency)));
 
     const btns = el("div", "miner-btns");
     const specsBtn = el("button", "btn btn-outline btn-sm", "Specs");
@@ -1086,7 +1090,7 @@ function openSpecsModal(product) {
   state.activeSpecsProductId = product.id;
   $("specs-brand").textContent = `${product.brand.toUpperCase()} · ${product.algorithm}`;
   $("specs-title").textContent = product.name;
-  $("specs-price").textContent = formatCurrency(product.priceUsd, state.currency, 0);
+  $("specs-price").textContent = formatMinerPrice(product, state.currency);
 
   const body = $("specs-body");
   body.replaceChildren();
@@ -1184,7 +1188,7 @@ function renderCryptoPaymentPanel() {
   }
   if ($("crypto-amount-due")) $("crypto-amount-due").textContent = `${quote.cryptoAmountFormatted} ${quote.asset}`;
   if ($("crypto-usd-equiv")) {
-    $("crypto-usd-equiv").textContent = `Order total: ${formatCurrency(totals.totalUsd, state.currency)} · ${quote.confirmations}`;
+    $("crypto-usd-equiv").textContent = `Order total: ${formatCartTotal(totals, state.currency)} · ${quote.confirmations}`;
   }
   if ($("crypto-network")) $("crypto-network").textContent = quote.network;
   if ($("crypto-address")) $("crypto-address").textContent = quote.address;
@@ -1211,11 +1215,11 @@ function renderCart() {
   if (!$("cart-badge") || !$("cart-items")) return;
   const totals = computeCartTotals(state.cart, state.shippingRegion);
   $("cart-badge").textContent = String(totals.itemCount);
-  $("cart-subtotal").textContent = formatCurrency(totals.subtotalUsd, state.currency);
+  $("cart-subtotal").textContent = formatCartTotal(totals, state.currency, true);
   $("cart-shipping").textContent = totals.hasHardware
     ? (totals.shippingUsd === 0 ? "FREE" : formatCurrency(totals.shippingUsd, state.currency))
     : "Instant Digital ($0)";
-  $("cart-total").textContent = formatCurrency(totals.totalUsd, state.currency);
+  $("cart-total").textContent = formatCartTotal(totals, state.currency);
   $("shipping-row").hidden = !totals.hasHardware;
   $("proceed-checkout-btn").disabled = totals.itemCount === 0;
   const cryptoBtn = $("proceed-crypto-btn");
@@ -1278,7 +1282,7 @@ function renderCart() {
     } else {
       qtyCtrl.append(el("small", "", "Digital Subscription · Qty 1"));
     }
-    bottom.append(qtyCtrl, el("span", "cart-line-price", formatCurrency(item.unitPriceUsd * item.quantity, state.currency)));
+    bottom.append(qtyCtrl, el("span", "cart-line-price", formatCartLine(item, state.currency)));
     row.append(top, bottom);
     list.append(row);
   }
@@ -1306,7 +1310,7 @@ function openCheckoutModal({ defaultRail } = {}) {
   if (defaultRail && $("payment-rail")) {
     $("payment-rail").value = defaultRail;
   }
-  $("checkout-summary-pill").textContent = `${totals.itemCount} item(s) · Total ${formatCurrency(totals.totalUsd, state.currency)} (${state.currency})`;
+  $("checkout-summary-pill").textContent = `${totals.itemCount} item(s) · Total ${formatCartTotal(totals, state.currency)} (${state.currency})`;
   $("checkout-modal").hidden = false;
   if ($("payment-rail")?.value === "crypto") {
     startCryptoCountdown();
@@ -1364,11 +1368,11 @@ function handleCheckoutSubmit(event) {
     `Payment Method: ${lockedCrypto ? `CRYPTO (${lockedCrypto.asset} · ${lockedCrypto.network})` : `${paymentRail.toUpperCase()} (${state.currency})`}`,
     "",
     "ITEMS:",
-    ...state.cart.map(item => `- ${item.name} (${item.subtitle}) x${item.quantity} = ${formatCurrency(item.unitPriceUsd * item.quantity, state.currency)}`),
+    ...state.cart.map(item => `- ${item.name} (${item.subtitle}) x${item.quantity} = ${formatCartLine(item, state.currency)}`),
     "",
-    `Subtotal: ${formatCurrency(totals.subtotalUsd, state.currency)}`,
+    `Subtotal: ${formatCartTotal(totals, state.currency, true)}`,
     `Shipping: ${totals.hasHardware ? (totals.shippingUsd === 0 ? "FREE" : formatCurrency(totals.shippingUsd, state.currency)) : "$0.00"}`,
-    `TOTAL DUE: ${formatCurrency(totals.totalUsd, state.currency)}`,
+    `TOTAL DUE: ${formatCartTotal(totals, state.currency)}`,
   ];
   if (lockedCrypto) {
     lines.push(

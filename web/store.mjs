@@ -227,7 +227,9 @@ export const MINER_PRODUCTS = [
     efficiency: "13.5 J/TH",
     noiseDb: "76 dB",
     voltage: "220-277V",
-    priceUsd: 6150,
+    // Dec 21 Yes Mining cost + 25%; CAD from the same supplier snapshot.
+    priceUsd: 3408.75,
+    priceCadCents: 490655,
     stockStatus: "Pre-Order · Batch Allocation",
     badge: "13.5 J/TH ULTRA",
     visualType: "rack-asic",
@@ -269,7 +271,9 @@ export const MINER_PRODUCTS = [
     efficiency: "0.21 J/MH",
     noiseDb: "75 dB",
     voltage: "220-277V",
-    priceUsd: 11400,
+    // Dec 21 Yes Mining cost + 25%; CAD from the same supplier snapshot.
+    priceUsd: 2937.50,
+    priceCadCents: 422824,
     stockStatus: "Limited Allocation",
     badge: "MERGED LTC + DOGE",
     visualType: "rack-asic",
@@ -422,14 +426,47 @@ export function convertPrice(usdAmount, currency = "USD") {
 }
 
 export function formatCurrency(usdAmount, currency = "USD", maxDecimals = 2) {
-  const converted = convertPrice(usdAmount, currency);
+  return formatAmount(convertPrice(usdAmount, currency), currency, maxDecimals);
+}
+
+function formatAmount(amount, currency, maxDecimals = 2) {
   const formatted = new Intl.NumberFormat(currency === "CAD" ? "en-CA" : "en-US", {
     style: "currency",
     currency,
     minimumFractionDigits: maxDecimals === 0 ? 0 : Math.min(2, maxDecimals),
     maximumFractionDigits: maxDecimals,
-  }).format(converted);
+  }).format(amount);
   return currency === "CAD" ? `${formatted} CAD` : formatted;
+}
+
+export function formatMinerPrice(product, currency = "USD") {
+  return currency === "CAD" && Number.isSafeInteger(product.priceCadCents)
+    ? formatAmount(product.priceCadCents / 100, currency)
+    : formatCurrency(product.priceUsd, currency, Number.isSafeInteger(product.priceCadCents) ? 2 : 0);
+}
+
+function refreshedMinerLine(entry) {
+  if (entry.type !== "hardware") return entry;
+  const priced = MINER_PRODUCTS.find(p =>
+    Number.isSafeInteger(p.priceCadCents) && entry.sku === `miner-${p.id}`);
+  return priced ? { ...entry, unitPriceUsd: priced.priceUsd, priceCadCents: priced.priceCadCents } : entry;
+}
+
+export function refreshMinerCartPrices(cart) {
+  return cart.map(refreshedMinerLine);
+}
+
+export function formatCartLine(entry, currency = "USD") {
+  const line = refreshedMinerLine(entry);
+  return formatAmount(currency === "CAD" && Number.isSafeInteger(line.priceCadCents)
+    ? line.priceCadCents * line.quantity / 100
+    : convertPrice(line.unitPriceUsd * line.quantity, currency), currency);
+}
+
+export function formatCartTotal(totals, currency = "USD", subtotal = false) {
+  return formatAmount(currency === "CAD"
+    ? (subtotal ? totals.subtotalCad : totals.totalCad)
+    : (subtotal ? totals.subtotalUsd : totals.totalUsd), currency);
 }
 
 export function estimateMinerDaily(product, livePricesMap = {}, kwhRateUsd = 0.08) {
@@ -468,7 +505,7 @@ export function addToCart(cart, item) {
   if (!Number.isFinite(unitPriceUsd) || unitPriceUsd < 0) {
     throw new Error("Invalid item price.");
   }
-  const next = cart.map(entry => ({ ...entry }));
+  const next = refreshMinerCartPrices(cart.map(entry => ({ ...entry })));
   const existing = next.find(entry => entry.sku === item.sku);
   if (existing) {
     if (existing.type === "membership") {
@@ -491,7 +528,7 @@ export function addToCart(cart, item) {
     quantity: 1,
     stripeKey: item.stripeKey || "",
   });
-  return filtered;
+  return refreshMinerCartPrices(filtered);
 }
 
 export function updateCartQuantity(cart, sku, delta) {
@@ -511,17 +548,21 @@ export function updateCartQuantity(cart, sku, delta) {
 
 export function computeCartTotals(cart, shippingRegion = "canada") {
   let subtotalUsd = 0;
+  let subtotalCadCents = 0;
   let hardwareSubtotalUsd = 0;
   let hardwareUnits = 0;
   let itemCount = 0;
   let hasHardware = false;
   let hasMembership = false;
 
-  for (const entry of cart) {
+  for (const rawEntry of cart) {
+    const entry = refreshedMinerLine(rawEntry);
     const qty = Math.max(0, Math.min(99, Math.trunc(Number(entry.quantity) || 0)));
     if (qty <= 0) continue;
     const lineTotal = entry.unitPriceUsd * qty;
     subtotalUsd += lineTotal;
+    subtotalCadCents += Number.isSafeInteger(entry.priceCadCents)
+      ? entry.priceCadCents * qty : Math.round(convertPrice(lineTotal, "CAD") * 100);
     itemCount += qty;
     if (entry.type === "hardware") {
       hasHardware = true;
@@ -550,6 +591,8 @@ export function computeCartTotals(cart, shippingRegion = "canada") {
     hasHardware,
     hasMembership,
     subtotalUsd,
+    subtotalCad: subtotalCadCents / 100,
+    totalCad: (subtotalCadCents + Math.round(convertPrice(shippingUsd, "CAD") * 100)) / 100,
     shippingUsd,
     totalUsd: subtotalUsd + shippingUsd,
     freeShippingUnlocked: hasHardware && hardwareSubtotalUsd >= 3500 && shippingRegion !== "pickup",
