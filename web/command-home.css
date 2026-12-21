@@ -110,3 +110,47 @@
   .command-home .command-price{font-size:12px}
   .command-home .command-exchange-links a{padding:8px;font-size:11px}
 }
+
+/* Command Center integrated paper ticket and intentionally gated live panel */
+.command-home .command-mode-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+.command-home .command-mode-tabs button,.command-home .command-live-back{
+  cursor:pointer;border:1px solid rgba(237,197,106,.65);background:#071E26;
+  border-radius:10px;padding:9px 13px;font:700 12px/1.3 "Chakra Petch",sans-serif;color:#FFDA7B}
+.command-home .command-mode-tabs button.selected{background:#EDC56A;color:#020A0D}
+.command-home .command-mode-tabs button:focus-visible,.command-home .command-paper-submit:focus-visible,
+.command-home .command-reset:focus-visible{outline:2px solid #45F4EE;outline-offset:3px}
+.command-home .command-paper-balances{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:11px 0}
+.command-home .command-paper-balances div{min-width:0;border:1px solid rgba(66,217,213,.5);border-radius:10px;padding:11px;background:#020A0D}
+.command-home .command-paper-balances small{display:block;color:#C7D5D3;font:600 10px/1.4 "DM Mono",monospace}
+.command-home .command-paper-balances strong{display:block;margin-top:5px;overflow-wrap:anywhere;font:700 clamp(13px,1.3vw,19px)/1.2 "DM Mono",monospace;color:#FFDA7B}
+.command-home .command-market-caption{margin:8px 0 11px;font:500 11px/1.6 "DM Sans",sans-serif;color:#C7D5D3}
+.command-home .command-paper-form{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.8fr) minmax(0,1fr);gap:8px;align-items:end;margin-bottom:9px}
+.command-home .command-paper-form label{font:700 11px/1.5 "Chakra Petch",sans-serif;color:#FFDA7B}
+.command-home .command-paper-form select,.command-home .command-paper-form input{
+  margin:5px 0 0;display:block;width:100%;min-width:0;min-height:40px;
+  border:1px solid rgba(237,197,106,.6);border-radius:8px;background:#020A0D;
+  color:#F2FAFC;padding:8px;font:600 12px/1.4 "DM Sans",sans-serif}
+.command-home .command-paper-submit{grid-column:1/-1;border:1px solid #FFDA7B;background:#EDC56A;
+  min-height:40px;border-radius:9px;color:#020A0D;cursor:pointer;font:800 13px/1.3 "Chakra Petch",sans-serif}
+.command-home #command-paper-message.error{color:#FF8593}
+.command-home .command-paper-orders{list-style:none;padding:0;margin:12px 0;border-top:1px solid rgba(237,197,106,.3)}
+.command-home .command-paper-orders li{padding:7px 0;border-bottom:1px solid rgba(66,217,213,.2);
+  font:500 11px/1.6 "DM Mono",monospace;color:#F0E2BB}
+.command-home .command-panel-actions{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+.command-home .command-reset{cursor:pointer;border:1px solid rgba(237,197,106,.45);background:transparent;
+  border-radius:8px;padding:7px 9px;color:#FFDA7B;font:600 11px "Chakra Petch",sans-serif}
+.command-home .command-live-warning{padding:15px;border:1px solid rgba(255,133,147,.65);
+  border-radius:11px;background:rgba(180,25,47,.1);color:#F2FAFC;font:500 13px/1.6 "DM Sans",sans-serif}
+.command-home .command-live-warning strong{color:#FFDA7B}
+.command-home #command-live-content .command-live-back{display:block;margin-top:15px}
+.command-home [hidden]{display:none!important}
+.command-home .command-market-guide{border-top:1px solid rgba(237,197,106,.33);padding-top:12px;margin-top:15px}
+.command-home .command-market-guide h3{font:800 17px "Chakra Petch",sans-serif;color:#FFDA7B;margin:0 0 6px}
+.command-home .command-market-guide p{font:500 12px/1.5 "DM Sans",sans-serif;color:#C7D5D3;margin:0 0 12px}
+.command-home .command-market-guide a{display:inline-block;margin:0 8px 9px 0;border:1px solid rgba(237,197,106,.5);
+ padding:8px;border-radius:7px;color:#FFDA7B;font:700 12px "Chakra Petch",sans-serif}
+@media(max-width:460px){
+  .command-home .command-paper-form{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .command-home .command-paper-form label:nth-child(3){grid-column:1/-1}
+  .command-home .command-paper-balances strong{font-size:13px}
+}
