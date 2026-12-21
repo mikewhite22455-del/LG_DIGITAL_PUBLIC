@@ -21,8 +21,8 @@ android {
         minSdk = 26
         targetSdk = 36
         buildConfigField("boolean","PARALLEL_DEVICE_SESSION","false")
-        versionCode = 54
-        versionName = "2.5.27"
+        versionCode = 55
+        versionName = "2.5.28"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -51,7 +51,7 @@ android {
             signingConfig = signingConfigs.getByName("debugConfig")
         }
         release {
-            // Play 54 is simulation-only for every account.
+            // Play 55 is simulation-only for every account.
             buildConfigField("boolean", "PARALLEL_DEVICE_SESSION", "false")
             isMinifyEnabled = true
             isShrinkResources = true

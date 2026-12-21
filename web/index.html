@@ -46,8 +46,15 @@
 <a class="hotspot" data-slot="8" href="https://www.coinbase.com/advanced-trade" target="_blank" rel="noopener" aria-label="Coinbase Advanced website"></a>
 <a class="hotspot" data-slot="9" href="https://ndax.io/" target="_blank" rel="noopener" aria-label="NDAX Canada website"></a></div>
 <div class="mobile-hero">
-<svg class="mobile-hero-picture" viewBox="0 0 686 340" role="img" aria-label="Gold LG coin and ASIC miners" overflow="hidden">
+<svg class="mobile-hero-picture" viewBox="0 0 626 340" role="img" aria-label="LG coin, ASIC miners and Canadian maple leaf" overflow="hidden">
+<defs>
 <image id="lg-banner-art" width="1672" height="340" href="/assets/home/hero.webp"/>
+<clipPath id="lg-face"><ellipse cx="151" cy="154" rx="116" ry="123"/></clipPath>
+<clipPath id="lg-leaf"><path d="M437 249 L437 340 H626 V133 L501 160 Q494 161 490 168 L439 245 Z"/></clipPath>
+</defs>
+<use href="#lg-banner-art" transform="translate(686 0) scale(-1 1)"/>
+<g clip-path="url(#lg-face)"><use href="#lg-banner-art" x="-384"/></g>
+<g clip-path="url(#lg-leaf)"><use href="#lg-banner-art" x="-1046"/></g>
 </svg>
 <nav class="mobile-actions" aria-label="Exchanges">
 <a href="https://www.kraken.com/" aria-label="Kraken Pro"><svg viewBox="703 261 188 46" overflow="hidden" aria-hidden="true" focusable="false"><use href="#lg-banner-art"/></svg></a>
