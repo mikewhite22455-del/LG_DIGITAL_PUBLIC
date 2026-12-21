@@ -39,8 +39,8 @@ jobs:
             exit 1
           fi
 
-      - name: Run HASHCADE checks
-        run: node --test web/hashcade.test.mjs
+      - name: Run HASHCADE & Command Center checks
+        run: node --test web/hashcade.test.mjs web/command.test.mjs
 
       - name: Deploy temporary preview channel (never touches live lg-digital.ca)
         env:
@@ -61,11 +61,13 @@ jobs:
             const firstSite = Object.values(result)[0] || {};
             console.log(firstSite.url || "");
           ' "$OUTPUT")
-          echo "HASHCADE Preview URL: ${PREVIEW_URL}"
+          echo "Mobile Command Preview URL: ${PREVIEW_URL}/command"
+          echo "HASHCADE Preview URL: ${PREVIEW_URL}/hashcade"
           {
-            echo "## HASHCADE Private Preview Ready"
+            echo "## Private Preview Ready"
             echo ""
-            echo "- **Preview Link:** ${PREVIEW_URL}/hashcade"
+            echo "- **Mobile Command Center:** ${PREVIEW_URL}/command"
+            echo "- **HASHCADE Arcade:** ${PREVIEW_URL}/hashcade"
             echo "- **Auto-Expires In:** ${PREVIEW_EXPIRES}"
             echo "- **Live Site Safety:** \`lg-digital.ca\` was NOT modified (HASHCADE remains excluded from \`firebase.json\`)."
           } >> "$GITHUB_STEP_SUMMARY"

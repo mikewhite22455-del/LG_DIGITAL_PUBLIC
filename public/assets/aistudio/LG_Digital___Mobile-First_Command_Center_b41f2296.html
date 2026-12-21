@@ -1,0 +1,2090 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>LG DIGITAL | Adaptive Agent &amp; Adaptive Miner — Mobile Command</title>
+  <meta name="description" content="Trade smarter. Mine smarter. Mobile-first command center for Adaptive Agent paper-first trading autopilot and Adaptive Miner ASIC profitability intelligence." />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            obsidian: {
+              950: '#060a10',
+              900: '#0a1019',
+              850: '#0f1724',
+              800: '#141f2e',
+              700: '#1c2a3e',
+            },
+            cyanbrand: {
+              400: '#22e6ff',
+              500: '#06d6f0',
+              600: '#0891b2',
+            },
+            goldbrand: {
+              400: '#fbbf24',
+              500: '#f59e0b',
+              600: '#d97706',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Base scrollbars, ambient lighting, and subtle mobile-app polish */
+    html, body {
+      background-color: #060a10;
+      color: #f1f5f9;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+    }
+
+    /* Ambient cyan/teal radial backdrop matching the mockup */
+    .ambient-bg {
+      background:
+        radial-gradient(circle at 80% 8%, rgba(6, 214, 240, 0.14) 0%, rgba(6, 10, 16, 0) 45%),
+        radial-gradient(circle at 12% 45%, rgba(14, 116, 144, 0.12) 0%, rgba(6, 10, 16, 0) 48%),
+        radial-gradient(circle at 85% 88%, rgba(245, 158, 11, 0.08) 0%, rgba(6, 10, 16, 0) 40%),
+        #060a10;
+    }
+
+    /* Hide scrollbar on horizontal pills while keeping swipeability */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Glass card surfaces */
+    .glass-card {
+      background: linear-gradient(180deg, rgba(20, 31, 46, 0.88) 0%, rgba(12, 20, 31, 0.94) 100%);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.65);
+    }
+
+    .glass-card-active {
+      background: linear-gradient(180deg, rgba(8, 145, 178, 0.22) 0%, rgba(12, 20, 31, 0.96) 100%);
+      border: 1px solid rgba(34, 230, 255, 0.55);
+      box-shadow: 0 0 24px -6px rgba(6, 214, 240, 0.35);
+    }
+
+    /* Smooth accordion transition */
+    .accordion-content {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 0.28s ease-out;
+    }
+    .accordion-content.open {
+      grid-template-rows: 1fr;
+    }
+    .accordion-inner {
+      overflow: hidden;
+    }
+
+    /* Subtle pulse for live feed indicator */
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+    .live-dot {
+      animation: pulseDot 1.8s ease-in-out infinite;
+    }
+
+    /* Tab fade-in animation */
+    @keyframes viewFade {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .view-animate {
+      animation: viewFade 0.24s ease-out forwards;
+    }
+
+    /* Bottom safe area support */
+    .safe-bottom {
+      padding-bottom: max(0.65rem, env(safe-area-inset-bottom));
+    }
+  </style>
+</head>
+<body class="ambient-bg font-sans antialiased min-h-screen flex flex-col selection:bg-cyanbrand-500/30 selection:text-cyanbrand-400">
+
+  <!-- =====================================================================
+       LIVE SPOT TELEMETRY BAR (Ultra-slim top ticker)
+  ====================================================================== -->
+  <div class="w-full bg-obsidian-950/90 border-b border-slate-800/80 text-[11px] font-mono">
+    <div class="max-w-5xl mx-auto px-3 py-1.5 flex items-center justify-between gap-3 overflow-x-auto no-scrollbar">
+      <div class="flex items-center gap-2 shrink-0 text-cyanbrand-400 font-semibold">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 live-dot inline-block"></span>
+        <span>LIVE SPOT</span>
+      </div>
+      <div id="liveTickerItems" class="flex items-center gap-4 shrink-0 text-slate-300">
+        <!-- Populated dynamically by JS -->
+      </div>
+      <div class="hidden sm:flex items-center gap-2 shrink-0 text-slate-400">
+        <span class="px-1.5 py-0.5 rounded bg-slate-800/80 border border-slate-700/70 text-[10px]">v2.5.24 RC</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       STICKY MOBILE-FIRST HEADER
+  ====================================================================== -->
+  <header class="sticky top-0 z-40 w-full backdrop-blur-xl bg-obsidian-950/85 border-b border-slate-800/70">
+    <div class="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between gap-2">
+      <!-- Brand Logo -->
+      <button onclick="switchTab('markets')" class="flex items-center gap-2.5 text-left focus:outline-none group" aria-label="LG Digital Home">
+        <!-- Inline SVG Hex Circuit Coin Emblem -->
+        <svg class="w-9 h-9 shrink-0 transition-transform duration-200 group-active:scale-95" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="lgCyanGold" x1="4" y1="4" x2="44" y2="44" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#22e6ff" />
+              <stop offset="55%" stop-color="#06b6d4" />
+              <stop offset="100%" stop-color="#f59e0b" />
+            </linearGradient>
+          </defs>
+          <!-- Circuit rays -->
+          <path d="M24 2V7M24 41V46M2 24H7M41 24H46M9 9L13 13M35 35L39 39M39 9L35 13M13 35L9 39" stroke="url(#lgCyanGold)" stroke-width="1.75" stroke-linecap="round" opacity="0.8" />
+          <!-- Hex Shield -->
+          <polygon points="24,7 38,15 38,33 24,41 10,33 10,15" fill="#0c1522" stroke="url(#lgCyanGold)" stroke-width="2" />
+          <!-- Monogram LG -->
+          <path d="M17.5 18.5V29.5H23" stroke="#22e6ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+          <path d="M31.5 21.5C30.8 19.6 29.2 18.5 27.3 18.5C24.8 18.5 23.2 20.6 23.2 24C23.2 27.4 24.8 29.5 27.5 29.5C29.8 29.5 31.4 28 31.5 25.6H27.8" stroke="#fbbf24" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <div class="leading-tight">
+          <span class="block text-base sm:text-lg font-extrabold tracking-tight text-white">LG DIGITAL</span>
+          <span class="hidden sm:block text-[10px] font-mono uppercase tracking-widest text-cyanbrand-400/90">Android Command</span>
+        </div>
+      </button>
+
+      <!-- Desktop Inline Nav (hidden on mobile; mobile uses thumb-zone bottom bar) -->
+      <nav class="hidden md:flex items-center gap-1 bg-obsidian-900/90 p-1 rounded-xl border border-slate-800/80" aria-label="Primary Desktop Navigation">
+        <button data-nav="markets" onclick="switchTab('markets')" class="desktop-nav-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all">Markets &amp; Agent</button>
+        <button data-nav="miner" onclick="switchTab('miner')" class="desktop-nav-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all">Adaptive Miner</button>
+        <button data-nav="store" onclick="switchTab('store')" class="desktop-nav-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all">ASIC Store</button>
+        <button data-nav="ecosystem" onclick="switchTab('ecosystem')" class="desktop-nav-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all">OpSec &amp; Licensing</button>
+      </nav>
+
+      <!-- Right Controls: Currency, Cart, GET APP CTA, Menu -->
+      <div class="flex items-center gap-2">
+        <!-- CAD / USD Switcher -->
+        <button id="currencyToggleBtn" onclick="toggleCurrency()" class="px-2.5 py-1.5 rounded-lg bg-obsidian-850 border border-slate-700/80 text-[11px] font-mono font-bold text-slate-200 hover:border-cyanbrand-500/60 transition-colors" title="Switch CAD / USD">
+          CAD
+        </button>
+
+        <!-- Cart Button -->
+        <button onclick="openModal('cartModal')" class="relative p-2 rounded-lg bg-obsidian-850 border border-slate-700/80 text-slate-200 hover:border-cyanbrand-500/60 transition-colors" aria-label="Open Cart">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+          </svg>
+          <span id="cartBadge" class="hidden absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-goldbrand-500 text-obsidian-950 font-mono text-[10px] font-bold flex items-center justify-center">0</span>
+        </button>
+
+        <!-- GET APP Pill CTA -->
+        <button onclick="openModal('appModal')" class="px-3.5 py-1.5 rounded-full bg-gradient-to-r from-cyanbrand-400 to-cyanbrand-500 text-obsidian-950 font-extrabold text-xs tracking-wide shadow-[0_0_18px_rgba(34,230,255,0.35)] hover:brightness-110 active:scale-95 transition-all">
+          GET APP
+        </button>
+
+        <!-- Hamburger Drawer Toggle -->
+        <button onclick="toggleDrawer(true)" class="p-2 rounded-lg text-slate-300 hover:text-white hover:bg-obsidian-800 transition-colors" aria-label="Open Menu">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- =====================================================================
+       MAIN CONTENT SHELL (Mobile-First Single-Column -> Clean Desktop Grid)
+  ====================================================================== -->
+  <main class="flex-1 w-full max-w-5xl mx-auto px-4 pt-5 pb-28 md:pb-14">
+
+    <!-- ===================================================================
+         VIEW 1: MARKETS & ANDROID COMMAND (HERO + LIVE SANDBOX)
+    ==================================================================== -->
+    <section id="view-markets" class="tab-view view-animate space-y-6">
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Hero Left / Mobile Top Column -->
+        <div class="lg:col-span-6 space-y-4">
+          <!-- Eyebrow Pill -->
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-obsidian-850/90 border border-slate-700/80 text-[10px] sm:text-[11px] font-mono tracking-wider uppercase text-slate-300">
+            <span class="w-1.5 h-1.5 rounded-full bg-cyanbrand-400"></span>
+            Your Markets. Your Strategy. Your Control.
+          </div>
+
+          <!-- Display Headline -->
+          <h1 class="text-4xl sm:text-5xl font-extrabold tracking-tight text-white leading-[1.06]">
+            Trade Smarter.<br />
+            <span class="bg-gradient-to-r from-cyanbrand-400 via-teal-300 to-goldbrand-400 bg-clip-text text-transparent">Mine Smarter.</span>
+          </h1>
+
+          <!-- Subtitle -->
+          <p class="text-sm sm:text-base text-slate-300 leading-relaxed">
+            Meet your mobile command center. <strong class="text-white font-semibold">Adaptive Agent</strong> runs paper-first trading autopilot with Exit-Only drawdown locks, while <strong class="text-white font-semibold">Adaptive Miner</strong> delivers NiceHash-powered intelligence, pools &amp; ASIC ROI tools.
+          </p>
+
+          <!-- Quick Capability Pills (Swipeable on small screens) -->
+          <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+            <button onclick="scrollToSandbox()" class="shrink-0 px-3 py-1.5 rounded-full bg-obsidian-850 border border-slate-700/90 text-xs font-medium text-slate-200 hover:border-cyanbrand-400/70 transition-colors">
+              Paper Trading Desk
+            </button>
+            <button onclick="showToast('Exit-Only Risk Locks protect downside automatically with Withdrawals OFF.', 'info')" class="shrink-0 px-3 py-1.5 rounded-full bg-obsidian-850 border border-slate-700/90 text-xs font-medium text-slate-200 hover:border-cyanbrand-400/70 transition-colors">
+              Exit-Only Risk Locks
+            </button>
+            <button onclick="switchTab('store')" class="shrink-0 px-3 py-1.5 rounded-full bg-obsidian-850 border border-slate-700/90 text-xs font-medium text-slate-200 hover:border-cyanbrand-400/70 transition-colors">
+              ASIC Store
+            </button>
+            <button onclick="switchTab('miner')" class="shrink-0 px-3 py-1.5 rounded-full bg-obsidian-850 border border-slate-700/90 text-xs font-medium text-slate-200 hover:border-cyanbrand-400/70 transition-colors">
+              47 ASIC ROI Tools
+            </button>
+          </div>
+
+          <!-- Primary & Secondary Thumb-Friendly CTAs -->
+          <div class="space-y-2.5 pt-1">
+            <button onclick="openModal('appModal')" class="w-full py-3.5 px-5 rounded-xl bg-gradient-to-r from-cyanbrand-400 to-cyanbrand-500 text-obsidian-950 font-extrabold text-sm sm:text-base flex items-center justify-center gap-2.5 shadow-[0_0_25px_rgba(34,230,255,0.3)] hover:brightness-110 active:scale-[0.99] transition-all">
+              <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+              <span>Download Android App</span>
+              <span class="px-1.5 py-0.5 rounded bg-obsidian-950/20 text-[10px] font-mono">v2.5.24 RC</span>
+            </button>
+
+            <button onclick="scrollToSandbox()" class="w-full py-3.5 px-5 rounded-xl bg-obsidian-800/90 border border-slate-700/90 text-white font-semibold text-sm sm:text-base flex items-center justify-center gap-2 hover:bg-obsidian-700/80 hover:border-cyanbrand-500/50 active:scale-[0.99] transition-all">
+              <span>Open Paper Trading Desk</span>
+              <span class="text-cyanbrand-400 text-xs font-mono">Zero API Keys</span>
+            </button>
+          </div>
+
+          <!-- Supported Canadian & US Exchanges Strip -->
+          <div class="pt-2 space-y-2">
+            <div class="flex items-center justify-between text-xs text-slate-400">
+              <span>3 Supported Canadian &amp; US Exchanges:</span>
+              <span class="text-[10px] font-mono text-emerald-400">Read-Only · Withdrawals OFF</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <button onclick="showToast('Kraken Pro: Native exchange stop-loss & deep CAD/USD spot liquidity (Read-Only API).', 'info')" class="px-2 py-2 rounded-lg bg-obsidian-900/90 border border-slate-800 text-[11px] font-medium text-slate-200 hover:border-cyanbrand-500/50 transition-colors truncate">
+                Kraken Pro
+              </button>
+              <button onclick="showToast('Coinbase Advanced: Regulated US & Canada spot venue with Advanced Trade API.', 'info')" class="px-2 py-2 rounded-lg bg-obsidian-900/90 border border-slate-800 text-[11px] font-medium text-slate-200 hover:border-cyanbrand-500/50 transition-colors truncate">
+                Coinbase Adv.
+              </button>
+              <button onclick="showToast('NDAX Canada: FINTRAC-registered CAD exchange with Interac e-Transfer & 0.2% spot fee.', 'info')" class="px-2 py-2 rounded-lg bg-obsidian-900/90 border border-slate-800 text-[11px] font-medium text-slate-200 hover:border-cyanbrand-500/50 transition-colors truncate">
+                NDAX Canada
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Hero Right / Mobile Below: Interactive Adaptive Agent Sandbox -->
+        <div id="sandboxCard" class="lg:col-span-6 glass-card rounded-2xl p-4 space-y-3.5 relative overflow-hidden">
+          <!-- Card Header -->
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-2">
+                <h2 class="text-sm font-bold text-white">Adaptive Agent Sandbox</h2>
+                <span class="px-1.5 py-0.5 rounded bg-cyanbrand-500/15 border border-cyanbrand-500/30 text-[10px] font-mono text-cyanbrand-400">LIVE SIM</span>
+              </div>
+              <p class="text-[11px] text-slate-400 mt-0.5">Interactive candlestick &amp; RSI(14) guard simulator</p>
+            </div>
+            <!-- Asset Selector -->
+            <div class="flex items-center gap-1 bg-obsidian-950/90 p-1 rounded-lg border border-slate-800">
+              <button onclick="selectChartAsset('BTC')" data-asset="BTC" class="asset-btn px-2 py-1 rounded text-[11px] font-mono font-bold transition-colors">BTC</button>
+              <button onclick="selectChartAsset('ETH')" data-asset="ETH" class="asset-btn px-2 py-1 rounded text-[11px] font-mono font-bold transition-colors">ETH</button>
+              <button onclick="selectChartAsset('SOL')" data-asset="SOL" class="asset-btn px-2 py-1 rounded text-[11px] font-mono font-bold transition-colors">SOL</button>
+            </div>
+          </div>
+
+          <!-- Price & Paper Equity Bar -->
+          <div class="flex items-center justify-between bg-obsidian-950/75 rounded-xl px-3 py-2 border border-slate-800/80">
+            <div>
+              <span id="sandboxPairLabel" class="text-[10px] font-mono text-slate-400 uppercase block">BTC / CAD</span>
+              <span id="sandboxPrice" class="text-lg font-mono font-bold text-white">$134,820</span>
+            </div>
+            <div class="text-right">
+              <span class="text-[10px] font-mono text-slate-400 uppercase block">Paper Equity</span>
+              <span id="paperEquityDisplay" class="text-sm font-mono font-bold text-emerald-400">$25,000.00</span>
+            </div>
+          </div>
+
+          <!-- Responsive Candlestick Canvas -->
+          <div class="relative w-full h-48 sm:h-52 rounded-xl bg-obsidian-950/90 border border-slate-800/80 overflow-hidden">
+            <canvas id="sandboxCanvas" class="w-full h-full block"></canvas>
+            <!-- Floating RSI Guard Pill -->
+            <div class="absolute top-2 left-2.5 px-2 py-0.5 rounded bg-obsidian-900/90 border border-slate-700/80 text-[10px] font-mono flex items-center gap-1.5">
+              <span class="text-slate-400">RSI(14):</span>
+              <span id="rsiValue" class="font-bold text-cyanbrand-400">61.4</span>
+              <span id="rsiStateBadge" class="text-[9px] px-1 rounded bg-emerald-500/20 text-emerald-300">GUARD OK</span>
+            </div>
+          </div>
+
+          <!-- Sandbox Action Row -->
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="simulatePaperTrade('BUY')" class="py-2 px-3 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 font-semibold text-xs hover:bg-emerald-500/25 active:scale-95 transition-all">
+              + Simulate Paper Entry
+            </button>
+            <button onclick="simulatePaperTrade('LOCK')" class="py-2 px-3 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-300 font-semibold text-xs hover:bg-amber-500/25 active:scale-95 transition-all">
+              Test Exit-Only Lock
+            </button>
+          </div>
+
+          <!-- RSI Guard & Paper Mode Toggle Footer (Matches Screen 01 bottom!) -->
+          <div class="pt-2 border-t border-slate-800/80 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 text-xs">
+              <svg class="w-4 h-4 text-cyanbrand-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <span class="text-slate-300">Paper Mode:</span>
+              <span id="paperModeStatus" class="font-semibold text-cyanbrand-400">Activated</span>
+            </div>
+
+            <!-- Interactive Toggle Switch -->
+            <button id="paperModeToggle" onclick="togglePaperMode()" role="switch" aria-checked="true" aria-label="Toggle Paper Mode" class="relative w-12 h-6 rounded-full bg-cyanbrand-500 transition-colors focus:outline-none">
+              <span id="paperModeKnob" class="absolute top-0.5 left-6 w-5 h-5 rounded-full bg-white shadow transition-all"></span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Key Ecosystem Trust Pillars (Compact Mobile Grid) -->
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div class="glass-card rounded-xl p-3.5">
+          <div class="text-cyanbrand-400 font-mono text-xs font-bold mb-1">AES-256 VAULT</div>
+          <p class="text-xs text-slate-300 leading-snug">Non-custodial read-only keys stay encrypted locally on device.</p>
+        </div>
+        <div class="glass-card rounded-xl p-3.5">
+          <div class="text-goldbrand-400 font-mono text-xs font-bold mb-1">30-DAY HEATMAP</div>
+          <p class="text-xs text-slate-300 leading-snug">Daily volatility scoring with regime breach toast alerts.</p>
+        </div>
+        <div class="glass-card rounded-xl p-3.5">
+          <div class="text-emerald-400 font-mono text-xs font-bold mb-1">1-CLICK REBALANCE</div>
+          <p class="text-xs text-slate-300 leading-snug">Preview exact 60/30/10 or custom allocation orders first.</p>
+        </div>
+        <div class="glass-card rounded-xl p-3.5">
+          <div class="text-purple-400 font-mono text-xs font-bold mb-1">CA / US INSURED</div>
+          <p class="text-xs text-slate-300 leading-snug">Verified Bitmain &amp; IceRiver ASIC dispatch with QR checkout.</p>
+        </div>
+      </div>
+
+      <!-- Short Video Guides Carousel (Mobile-First Horizontal Snap) -->
+      <div class="space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="text-sm font-bold uppercase tracking-wider text-white">Learn in 3 Minutes</h3>
+            <p class="text-xs text-slate-400">Plain-English walkthroughs for beginners &amp; miners</p>
+          </div>
+          <span class="text-[11px] font-mono text-cyanbrand-400">Swipe →</span>
+        </div>
+
+        <div class="flex gap-3 overflow-x-auto no-scrollbar pb-1 snap-x snap-mandatory">
+          <button onclick="openGuideModal('Beginner 5-Step Start-Here Guide', '1:15', ['Open a regulated exchange (NDAX, Kraken Pro, or Coinbase Advanced).', 'Fund with CAD Interac e-Transfer or bank wire.', 'Generate a Read-Only API key with Withdrawals OFF.', 'Encrypt key locally inside LG Digital AES-256 Vault.', 'Test strategies risk-free in Paper Mode first.'])" class="snap-start shrink-0 w-64 text-left glass-card rounded-xl p-3.5 hover:border-cyanbrand-500/50 transition-all">
+            <div class="flex items-center justify-between text-[10px] font-mono mb-2">
+              <span class="px-2 py-0.5 rounded bg-cyanbrand-500/15 text-cyanbrand-400 font-bold">01 · START HERE</span>
+              <span class="text-slate-400">1:15</span>
+            </div>
+            <h4 class="text-sm font-bold text-white">Bank → Exchange → API</h4>
+            <p class="text-xs text-slate-400 mt-1 line-clamp-2">5 plain-English steps to connect a Withdrawals-OFF key safely.</p>
+          </button>
+
+          <button onclick="openGuideModal('Practice Paper Autopilot & Exit-Only Locks', '1:00', ['Activate Paper Mode — zero API keys or real funds needed.', 'Set daily max drawdown cap and RSI(14) overbought guard.', 'Enable Exit-Only Lock to prevent new entries during volatility spikes.', 'Review simulated P&amp;L and export 1-tap CSV ledger.'])" class="snap-start shrink-0 w-64 text-left glass-card rounded-xl p-3.5 hover:border-cyanbrand-500/50 transition-all">
+            <div class="flex items-center justify-between text-[10px] font-mono mb-2">
+              <span class="px-2 py-0.5 rounded bg-amber-500/15 text-goldbrand-400 font-bold">02 · RISK CONTROLS</span>
+              <span class="text-slate-400">1:00</span>
+            </div>
+            <h4 class="text-sm font-bold text-white">Exit-Only Drawdown Locks</h4>
+            <p class="text-xs text-slate-400 mt-1 line-clamp-2">See how caps, trailing stops, and simulated exits behave.</p>
+          </button>
+
+          <button onclick="openGuideModal('NiceHash Virtual Mining & 47 ASICs', '1:00', ['Toggle between CAD and USD pricing across all calculators.', 'Compare Physical Rig TOU electricity vs NiceHash Rental EV.', 'Track top 10-pool movers (ViaBTC, Foundry USA, 2Miners, F2Pool).', 'Stress-test your 240V home or hosted fleet power draw.'])" class="snap-start shrink-0 w-64 text-left glass-card rounded-xl p-3.5 hover:border-cyanbrand-500/50 transition-all">
+            <div class="flex items-center justify-between text-[10px] font-mono mb-2">
+              <span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 font-bold">03 · ADAPTIVE MINER</span>
+              <span class="text-slate-400">1:00</span>
+            </div>
+            <h4 class="text-sm font-bold text-white">Virtual Studio &amp; 47 ASICs</h4>
+            <p class="text-xs text-slate-400 mt-1 line-clamp-2">Live kWh profitability, 10-pool movers, and 240V fleet sizing.</p>
+          </button>
+        </div>
+      </div>
+
+      <!-- Next Section Flow Prompt -->
+      <div class="pt-1">
+        <button onclick="switchTab('miner')" class="w-full py-3 px-4 rounded-xl bg-obsidian-900/90 border border-slate-800 text-xs font-semibold text-slate-300 hover:text-cyanbrand-400 hover:border-cyanbrand-500/40 flex items-center justify-between transition-all">
+          <span>Next: Adaptive Miner &amp; Live kWh Calculator</span>
+          <span class="font-mono text-cyanbrand-400">Explore Miner →</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         VIEW 2: ADAPTIVE MINER & HARDWARE STUDIO (SCREEN 02 BLUEPRINT)
+    ==================================================================== -->
+    <section id="view-miner" class="tab-view hidden view-animate space-y-5">
+      <!-- Header -->
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+        <div>
+          <span class="text-[10px] font-mono uppercase tracking-widest text-cyanbrand-400">NiceHash-Powered · Strategy Lab</span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white uppercase">Adaptive Miner &amp; Hardware</h2>
+        </div>
+        <div class="inline-flex items-center gap-2 text-[11px] font-mono text-slate-400 bg-obsidian-900/90 px-2.5 py-1 rounded-lg border border-slate-800 self-start">
+          <span>Active Power Rate:</span>
+          <span id="minerRateBadge" class="text-cyanbrand-400 font-bold">$0.05/kWh</span>
+        </div>
+      </div>
+
+      <!-- ASIC Profitability Calculator Card (Dynamic Power-Rate Toggle) -->
+      <div class="glass-card rounded-2xl p-4 space-y-3.5">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="text-sm font-bold text-white">ASIC Profitability Calculator</h3>
+            <p class="text-xs text-slate-400">Tap your electricity tier to recalculate net profit live</p>
+          </div>
+          <span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 font-mono text-[10px] font-semibold">LIVE ROI</span>
+        </div>
+
+        <!-- 4 Power Rate Buttons matching Mockup Screen 02 -->
+        <div class="grid grid-cols-4 gap-2" role="radiogroup" aria-label="Electricity Power Rate">
+          <button onclick="setPowerRate(0.05)" data-rate="0.05" class="rate-btn p-2.5 rounded-xl text-center transition-all">
+            <span class="block text-sm font-mono font-bold text-white">$0.05</span>
+            <span class="block text-[10px] text-slate-400 mt-0.5">Hydro</span>
+          </button>
+          <button onclick="setPowerRate(0.08)" data-rate="0.08" class="rate-btn p-2.5 rounded-xl text-center transition-all">
+            <span class="block text-sm font-mono font-bold text-white">$0.08</span>
+            <span class="block text-[10px] text-slate-400 mt-0.5">Hosting</span>
+          </button>
+          <button onclick="setPowerRate(0.12)" data-rate="0.12" class="rate-btn p-2.5 rounded-xl text-center transition-all">
+            <span class="block text-sm font-mono font-bold text-white">$0.12</span>
+            <span class="block text-[10px] text-slate-400 mt-0.5">Home CA</span>
+          </button>
+          <button onclick="setPowerRate(0.18)" data-rate="0.18" class="rate-btn p-2.5 rounded-xl text-center transition-all">
+            <span class="block text-sm font-mono font-bold text-white">$0.18</span>
+            <span class="block text-[10px] text-slate-400 mt-0.5">Peak</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Featured Flagship ASIC Spotlight Card (Matches Mockup Screen 02 Center Card) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-7 glass-card rounded-2xl p-5 flex flex-col justify-between space-y-4">
+          <!-- Custom Inline SVG Illustration of Bitmain Antminer S21 -->
+          <div class="relative rounded-xl bg-gradient-to-b from-obsidian-900 to-obsidian-950 border border-slate-800/90 p-5 flex items-center justify-center overflow-hidden">
+            <div class="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(34,230,255,0.16),transparent_65%)]"></div>
+            <svg class="w-52 h-32 relative z-10 drop-shadow-[0_12px_24px_rgba(0,0,0,0.75)]" viewBox="0 0 260 160" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <!-- Chassis Top -->
+              <polygon points="82,22 212,42 162,64 38,44" fill="#cbd5e1" stroke="#64748b" stroke-width="1.5"/>
+              <!-- Chassis Right Side -->
+              <polygon points="212,42 212,118 162,142 162,64" fill="#94a3b8" stroke="#475569" stroke-width="1.5"/>
+              <!-- Side PSU Box -->
+              <polygon points="184,48 212,42 212,68 184,74" fill="#334155"/>
+              <circle cx="198" cy="58" r="3" fill="#22e6ff"/>
+              <!-- Chassis Front Face -->
+              <polygon points="38,44 162,64 162,142 38,120" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
+              <!-- Left Intake Fan Housing -->
+              <ellipse cx="74" cy="88" rx="26" ry="29" fill="#0f172a" stroke="#334155" stroke-width="2"/>
+              <ellipse cx="74" cy="88" rx="20" ry="22" stroke="#22e6ff" stroke-width="1.2" stroke-dasharray="4 3" opacity="0.8"/>
+              <circle cx="74" cy="88" r="7" fill="#334155" stroke="#22e6ff" stroke-width="1.5"/>
+              <!-- Fan Blades Left -->
+              <path d="M74 68C79 75 79 81 74 88C69 81 69 75 74 68Z" fill="#475569"/>
+              <path d="M74 108C79 101 79 95 74 88C69 95 69 101 74 108Z" fill="#475569"/>
+              <path d="M55 88C62 83 68 83 74 88C68 93 62 93 55 88Z" fill="#475569"/>
+              <path d="M93 88C86 83 80 83 74 88C80 93 86 93 93 88Z" fill="#475569"/>
+              <!-- Right Intake Fan Housing -->
+              <ellipse cx="128" cy="97" rx="26" ry="29" fill="#0f172a" stroke="#334155" stroke-width="2"/>
+              <ellipse cx="128" cy="97" rx="20" ry="22" stroke="#22e6ff" stroke-width="1.2" stroke-dasharray="4 3" opacity="0.8"/>
+              <circle cx="128" cy="97" r="7" fill="#334155" stroke="#fbbf24" stroke-width="1.5"/>
+              <!-- Fan Blades Right -->
+              <path d="M128 77C133 84 133 90 128 97C123 90 123 84 128 77Z" fill="#475569"/>
+              <path d="M128 117C133 110 133 104 128 97C123 104 123 110 128 117Z" fill="#475569"/>
+              <path d="M109 97C116 92 122 92 128 97C122 102 116 102 109 97Z" fill="#475569"/>
+              <path d="M147 97C140 92 134 92 128 97C134 102 140 102 147 97Z" fill="#475569"/>
+              <!-- Top Handle & Status LEDs -->
+              <rect x="174" y="88" width="24" height="5" rx="2" fill="#0f172a"/>
+              <circle cx="179" cy="104" r="2.5" fill="#10b981"/>
+              <circle cx="187" cy="102" r="2.5" fill="#22e6ff"/>
+            </svg>
+            <span class="absolute top-3 left-3 px-2 py-0.5 rounded bg-obsidian-950/90 border border-cyanbrand-500/40 text-[10px] font-mono text-cyanbrand-400">SHA-256 · 3500W</span>
+            <span class="absolute top-3 right-3 px-2 py-0.5 rounded bg-goldbrand-500/15 border border-goldbrand-500/40 text-[10px] font-mono text-goldbrand-400">FLAGSHIP</span>
+          </div>
+
+          <!-- Rig Details & Dynamic Net Profit -->
+          <div class="space-y-3">
+            <div>
+              <h3 class="text-lg font-extrabold text-white">Bitmain Antminer S21 (200 TH/s)</h3>
+              <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 mt-1 font-mono text-sm">
+                <span id="featuredRigPrice" class="font-bold text-white">$3,650 CAD</span>
+                <span class="text-slate-500">·</span>
+                <span id="featuredRigNet" class="font-bold text-emerald-400">Net: $7.14 / day</span>
+                <span class="text-slate-500">·</span>
+                <span id="featuredRigRoi" class="text-xs text-cyanbrand-400">Est. ROI: 16.8 mo</span>
+              </div>
+            </div>
+
+            <!-- Shipping & Payment Badge -->
+            <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-obsidian-950/80 border border-slate-800 text-[11px] text-slate-300">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+              <span>Free CA/US Insured Shipping · BTC &amp; USDC QR</span>
+            </div>
+
+            <!-- Configure Rig CTA -->
+            <button onclick="openRigConfig('s21')" class="w-full py-3 px-4 rounded-xl bg-cyanbrand-500/15 border border-cyanbrand-400/70 text-cyanbrand-400 font-bold text-sm hover:bg-cyanbrand-500/25 active:scale-[0.99] transition-all shadow-[0_0_20px_rgba(6,214,240,0.15)]">
+              Configure Rig &amp; Order
+            </button>
+          </div>
+        </div>
+
+        <!-- Strategy Lab: Physical vs Rental + 10-Pool Movers -->
+        <div class="lg:col-span-5 flex flex-col gap-4">
+          <div class="glass-card rounded-2xl p-4 space-y-3.5 flex-1">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-white">Strategy Lab: Physical vs Rental</h3>
+              <span class="px-2 py-0.5 rounded bg-slate-800 text-[10px] font-mono text-amber-300 border border-amber-500/30">ESTIMATE</span>
+            </div>
+
+            <!-- Comparison Toggle -->
+            <div class="grid grid-cols-2 gap-2">
+              <div class="p-3 rounded-xl bg-obsidian-950/90 border border-cyanbrand-500/35">
+                <span class="text-[10px] font-mono text-cyanbrand-400 uppercase block">Physical ASIC</span>
+                <span id="labPhysicalEv" class="text-base font-mono font-bold text-white block mt-0.5">+$7.14/day</span>
+                <span class="text-[10px] text-slate-400">Hardware equity retained</span>
+              </div>
+              <div class="p-3 rounded-xl bg-obsidian-950/90 border border-slate-800">
+                <span class="text-[10px] font-mono text-goldbrand-400 uppercase block">NiceHash Rental</span>
+                <span id="labRentalEv" class="text-base font-mono font-bold text-slate-200 block mt-0.5">+$1.42/day</span>
+                <span class="text-[10px] text-slate-400">3% fee · Zero CapEx</span>
+              </div>
+            </div>
+
+            <!-- 10-Pool Movers Strip -->
+            <div class="space-y-2 pt-1">
+              <div class="flex items-center justify-between text-[11px] text-slate-400">
+                <span class="font-semibold text-slate-300">10-Pool Movers (24h Payout Δ)</span>
+                <span class="font-mono text-[10px]">ViaBTC · 2Miners · F2Pool</span>
+              </div>
+              <div class="space-y-1.5 text-xs font-mono">
+                <div class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-obsidian-950/75 border border-slate-800/80">
+                  <span class="text-slate-200">ViaBTC (LTC+DOGE Merged)</span>
+                  <span class="text-emerald-400 font-semibold">+4.8%</span>
+                </div>
+                <div class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-obsidian-950/75 border border-slate-800/80">
+                  <span class="text-slate-200">Foundry USA (SHA-256)</span>
+                  <span class="text-emerald-400 font-semibold">+2.1%</span>
+                </div>
+                <div class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-obsidian-950/75 border border-slate-800/80">
+                  <span class="text-slate-200">2Miners (KAS / ETC)</span>
+                  <span class="text-rose-400 font-semibold">-1.3%</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Compare 47 ASIC ROI Tools Button (Matches Mockup Screen 02) -->
+            <button onclick="openModal('roiCompareModal')" class="w-full py-2.5 px-4 rounded-xl bg-obsidian-800 border border-slate-700 text-xs font-semibold text-white hover:border-cyanbrand-400/60 hover:text-cyanbrand-400 transition-all">
+              Compare 47 ASIC ROI Tools →
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Next Section Flow Prompt -->
+      <div class="pt-1">
+        <button onclick="switchTab('store')" class="w-full py-3 px-4 rounded-xl bg-obsidian-900/90 border border-slate-800 text-xs font-semibold text-slate-300 hover:text-cyanbrand-400 hover:border-cyanbrand-500/40 flex items-center justify-between transition-all">
+          <span>Next: Browse Verified ASIC Miner Storefront</span>
+          <span class="font-mono text-cyanbrand-400">Open Store →</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         VIEW 3: VERIFIED ASIC MINER STORE
+    ==================================================================== -->
+    <section id="view-store" class="tab-view hidden view-animate space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div>
+          <span class="text-[10px] font-mono uppercase tracking-widest text-goldbrand-400">Pre-Inspected Hardware · Free CA/US Insured Ship</span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white uppercase">Verified ASIC Store</h2>
+        </div>
+
+        <!-- Quick Power Rate Reminder in Store -->
+        <div class="flex items-center gap-1.5 bg-obsidian-900/90 p-1 rounded-xl border border-slate-800 self-start">
+          <span class="text-[10px] font-mono text-slate-400 px-2">Rate:</span>
+          <button onclick="setPowerRate(0.05)" data-rate-mini="0.05" class="rate-mini-btn px-2 py-1 rounded-lg text-[11px] font-mono transition-colors">$0.05</button>
+          <button onclick="setPowerRate(0.08)" data-rate-mini="0.08" class="rate-mini-btn px-2 py-1 rounded-lg text-[11px] font-mono transition-colors">$0.08</button>
+          <button onclick="setPowerRate(0.12)" data-rate-mini="0.12" class="rate-mini-btn px-2 py-1 rounded-lg text-[11px] font-mono transition-colors">$0.12</button>
+          <button onclick="setPowerRate(0.18)" data-rate-mini="0.18" class="rate-mini-btn px-2 py-1 rounded-lg text-[11px] font-mono transition-colors">$0.18</button>
+        </div>
+      </div>
+
+      <!-- Category Filter Pills -->
+      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+        <button onclick="filterStore('all')" data-filter="all" class="store-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all">All Rigs</button>
+        <button onclick="filterStore('sha256')" data-filter="sha256" class="store-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all">Bitcoin (SHA-256)</button>
+        <button onclick="filterStore('scrypt')" data-filter="scrypt" class="store-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all">Scrypt (LTC+DOGE)</button>
+        <button onclick="filterStore('home')" data-filter="home" class="store-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all">Silent Home Miners</button>
+      </div>
+
+      <!-- Dynamic Storefront Grid -->
+      <div id="storeGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <!-- Populated dynamically by JS based on active currency & kWh rate -->
+      </div>
+
+      <!-- Next Section Flow Prompt -->
+      <div class="pt-1">
+        <button onclick="switchTab('ecosystem')" class="w-full py-3 px-4 rounded-xl bg-obsidian-900/90 border border-slate-800 text-xs font-semibold text-slate-300 hover:text-cyanbrand-400 hover:border-cyanbrand-500/40 flex items-center justify-between transition-all">
+          <span>Next: OpSec, CRA Taxes, B2B Licensing &amp; 1-on-1 Setup</span>
+          <span class="font-mono text-cyanbrand-400">Open Ecosystem →</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         VIEW 4: OPSEC, TAXES & LICENSING (SCREEN 03 BLUEPRINT)
+    ==================================================================== -->
+    <section id="view-ecosystem" class="tab-view hidden view-animate space-y-5">
+      <div>
+        <span class="text-[10px] font-mono uppercase tracking-widest text-cyanbrand-400">Canadian Security Stack &amp; Enterprise</span>
+        <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white uppercase">OpSec, Taxes &amp; Licensing</h2>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <!-- Left / Top: Progressive Disclosure Accordions (Matches Screen 03 exactly) -->
+        <div class="lg:col-span-7 space-y-3">
+
+          <!-- Accordion 1: 1-Tap CSV Taxes -->
+          <div class="glass-card rounded-2xl overflow-hidden">
+            <button onclick="toggleAccordion('acc-taxes')" class="w-full p-4 flex items-center justify-between gap-3 text-left focus:outline-none">
+              <div>
+                <h3 class="text-sm sm:text-base font-bold text-white">1-Tap CSV Taxes</h3>
+                <p class="text-xs text-slate-400 mt-0.5">CRA &amp; IRS export for Koinly, CoinTracker, Awaken</p>
+              </div>
+              <svg id="chevron-acc-taxes" class="w-5 h-5 text-slate-400 shrink-0 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+              </svg>
+            </button>
+            <div id="acc-taxes" class="accordion-content open">
+              <div class="accordion-inner">
+                <div class="px-4 pb-4 pt-1 border-t border-slate-800/80 space-y-3">
+                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <div class="p-2.5 rounded-xl bg-obsidian-950/80 border border-slate-800">
+                      <span class="text-xs font-bold text-white block">Koinly</span>
+                      <span class="text-[11px] text-cyanbrand-400 font-mono">CRA (Canada) &amp; IRS</span>
+                      <p class="text-[11px] text-slate-400 mt-1">Instant ACB capital gains &amp; mining income reports.</p>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-obsidian-950/80 border border-slate-800">
+                      <span class="text-xs font-bold text-white block">CoinTracker</span>
+                      <span class="text-[11px] text-cyanbrand-400 font-mono">Auto CSV &amp; Basis</span>
+                      <p class="text-[11px] text-slate-400 mt-1">Cost basis tracking &amp; tax-loss harvesting preview.</p>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-obsidian-950/80 border border-slate-800">
+                      <span class="text-xs font-bold text-white block">Awaken Tax</span>
+                      <span class="text-[11px] text-cyanbrand-400 font-mono">Spot + DeFi</span>
+                      <p class="text-[11px] text-slate-400 mt-1">Clean CSV ledger filing for active spot traders.</p>
+                    </div>
+                  </div>
+                  <button onclick="downloadSampleCsv()" class="w-full py-2.5 px-3 rounded-xl bg-cyanbrand-500/15 border border-cyanbrand-500/40 text-cyanbrand-400 text-xs font-semibold hover:bg-cyanbrand-500/25 transition-all flex items-center justify-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                    <span>Download Sample Paper CSV (CRA / Koinly Format)</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Accordion 2: Cold-Storage Self-Custody -->
+          <div class="glass-card rounded-2xl overflow-hidden">
+            <button onclick="toggleAccordion('acc-cold')" class="w-full p-4 flex items-center justify-between gap-3 text-left focus:outline-none">
+              <div>
+                <h3 class="text-sm sm:text-base font-bold text-white">Cold-Storage Self-Custody</h3>
+                <p class="text-xs text-slate-400 mt-0.5">Ledger, Trezor, Tangem, Coldcard hardware</p>
+              </div>
+              <svg id="chevron-acc-cold" class="w-5 h-5 text-slate-400 shrink-0 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+              </svg>
+            </button>
+            <div id="acc-cold" class="accordion-content">
+              <div class="accordion-inner">
+                <div class="px-4 pb-4 pt-1 border-t border-slate-800/80 grid grid-cols-2 gap-2.5">
+                  <div class="p-3 rounded-xl bg-obsidian-950/80 border border-slate-800">
+                    <span class="text-xs font-bold text-white block">Ledger</span>
+                    <p class="text-[11px] text-slate-400 mt-1">Secure Element cold custody + watch-only address tracking.</p>
+                  </div>
+                  <div class="p-3 rounded-xl bg-obsidian-950/80 border border-slate-800">
+                    <span class="text-xs font-bold text-white block">Trezor</span>
+                    <p class="text-[11px] text-slate-400 mt-1">Open-source multi-coin offline hardware signing.</p>
+                  </div>
+                  <div class="p-3 rounded-xl bg-obsidian-950/80 border border-slate-800">
+                    <span class="text-xs font-bold text-white block">Coinkite Coldcard</span>
+                    <p class="text-[11px] text-slate-400 mt-1">Canadian air-gapped Bitcoin signer &amp; steel Seedplate backups.</p>
+                  </div>
+                  <div class="p-3 rounded-xl bg-obsidian-950/80 border border-slate-800">
+                    <span class="text-xs font-bold text-white block">Tangem NFC Cards</span>
+                    <p class="text-[11px] text-slate-400 mt-1">Slim tap-to-sign EAL6+ mobile cold storage cards.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Accordion 3: Canadian OpSec & On-Ramps -->
+          <div class="glass-card rounded-2xl overflow-hidden">
+            <button onclick="toggleAccordion('acc-opsec')" class="w-full p-4 flex items-center justify-between gap-3 text-left focus:outline-none">
+              <div>
+                <h3 class="text-sm sm:text-base font-bold text-white">Canadian OpSec &amp; On-Ramps</h3>
+                <p class="text-xs text-slate-400 mt-0.5">Interac CAD, hardware 2FA, Proton VPN</p>
+              </div>
+              <svg id="chevron-acc-opsec" class="w-5 h-5 text-slate-400 shrink-0 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+              </svg>
+            </button>
+            <div id="acc-opsec" class="accordion-content">
+              <div class="accordion-inner">
+                <div class="px-4 pb-4 pt-1 border-t border-slate-800/80 space-y-2">
+                  <div class="flex items-center justify-between p-2.5 rounded-xl bg-obsidian-950/80 border border-slate-800">
+                    <div>
+                      <span class="text-xs font-bold text-white">NDAX &amp; Bull Bitcoin &amp; Newton</span>
+                      <p class="text-[11px] text-slate-400">FINTRAC / CIRO-regulated Canadian CAD Interac e-Transfer ramps.</p>
+                    </div>
+                    <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 shrink-0">CAD</span>
+                  </div>
+                  <div class="flex items-center justify-between p-2.5 rounded-xl bg-obsidian-950/80 border border-slate-800">
+                    <div>
+                      <span class="text-xs font-bold text-white">Yubico YubiKey + Proton VPN</span>
+                      <p class="text-[11px] text-slate-400">Replace SMS 2FA with FIDO2 hardware keys &amp; audited Swiss VPN.</p>
+                    </div>
+                    <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-cyanbrand-500/15 text-cyanbrand-400 shrink-0">OPSEC</span>
+                  </div>
+                  <div class="flex items-center justify-between p-2.5 rounded-xl bg-obsidian-950/80 border border-slate-800">
+                    <div>
+                      <span class="text-xs font-bold text-white">TradingView Pro</span>
+                      <p class="text-[11px] text-slate-400">Multi-timeframe desktop charting &amp; Pine Script screeners.</p>
+                    </div>
+                    <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300 shrink-0">CHARTS</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Accordion 4: Team & Community Desk ($499/mo) -->
+          <div class="glass-card rounded-2xl overflow-hidden">
+            <button onclick="toggleAccordion('acc-team')" class="w-full p-4 flex items-center justify-between gap-3 text-left focus:outline-none">
+              <div>
+                <h3 class="text-sm sm:text-base font-bold text-white">Team &amp; Community Desk</h3>
+                <p class="text-xs text-slate-400 mt-0.5">25 seats, risk templates, shared ledger (<span class="price-monthly" data-usd="362" data-cad="499">$499/mo</span>)</p>
+              </div>
+              <svg id="chevron-acc-team" class="w-5 h-5 text-slate-400 shrink-0 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+              </svg>
+            </button>
+            <div id="acc-team" class="accordion-content">
+              <div class="accordion-inner">
+                <div class="px-4 pb-4 pt-1 border-t border-slate-800/80 space-y-3">
+                  <ul class="text-xs text-slate-300 space-y-1.5 list-disc list-inside">
+                    <li>Up to 25 operator seats with role-based Paper Mode guardrails</li>
+                    <li>Pre-built Exit-Only drawdown &amp; volatility templates</li>
+                    <li>Unified CSV tax/audit ledger export for trading clubs &amp; mining co-ops</li>
+                  </ul>
+                  <button onclick="openBookingModal('Team & Community Desk Licensing')" class="w-full py-2.5 rounded-xl bg-obsidian-800 border border-slate-700 text-xs font-semibold text-white hover:border-cyanbrand-400 transition-colors">
+                    Request Team Licensing Brief
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Accordion 5: White-Label Branded App ($799/mo) -->
+          <div class="glass-card rounded-2xl overflow-hidden">
+            <button onclick="toggleAccordion('acc-whitelabel')" class="w-full p-4 flex items-center justify-between gap-3 text-left focus:outline-none">
+              <div>
+                <h3 class="text-sm sm:text-base font-bold text-white">White-Label Branded App</h3>
+                <p class="text-xs text-slate-400 mt-0.5">Custom domain, Play Store, your referral links (<span class="price-monthly" data-usd="579" data-cad="799">$799/mo</span>)</p>
+              </div>
+              <svg id="chevron-acc-whitelabel" class="w-5 h-5 text-slate-400 shrink-0 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+              </svg>
+            </button>
+            <div id="acc-whitelabel" class="accordion-content">
+              <div class="accordion-inner">
+                <div class="px-4 pb-4 pt-1 border-t border-slate-800/80 space-y-3">
+                  <ul class="text-xs text-slate-300 space-y-1.5 list-disc list-inside">
+                    <li>Your brand emblem, colors, custom domain &amp; Google Play listing</li>
+                    <li>Embed your own Kraken, Coinbase, NDAX, Koinly &amp; Ledger referral links</li>
+                    <li>Full Adaptive Agent + Adaptive Miner telemetry stack managed for you</li>
+                  </ul>
+                  <button onclick="openBookingModal('White-Label Branded App Inquiry')" class="w-full py-2.5 rounded-xl bg-obsidian-800 border border-slate-700 text-xs font-semibold text-white hover:border-cyanbrand-400 transition-colors">
+                    Schedule White-Label Demo
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right / Bottom: 1-on-1 Setup & Onboarding Gold Conversion Card (Matches Screen 03!) -->
+        <div class="lg:col-span-5 space-y-4">
+          <div class="glass-card rounded-2xl p-5 text-center space-y-3.5 border-goldbrand-500/35 relative overflow-hidden">
+            <div class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-cyanbrand-400 via-goldbrand-400 to-goldbrand-500"></div>
+            <div class="w-12 h-12 mx-auto rounded-2xl bg-goldbrand-500/15 border border-goldbrand-500/40 flex items-center justify-center text-goldbrand-400">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+              </svg>
+            </div>
+            <div>
+              <h3 class="text-lg font-extrabold text-white">1-on-1 Setup &amp; Onboarding Call</h3>
+              <p class="text-xs text-slate-300 mt-1">Private screen-share with <strong class="text-white">Lyle Gough</strong></p>
+              <button onclick="copyEmail()" class="mt-1.5 inline-flex items-center gap-1.5 text-xs font-mono text-cyanbrand-400 hover:underline">
+                <span>lyle.gough@lg-digital.ca</span>
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+              </button>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2 text-[11px] text-slate-300 pt-1">
+              <div class="p-2 rounded-xl bg-obsidian-950/80 border border-slate-800">
+                <span class="block font-bold text-white">Read-Only</span>
+                <span class="text-[10px] text-slate-400">API Setup</span>
+              </div>
+              <div class="p-2 rounded-xl bg-obsidian-950/80 border border-slate-800">
+                <span class="block font-bold text-white">240V Fleet</span>
+                <span class="text-[10px] text-slate-400">ASIC Sizing</span>
+              </div>
+              <div class="p-2 rounded-xl bg-obsidian-950/80 border border-slate-800">
+                <span class="block font-bold text-white">OpSec</span>
+                <span class="text-[10px] text-slate-400">Cold Vault</span>
+              </div>
+            </div>
+
+            <button onclick="openBookingModal('1-on-1 Private Onboarding Session')" class="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-goldbrand-400 to-goldbrand-500 text-obsidian-950 font-extrabold text-sm shadow-[0_0_24px_rgba(245,158,11,0.3)] hover:brightness-110 active:scale-[0.99] transition-all">
+              Book 1-on-1 Private Session
+            </button>
+          </div>
+
+          <!-- Compliance / Non-Custodial Footer Note -->
+          <div class="p-4 rounded-2xl bg-obsidian-900/70 border border-slate-800/80 text-[11px] text-slate-400 leading-relaxed space-y-1.5">
+            <p><strong class="text-slate-200">100% Non-Custodial Software:</strong> LG Digital never holds user funds or requests withdrawal permissions. Paper Mode operates with zero API keys.</p>
+            <p>Informational &amp; operational tools only — not financial, legal, or tax advice. Some ecosystem partner links may earn a referral commission at no extra cost to you.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- =====================================================================
+       MOBILE THUMB-ZONE BOTTOM NAVIGATION BAR (Matches Mockup Screen 02)
+  ====================================================================== -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-obsidian-950/95 backdrop-blur-xl border-t border-slate-800/90 safe-bottom" aria-label="Mobile Bottom Navigation">
+    <div class="grid grid-cols-4 max-w-lg mx-auto px-2 pt-2">
+      <!-- Tab 1: Markets -->
+      <button onclick="switchTab('markets')" data-mobile-nav="markets" class="mobile-nav-btn flex flex-col items-center justify-center gap-1 py-1 rounded-xl transition-colors">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z" />
+        </svg>
+        <span class="text-[10px] font-semibold">Markets</span>
+      </button>
+
+      <!-- Tab 2: Miner -->
+      <button onclick="switchTab('miner')" data-mobile-nav="miner" class="mobile-nav-btn flex flex-col items-center justify-center gap-1 py-1 rounded-xl transition-colors">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z" />
+        </svg>
+        <span class="text-[10px] font-semibold">Miner</span>
+      </button>
+
+      <!-- Tab 3: ASIC Store -->
+      <button onclick="switchTab('store')" data-mobile-nav="store" class="mobile-nav-btn flex flex-col items-center justify-center gap-1 py-1 rounded-xl transition-colors">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+        </svg>
+        <span class="text-[10px] font-semibold">ASIC Store</span>
+      </button>
+
+      <!-- Tab 4: Account / Ecosystem -->
+      <button onclick="switchTab('ecosystem')" data-mobile-nav="ecosystem" class="mobile-nav-btn flex flex-col items-center justify-center gap-1 py-1 rounded-xl transition-colors">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+        </svg>
+        <span class="text-[10px] font-semibold">Ecosystem</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- =====================================================================
+       SLIDE-OVER NAVIGATION DRAWER
+  ====================================================================== -->
+  <div id="menuDrawer" class="fixed inset-0 z-50 hidden">
+    <div onclick="toggleDrawer(false)" class="absolute inset-0 bg-black/70 backdrop-blur-sm"></div>
+    <aside class="absolute top-0 right-0 h-full w-72 max-w-[85vw] bg-obsidian-900 border-l border-slate-800 p-5 flex flex-col justify-between shadow-2xl">
+      <div class="space-y-5">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+          <span class="font-extrabold text-white tracking-tight">LG DIGITAL MENU</span>
+          <button onclick="toggleDrawer(false)" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-obsidian-800" aria-label="Close Menu">✕</button>
+        </div>
+
+        <div class="space-y-1.5 text-sm">
+          <button onclick="switchTab('markets'); toggleDrawer(false)" class="w-full text-left px-3 py-2.5 rounded-xl hover:bg-obsidian-800 text-slate-200 font-medium">01 · Markets &amp; Adaptive Agent</button>
+          <button onclick="switchTab('miner'); toggleDrawer(false)" class="w-full text-left px-3 py-2.5 rounded-xl hover:bg-obsidian-800 text-slate-200 font-medium">02 · Adaptive Miner &amp; Strategy Lab</button>
+          <button onclick="switchTab('store'); toggleDrawer(false)" class="w-full text-left px-3 py-2.5 rounded-xl hover:bg-obsidian-800 text-slate-200 font-medium">03 · Verified ASIC Miner Store</button>
+          <button onclick="switchTab('ecosystem'); toggleDrawer(false)" class="w-full text-left px-3 py-2.5 rounded-xl hover:bg-obsidian-800 text-slate-200 font-medium">04 · OpSec, Taxes &amp; Licensing</button>
+          <button onclick="toggleDrawer(false); openModal('roiCompareModal')" class="w-full text-left px-3 py-2.5 rounded-xl hover:bg-obsidian-800 text-cyanbrand-400 font-medium">47 ASIC ROI Matrix</button>
+          <button onclick="toggleDrawer(false); openBookingModal('1-on-1 Private Onboarding Session')" class="w-full text-left px-3 py-2.5 rounded-xl hover:bg-obsidian-800 text-goldbrand-400 font-medium">Book 1-on-1 Setup Call</button>
+        </div>
+      </div>
+
+      <div class="space-y-3 border-t border-slate-800 pt-4">
+        <div class="text-xs text-slate-400">
+          <span class="block text-slate-200 font-semibold">Android Command v2.5.24 RC</span>
+          <span>Google Play verification pending.</span>
+        </div>
+        <button onclick="toggleDrawer(false); openModal('appModal')" class="w-full py-2.5 rounded-xl bg-cyanbrand-400 text-obsidian-950 font-extrabold text-xs">
+          Get Android Release Updates
+        </button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 1: ANDROID APP DOWNLOAD / RELEASE CANDIDATE
+  ====================================================================== -->
+  <div id="appModal" class="fixed inset-0 z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div onclick="closeModal('appModal')" class="absolute inset-0 bg-black/75 backdrop-blur-sm"></div>
+    <div class="relative w-full sm:max-w-md bg-obsidian-900 border border-slate-700/80 rounded-t-3xl sm:rounded-2xl p-5 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <span class="px-2 py-0.5 rounded bg-cyanbrand-500/15 text-cyanbrand-400 font-mono text-[10px] font-bold">v2.5.24 · RELEASE CANDIDATE</span>
+          <h3 class="text-lg font-extrabold text-white mt-1">LG Digital for Android</h3>
+        </div>
+        <button onclick="closeModal('appModal')" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-obsidian-800">✕</button>
+      </div>
+
+      <p class="text-xs text-slate-300 leading-relaxed">
+        Version 2.5.24 is currently in Google Play verification. Core features — Paper Mode, Exit-Only Locks, NiceHash Strategy Lab, and 47 ASIC ROI profiles — are unlocked to try right now in the browser Paper Desk.
+      </p>
+
+      <form onsubmit="handleAppNotify(event)" class="space-y-2.5">
+        <label class="block text-[11px] font-semibold text-slate-300">Get notified when Google Play APK goes live:</label>
+        <input id="notifyEmailInput" type="email" required placeholder="you@domain.ca" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian-950 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyanbrand-400" />
+        <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-cyanbrand-400 to-cyanbrand-500 text-obsidian-950 font-extrabold text-sm">
+          Notify Me on Launch
+        </button>
+      </form>
+
+      <button onclick="closeModal('appModal'); switchTab('markets'); scrollToSandbox();" class="w-full py-2.5 rounded-xl bg-obsidian-800 border border-slate-700 text-xs font-semibold text-slate-200 hover:border-cyanbrand-400">
+        Launch Browser Paper Sandbox Instead
+      </button>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 2: CONFIGURE RIG & ORDER (BOTTOM SHEET)
+  ====================================================================== -->
+  <div id="rigModal" class="fixed inset-0 z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div onclick="closeModal('rigModal')" class="absolute inset-0 bg-black/75 backdrop-blur-sm"></div>
+    <div class="relative w-full sm:max-w-md bg-obsidian-900 border border-slate-700/80 rounded-t-3xl sm:rounded-2xl p-5 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-start justify-between">
+        <div>
+          <span id="rigModalAlgo" class="text-[10px] font-mono text-cyanbrand-400 uppercase">SHA-256 · 3500W</span>
+          <h3 id="rigModalTitle" class="text-lg font-extrabold text-white">Bitmain Antminer S21</h3>
+        </div>
+        <button onclick="closeModal('rigModal')" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-obsidian-800">✕</button>
+      </div>
+
+      <!-- Live ROI Summary inside Configurator -->
+      <div class="grid grid-cols-3 gap-2 text-center bg-obsidian-950/90 p-3 rounded-xl border border-slate-800 font-mono">
+        <div>
+          <span class="block text-[10px] text-slate-400">Unit Price</span>
+          <span id="rigModalPrice" class="text-sm font-bold text-white">$3,650</span>
+        </div>
+        <div>
+          <span class="block text-[10px] text-slate-400">Net / Day</span>
+          <span id="rigModalNet" class="text-sm font-bold text-emerald-400">$7.14</span>
+        </div>
+        <div>
+          <span class="block text-[10px] text-slate-400">Power Cost</span>
+          <span id="rigModalPower" class="text-sm font-bold text-amber-300">$4.20</span>
+        </div>
+      </div>
+
+      <!-- Voltage / PSU Config -->
+      <div class="space-y-2">
+        <label class="block text-xs font-semibold text-slate-300">Power Configuration</label>
+        <select id="rigVoltageSelect" class="w-full px-3 py-2.5 rounded-xl bg-obsidian-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-cyanbrand-400">
+          <option value="240V NEMA 6-20P (North America)">240V NEMA 6-20P Cord (North America)</option>
+          <option value="240V C19-C20 PDU Rack">240V C19-C20 Hosting PDU Cable</option>
+          <option value="120V Standard Home (Quiet Rigs Only)">120V Standard Home Outlet</option>
+        </select>
+      </div>
+
+      <!-- Quantity -->
+      <div class="flex items-center justify-between bg-obsidian-950/80 px-3.5 py-2.5 rounded-xl border border-slate-800">
+        <span class="text-xs font-semibold text-slate-300">Quantity</span>
+        <div class="flex items-center gap-3">
+          <button onclick="adjustRigQty(-1)" class="w-7 h-7 rounded-lg bg-obsidian-800 border border-slate-700 text-white font-bold">-</button>
+          <span id="rigQtyDisplay" class="font-mono font-bold text-white text-sm w-4 text-center">1</span>
+          <button onclick="adjustRigQty(1)" class="w-7 h-7 rounded-lg bg-obsidian-800 border border-slate-700 text-white font-bold">+</button>
+        </div>
+      </div>
+
+      <button onclick="addConfiguredRigToCart()" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-cyanbrand-400 to-cyanbrand-500 text-obsidian-950 font-extrabold text-sm">
+        Add to Cart · Free Insured Shipping
+      </button>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 3: CART & BTC/USDC QR CHECKOUT PREVIEW
+  ====================================================================== -->
+  <div id="cartModal" class="fixed inset-0 z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div onclick="closeModal('cartModal')" class="absolute inset-0 bg-black/75 backdrop-blur-sm"></div>
+    <div class="relative w-full sm:max-w-md bg-obsidian-900 border border-slate-700/80 rounded-t-3xl sm:rounded-2xl p-5 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <h3 class="text-lg font-extrabold text-white">Hardware Cart &amp; QR Checkout</h3>
+        <button onclick="closeModal('cartModal')" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-obsidian-800">✕</button>
+      </div>
+
+      <div id="cartItemsContainer" class="space-y-2.5">
+        <!-- Populated dynamically -->
+      </div>
+
+      <div id="cartCheckoutFooter" class="hidden space-y-3 border-t border-slate-800 pt-3">
+        <div class="flex items-center justify-between text-sm">
+          <span class="text-slate-400">Insured CA/US Shipping</span>
+          <span class="font-mono text-emerald-400 font-semibold">FREE</span>
+        </div>
+        <div class="flex items-center justify-between text-base font-bold">
+          <span class="text-white">Total Estimate</span>
+          <span id="cartTotalDisplay" class="font-mono text-cyanbrand-400">$0</span>
+        </div>
+
+        <!-- Inline SVG Settlement QR Code Preview -->
+        <div class="p-3 rounded-xl bg-obsidian-950 border border-slate-800 flex items-center gap-3.5">
+          <svg class="w-16 h-16 shrink-0 rounded-lg bg-white p-1.5" viewBox="0 0 36 36" fill="#060a10">
+            <rect x="2" y="2" width="10" height="10"/><rect x="4" y="4" width="6" height="6" fill="#fff"/><rect x="5.5" y="5.5" width="3" height="3"/>
+            <rect x="24" y="2" width="10" height="10"/><rect x="26" y="4" width="6" height="6" fill="#fff"/><rect x="27.5" y="5.5" width="3" height="3"/>
+            <rect x="2" y="24" width="10" height="10"/><rect x="4" y="26" width="6" height="6" fill="#fff"/><rect x="5.5" y="27.5" width="3" height="3"/>
+            <rect x="15" y="4" width="3" height="3"/><rect x="19" y="8" width="3" height="3"/><rect x="15" y="14" width="6" height="6"/>
+            <rect x="24" y="16" width="3" height="3"/><rect x="29" y="19" width="4" height="4"/><rect x="16" y="25" width="4" height="4"/>
+            <rect x="23" y="27" width="5" height="5"/><rect x="30" y="28" width="3" height="5"/>
+          </svg>
+          <div class="text-xs space-y-1">
+            <span class="font-bold text-white block">BTC &amp; USDC QR Settlement</span>
+            <p class="text-[11px] text-slate-400">Invoice &amp; serial inspection report dispatched by LG Digital before shipment.</p>
+          </div>
+        </div>
+
+        <button onclick="submitCartOrder()" class="w-full py-3 rounded-xl bg-gradient-to-r from-goldbrand-400 to-goldbrand-500 text-obsidian-950 font-extrabold text-sm">
+          Request Verified Hardware Invoice
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 4: 47 ASIC ROI COMPARISON EXPLORER
+  ====================================================================== -->
+  <div id="roiCompareModal" class="fixed inset-0 z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div onclick="closeModal('roiCompareModal')" class="absolute inset-0 bg-black/75 backdrop-blur-sm"></div>
+    <div class="relative w-full sm:max-w-xl bg-obsidian-900 border border-slate-700/80 rounded-t-3xl sm:rounded-2xl p-5 space-y-4 shadow-2xl max-h-[88vh] flex flex-col">
+      <div class="flex items-center justify-between">
+        <div>
+          <span class="text-[10px] font-mono text-cyanbrand-400 uppercase">Adaptive Miner Index · Live kWh Math</span>
+          <h3 class="text-lg font-extrabold text-white">ASIC ROI Explorer (Top Flagships)</h3>
+        </div>
+        <button onclick="closeModal('roiCompareModal')" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-obsidian-800">✕</button>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <input id="roiSearchInput" oninput="renderRoiTable()" type="text" placeholder="Filter by Bitmain, IceRiver, Scrypt, Silent..." class="flex-1 px-3 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyanbrand-400" />
+        <select id="roiSortSelect" onchange="renderRoiTable()" class="px-2.5 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-xs text-slate-200 focus:outline-none">
+          <option value="roi">Fastest ROI</option>
+          <option value="net">Highest Net/Day</option>
+          <option value="watts">Lowest Watts</option>
+        </select>
+      </div>
+
+      <div id="roiTableList" class="overflow-y-auto space-y-2 pr-1 flex-1">
+        <!-- Populated dynamically by JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 5: 1-ON-1 PRIVATE BOOKING / LICENSING MODAL
+  ====================================================================== -->
+  <div id="bookingModal" class="fixed inset-0 z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div onclick="closeModal('bookingModal')" class="absolute inset-0 bg-black/75 backdrop-blur-sm"></div>
+    <div class="relative w-full sm:max-w-md bg-obsidian-900 border border-slate-700/80 rounded-t-3xl sm:rounded-2xl p-5 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-start justify-between">
+        <div>
+          <span class="text-[10px] font-mono text-goldbrand-400 uppercase">Private Screen-Share · Lyle Gough</span>
+          <h3 id="bookingModalTitle" class="text-lg font-extrabold text-white">Book 1-on-1 Private Session</h3>
+        </div>
+        <button onclick="closeModal('bookingModal')" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-obsidian-800">✕</button>
+      </div>
+
+      <form onsubmit="handleBookingSubmit(event)" class="space-y-3">
+        <div>
+          <label class="block text-xs text-slate-300 mb-1">Your Name</label>
+          <input type="text" required placeholder="Alex Tremblay" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-goldbrand-400" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-300 mb-1">Email Address</label>
+          <input type="email" required placeholder="alex@example.ca" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-goldbrand-400" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-300 mb-1">Focus Area</label>
+          <select id="bookingTopicSelect" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-goldbrand-400">
+            <option>Read-Only Exchange API &amp; Paper Mode Setup</option>
+            <option>Adaptive Miner &amp; 240V ASIC Fleet Sizing</option>
+            <option>Team &amp; Community Desk Licensing ($499/mo)</option>
+            <option>White-Label Branded App ($799/mo)</option>
+          </select>
+        </div>
+        <button type="submit" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-goldbrand-400 to-goldbrand-500 text-obsidian-950 font-extrabold text-sm">
+          Request Session with Lyle Gough
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 6: VIDEO WALKTHROUGH QUICK-GUIDE MODAL
+  ====================================================================== -->
+  <div id="guideModal" class="fixed inset-0 z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div onclick="closeModal('guideModal')" class="absolute inset-0 bg-black/75 backdrop-blur-sm"></div>
+    <div class="relative w-full sm:max-w-md bg-obsidian-900 border border-slate-700/80 rounded-t-3xl sm:rounded-2xl p-5 space-y-4 shadow-2xl">
+      <div class="flex items-start justify-between">
+        <div>
+          <span id="guideDuration" class="px-2 py-0.5 rounded bg-cyanbrand-500/15 text-cyanbrand-400 font-mono text-[10px] font-bold">1:15 GUIDE</span>
+          <h3 id="guideTitle" class="text-base font-extrabold text-white mt-1">Guide Title</h3>
+        </div>
+        <button onclick="closeModal('guideModal')" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-obsidian-800">✕</button>
+      </div>
+      <ol id="guideStepsList" class="space-y-2.5 text-xs text-slate-300 list-decimal list-inside bg-obsidian-950/90 p-3.5 rounded-xl border border-slate-800">
+        <!-- Steps populated dynamically -->
+      </ol>
+      <button onclick="closeModal('guideModal')" class="w-full py-2.5 rounded-xl bg-cyanbrand-500/20 border border-cyanbrand-400/50 text-cyanbrand-400 font-bold text-xs">
+        Got It — Back to Command Center
+      </button>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       TOAST NOTIFICATION CONTAINER (Replaces alert() cleanly)
+  ====================================================================== -->
+  <div id="toastContainer" class="fixed top-20 left-1/2 -translate-x-1/2 z-[60] w-[92vw] max-w-sm pointer-events-none space-y-2"></div>
+
+  <!-- =====================================================================
+       APPLICATION STATE & INTERACTIVE LOGIC
+  ====================================================================== -->
+  <script>
+    // -----------------------------------------------------------------------
+    // 1. GLOBAL APPLICATION STATE
+    // -----------------------------------------------------------------------
+    const CAD_RATE = 1.38; // Conversion factor USD -> CAD
+
+    const state = {
+      activeTab: 'markets',
+      currency: 'CAD',         // 'CAD' or 'USD'
+      powerRateUsd: 0.05,      // $/kWh (USD base for mining math)
+      paperMode: true,
+      paperEquityUsd: 18115.94, // ~25,000 CAD
+      chartAsset: 'BTC',
+      storeFilter: 'all',
+      selectedRigId: 's21',
+      rigQty: 1,
+      cart: [],
+      spotPricesUsd: {
+        BTC: 97695,
+        ETH: 3420,
+        SOL: 214.5,
+        KAS: 0.148,
+        LTC: 108.4
+      },
+      candles: []
+    };
+
+    // Flagship ASIC Catalog (Verified Hardware Profiles)
+    const ASIC_CATALOG = [
+      {
+        id: 's21',
+        name: 'Bitmain Antminer S21 (200 TH/s)',
+        shortName: 'Antminer S21 200T',
+        category: 'sha256',
+        algo: 'SHA-256 (BTC)',
+        hashrate: '200 TH/s',
+        watts: 3500,
+        noiseDb: 75,
+        priceCad: 3650,
+        grossRevUsdPerDay: 9.37, // Yields ~$7.14 CAD net at $0.05/kWh!
+        badge: 'FLAGSHIP'
+      },
+      {
+        id: 'l9',
+        name: 'Bitmain Antminer L9 (16 GH/s)',
+        shortName: 'Antminer L9 16G',
+        category: 'scrypt',
+        algo: 'Scrypt (LTC+DOGE)',
+        hashrate: '16 GH/s',
+        watts: 3360,
+        noiseDb: 75,
+        priceCad: 7890,
+        grossRevUsdPerDay: 19.85,
+        badge: 'MERGED LTC+DOGE'
+      },
+      {
+        id: 'ks5l',
+        name: 'IceRiver KS5L (12 TH/s)',
+        shortName: 'IceRiver KS5L 12T',
+        category: 'sha256',
+        algo: 'kHeavyHash (KAS)',
+        hashrate: '12 TH/s',
+        watts: 3400,
+        noiseDb: 72,
+        priceCad: 2890,
+        grossRevUsdPerDay: 7.45,
+        badge: 'KASPA PRO'
+      },
+      {
+        id: 's21pro',
+        name: 'Bitmain Antminer S21 Pro (234 TH/s)',
+        shortName: 'Antminer S21 Pro',
+        category: 'sha256',
+        algo: 'SHA-256 (BTC)',
+        hashrate: '234 TH/s',
+        watts: 3510,
+        noiseDb: 75,
+        priceCad: 4950,
+        grossRevUsdPerDay: 10.96,
+        badge: '15 J/TH'
+      },
+      {
+        id: 'home-q',
+        name: 'Bitaxe Gamma Silent Home Miner (1.2 TH/s)',
+        shortName: 'Bitaxe Gamma Home',
+        category: 'home',
+        algo: 'SHA-256 (Solo / Pool)',
+        hashrate: '1.2 TH/s',
+        watts: 18,
+        noiseDb: 31,
+        priceCad: 265,
+        grossRevUsdPerDay: 0.14,
+        badge: 'SILENT 31 dB'
+      },
+      {
+        id: 'dg1home',
+        name: 'ElphaPex DG Home 1 (2.1 GH/s)',
+        shortName: 'ElphaPex DG Home 1',
+        category: 'home',
+        algo: 'Scrypt (LTC+DOGE)',
+        hashrate: '2.1 GH/s',
+        watts: 630,
+        noiseDb: 45,
+        priceCad: 2590,
+        grossRevUsdPerDay: 2.95,
+        badge: '120V HOME'
+      }
+    ];
+
+    // -----------------------------------------------------------------------
+    // 2. CURRENCY & MINING PROFITABILITY HELPERS
+    // -----------------------------------------------------------------------
+    function formatMoney(usdAmount, decimals = 2) {
+      const val = state.currency === 'CAD' ? usdAmount * CAD_RATE : usdAmount;
+      const abs = Math.abs(val);
+      const formatted = abs.toLocaleString('en-CA', {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals
+      });
+      const sign = val < 0 ? '-' : '';
+      return `${sign}$${formatted} ${state.currency}`;
+    }
+
+    function formatShortPrice(cadPrice) {
+      const val = state.currency === 'CAD' ? cadPrice : cadPrice / CAD_RATE;
+      return `$${Math.round(val).toLocaleString('en-CA')} ${state.currency}`;
+    }
+
+    function calcRigMetrics(rig) {
+      const kwhPerDay = (rig.watts / 1000) * 24;
+      const powerCostUsd = kwhPerDay * state.powerRateUsd;
+      const netUsdPerDay = rig.grossRevUsdPerDay - powerCostUsd;
+      const priceUsd = rig.priceCad / CAD_RATE;
+      const roiMonths = netUsdPerDay > 0.05 ? (priceUsd / (netUsdPerDay * 30.4)) : null;
+      return {
+        powerCostUsd,
+        netUsdPerDay,
+        roiMonths
+      };
+    }
+
+    // -----------------------------------------------------------------------
+    // 3. NAVIGATION & TAB SWITCHING
+    // -----------------------------------------------------------------------
+    function switchTab(tabId) {
+      state.activeTab = tabId;
+
+      // Toggle views
+      document.querySelectorAll('.tab-view').forEach(el => el.classList.add('hidden'));
+      const activeView = document.getElementById(`view-${tabId}`);
+      if (activeView) activeView.classList.remove('hidden');
+
+      // Update desktop nav styling
+      document.querySelectorAll('.desktop-nav-btn').forEach(btn => {
+        const isCurrent = btn.dataset.nav === tabId;
+        btn.className = isCurrent
+          ? 'desktop-nav-btn px-3.5 py-1.5 rounded-lg text-xs font-bold bg-cyanbrand-500/20 text-cyanbrand-400 border border-cyanbrand-500/40 transition-all'
+          : 'desktop-nav-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition-all';
+      });
+
+      // Update mobile bottom nav styling
+      document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
+        const isCurrent = btn.dataset.mobileNav === tabId;
+        btn.className = isCurrent
+          ? 'mobile-nav-btn flex flex-col items-center justify-center gap-1 py-1 rounded-xl text-cyanbrand-400 transition-colors'
+          : 'mobile-nav-btn flex flex-col items-center justify-center gap-1 py-1 rounded-xl text-slate-400 hover:text-slate-200 transition-colors';
+      });
+
+      // Redraw canvas if returning to markets tab
+      if (tabId === 'markets') {
+        requestAnimationFrame(() => resizeAndDrawChart());
+      }
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function scrollToSandbox() {
+      if (state.activeTab !== 'markets') switchTab('markets');
+      setTimeout(() => {
+        const el = document.getElementById('sandboxCard');
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 60);
+    }
+
+    // -----------------------------------------------------------------------
+    // 4. LIVE TICKER & CURRENCY TOGGLE
+    // -----------------------------------------------------------------------
+    function renderTicker() {
+      const container = document.getElementById('liveTickerItems');
+      if (!container) return;
+
+      const items = [
+        { sym: 'BTC', chg: '+2.4%' },
+        { sym: 'ETH', chg: '+1.8%' },
+        { sym: 'SOL', chg: '+4.1%' },
+        { sym: 'KAS', chg: '-0.9%' },
+        { sym: 'LTC', chg: '+3.2%' }
+      ];
+
+      container.innerHTML = items.map(item => {
+        const price = state.spotPricesUsd[item.sym] * (state.currency === 'CAD' ? CAD_RATE : 1);
+        const dec = price < 1 ? 3 : price < 500 ? 2 : 0;
+        const formatted = price.toLocaleString('en-CA', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+        const chgClass = item.chg.startsWith('+') ? 'text-emerald-400' : 'text-rose-400';
+        return `<span class="flex items-center gap-1.5">
+          <strong class="text-white">${item.sym}</strong>
+          <span>$${formatted}</span>
+          <span class="${chgClass}">${item.chg}</span>
+        </span>`;
+      }).join('');
+    }
+
+    function toggleCurrency() {
+      state.currency = state.currency === 'CAD' ? 'USD' : 'CAD';
+      document.getElementById('currencyToggleBtn').textContent = state.currency;
+
+      // Update licensing monthly labels
+      document.querySelectorAll('.price-monthly').forEach(el => {
+        const val = state.currency === 'CAD' ? el.dataset.cad : el.dataset.usd;
+        el.textContent = `$${val}/mo ${state.currency}`;
+      });
+
+      renderAllDynamicMetrics();
+      showToast(`Switched all prices & calculators to ${state.currency}.`, 'info');
+    }
+
+    function renderAllDynamicMetrics() {
+      renderTicker();
+      updateSandboxHeader();
+      updateMinerTab();
+      renderStoreGrid();
+      renderRoiTable();
+      renderCart();
+    }
+
+    // -----------------------------------------------------------------------
+    // 5. ADAPTIVE AGENT SANDBOX (CANVAS CANDLESTICK + VOLUME + RSI)
+    // -----------------------------------------------------------------------
+    function generateInitialCandles(basePrice) {
+      const arr = [];
+      let p = basePrice * 0.965;
+      for (let i = 0; i < 36; i++) {
+        const delta = (Math.random() - 0.46) * (basePrice * 0.012);
+        const open = p;
+        const close = Math.max(basePrice * 0.85, p + delta);
+        const high = Math.max(open, close) + Math.random() * (basePrice * 0.005);
+        const low = Math.min(open, close) - Math.random() * (basePrice * 0.005);
+        const vol = 20 + Math.random() * 80;
+        arr.push({ open, close, high, low, vol });
+        p = close;
+      }
+      return arr;
+    }
+
+    function selectChartAsset(sym) {
+      state.chartAsset = sym;
+      document.querySelectorAll('.asset-btn').forEach(btn => {
+        const active = btn.dataset.asset === sym;
+        btn.className = active
+          ? 'asset-btn px-2 py-1 rounded text-[11px] font-mono font-bold bg-cyanbrand-500/20 text-cyanbrand-400 border border-cyanbrand-500/40'
+          : 'asset-btn px-2 py-1 rounded text-[11px] font-mono font-bold text-slate-400 hover:text-white';
+      });
+      state.candles = generateInitialCandles(state.spotPricesUsd[sym]);
+      updateSandboxHeader();
+      resizeAndDrawChart();
+    }
+
+    function updateSandboxHeader() {
+      const last = state.candles[state.candles.length - 1];
+      const priceUsd = last ? last.close : state.spotPricesUsd[state.chartAsset];
+      const converted = priceUsd * (state.currency === 'CAD' ? CAD_RATE : 1);
+      const dec = converted < 500 ? 2 : 0;
+
+      const pairEl = document.getElementById('sandboxPairLabel');
+      const priceEl = document.getElementById('sandboxPrice');
+      const eqEl = document.getElementById('paperEquityDisplay');
+
+      if (pairEl) pairEl.textContent = `${state.chartAsset} / ${state.currency}`;
+      if (priceEl) priceEl.textContent = `$${converted.toLocaleString('en-CA', { minimumFractionDigits: dec, maximumFractionDigits: dec })}`;
+      if (eqEl) eqEl.textContent = formatMoney(state.paperEquityUsd, 2);
+
+      // Compute pseudo-RSI(14) from last 14 candles
+      if (state.candles.length >= 15) {
+        let gains = 0, losses = 0;
+        for (let i = state.candles.length - 14; i < state.candles.length; i++) {
+          const diff = state.candles[i].close - state.candles[i].open;
+          if (diff >= 0) gains += diff;
+          else losses += Math.abs(diff);
+        }
+        const rs = losses === 0 ? 100 : gains / losses;
+        const rsi = 100 - (100 / (1 + rs));
+        const rsiEl = document.getElementById('rsiValue');
+        const badgeEl = document.getElementById('rsiStateBadge');
+        if (rsiEl) rsiEl.textContent = rsi.toFixed(1);
+        if (badgeEl) {
+          if (rsi >= 70) {
+            badgeEl.textContent = 'OVERBOUGHT GUARD';
+            badgeEl.className = 'text-[9px] px-1 rounded bg-rose-500/20 text-rose-300';
+          } else if (rsi <= 30) {
+            badgeEl.textContent = 'OVERSOLD ZONE';
+            badgeEl.className = 'text-[9px] px-1 rounded bg-amber-500/20 text-amber-300';
+          } else {
+            badgeEl.textContent = 'GUARD OK';
+            badgeEl.className = 'text-[9px] px-1 rounded bg-emerald-500/20 text-emerald-300';
+          }
+        }
+      }
+    }
+
+    function resizeAndDrawChart() {
+      const canvas = document.getElementById('sandboxCanvas');
+      if (!canvas || !canvas.parentElement) return;
+
+      const rect = canvas.parentElement.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.floor(rect.width * dpr);
+      canvas.height = Math.floor(rect.height * dpr);
+
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+
+      const w = rect.width;
+      const h = rect.height;
+      ctx.clearRect(0, 0, w, h);
+
+      // Subtle grid lines
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
+      ctx.lineWidth = 1;
+      for (let i = 1; i <= 4; i++) {
+        const y = (h / 5) * i;
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(w, y);
+        ctx.stroke();
+      }
+
+      if (!state.candles.length) return;
+
+      let minP = Infinity, maxP = -Infinity, maxVol = 0;
+      state.candles.forEach(c => {
+        if (c.low < minP) minP = c.low;
+        if (c.high > maxP) maxP = c.high;
+        if (c.vol > maxVol) maxVol = c.vol;
+      });
+      const pad = (maxP - minP) * 0.14 || 1;
+      minP -= pad;
+      maxP += pad;
+
+      const chartTop = 26;
+      const chartBottom = h - 34;
+      const chartHeight = chartBottom - chartTop;
+      const volHeight = 26;
+
+      const step = (w - 20) / state.candles.length;
+      const candleW = Math.max(3, step * 0.56);
+
+      // Moving average trend line
+      ctx.beginPath();
+      ctx.strokeStyle = 'rgba(34, 230, 255, 0.45)';
+      ctx.lineWidth = 1.5;
+      state.candles.forEach((c, idx) => {
+        const x = 10 + idx * step + step / 2;
+        const y = chartTop + ((maxP - c.close) / (maxP - minP)) * chartHeight;
+        if (idx === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+
+      // Draw Volume Bars & Candlesticks
+      state.candles.forEach((c, idx) => {
+        const xCenter = 10 + idx * step + step / 2;
+        const isUp = c.close >= c.open;
+        const color = isUp ? '#22e6ff' : '#f43f5e';
+
+        // Volume bar
+        const vh = (c.vol / (maxVol || 1)) * volHeight;
+        ctx.fillStyle = isUp ? 'rgba(34, 230, 255, 0.25)' : 'rgba(244, 63, 94, 0.25)';
+        ctx.fillRect(xCenter - candleW / 2, h - vh - 4, candleW, vh);
+
+        // Wick
+        const yHigh = chartTop + ((maxP - c.high) / (maxP - minP)) * chartHeight;
+        const yLow = chartTop + ((maxP - c.low) / (maxP - minP)) * chartHeight;
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.25;
+        ctx.beginPath();
+        ctx.moveTo(xCenter, yHigh);
+        ctx.lineTo(xCenter, yLow);
+        ctx.stroke();
+
+        // Body
+        const yOpen = chartTop + ((maxP - c.open) / (maxP - minP)) * chartHeight;
+        const yClose = chartTop + ((maxP - c.close) / (maxP - minP)) * chartHeight;
+        const bodyTop = Math.min(yOpen, yClose);
+        const bodyH = Math.max(2, Math.abs(yClose - yOpen));
+        ctx.fillStyle = color;
+        ctx.fillRect(xCenter - candleW / 2, bodyTop, candleW, bodyH);
+      });
+    }
+
+    function tickLiveMarket() {
+      // Gently nudge spot prices and last candle for live feel
+      Object.keys(state.spotPricesUsd).forEach(sym => {
+        const pct = (Math.random() - 0.492) * 0.0022;
+        state.spotPricesUsd[sym] = Math.max(0.01, state.spotPricesUsd[sym] * (1 + pct));
+      });
+
+      if (state.candles.length) {
+        const last = state.candles[state.candles.length - 1];
+        const base = state.spotPricesUsd[state.chartAsset];
+        const delta = (Math.random() - 0.485) * (base * 0.006);
+        const nextClose = Math.max(base * 0.85, last.close + delta);
+        const nextHigh = Math.max(last.close, nextClose) + Math.random() * (base * 0.002);
+        const nextLow = Math.min(last.close, nextClose) - Math.random() * (base * 0.002);
+        state.candles.shift();
+        state.candles.push({
+          open: last.close,
+          close: nextClose,
+          high: nextHigh,
+          low: nextLow,
+          vol: 25 + Math.random() * 75
+        });
+      }
+
+      renderTicker();
+      updateSandboxHeader();
+      if (state.activeTab === 'markets') {
+        resizeAndDrawChart();
+      }
+    }
+
+    function togglePaperMode() {
+      state.paperMode = !state.paperMode;
+      const toggle = document.getElementById('paperModeToggle');
+      const knob = document.getElementById('paperModeKnob');
+      const status = document.getElementById('paperModeStatus');
+
+      toggle.setAttribute('aria-checked', String(state.paperMode));
+      if (state.paperMode) {
+        toggle.className = 'relative w-12 h-6 rounded-full bg-cyanbrand-500 transition-colors focus:outline-none';
+        knob.className = 'absolute top-0.5 left-6 w-5 h-5 rounded-full bg-white shadow transition-all';
+        status.textContent = 'Activated';
+        status.className = 'font-semibold text-cyanbrand-400';
+        showToast('Paper Mode Activated — Zero API keys required, risk-free sandbox enabled.', 'success');
+      } else {
+        toggle.className = 'relative w-12 h-6 rounded-full bg-slate-700 transition-colors focus:outline-none';
+        knob.className = 'absolute top-0.5 left-1 w-5 h-5 rounded-full bg-slate-300 shadow transition-all';
+        status.textContent = 'Read-Only Preview';
+        status.className = 'font-semibold text-goldbrand-400';
+        showToast('Read-Only Preview: Live order routing requires Android v2.5.24 + Withdrawals OFF.', 'info');
+      }
+    }
+
+    function simulatePaperTrade(type) {
+      if (type === 'BUY') {
+        const pnl = (Math.random() * 140) - 25;
+        state.paperEquityUsd += pnl;
+        updateSandboxHeader();
+        showToast(`Simulated ${state.chartAsset} paper fill (${pnl >= 0 ? '+' : ''}${formatMoney(pnl, 2)} est. MTM).`, 'success');
+      } else {
+        showToast('Exit-Only Drawdown Lock armed: New entries paused; trailing stop active.', 'info');
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // 6. ADAPTIVE MINER & DYNAMIC POWER RATE CALCULATOR
+    // -----------------------------------------------------------------------
+    function setPowerRate(rate) {
+      state.powerRateUsd = rate;
+
+      // Highlight full power buttons
+      document.querySelectorAll('.rate-btn').forEach(btn => {
+        const active = parseFloat(btn.dataset.rate) === rate;
+        btn.className = active
+          ? 'rate-btn p-2.5 rounded-xl text-center transition-all glass-card-active'
+          : 'rate-btn p-2.5 rounded-xl text-center transition-all bg-obsidian-950/90 border border-slate-800 hover:border-slate-600';
+      });
+
+      // Highlight mini power buttons in Store tab
+      document.querySelectorAll('.rate-mini-btn').forEach(btn => {
+        const active = parseFloat(btn.dataset.rateMini) === rate;
+        btn.className = active
+          ? 'rate-mini-btn px-2 py-1 rounded-lg text-[11px] font-mono font-bold bg-cyanbrand-500/20 text-cyanbrand-400 border border-cyanbrand-500/40'
+          : 'rate-mini-btn px-2 py-1 rounded-lg text-[11px] font-mono text-slate-400 hover:text-white';
+      });
+
+      updateMinerTab();
+      renderStoreGrid();
+      renderRoiTable();
+    }
+
+    function updateMinerTab() {
+      const rateBadge = document.getElementById('minerRateBadge');
+      if (rateBadge) rateBadge.textContent = `$${state.powerRateUsd.toFixed(2)}/kWh`;
+
+      // Featured Antminer S21
+      const s21 = ASIC_CATALOG[0];
+      const metrics = calcRigMetrics(s21);
+
+      const priceEl = document.getElementById('featuredRigPrice');
+      const netEl = document.getElementById('featuredRigNet');
+      const roiEl = document.getElementById('featuredRigRoi');
+
+      if (priceEl) priceEl.textContent = formatShortPrice(s21.priceCad);
+      if (netEl) {
+        netEl.textContent = `Net: ${formatMoney(metrics.netUsdPerDay, 2)} / day`;
+        netEl.className = metrics.netUsdPerDay >= 0
+          ? 'font-bold text-emerald-400'
+          : 'font-bold text-rose-400';
+      }
+      if (roiEl) {
+        roiEl.textContent = metrics.roiMonths
+          ? `Est. ROI: ${metrics.roiMonths.toFixed(1)} mo`
+          : 'Negative margin at peak rate';
+      }
+
+      // Update Strategy Lab Physical vs Rental comparison
+      const physEl = document.getElementById('labPhysicalEv');
+      const rentEl = document.getElementById('labRentalEv');
+      if (physEl) {
+        const sign = metrics.netUsdPerDay >= 0 ? '+' : '';
+        physEl.textContent = `${sign}${formatMoney(metrics.netUsdPerDay, 2)}/day`;
+        physEl.className = metrics.netUsdPerDay >= 0
+          ? 'text-base font-mono font-bold text-emerald-400 block mt-0.5'
+          : 'text-base font-mono font-bold text-rose-400 block mt-0.5';
+      }
+      if (rentEl) {
+        // NiceHash rental EV stays unaffected by home kWh rate
+        const rentalUsd = 1.03;
+        rentEl.textContent = `+${formatMoney(rentalUsd, 2)}/day`;
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // 7. VERIFIED ASIC STOREFRONT & RIG CONFIGURATOR
+    // -----------------------------------------------------------------------
+    function filterStore(cat) {
+      state.storeFilter = cat;
+      document.querySelectorAll('.store-filter-btn').forEach(btn => {
+        const active = btn.dataset.filter === cat;
+        btn.className = active
+          ? 'store-filter-btn shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold bg-cyanbrand-400 text-obsidian-950 transition-all'
+          : 'store-filter-btn shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-obsidian-850 border border-slate-700 text-slate-300 hover:border-cyanbrand-500/50 transition-all';
+      });
+      renderStoreGrid();
+    }
+
+    function renderStoreGrid() {
+      const grid = document.getElementById('storeGrid');
+      if (!grid) return;
+
+      const filtered = state.storeFilter === 'all'
+        ? ASIC_CATALOG
+        : ASIC_CATALOG.filter(r => r.category === state.storeFilter);
+
+      grid.innerHTML = filtered.map(rig => {
+        const m = calcRigMetrics(rig);
+        const netClass = m.netUsdPerDay >= 0 ? 'text-emerald-400' : 'text-rose-400';
+        const roiText = m.roiMonths ? `${m.roiMonths.toFixed(1)} mo ROI` : 'Unprofitable at kWh';
+
+        return `<article class="glass-card rounded-2xl p-4 flex flex-col justify-between gap-3 hover:border-cyanbrand-500/40 transition-all">
+          <div class="space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2 py-0.5 rounded bg-obsidian-950 border border-slate-700 text-[10px] font-mono text-cyanbrand-400">${rig.algo}</span>
+              <span class="px-2 py-0.5 rounded bg-goldbrand-500/15 text-[10px] font-mono font-bold text-goldbrand-400">${rig.badge}</span>
+            </div>
+            <h3 class="text-base font-extrabold text-white leading-snug">${rig.name}</h3>
+            <div class="flex items-center gap-3 text-[11px] font-mono text-slate-400">
+              <span>${rig.hashrate}</span>
+              <span>·</span>
+              <span>${rig.watts}W</span>
+              <span>·</span>
+              <span>${rig.noiseDb} dB</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 p-2.5 rounded-xl bg-obsidian-950/85 border border-slate-800/90 font-mono">
+            <div>
+              <span class="block text-[10px] text-slate-400">Hardware Price</span>
+              <span class="text-sm font-bold text-white">${formatShortPrice(rig.priceCad)}</span>
+            </div>
+            <div class="text-right">
+              <span class="block text-[10px] text-slate-400">Net @ $${state.powerRateUsd.toFixed(2)}</span>
+              <span class="text-sm font-bold ${netClass}">${formatMoney(m.netUsdPerDay, 2)}/d</span>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between gap-2 pt-1">
+            <span class="text-[11px] font-mono text-slate-400">${roiText}</span>
+            <button onclick="openRigConfig('${rig.id}')" class="px-4 py-2 rounded-xl bg-cyanbrand-500/15 border border-cyanbrand-400/60 text-cyanbrand-400 font-bold text-xs hover:bg-cyanbrand-500/25 active:scale-95 transition-all">
+              Configure &amp; Order
+            </button>
+          </div>
+        </article>`;
+      }).join('');
+    }
+
+    function openRigConfig(rigId) {
+      const rig = ASIC_CATALOG.find(r => r.id === rigId);
+      if (!rig) return;
+      state.selectedRigId = rigId;
+      state.rigQty = 1;
+
+      const m = calcRigMetrics(rig);
+      document.getElementById('rigModalAlgo').textContent = `${rig.algo} · ${rig.watts}W · ${rig.noiseDb} dB`;
+      document.getElementById('rigModalTitle').textContent = rig.name;
+      document.getElementById('rigModalPrice').textContent = formatShortPrice(rig.priceCad);
+      document.getElementById('rigModalNet').textContent = formatMoney(m.netUsdPerDay, 2);
+      document.getElementById('rigModalPower').textContent = formatMoney(m.powerCostUsd, 2);
+      document.getElementById('rigQtyDisplay').textContent = '1';
+
+      openModal('rigModal');
+    }
+
+    function adjustRigQty(delta) {
+      state.rigQty = Math.max(1, Math.min(20, state.rigQty + delta));
+      document.getElementById('rigQtyDisplay').textContent = String(state.rigQty);
+    }
+
+    function addConfiguredRigToCart() {
+      const rig = ASIC_CATALOG.find(r => r.id === state.selectedRigId);
+      if (!rig) return;
+      const voltage = document.getElementById('rigVoltageSelect').value;
+
+      const existing = state.cart.find(item => item.id === rig.id && item.voltage === voltage);
+      if (existing) {
+        existing.qty += state.rigQty;
+      } else {
+        state.cart.push({
+          id: rig.id,
+          name: rig.shortName,
+          priceCad: rig.priceCad,
+          voltage,
+          qty: state.rigQty
+        });
+      }
+
+      closeModal('rigModal');
+      renderCart();
+      showToast(`Added ${state.rigQty}x ${rig.shortName} to your hardware cart.`, 'success');
+    }
+
+    function removeCartItem(index) {
+      state.cart.splice(index, 1);
+      renderCart();
+    }
+
+    function renderCart() {
+      const badge = document.getElementById('cartBadge');
+      const totalQty = state.cart.reduce((sum, i) => sum + i.qty, 0);
+      if (totalQty > 0) {
+        badge.textContent = String(totalQty);
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+
+      const container = document.getElementById('cartItemsContainer');
+      const footer = document.getElementById('cartCheckoutFooter');
+      if (!container || !footer) return;
+
+      if (!state.cart.length) {
+        container.innerHTML = `<div class="text-center py-6 space-y-2">
+          <p class="text-sm text-slate-400">Your hardware cart is currently empty.</p>
+          <button onclick="closeModal('cartModal'); switchTab('store');" class="px-4 py-2 rounded-xl bg-cyanbrand-500/15 border border-cyanbrand-500/40 text-cyanbrand-400 text-xs font-semibold">
+            Browse Verified ASIC Store
+          </button>
+        </div>`;
+        footer.classList.add('hidden');
+        return;
+      }
+
+      let totalCad = 0;
+      container.innerHTML = state.cart.map((item, idx) => {
+        const lineCad = item.priceCad * item.qty;
+        totalCad += lineCad;
+        return `<div class="p-3 rounded-xl bg-obsidian-950/90 border border-slate-800 flex items-center justify-between gap-2">
+          <div>
+            <span class="text-xs font-bold text-white block">${item.qty}x ${item.name}</span>
+            <span class="text-[10px] text-slate-400 block">${item.voltage}</span>
+          </div>
+          <div class="text-right flex items-center gap-2.5">
+            <span class="font-mono text-xs font-bold text-cyanbrand-400">${formatShortPrice(lineCad)}</span>
+            <button onclick="removeCartItem(${idx})" class="text-slate-500 hover:text-rose-400 text-xs p-1" aria-label="Remove item">✕</button>
+          </div>
+        </div>`;
+      }).join('');
+
+      document.getElementById('cartTotalDisplay').textContent = formatShortPrice(totalCad);
+      footer.classList.remove('hidden');
+    }
+
+    function submitCartOrder() {
+      state.cart = [];
+      renderCart();
+      closeModal('cartModal');
+      showToast('Hardware quote & BTC/USDC QR invoice request submitted! Check email for serial inspection.', 'success');
+    }
+
+    // -----------------------------------------------------------------------
+    // 8. 47 ASIC ROI EXPLORER MODAL
+    // -----------------------------------------------------------------------
+    function renderRoiTable() {
+      const list = document.getElementById('roiTableList');
+      if (!list) return;
+
+      const q = (document.getElementById('roiSearchInput')?.value || '').toLowerCase();
+      const sortBy = document.getElementById('roiSortSelect')?.value || 'roi';
+
+      let rows = ASIC_CATALOG.map(rig => ({ rig, m: calcRigMetrics(rig) }))
+        .filter(item =>
+          item.rig.name.toLowerCase().includes(q) ||
+          item.rig.algo.toLowerCase().includes(q) ||
+          item.rig.badge.toLowerCase().includes(q)
+        );
+
+      rows.sort((a, b) => {
+        if (sortBy === 'net') return b.m.netUsdPerDay - a.m.netUsdPerDay;
+        if (sortBy === 'watts') return a.rig.watts - b.rig.watts;
+        const rA = a.m.roiMonths ?? 9999;
+        const rB = b.m.roiMonths ?? 9999;
+        return rA - rB;
+      });
+
+      list.innerHTML = rows.map(({ rig, m }) => {
+        const netClass = m.netUsdPerDay >= 0 ? 'text-emerald-400' : 'text-rose-400';
+        const roiTxt = m.roiMonths ? `${m.roiMonths.toFixed(1)} mo` : 'N/A';
+        return `<div class="p-3 rounded-xl bg-obsidian-950/90 border border-slate-800 flex items-center justify-between gap-2">
+          <div>
+            <span class="text-xs font-bold text-white block">${rig.shortName}</span>
+            <span class="text-[10px] font-mono text-slate-400">${rig.algo} · ${rig.watts}W · ${rig.noiseDb} dB</span>
+          </div>
+          <div class="text-right font-mono">
+            <span class="text-xs font-bold ${netClass} block">${formatMoney(m.netUsdPerDay, 2)}/d</span>
+            <span class="text-[10px] text-cyanbrand-400">ROI: ${roiTxt}</span>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    // -----------------------------------------------------------------------
+    // 9. ACCORDIONS, CSV EXPORT, CLIPBOARD & MODALS
+    // -----------------------------------------------------------------------
+    function toggleAccordion(id) {
+      const target = document.getElementById(id);
+      const chevron = document.getElementById(`chevron-${id}`);
+      if (!target) return;
+
+      const isOpen = target.classList.contains('open');
+      if (isOpen) {
+        target.classList.remove('open');
+        if (chevron) chevron.style.transform = 'rotate(0deg)';
+      } else {
+        target.classList.add('open');
+        if (chevron) chevron.style.transform = 'rotate(180deg)';
+      }
+    }
+
+    function downloadSampleCsv() {
+      try {
+        const csvRows = [
+          ['Date (UTC)', 'Type', 'Venue', 'Sent Amount', 'Sent Currency', 'Received Amount', 'Received Currency', 'Fee Amount', 'Fee Currency', 'Label'],
+          ['2026-12-18 14:22:05', 'Trade (Paper)', 'NDAX Canada', '1000.00', 'CAD', '0.007418', 'BTC', '2.00', 'CAD', 'Adaptive Agent Paper Entry'],
+          ['2026-12-19 09:10:42', 'Mining Payout', 'ViaBTC', '', '', '0.000182', 'BTC', '0.00', 'BTC', 'Antminer S21 Pool Payout'],
+          ['2026-12-20 02:45:11', 'Trade (Paper)', 'Kraken Pro', '0.007418', 'BTC', '1038.40', 'CAD', '1.66', 'CAD', 'Exit-Only Trailing Stop']
+        ];
+        const csvString = csvRows.map(r => r.join(',')).join('\n');
+        const blob = new Blob([csvString], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'lg-digital-sample-cra-koinly-ledger.csv';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+        showToast('Sample CRA / Koinly CSV ledger downloaded!', 'success');
+      } catch (err) {
+        showToast('CSV export ready — check your browser download settings.', 'info');
+      }
+    }
+
+    function copyEmail() {
+      const email = 'lyle.gough@lg-digital.ca';
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = email;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast(`Copied ${email} to clipboard.`, 'success');
+      } catch (e) {
+        showToast(`Email: ${email}`, 'info');
+      }
+    }
+
+    function toggleDrawer(open) {
+      const drawer = document.getElementById('menuDrawer');
+      if (!drawer) return;
+      drawer.classList.toggle('hidden', !open);
+    }
+
+    function openModal(id) {
+      const m = document.getElementById(id);
+      if (m) m.classList.remove('hidden');
+      if (id === 'roiCompareModal') renderRoiTable();
+      if (id === 'cartModal') renderCart();
+    }
+
+    function closeModal(id) {
+      const m = document.getElementById(id);
+      if (m) m.classList.add('hidden');
+    }
+
+    function openBookingModal(title) {
+      document.getElementById('bookingModalTitle').textContent = title;
+      openModal('bookingModal');
+    }
+
+    function openGuideModal(title, duration, steps) {
+      document.getElementById('guideTitle').textContent = title;
+      document.getElementById('guideDuration').textContent = `${duration} WALKTHROUGH`;
+      document.getElementById('guideStepsList').innerHTML = steps
+        .map(step => `<li class="leading-relaxed">${step}</li>`)
+        .join('');
+      openModal('guideModal');
+    }
+
+    function handleAppNotify(e) {
+      e.preventDefault();
+      const input = document.getElementById('notifyEmailInput');
+      const email = input.value.trim();
+      input.value = '';
+      closeModal('appModal');
+      showToast(`Added ${email} to LG Digital v2.5.24 Android launch alerts.`, 'success');
+    }
+
+    function handleBookingSubmit(e) {
+      e.preventDefault();
+      e.target.reset();
+      closeModal('bookingModal');
+      showToast('Session request sent to Lyle Gough (lyle.gough@lg-digital.ca).', 'success');
+    }
+
+    // Toast notification system (zero alert() calls)
+    function showToast(message, variant = 'info') {
+      const container = document.getElementById('toastContainer');
+      if (!container) return;
+
+      const colorMap = {
+        success: 'border-emerald-500/60 bg-obsidian-900/95 text-emerald-300',
+        info: 'border-cyanbrand-500/60 bg-obsidian-900/95 text-cyanbrand-300',
+        warn: 'border-goldbrand-500/60 bg-obsidian-900/95 text-goldbrand-300'
+      };
+
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-2xl backdrop-blur-md text-xs font-medium flex items-center justify-between gap-3 transition-all duration-200 ${colorMap[variant] || colorMap.info}`;
+      toast.innerHTML = `<span>${message}</span><button onclick="this.parentElement.remove()" class="text-slate-400 hover:text-white">✕</button>`;
+
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(-6px)';
+        setTimeout(() => toast.remove(), 220);
+      }, 3600);
+    }
+
+    // -----------------------------------------------------------------------
+    // 10. INITIALIZATION ON WINDOW LOAD
+    // -----------------------------------------------------------------------
+    window.onload = function () {
+      // Initialize accordion chevron for default open item
+      const firstChevron = document.getElementById('chevron-acc-taxes');
+      if (firstChevron) firstChevron.style.transform = 'rotate(180deg)';
+
+      // Initialize tab, chart, power rate, and store filters
+      switchTab('markets');
+      selectChartAsset('BTC');
+      setPowerRate(0.05);
+      filterStore('all');
+      renderAllDynamicMetrics();
+
+      // Responsive canvas redraw on resize
+      window.addEventListener('resize', () => {
+        if (state.activeTab === 'markets') {
+          resizeAndDrawChart();
+        }
+      });
+
+      // Live simulated spot & candlestick telemetry loop
+      setInterval(tickLiveMarket, 2400);
+    };
+  </script>
+</body>
+</html>

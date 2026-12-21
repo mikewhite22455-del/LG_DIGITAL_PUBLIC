@@ -1,0 +1,985 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#060a10">
+  <title>LG DIGITAL | Mobile-First Command Center</title>
+  <meta name="description" content="Trade smarter. Mine smarter. Mobile-first command directory for LG Digital Adaptive Agent paper-first trading autopilot, Adaptive Miner ASIC profitability, verified hardware, and Canadian OpSec.">
+  <link rel="canonical" href="https://lg-digital.ca/command">
+  <meta property="og:title" content="LG DIGITAL | Mobile-First Command Center">
+  <meta property="og:description" content="Guided mobile-first directory for Adaptive Agent, Adaptive Miner, Verified ASIC Store, and Canadian OpSec — connected to lg-digital.ca.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://lg-digital.ca/command">
+  <meta property="og:image" content="https://lg-digital.ca/assets/og-share-card.png">
+  <link rel="icon" type="image/png" href="/assets/android/lg_digital_emblem.png">
+  <link rel="stylesheet" href="/command.css?v=20261220-cmd1">
+  <script type="module" src="/command.js?v=20261220-cmd1"></script>
+  <script type="module" src="/analytics.js"></script>
+</head>
+<body class="cmd-ambient">
+
+  <!-- LIVE SPOT TELEMETRY BAR -->
+  <div class="cmd-ticker-bar" aria-label="Live spot price ticker">
+    <div class="cmd-container cmd-ticker-inner no-scrollbar">
+      <div class="cmd-live-pill">
+        <span class="cmd-live-dot" aria-hidden="true"></span>
+        <span id="liveFeedBadge">LIVE SPOT</span>
+      </div>
+      <div id="liveTickerItems" class="cmd-ticker-items">
+        <span class="cmd-ticker-item">Connecting to live spot prices…</span>
+      </div>
+      <div class="cmd-ticker-meta">
+        <span class="cmd-version-chip">v2.5.24 RC</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- STICKY MOBILE-FIRST HEADER -->
+  <header class="cmd-header">
+    <div class="cmd-container cmd-header-inner">
+      <button type="button" class="cmd-brand" data-tab="markets" aria-label="LG Digital Mobile Command Home">
+        <img src="/assets/android/lg_digital_emblem.png" alt="LG Digital emblem" width="38" height="38" class="cmd-brand-emblem">
+        <span class="cmd-brand-text">
+          <span class="cmd-brand-title">LG DIGITAL</span>
+          <span class="cmd-brand-sub">Mobile Command</span>
+        </span>
+      </button>
+
+      <!-- Desktop Inline Tab Nav -->
+      <nav class="cmd-desktop-nav" aria-label="Primary Command Navigation">
+        <button type="button" class="cmd-desktop-nav-btn active" data-nav="markets" data-tab="markets">Markets &amp; Agent</button>
+        <button type="button" class="cmd-desktop-nav-btn" data-nav="miner" data-tab="miner">Adaptive Miner</button>
+        <button type="button" class="cmd-desktop-nav-btn" data-nav="store" data-tab="store">ASIC Store</button>
+        <button type="button" class="cmd-desktop-nav-btn" data-nav="ecosystem" data-tab="ecosystem">OpSec &amp; Licensing</button>
+      </nav>
+
+      <div class="cmd-header-actions">
+        <a href="/" class="cmd-fullsite-link" title="Switch to Full LG Digital Website">Full Site &#8599;</a>
+
+        <button type="button" id="currencyToggleBtn" class="cmd-icon-btn" title="Switch CAD / USD">CAD</button>
+
+        <button type="button" id="openCartBtn" class="cmd-icon-btn" aria-label="Open Hardware Cart" data-open-modal="cartModal">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/>
+          </svg>
+          <span id="cartBadge" class="cmd-cart-badge hidden">0</span>
+        </button>
+
+        <button type="button" class="cmd-cta-pill" data-open-modal="appModal">GET APP</button>
+
+        <button type="button" id="openDrawerBtn" class="cmd-menu-btn" aria-label="Open Directory Menu">
+          <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT SHELL -->
+  <main class="cmd-container cmd-main">
+
+    <!-- ATTACHED FIRST-LAYER DIRECTORY BRIDGE -->
+    <div class="cmd-bridge-strip" aria-label="Quick directory jump links">
+      <span><strong>Quick-Start Layer</strong> · Guided flow attached to <strong>lg-digital.ca</strong></span>
+      <div class="cmd-bridge-links">
+        <a href="/trading-desk" class="cmd-bridge-link">Full Paper Desk &#8599;</a>
+        <a href="/hashrate-lab" class="cmd-bridge-link">47-ASIC Lab &#8599;</a>
+        <a href="/miner-store" class="cmd-bridge-link">Full Store &#8599;</a>
+        <a href="/" class="cmd-bridge-link">Classic Home &#8599;</a>
+      </div>
+    </div>
+
+    <!-- ===================================================================
+         VIEW 1: MARKETS & ADAPTIVE AGENT
+    ==================================================================== -->
+    <section id="view-markets" class="cmd-view" style="margin-top:18px;">
+      <div class="cmd-hero-grid">
+        <!-- Left Hero Copy -->
+        <div class="cmd-hero-left">
+          <div class="cmd-eyebrow-pill">
+            <span class="cmd-eyebrow-dot" aria-hidden="true"></span>
+            <span>Your Markets. Your Strategy. Your Control.</span>
+          </div>
+
+          <h1 class="cmd-hero-h1">
+            Trade Smarter.<br>
+            <span class="cmd-gradient-text">Mine Smarter.</span>
+          </h1>
+
+          <p class="cmd-hero-sub">
+            Meet your mobile command center. <strong>Adaptive Agent</strong> runs paper-first trading autopilot with Exit-Only drawdown locks and Gemini briefings, while <strong>Adaptive Miner</strong> delivers NiceHash-powered intelligence, pools &amp; ASIC ROI tools.
+          </p>
+
+          <!-- Swipeable Quick Capability Pills -->
+          <div class="cmd-pill-row no-scrollbar">
+            <button type="button" class="cmd-cap-pill" id="pillPaperDesk">Paper Trading Desk</button>
+            <button type="button" class="cmd-cap-pill" id="pillRiskLocks">Exit-Only Risk Locks</button>
+            <button type="button" class="cmd-cap-pill" data-tab="store">ASIC Store</button>
+            <button type="button" class="cmd-cap-pill" data-tab="miner">47 ASIC ROI Tools</button>
+          </div>
+
+          <!-- Primary & Secondary Thumb-Friendly CTAs -->
+          <div class="cmd-cta-stack">
+            <button type="button" class="cmd-btn-primary" data-open-modal="appModal">
+              <svg width="16" height="16" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+              <span>Download Android App</span>
+              <span class="cmd-btn-tag">v2.5.24 RC</span>
+            </button>
+
+            <a href="/trading-desk" class="cmd-btn-secondary">
+              <span>Open Full Paper Trading Desk</span>
+              <span class="text-cyan" style="font-family:var(--font-mono);font-size:12px;">Zero API Keys &#8599;</span>
+            </a>
+          </div>
+
+          <!-- Supported Canadian & US Exchanges Strip -->
+          <div class="cmd-exchange-strip">
+            <div class="cmd-exchange-head">
+              <span>3 Supported Canadian &amp; US Exchanges:</span>
+              <span class="cmd-exchange-safe">Read-Only · Withdrawals OFF</span>
+            </div>
+            <div class="cmd-exchange-grid">
+              <button type="button" class="cmd-exchange-btn" data-exchange-info="kraken">Kraken Pro</button>
+              <button type="button" class="cmd-exchange-btn" data-exchange-info="coinbase">Coinbase Adv.</button>
+              <button type="button" class="cmd-exchange-btn" data-exchange-info="ndax">NDAX Canada</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Interactive Adaptive Agent Sandbox -->
+        <div id="sandboxCard" class="glass-card cmd-sandbox">
+          <div class="cmd-sandbox-head">
+            <div>
+              <div class="cmd-sandbox-title-row">
+                <h2 class="cmd-sandbox-title">Adaptive Agent Sandbox</h2>
+                <span class="cmd-badge-cyan">PAPER SIM</span>
+              </div>
+              <p class="cmd-subtle">Interactive candlestick &amp; RSI(14) guard preview</p>
+            </div>
+
+            <div class="cmd-asset-switcher" role="group" aria-label="Select chart coin">
+              <button type="button" class="cmd-asset-btn active" data-asset="BTC">BTC</button>
+              <button type="button" class="cmd-asset-btn" data-asset="ETH">ETH</button>
+              <button type="button" class="cmd-asset-btn" data-asset="SOL">SOL</button>
+            </div>
+          </div>
+
+          <div class="cmd-price-bar">
+            <div>
+              <span id="sandboxPairLabel" class="cmd-mono-label">BTC / CAD</span>
+              <span id="sandboxPrice" class="cmd-price-big">$134,820</span>
+            </div>
+            <div style="text-align:right;">
+              <span class="cmd-mono-label">Paper Equity</span>
+              <span id="paperEquityDisplay" class="cmd-equity-val">$25,000.00 CAD</span>
+            </div>
+          </div>
+
+          <div class="cmd-canvas-wrap">
+            <canvas id="sandboxCanvas" aria-label="Interactive candlestick chart"></canvas>
+            <div class="cmd-rsi-pill">
+              <span style="color:var(--text-muted);">RSI(14):</span>
+              <span id="rsiValue" class="cmd-rsi-val">61.4</span>
+              <span id="rsiStateBadge" class="cmd-rsi-badge ok">GUARD OK</span>
+            </div>
+          </div>
+
+          <div class="cmd-sim-actions">
+            <button type="button" class="cmd-sim-buy" id="simBuyBtn">+ Simulate Paper Entry</button>
+            <button type="button" class="cmd-sim-lock" id="simLockBtn">Test Exit-Only Lock</button>
+          </div>
+
+          <div class="cmd-sandbox-foot">
+            <div class="cmd-paper-info">
+              <svg width="16" height="16" fill="none" stroke="var(--cyan-400)" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+              </svg>
+              <span>Paper Mode:</span>
+              <strong id="paperModeStatus" class="text-cyan">Activated</strong>
+            </div>
+
+            <button type="button" id="paperModeToggle" class="cmd-switch" role="switch" aria-checked="true" aria-label="Toggle Paper Mode">
+              <span class="cmd-switch-knob"></span>
+            </button>
+          </div>
+
+          <div class="cmd-deep-link-row">
+            <span style="color:var(--text-muted);">Want Historic Replay, Heatmap &amp; AI Chat?</span>
+            <a href="/trading-desk" class="cmd-bridge-link">Open Full Trading Desk &#8599;</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Ecosystem Trust Pillars -->
+      <div class="cmd-pillars-grid">
+        <div class="glass-card cmd-pillar">
+          <div class="cmd-pillar-kicker text-cyan">AES-256 VAULT</div>
+          <p>Non-custodial read-only keys stay encrypted locally on device.</p>
+        </div>
+        <div class="glass-card cmd-pillar">
+          <div class="cmd-pillar-kicker text-gold">30-DAY HEATMAP</div>
+          <p>Daily volatility scoring with regime breach toast alerts.</p>
+        </div>
+        <div class="glass-card cmd-pillar">
+          <div class="cmd-pillar-kicker text-emerald">1-CLICK REBALANCE</div>
+          <p>Preview exact 60/30/10 or custom allocation orders first.</p>
+        </div>
+        <div class="glass-card cmd-pillar">
+          <div class="cmd-pillar-kicker text-purple">CA / US INSURED</div>
+          <p>Verified Bitmain &amp; IceRiver ASIC dispatch with QR checkout.</p>
+        </div>
+      </div>
+
+      <!-- Short Video Guides Carousel -->
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <div class="cmd-section-bar">
+          <div>
+            <h3 class="cmd-section-title">Learn in 3 Minutes</h3>
+            <p class="cmd-subtle">Plain-English walkthroughs for beginners &amp; miners</p>
+          </div>
+          <a href="/videos" class="cmd-bridge-link">All 8 Video Guides &#8599;</a>
+        </div>
+
+        <div class="cmd-guides-track no-scrollbar">
+          <button type="button" class="glass-card cmd-guide-card" data-guide="start">
+            <div class="cmd-guide-meta">
+              <span class="cmd-badge-cyan">01 · START HERE</span>
+              <span style="color:var(--text-muted);">1:15</span>
+            </div>
+            <h4>Bank &#8594; Exchange &#8594; API</h4>
+            <p>5 plain-English steps to connect a Withdrawals-OFF key safely.</p>
+          </button>
+
+          <button type="button" class="glass-card cmd-guide-card" data-guide="risk">
+            <div class="cmd-guide-meta">
+              <span class="cmd-badge-gold">02 · RISK CONTROLS</span>
+              <span style="color:var(--text-muted);">1:00</span>
+            </div>
+            <h4>Exit-Only Drawdown Locks</h4>
+            <p>See how caps, trailing stops, and simulated exits behave.</p>
+          </button>
+
+          <button type="button" class="glass-card cmd-guide-card" data-guide="miner">
+            <div class="cmd-guide-meta">
+              <span class="cmd-badge-emerald">03 · ADAPTIVE MINER</span>
+              <span style="color:var(--text-muted);">1:00</span>
+            </div>
+            <h4>Virtual Studio &amp; 47 ASICs</h4>
+            <p>Live kWh profitability, 10-pool movers, and 240V fleet sizing.</p>
+          </button>
+        </div>
+      </div>
+
+      <button type="button" class="cmd-next-flow" data-tab="miner">
+        <span>Step 2: Adaptive Miner &amp; Live kWh Calculator</span>
+        <span class="text-cyan" style="font-family:var(--font-mono);">Explore Miner &#8594;</span>
+      </button>
+    </section>
+
+    <!-- ===================================================================
+         VIEW 2: ADAPTIVE MINER & HARDWARE STUDIO
+    ==================================================================== -->
+    <section id="view-miner" class="cmd-view hidden" style="margin-top:18px;">
+      <div class="cmd-view-header">
+        <div>
+          <span class="cmd-kicker">NiceHash-Powered · Strategy Lab</span>
+          <h2 class="cmd-view-h2">Adaptive Miner &amp; Hardware</h2>
+        </div>
+        <div class="cmd-rate-pill">
+          <span>Active Power Rate:</span>
+          <strong id="minerRateBadge" class="text-cyan">$0.05/kWh</strong>
+        </div>
+      </div>
+
+      <!-- Dynamic Power-Rate Toggle -->
+      <div class="glass-card" style="padding:16px;display:flex;flex-direction:column;gap:12px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+          <div>
+            <h3 class="cmd-sandbox-title">ASIC Profitability Calculator</h3>
+            <p class="cmd-subtle">Tap your electricity tier to recalculate net profit live</p>
+          </div>
+          <span class="cmd-badge-emerald">LIVE ROI</span>
+        </div>
+
+        <div class="cmd-rate-grid" role="radiogroup" aria-label="Electricity Power Rate">
+          <button type="button" class="cmd-rate-btn active" data-rate="0.05">
+            <span class="cmd-rate-price">$0.05</span>
+            <span class="cmd-rate-label">Hydro</span>
+          </button>
+          <button type="button" class="cmd-rate-btn" data-rate="0.08">
+            <span class="cmd-rate-price">$0.08</span>
+            <span class="cmd-rate-label">Hosting</span>
+          </button>
+          <button type="button" class="cmd-rate-btn" data-rate="0.12">
+            <span class="cmd-rate-price">$0.12</span>
+            <span class="cmd-rate-label">Home CA</span>
+          </button>
+          <button type="button" class="cmd-rate-btn" data-rate="0.18">
+            <span class="cmd-rate-price">$0.18</span>
+            <span class="cmd-rate-label">Peak</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="cmd-miner-grid">
+        <!-- Flagship ASIC Spotlight -->
+        <div class="glass-card" style="padding:18px;display:flex;flex-direction:column;justify-content:space-between;gap:14px;">
+          <div class="cmd-rig-stage">
+            <div class="cmd-rig-glow" aria-hidden="true"></div>
+            <svg class="cmd-rig-svg" viewBox="0 0 260 160" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Bitmain Antminer S21 illustration">
+              <polygon points="82,22 212,42 162,64 38,44" fill="#cbd5e1" stroke="#64748b" stroke-width="1.5"/>
+              <polygon points="212,42 212,118 162,142 162,64" fill="#94a3b8" stroke="#475569" stroke-width="1.5"/>
+              <polygon points="184,48 212,42 212,68 184,74" fill="#334155"/>
+              <circle cx="198" cy="58" r="3" fill="#22e6ff"/>
+              <polygon points="38,44 162,64 162,142 38,120" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
+              <ellipse cx="74" cy="88" rx="26" ry="29" fill="#0f172a" stroke="#334155" stroke-width="2"/>
+              <ellipse cx="74" cy="88" rx="20" ry="22" stroke="#22e6ff" stroke-width="1.2" stroke-dasharray="4 3" opacity="0.8"/>
+              <circle cx="74" cy="88" r="7" fill="#334155" stroke="#22e6ff" stroke-width="1.5"/>
+              <path d="M74 68C79 75 79 81 74 88C69 81 69 75 74 68Z" fill="#475569"/>
+              <path d="M74 108C79 101 79 95 74 88C69 95 69 101 74 108Z" fill="#475569"/>
+              <path d="M55 88C62 83 68 83 74 88C68 93 62 93 55 88Z" fill="#475569"/>
+              <path d="M93 88C86 83 80 83 74 88C80 93 86 93 93 88Z" fill="#475569"/>
+              <ellipse cx="128" cy="97" rx="26" ry="29" fill="#0f172a" stroke="#334155" stroke-width="2"/>
+              <ellipse cx="128" cy="97" rx="20" ry="22" stroke="#22e6ff" stroke-width="1.2" stroke-dasharray="4 3" opacity="0.8"/>
+              <circle cx="128" cy="97" r="7" fill="#334155" stroke="#fbbf24" stroke-width="1.5"/>
+              <path d="M128 77C133 84 133 90 128 97C123 90 123 84 128 77Z" fill="#475569"/>
+              <path d="M128 117C133 110 133 104 128 97C123 104 123 110 128 117Z" fill="#475569"/>
+              <path d="M109 97C116 92 122 92 128 97C122 102 116 102 109 97Z" fill="#475569"/>
+              <path d="M147 97C140 92 134 92 128 97C134 102 140 102 147 97Z" fill="#475569"/>
+              <rect x="174" y="88" width="24" height="5" rx="2" fill="#0f172a"/>
+              <circle cx="179" cy="104" r="2.5" fill="#10b981"/>
+              <circle cx="187" cy="102" r="2.5" fill="#22e6ff"/>
+            </svg>
+            <span class="cmd-stage-tag-left">SHA-256 · 3500W</span>
+            <span class="cmd-stage-tag-right">FLAGSHIP</span>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:12px;">
+            <div>
+              <h3 style="margin:0;font-size:18px;font-weight:800;color:#fff;">Bitmain Antminer S21 (200 TH/s)</h3>
+              <div class="cmd-metrics-inline">
+                <strong id="featuredRigPrice" style="color:#fff;">$3,650 CAD</strong>
+                <span style="color:#64748b;">·</span>
+                <strong id="featuredRigNet" class="text-emerald">Net: $7.14 CAD / day</strong>
+                <span style="color:#64748b;">·</span>
+                <span id="featuredRigRoi" class="text-cyan" style="font-size:12px;">Est. ROI: 16.8 mo</span>
+              </div>
+            </div>
+
+            <div class="cmd-ship-badge">
+              <span class="cmd-live-dot" style="width:6px;height:6px;animation:none;" aria-hidden="true"></span>
+              <span>Free CA/US Insured Shipping · BTC &amp; USDC QR</span>
+            </div>
+
+            <button type="button" class="cmd-btn-outline-cyan" data-config-rig="s21">Configure Rig &amp; Order</button>
+          </div>
+        </div>
+
+        <!-- Strategy Lab: Physical vs Rental + 10-Pool Movers -->
+        <div class="glass-card" style="padding:16px;display:flex;flex-direction:column;justify-content:space-between;gap:14px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <h3 class="cmd-sandbox-title">Strategy Lab: Physical vs Rental</h3>
+            <span class="cmd-badge-gold">ESTIMATE</span>
+          </div>
+
+          <div class="cmd-ev-grid">
+            <div class="cmd-ev-box highlight">
+              <span class="cmd-mono-label text-cyan">Physical ASIC</span>
+              <span id="labPhysicalEv" class="cmd-ev-val text-emerald">+$7.14/day</span>
+              <span style="font-size:10px;color:var(--text-muted);">Hardware equity retained</span>
+            </div>
+            <div class="cmd-ev-box">
+              <span class="cmd-mono-label text-gold">NiceHash Rental</span>
+              <span id="labRentalEv" class="cmd-ev-val" style="color:var(--text-main);">+$1.42/day</span>
+              <span style="font-size:10px;color:var(--text-muted);">3% fee · Zero CapEx</span>
+            </div>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:7px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;font-size:11px;color:var(--text-muted);">
+              <strong style="color:var(--text-soft);">10-Pool Movers (24h Payout Δ)</strong>
+              <span style="font-family:var(--font-mono);font-size:10px;">ViaBTC · 2Miners · F2Pool</span>
+            </div>
+            <div id="poolMoversList" style="display:flex;flex-direction:column;gap:6px;">
+              <div class="cmd-pool-row">
+                <span>ViaBTC (LTC+DOGE Merged)</span>
+                <strong class="text-emerald">+4.8%</strong>
+              </div>
+              <div class="cmd-pool-row">
+                <span>Foundry USA (SHA-256)</span>
+                <strong class="text-emerald">+2.1%</strong>
+              </div>
+              <div class="cmd-pool-row">
+                <span>2Miners (KAS / ETC)</span>
+                <strong class="text-rose">-1.3%</strong>
+              </div>
+            </div>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <button type="button" class="cmd-btn-secondary" data-open-modal="roiCompareModal">Compare ASIC ROI Explorer &#8594;</button>
+            <a href="/hashrate-lab" class="cmd-bridge-link" style="text-align:center;">Open Full 47-ASIC Adaptive Miner Lab &#8599;</a>
+          </div>
+        </div>
+      </div>
+
+      <button type="button" class="cmd-next-flow" data-tab="store">
+        <span>Step 3: Browse Verified ASIC Miner Storefront</span>
+        <span class="text-cyan" style="font-family:var(--font-mono);">Open Store &#8594;</span>
+      </button>
+    </section>
+
+    <!-- ===================================================================
+         VIEW 3: VERIFIED ASIC MINER STORE
+    ==================================================================== -->
+    <section id="view-store" class="cmd-view hidden" style="margin-top:18px;">
+      <div class="cmd-view-header">
+        <div>
+          <span class="cmd-kicker text-gold">Pre-Inspected Hardware · Free CA/US Insured Ship</span>
+          <h2 class="cmd-view-h2">Verified ASIC Store</h2>
+        </div>
+
+        <div class="cmd-mini-rates" role="group" aria-label="Quick electricity rate switcher">
+          <span style="font-family:var(--font-mono);font-size:10px;color:var(--text-muted);padding:0 6px;">Rate:</span>
+          <button type="button" class="cmd-rate-mini-btn active" data-rate-mini="0.05">$0.05</button>
+          <button type="button" class="cmd-rate-mini-btn" data-rate-mini="0.08">$0.08</button>
+          <button type="button" class="cmd-rate-mini-btn" data-rate-mini="0.12">$0.12</button>
+          <button type="button" class="cmd-rate-mini-btn" data-rate-mini="0.18">$0.18</button>
+        </div>
+      </div>
+
+      <div class="cmd-pill-row no-scrollbar">
+        <button type="button" class="cmd-filter-btn active" data-filter="all">All Rigs</button>
+        <button type="button" class="cmd-filter-btn" data-filter="sha256">Bitcoin (SHA-256)</button>
+        <button type="button" class="cmd-filter-btn" data-filter="scrypt">Scrypt (LTC+DOGE)</button>
+        <button type="button" class="cmd-filter-btn" data-filter="home">Silent Home Miners</button>
+        <a href="/miner-store" class="cmd-cap-pill" style="color:var(--cyan-400);">Full Catalog &#8599;</a>
+      </div>
+
+      <div id="storeGrid" class="cmd-store-grid"></div>
+
+      <button type="button" class="cmd-next-flow" data-tab="ecosystem">
+        <span>Step 4: OpSec, CRA Taxes, B2B Licensing &amp; 1-on-1 Setup</span>
+        <span class="text-cyan" style="font-family:var(--font-mono);">Open Ecosystem &#8594;</span>
+      </button>
+    </section>
+
+    <!-- ===================================================================
+         VIEW 4: OPSEC, TAXES & LICENSING
+    ==================================================================== -->
+    <section id="view-ecosystem" class="cmd-view hidden" style="margin-top:18px;">
+      <div class="cmd-view-header">
+        <div>
+          <span class="cmd-kicker">Canadian Security Stack &amp; Enterprise</span>
+          <h2 class="cmd-view-h2">OpSec, Taxes &amp; Licensing</h2>
+        </div>
+        <a href="/partners" class="cmd-bridge-link">All Ecosystem Partners &#8599;</a>
+      </div>
+
+      <div class="cmd-eco-grid">
+        <!-- Progressive Disclosure Accordions -->
+        <div class="cmd-accordion-list">
+          <!-- Accordion 1: 1-Tap CSV Taxes -->
+          <div class="glass-card cmd-accordion open" id="acc-taxes">
+            <button type="button" class="cmd-accordion-trigger" data-accordion="acc-taxes" aria-expanded="true">
+              <span>
+                <h3>1-Tap CSV Taxes</h3>
+                <p>CRA &amp; IRS export for Koinly, CoinTracker, Awaken</p>
+              </span>
+              <svg class="cmd-chevron" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+              </svg>
+            </button>
+            <div class="cmd-accordion-body">
+              <div class="cmd-accordion-inner">
+                <div class="cmd-accordion-pad">
+                  <div class="cmd-mini-cards-3">
+                    <a href="https://koinly.io/" target="_blank" rel="noopener noreferrer" data-partner-id="koinly" class="cmd-partner-tile">
+                      <strong>Koinly &#8599;</strong>
+                      <small>CRA (Canada) &amp; IRS</small>
+                      <p>Instant ACB capital gains &amp; mining income reports.</p>
+                    </a>
+                    <a href="https://www.cointracker.io/" target="_blank" rel="noopener noreferrer" data-partner-id="cointracker" class="cmd-partner-tile">
+                      <strong>CoinTracker &#8599;</strong>
+                      <small>Auto CSV &amp; Basis</small>
+                      <p>Cost basis tracking &amp; tax-loss harvesting preview.</p>
+                    </a>
+                    <a href="https://awaken.tax/" target="_blank" rel="noopener noreferrer" data-partner-id="awaken" class="cmd-partner-tile">
+                      <strong>Awaken Tax &#8599;</strong>
+                      <small>Spot + DeFi</small>
+                      <p>Clean CSV ledger filing for active spot traders.</p>
+                    </a>
+                  </div>
+                  <button type="button" class="cmd-btn-outline-cyan" id="downloadCsvBtn">
+                    Download Sample Paper CSV (CRA / Koinly Format)
+                  </button>
+                  <a href="/tools" class="cmd-bridge-link" style="text-align:center;">Open Free CRA ACB Tax &amp; Fee Calculators &#8599;</a>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Accordion 2: Cold-Storage Self-Custody -->
+          <div class="glass-card cmd-accordion" id="acc-cold">
+            <button type="button" class="cmd-accordion-trigger" data-accordion="acc-cold" aria-expanded="false">
+              <span>
+                <h3>Cold-Storage Self-Custody</h3>
+                <p>Ledger, Trezor, Tangem, Coldcard hardware</p>
+              </span>
+              <svg class="cmd-chevron" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+              </svg>
+            </button>
+            <div class="cmd-accordion-body">
+              <div class="cmd-accordion-inner">
+                <div class="cmd-accordion-pad">
+                  <div class="cmd-mini-cards-2">
+                    <a href="https://shop.ledger.com/" target="_blank" rel="noopener noreferrer" data-partner-id="ledger" class="cmd-partner-tile">
+                      <strong>Ledger &#8599;</strong>
+                      <p>Secure Element cold custody + watch-only address tracking.</p>
+                    </a>
+                    <a href="https://trezor.io/" target="_blank" rel="noopener noreferrer" data-partner-id="trezor" class="cmd-partner-tile">
+                      <strong>Trezor &#8599;</strong>
+                      <p>Open-source multi-coin offline hardware signing.</p>
+                    </a>
+                    <a href="https://store.coinkite.com/" target="_blank" rel="noopener noreferrer" data-partner-id="coldcard" class="cmd-partner-tile">
+                      <strong>Coinkite Coldcard &#8599;</strong>
+                      <p>Canadian air-gapped Bitcoin signer &amp; steel Seedplate backups.</p>
+                    </a>
+                    <a href="https://tangem.com/" target="_blank" rel="noopener noreferrer" data-partner-id="tangem" class="cmd-partner-tile">
+                      <strong>Tangem NFC Cards &#8599;</strong>
+                      <p>Slim tap-to-sign EAL6+ mobile cold storage cards.</p>
+                    </a>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Accordion 3: Canadian OpSec & On-Ramps -->
+          <div class="glass-card cmd-accordion" id="acc-opsec">
+            <button type="button" class="cmd-accordion-trigger" data-accordion="acc-opsec" aria-expanded="false">
+              <span>
+                <h3>Canadian OpSec &amp; On-Ramps</h3>
+                <p>Interac CAD, hardware 2FA, Proton VPN</p>
+              </span>
+              <svg class="cmd-chevron" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+              </svg>
+            </button>
+            <div class="cmd-accordion-body">
+              <div class="cmd-accordion-inner">
+                <div class="cmd-accordion-pad">
+                  <a href="https://ndax.io/" target="_blank" rel="noopener noreferrer" data-partner-id="ndax" class="cmd-partner-row">
+                    <div>
+                      <strong style="font-size:12px;color:#fff;display:block;">NDAX Canada, Bull Bitcoin &amp; Newton &#8599;</strong>
+                      <span style="font-size:11px;color:var(--text-muted);">FINTRAC / CIRO-regulated Canadian CAD Interac e-Transfer ramps.</span>
+                    </div>
+                    <span class="cmd-badge-emerald">CAD</span>
+                  </a>
+                  <a href="https://www.yubico.com/" target="_blank" rel="noopener noreferrer" data-partner-id="yubikey" class="cmd-partner-row">
+                    <div>
+                      <strong style="font-size:12px;color:#fff;display:block;">Yubico YubiKey + Proton VPN &#8599;</strong>
+                      <span style="font-size:11px;color:var(--text-muted);">Replace SMS 2FA with FIDO2 hardware keys &amp; audited Swiss VPN.</span>
+                    </div>
+                    <span class="cmd-badge-cyan">OPSEC</span>
+                  </a>
+                  <a href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer" data-partner-id="tradingview" class="cmd-partner-row">
+                    <div>
+                      <strong style="font-size:12px;color:#fff;display:block;">TradingView Pro &#8599;</strong>
+                      <span style="font-size:11px;color:var(--text-muted);">Multi-timeframe desktop charting &amp; Pine Script screeners.</span>
+                    </div>
+                    <span class="cmd-version-chip">CHARTS</span>
+                  </a>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Accordion 4: Team & Community Desk -->
+          <div class="glass-card cmd-accordion" id="acc-team">
+            <button type="button" class="cmd-accordion-trigger" data-accordion="acc-team" aria-expanded="false">
+              <span>
+                <h3>Team &amp; Community Desk</h3>
+                <p>25 seats, risk templates, shared ledger (<span class="price-monthly" data-usd="362" data-cad="499">$499/mo CAD</span>)</p>
+              </span>
+              <svg class="cmd-chevron" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+              </svg>
+            </button>
+            <div class="cmd-accordion-body">
+              <div class="cmd-accordion-inner">
+                <div class="cmd-accordion-pad">
+                  <ul class="cmd-bullet-list">
+                    <li>Up to 25 operator seats with role-based Paper Mode guardrails</li>
+                    <li>Pre-built Exit-Only drawdown &amp; volatility templates</li>
+                    <li>Unified CSV tax/audit ledger export for trading clubs &amp; mining co-ops</li>
+                  </ul>
+                  <button type="button" class="cmd-btn-secondary" data-book-title="Team &amp; Community Desk Licensing">Request Team Licensing Brief</button>
+                  <a href="/enterprise" class="cmd-bridge-link" style="text-align:center;">View Full Enterprise Page &#8599;</a>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Accordion 5: White-Label Branded App -->
+          <div class="glass-card cmd-accordion" id="acc-whitelabel">
+            <button type="button" class="cmd-accordion-trigger" data-accordion="acc-whitelabel" aria-expanded="false">
+              <span>
+                <h3>White-Label Branded App</h3>
+                <p>Custom domain, Play Store, your referral links (<span class="price-monthly" data-usd="579" data-cad="799">$799/mo CAD</span>)</p>
+              </span>
+              <svg class="cmd-chevron" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+              </svg>
+            </button>
+            <div class="cmd-accordion-body">
+              <div class="cmd-accordion-inner">
+                <div class="cmd-accordion-pad">
+                  <ul class="cmd-bullet-list">
+                    <li>Your brand emblem, colors, custom domain &amp; Google Play listing</li>
+                    <li>Embed your own Kraken, Coinbase, NDAX, Koinly &amp; Ledger referral links</li>
+                    <li>Full Adaptive Agent + Adaptive Miner telemetry stack managed for you</li>
+                  </ul>
+                  <button type="button" class="cmd-btn-secondary" data-book-title="White-Label Branded App Inquiry">Schedule White-Label Demo</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Gold 1-on-1 Setup Card -->
+        <div style="display:flex;flex-direction:column;gap:14px;">
+          <div class="glass-card cmd-gold-card">
+            <div class="cmd-gold-bar" aria-hidden="true"></div>
+            <div class="cmd-gold-icon" aria-hidden="true">
+              <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+              </svg>
+            </div>
+            <div>
+              <h3 style="margin:0;font-size:18px;font-weight:800;color:#fff;">1-on-1 Setup &amp; Onboarding Call</h3>
+              <p style="margin:4px 0 0;font-size:12px;color:var(--text-soft);">Private screen-share with <strong style="color:#fff;">Lyle Gough</strong></p>
+              <button type="button" id="copyEmailBtn" class="cmd-copy-email">
+                <span>lyle.gough@lg-digital.ca</span>
+                <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                </svg>
+              </button>
+            </div>
+
+            <div class="cmd-call-pillars">
+              <div class="cmd-call-pillar">
+                <strong>Read-Only</strong>
+                <span>API Setup</span>
+              </div>
+              <div class="cmd-call-pillar">
+                <strong>240V Fleet</strong>
+                <span>ASIC Sizing</span>
+              </div>
+              <div class="cmd-call-pillar">
+                <strong>OpSec</strong>
+                <span>Cold Vault</span>
+              </div>
+            </div>
+
+            <button type="button" class="cmd-btn-gold" data-book-title="1-on-1 Private Onboarding Session">
+              Book 1-on-1 Private Session
+            </button>
+            <a href="/concierge" class="cmd-bridge-link">View Full Concierge Packages &#8599;</a>
+          </div>
+
+          <div class="cmd-legal-note">
+            <p><strong>100% Non-Custodial Software:</strong> LG Digital (Seal It Inc., Canada) never holds user funds or requests withdrawal permissions. Paper Mode operates with zero API keys.</p>
+            <p>Informational &amp; operational tools only — not financial, legal, or tax advice. Some ecosystem partner links may earn a referral commission at no extra cost to you. <a href="/privacy" class="cmd-bridge-link">Privacy</a> · <a href="/terms" class="cmd-bridge-link">Terms</a></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MOBILE THUMB-ZONE BOTTOM NAVIGATION BAR -->
+  <nav class="cmd-bottom-nav" aria-label="Mobile Bottom Navigation">
+    <div class="cmd-bottom-nav-grid">
+      <button type="button" class="cmd-mobile-nav-btn active" data-mobile-nav="markets" data-tab="markets">
+        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z"/>
+        </svg>
+        <span>Markets</span>
+      </button>
+
+      <button type="button" class="cmd-mobile-nav-btn" data-mobile-nav="miner" data-tab="miner">
+        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"/>
+        </svg>
+        <span>Miner</span>
+      </button>
+
+      <button type="button" class="cmd-mobile-nav-btn" data-mobile-nav="store" data-tab="store">
+        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/>
+        </svg>
+        <span>ASIC Store</span>
+      </button>
+
+      <button type="button" class="cmd-mobile-nav-btn" data-mobile-nav="ecosystem" data-tab="ecosystem">
+        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+        </svg>
+        <span>Ecosystem</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- SLIDE-OVER DIRECTORY DRAWER -->
+  <div id="menuDrawer" class="cmd-overlay hidden" role="dialog" aria-modal="true" aria-label="Directory Menu">
+    <div class="cmd-backdrop" data-close-drawer></div>
+    <aside class="cmd-drawer-panel">
+      <div>
+        <div class="cmd-modal-head" style="border-bottom:1px solid rgba(30,41,59,0.9);padding-bottom:12px;margin-bottom:12px;">
+          <strong style="color:#fff;font-size:15px;">LG DIGITAL DIRECTORY</strong>
+          <button type="button" class="cmd-close-btn" data-close-drawer aria-label="Close Menu">&#10005;</button>
+        </div>
+
+        <div class="cmd-drawer-nav">
+          <button type="button" class="cmd-drawer-item" data-tab="markets" data-close-drawer><span>01 · Markets &amp; Adaptive Agent</span></button>
+          <button type="button" class="cmd-drawer-item" data-tab="miner" data-close-drawer><span>02 · Adaptive Miner &amp; Lab</span></button>
+          <button type="button" class="cmd-drawer-item" data-tab="store" data-close-drawer><span>03 · Verified ASIC Store</span></button>
+          <button type="button" class="cmd-drawer-item" data-tab="ecosystem" data-close-drawer><span>04 · OpSec, Taxes &amp; Licensing</span></button>
+
+          <hr class="cmd-drawer-divider">
+          <span class="cmd-mono-label" style="padding:4px 12px;">Full Website Destinations</span>
+
+          <a href="/" class="cmd-drawer-item"><span>Classic Home</span><span class="text-cyan">&#8599;</span></a>
+          <a href="/trading-desk" class="cmd-drawer-item"><span>Full Paper Trading Desk</span><span class="text-cyan">&#8599;</span></a>
+          <a href="/hashrate-lab" class="cmd-drawer-item"><span>47-ASIC Hashrate Lab</span><span class="text-cyan">&#8599;</span></a>
+          <a href="/tools" class="cmd-drawer-item"><span>CRA Tax &amp; Fee Calculators</span><span class="text-cyan">&#8599;</span></a>
+          <a href="/miner-store" class="cmd-drawer-item"><span>Full ASIC Miner Store</span><span class="text-cyan">&#8599;</span></a>
+          <a href="/videos" class="cmd-drawer-item"><span>Short Video Guides</span><span class="text-cyan">&#8599;</span></a>
+          <a href="/memberships" class="cmd-drawer-item"><span>Memberships &amp; Passes</span><span class="text-cyan">&#8599;</span></a>
+          <a href="/concierge" class="cmd-drawer-item"><span>1-on-1 Setup Calls</span><span class="text-gold">&#8599;</span></a>
+          <a href="/how-it-works" class="cmd-drawer-item"><span>How It Works</span><span class="text-cyan">&#8599;</span></a>
+          <a href="/faq" class="cmd-drawer-item"><span>FAQ &amp; Risk Checklist</span><span class="text-cyan">&#8599;</span></a>
+        </div>
+      </div>
+
+      <div style="border-top:1px solid rgba(30,41,59,0.9);padding-top:14px;display:flex;flex-direction:column;gap:10px;margin-top:16px;">
+        <div style="font-size:11px;color:var(--text-muted);">
+          <strong style="color:#fff;display:block;">Android Command v2.5.24 RC</strong>
+          <span>Google Play verification pending.</span>
+        </div>
+        <button type="button" class="cmd-btn-primary" data-close-drawer data-open-modal="appModal">Get Android Release Updates</button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- MODAL 1: ANDROID APP DOWNLOAD / RELEASE CANDIDATE -->
+  <div id="appModal" class="cmd-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="appModalTitle">
+    <div class="cmd-backdrop" data-close-modal="appModal"></div>
+    <div class="cmd-modal-card">
+      <div class="cmd-modal-head">
+        <div>
+          <span class="cmd-badge-cyan">v2.5.24 · RELEASE CANDIDATE</span>
+          <h3 id="appModalTitle">LG Digital for Android</h3>
+        </div>
+        <button type="button" class="cmd-close-btn" data-close-modal="appModal" aria-label="Close">&#10005;</button>
+      </div>
+
+      <p style="margin:0;font-size:12px;line-height:1.55;color:var(--text-soft);">
+        Version 2.5.24 is currently in Google Play verification. Core features — Paper Mode, Exit-Only Locks, NiceHash Strategy Lab, and 47 ASIC ROI profiles — are available to try right now on the web.
+      </p>
+
+      <form id="appNotifyForm" style="display:flex;flex-direction:column;gap:10px;">
+        <div>
+          <label for="notifyEmailInput" class="cmd-form-label">Get notified when Google Play goes live:</label>
+          <input id="notifyEmailInput" type="email" required placeholder="you@domain.ca" class="cmd-input">
+        </div>
+        <button type="submit" class="cmd-btn-primary">Notify Me on Launch</button>
+      </form>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <a href="/download" class="cmd-btn-secondary" style="font-size:12px;">Android Page &#8599;</a>
+        <a href="/trading-desk" class="cmd-btn-secondary" style="font-size:12px;">Paper Desk &#8599;</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: CONFIGURE RIG & ORDER -->
+  <div id="rigModal" class="cmd-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="rigModalTitle">
+    <div class="cmd-backdrop" data-close-modal="rigModal"></div>
+    <div class="cmd-modal-card">
+      <div class="cmd-modal-head">
+        <div>
+          <span id="rigModalAlgo" class="cmd-kicker">SHA-256 · 3500W</span>
+          <h3 id="rigModalTitle">Bitmain Antminer S21</h3>
+        </div>
+        <button type="button" class="cmd-close-btn" data-close-modal="rigModal" aria-label="Close">&#10005;</button>
+      </div>
+
+      <div class="cmd-modal-stats-3">
+        <div>
+          <span class="cmd-mono-label">Unit Price</span>
+          <strong id="rigModalPrice" style="font-size:13px;color:#fff;">$3,650</strong>
+        </div>
+        <div>
+          <span class="cmd-mono-label">Net / Day</span>
+          <strong id="rigModalNet" class="text-emerald" style="font-size:13px;">$7.14</strong>
+        </div>
+        <div>
+          <span class="cmd-mono-label">Power Cost</span>
+          <strong id="rigModalPower" class="text-gold" style="font-size:13px;">$4.20</strong>
+        </div>
+      </div>
+
+      <div>
+        <label for="rigVoltageSelect" class="cmd-form-label">Power Configuration</label>
+        <select id="rigVoltageSelect" class="cmd-select">
+          <option value="240V NEMA 6-20P (North America)">240V NEMA 6-20P Cord (North America)</option>
+          <option value="240V C19-C20 PDU Rack">240V C19-C20 Hosting PDU Cable</option>
+          <option value="120V Standard Home (Quiet Rigs Only)">120V Standard Home Outlet</option>
+        </select>
+      </div>
+
+      <div class="cmd-qty-box">
+        <span style="font-size:12px;font-weight:600;color:var(--text-soft);">Quantity</span>
+        <div style="display:flex;align-items:center;gap:12px;">
+          <button type="button" id="rigQtyDec" class="cmd-qty-btn" aria-label="Decrease quantity">-</button>
+          <strong id="rigQtyDisplay" style="font-family:var(--font-mono);font-size:14px;min-width:18px;text-align:center;">1</strong>
+          <button type="button" id="rigQtyInc" class="cmd-qty-btn" aria-label="Increase quantity">+</button>
+        </div>
+      </div>
+
+      <button type="button" id="addConfiguredRigBtn" class="cmd-btn-primary">Add to Cart · Free Insured Shipping</button>
+    </div>
+  </div>
+
+  <!-- MODAL 3: CART & BTC/USDC QR CHECKOUT -->
+  <div id="cartModal" class="cmd-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="cartModalTitle">
+    <div class="cmd-backdrop" data-close-modal="cartModal"></div>
+    <div class="cmd-modal-card">
+      <div class="cmd-modal-head" style="border-bottom:1px solid rgba(30,41,59,0.9);padding-bottom:10px;">
+        <h3 id="cartModalTitle" style="margin:0;">Hardware Cart &amp; QR Checkout</h3>
+        <button type="button" class="cmd-close-btn" data-close-modal="cartModal" aria-label="Close">&#10005;</button>
+      </div>
+
+      <div id="cartItemsContainer" style="display:flex;flex-direction:column;gap:8px;"></div>
+
+      <div id="cartCheckoutFooter" class="hidden" style="border-top:1px solid rgba(30,41,59,0.9);padding-top:12px;display:flex;flex-direction:column;gap:12px;">
+        <div style="display:flex;justify-content:space-between;font-size:13px;">
+          <span style="color:var(--text-muted);">Insured CA/US Shipping</span>
+          <strong class="text-emerald" style="font-family:var(--font-mono);">FREE</strong>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:15px;font-weight:800;">
+          <span style="color:#fff;">Total Estimate</span>
+          <span id="cartTotalDisplay" class="text-cyan" style="font-family:var(--font-mono);">$0</span>
+        </div>
+
+        <div class="cmd-qr-preview">
+          <svg class="cmd-qr-svg" viewBox="0 0 36 36" fill="#060a10" aria-hidden="true">
+            <rect x="2" y="2" width="10" height="10"/><rect x="4" y="4" width="6" height="6" fill="#fff"/><rect x="5.5" y="5.5" width="3" height="3"/>
+            <rect x="24" y="2" width="10" height="10"/><rect x="26" y="4" width="6" height="6" fill="#fff"/><rect x="27.5" y="5.5" width="3" height="3"/>
+            <rect x="2" y="24" width="10" height="10"/><rect x="4" y="26" width="6" height="6" fill="#fff"/><rect x="5.5" y="27.5" width="3" height="3"/>
+            <rect x="15" y="4" width="3" height="3"/><rect x="19" y="8" width="3" height="3"/><rect x="15" y="14" width="6" height="6"/>
+            <rect x="24" y="16" width="3" height="3"/><rect x="29" y="19" width="4" height="4"/><rect x="16" y="25" width="4" height="4"/>
+            <rect x="23" y="27" width="5" height="5"/><rect x="30" y="28" width="3" height="5"/>
+          </svg>
+          <div>
+            <strong style="font-size:12px;color:#fff;display:block;">BTC &amp; USDC QR Settlement</strong>
+            <span style="font-size:11px;color:var(--text-muted);">Invoice &amp; serial inspection report dispatched by LG Digital before shipment.</span>
+          </div>
+        </div>
+
+        <button type="button" id="submitCartOrderBtn" class="cmd-btn-gold">Request Verified Hardware Invoice</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 4: ASIC ROI EXPLORER -->
+  <div id="roiCompareModal" class="cmd-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="roiModalTitle">
+    <div class="cmd-backdrop" data-close-modal="roiCompareModal"></div>
+    <div class="cmd-modal-card wide">
+      <div class="cmd-modal-head">
+        <div>
+          <span class="cmd-kicker">Adaptive Miner Index · Live kWh Math</span>
+          <h3 id="roiModalTitle">ASIC ROI Explorer (Top Flagships)</h3>
+        </div>
+        <button type="button" class="cmd-close-btn" data-close-modal="roiCompareModal" aria-label="Close">&#10005;</button>
+      </div>
+
+      <div style="display:flex;gap:8px;">
+        <input id="roiSearchInput" type="text" placeholder="Filter by Bitmain, IceRiver, Scrypt, Silent..." class="cmd-input" style="flex:1;">
+        <select id="roiSortSelect" class="cmd-select" style="width:auto;">
+          <option value="roi">Fastest ROI</option>
+          <option value="net">Highest Net/Day</option>
+          <option value="watts">Lowest Watts</option>
+        </select>
+      </div>
+
+      <div id="roiTableList" class="cmd-roi-list"></div>
+
+      <a href="/hashrate-lab" class="cmd-btn-outline-cyan">Open Full 47-ASIC Adaptive Miner Lab &#8599;</a>
+    </div>
+  </div>
+
+  <!-- MODAL 5: 1-ON-1 PRIVATE BOOKING / LICENSING -->
+  <div id="bookingModal" class="cmd-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="bookingModalTitle">
+    <div class="cmd-backdrop" data-close-modal="bookingModal"></div>
+    <div class="cmd-modal-card">
+      <div class="cmd-modal-head">
+        <div>
+          <span class="cmd-kicker text-gold">Private Screen-Share · Lyle Gough</span>
+          <h3 id="bookingModalTitle">Book 1-on-1 Private Session</h3>
+        </div>
+        <button type="button" class="cmd-close-btn" data-close-modal="bookingModal" aria-label="Close">&#10005;</button>
+      </div>
+
+      <form id="bookingForm" style="display:flex;flex-direction:column;gap:12px;">
+        <div>
+          <label for="bookingNameInput" class="cmd-form-label">Your Name</label>
+          <input id="bookingNameInput" type="text" required placeholder="Alex Tremblay" class="cmd-input">
+        </div>
+        <div>
+          <label for="bookingEmailInput" class="cmd-form-label">Email Address</label>
+          <input id="bookingEmailInput" type="email" required placeholder="alex@example.ca" class="cmd-input">
+        </div>
+        <div>
+          <label for="bookingTopicSelect" class="cmd-form-label">Focus Area</label>
+          <select id="bookingTopicSelect" class="cmd-select">
+            <option>Read-Only Exchange API &amp; Paper Mode Setup</option>
+            <option>Adaptive Miner &amp; 240V ASIC Fleet Sizing</option>
+            <option>Team &amp; Community Desk Licensing ($499/mo)</option>
+            <option>White-Label Branded App ($799/mo)</option>
+          </select>
+        </div>
+        <button type="submit" class="cmd-btn-gold">Request Session with Lyle Gough</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 6: WALKTHROUGH QUICK-GUIDE -->
+  <div id="guideModal" class="cmd-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="guideTitle">
+    <div class="cmd-backdrop" data-close-modal="guideModal"></div>
+    <div class="cmd-modal-card">
+      <div class="cmd-modal-head">
+        <div>
+          <span id="guideDuration" class="cmd-badge-cyan">1:15 WALKTHROUGH</span>
+          <h3 id="guideTitle">Guide Title</h3>
+        </div>
+        <button type="button" class="cmd-close-btn" data-close-modal="guideModal" aria-label="Close">&#10005;</button>
+      </div>
+      <ol id="guideStepsList" class="cmd-steps-list"></ol>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <button type="button" class="cmd-btn-outline-cyan" data-close-modal="guideModal">Back to Command</button>
+        <a href="/videos" class="cmd-btn-secondary" style="font-size:12px;">Full Video Guides &#8599;</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST CONTAINER -->
+  <div id="toastContainer" class="cmd-toast-wrap" aria-live="polite"></div>
+
+</body>
+</html>

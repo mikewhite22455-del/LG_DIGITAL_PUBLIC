@@ -27,6 +27,18 @@
       {
         "source": "/hashcade-privacy",
         "destination": "/hashcade-privacy.html"
+      },
+      {
+        "source": "/command",
+        "destination": "/command.html"
+      },
+      {
+        "source": "/start",
+        "destination": "/command.html"
+      },
+      {
+        "source": "/mobile",
+        "destination": "/command.html"
       }
     ],
     "headers": [

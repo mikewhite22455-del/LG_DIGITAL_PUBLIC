@@ -15,7 +15,8 @@
       "**/server.mjs",
       "**/package*.json",
       "**/hashcade*",
-      "**/hashcade/**"
+      "**/hashcade/**",
+      "**/command*"
     ],
     "cleanUrls": true,
     "rewrites": [
