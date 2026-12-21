@@ -39,6 +39,26 @@
         "source": "/app-info.html",
         "destination": "/features",
         "type": 301
+      },
+      {
+        "source": "/store",
+        "destination": "/miner-store",
+        "type": 301
+      },
+      {
+        "source": "/store/",
+        "destination": "/miner-store",
+        "type": 301
+      },
+      {
+        "source": "/store/index",
+        "destination": "/miner-store",
+        "type": 301
+      },
+      {
+        "source": "/store/index.html",
+        "destination": "/miner-store",
+        "type": 301
       }
     ],
     "rewrites": [
