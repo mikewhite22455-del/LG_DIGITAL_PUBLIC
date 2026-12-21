@@ -3,17 +3,9 @@ package com.example.data.remote
 import com.example.BuildConfig
 import com.example.core.PlayReviewerPolicy
 
-/**
- * Controls live spot order submission across supported exchanges (Kraken Pro, Coinbase Advanced, NDAX Canada).
- *
- * Phase B (2.5.25 / 52):
- * - Release builds set PARALLEL_DEVICE_SESSION = true (non-debug).
- * - Debug builds remain locked OFF by default.
- * - Verified Google Play reviewer sessions are ALWAYS hard-locked into Non-Trading Reviewer Mode,
- *   preventing any signed order from leaving any exchange adapter regardless of build configuration.
- */
+/** Play build 53 is paper-only. Session permissions cannot override the build lock. */
 internal object ReviewTrading {
-    val buildEnabled: Boolean = BuildConfig.PARALLEL_DEVICE_SESSION && !BuildConfig.DEBUG
+    val buildEnabled: Boolean = BuildConfig.PARALLEL_DEVICE_SESSION && !BuildConfig.DEBUG && BuildConfig.APPLICATION_ID.endsWith(".autopilot")
 
     @Volatile
     private var reviewerNonTrading: Boolean = false

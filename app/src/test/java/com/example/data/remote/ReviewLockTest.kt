@@ -5,12 +5,12 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class ReviewLockTest {
-    @Test fun debugBuildCannotArmParallelSpot() {
-        assertEquals(!BuildConfig.DEBUG, BuildConfig.PARALLEL_DEVICE_SESSION)
-        assertEquals(!BuildConfig.DEBUG, ReviewTrading.buildEnabled)
+    @Test fun playBuildCannotArmParallelSpot() {
+        assertFalse(BuildConfig.PARALLEL_DEVICE_SESSION)
+        assertFalse(ReviewTrading.buildEnabled)
     }
 
-    @Test fun noTradingInDebugBuild() {
+    @Test fun noTradingInPlayBuild() {
         ReviewTrading.setReviewerNonTradingSession(false)
         assertFalse(ReviewTrading.enabled)
         val err = assertThrows(IllegalStateException::class.java) { ReviewTrading.requireEnabled() }
@@ -33,7 +33,7 @@ class ReviewLockTest {
         }
     }
 
-    @Test fun noSignedOrderCanLeaveAnyAdapterInDebug() {
+    @Test fun noSignedOrderCanLeaveAnyAdapterInPlayBuild() {
         ReviewTrading.setReviewerNonTradingSession(false)
         assertAdaptersBlocked(
             SpotConnections { _, _ -> error("Trading lock must fire before transport authorization") },
@@ -41,7 +41,7 @@ class ReviewLockTest {
         )
     }
 
-    @Test fun aSessionPermitCannotOverrideTheBuildLockInDebug() {
+    @Test fun aSessionPermitCannotOverrideTheBuildLockInPlayBuild() {
         ReviewTrading.setReviewerNonTradingSession(false)
         val connections = SpotConnections { _, _ -> error("Trading lock must fire before transport authorization") }
             .permitOrders { _, _ -> error("Trading lock must fire before evaluating the session permit") }
