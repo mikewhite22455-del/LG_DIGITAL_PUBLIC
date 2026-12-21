@@ -616,6 +616,13 @@ export function createApp({
     }
     const urlObj = new URL(req.url, "http://localhost");
     const path = urlObj.pathname;
+    if (req.method === "GET" || req.method === "HEAD") {
+      const target = path === "/membership" ? "/memberships" : path === "/app-info" ? "/features" : null;
+      if (target) {
+        res.writeHead(301, { Location: target + urlObj.search });
+        return res.end();
+      }
+    }
 
     const clientIp = String(req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "unknown").split(",")[0].trim();
 
