@@ -410,3 +410,10 @@ body {
 @media (min-width:801px) and (max-width:1200px) {
   .home-desktop-topbar-inner { padding-top:0; grid-template-rows:72px auto }
 }
+
+/* Use existing LG Digital coin brand assets; the Kaspa icon is from kaspa.org. */
+.market-area .coin img.coin-icon{display:block;object-fit:contain;background:none;border:none;border-radius:0;box-shadow:none;flex:none}
+.ticker-coin-icon,.sandbox-pair-icon{display:block;object-fit:contain;flex:none}
+.ticker-coin-icon{width:16px;height:16px}
+.sandbox-pair{display:inline-flex;align-items:center;gap:6px;min-width:0}
+.sandbox-pair-icon{width:18px;height:18px}
