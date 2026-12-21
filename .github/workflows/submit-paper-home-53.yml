@@ -1,0 +1,94 @@
+name: Submit paper-only Home 53 to Google Play
+on:
+  push:
+    branches: ['release/paper-home-53-5014629']
+    paths: ['.github/workflows/submit-paper-home-53.yml']
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: lg-play-paper-53
+  cancel-in-progress: false
+
+jobs:
+  submit:
+    if: github.ref == 'refs/heads/release/paper-home-53-5014629' && github.repository == 'mikewhite22455-del/LG_DIGITAL_PUBLIC'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Check the approved source, signed build and exact artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_SHA: '50146299f2caaa307395dc90370791a7659194f8'
+          RUN: '50862949660'
+          ARTIFACT: '17465511955'
+        run: |
+          set -euo pipefail
+          api="repos/$GITHUB_REPOSITORY"
+          test "$(gh api "$api/commits/main" --jq .sha)" = "$EXPECTED_SHA"
+          gh api "$api/actions/runs/$RUN" | jq -e --arg sha "$EXPECTED_SHA" '.head_sha==$sha and .head_branch=="main" and .event=="push" and .conclusion=="success" and .path==".github/workflows/android-build.yml"' >/dev/null
+          gh api "$api/actions/artifacts/$ARTIFACT" | jq -e --arg run "$RUN" '.name=="LG-Digital-release-aab" and (.workflow_run.id|tostring)==$run and .expired==false' >/dev/null
+          gh api "$api/actions/artifacts/$ARTIFACT/zip" > bundle.zip
+          echo 'e375f60ac1ed93bdca52aa10d34262f38a11e7e4fed2fdea2c04c4d53a4b1ebf  bundle.zip' | sha256sum -c -
+          unzip -p bundle.zip LG-Digital-release.aab > LG-Digital-release.aab
+          jarsigner -verify LG-Digital-release.aab | grep -F 'jar verified.'
+          gh api "$api/contents/app/build.gradle.kts?ref=$EXPECTED_SHA" --jq .content | base64 -d > build.gradle.kts
+          grep -F 'versionCode = 53' build.gradle.kts
+          grep -F 'versionName = "2.5.26"' build.gradle.kts
+          test "$(grep -c 'PARALLEL_DEVICE_SESSION' build.gradle.kts)" = 2
+          test "$(grep 'PARALLEL_DEVICE_SESSION' build.gradle.kts | grep -c '"false"')" = 2
+      - name: Prepare Google API client
+        run: python -m pip install 'google-auth[requests]==2.40.3'
+      - name: Validate and submit only version 53 without replacing an active review
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        shell: python
+        run: |
+          import hashlib, json, os, pathlib, sys, zipfile
+          from google.oauth2.service_account import Credentials
+          from google.auth.transport.requests import AuthorizedSession
+          
+          pkg = 'com.aistudio.lgdigital.kxrmqp'
+          base = 'https://androidpublisher.googleapis.com'
+          path = '/androidpublisher/v3/applications/' + pkg + '/edits'
+          aab = pathlib.Path('LG-Digital-release.aab')
+          with zipfile.ZipFile(aab) as z:
+              home = z.read('base/assets/home-center.html')
+              if hashlib.sha256(home).hexdigest() != '5e3aba4a3be872f81fdc32cf1c37eb56da0f90de3d92f5668d6d365dd93622a0':
+                  sys.exit('Unexpected Home asset')
+          raw = os.environ.pop('PLAY_SERVICE_ACCOUNT_JSON','')
+          if not raw:
+              sys.exit('Missing PLAY_SERVICE_ACCOUNT_JSON')
+          credentials = Credentials.from_service_account_info(json.loads(raw), scopes=['https://www.googleapis.com/auth/androidpublisher'])
+          client = AuthorizedSession(credentials)
+          def call(method, url, **kw):
+              res = client.request(method, base + url, timeout=180, **kw)
+              if not res.ok:
+                  error = res.json().get('error', {})
+                  sys.exit('Play API ' + str(res.status_code) + ' ' + str(error.get('message','Request failed'))[:450])
+              return res.json() if res.content else {}
+          
+          edit = path + '/' + call('POST',path,json={})['id']
+          tracks = call('GET',edit+'/tracks').get('tracks',[])
+          for t in tracks:
+              for r in t.get('releases',[]):
+                  codes = list(map(int,r.get('versionCodes',[])))
+                  print(t['track'],r.get('status'),codes)
+                  if any(c >= 53 for c in codes):
+                      sys.exit('A newer or matching version already exists.')
+                  if t['track']=='production' and r.get('status') in ('inProgress','halted','draft'):
+                      sys.exit('Another production release needs review. No changes committed.')
+          data = aab.read_bytes()
+          result = call('POST','/upload'+edit+'/bundles?uploadType=media',data=data,headers={'Content-Type':'application/octet-stream'})
+          if str(result.get('versionCode')) != '53' or result.get('sha256','').lower()!=hashlib.sha256(data).hexdigest():
+              sys.exit('Uploaded bundle mismatch. No changes committed.')
+          release = {'name':'2.5.26 (53) Paper only','versionCodes':['53'],'status':'completed'}
+          track = call('PUT',edit+'/tracks/production',json={'track':'production','releases':[release]})
+          if [str(c) for r in track['releases'] for c in r.get('versionCodes',[])] != ['53']:
+              sys.exit('Unexpected production codes. No changes committed.')
+          call('POST',edit+':validate',json={})
+          call('POST',edit+':commit?changesInReviewBehavior=ERROR_IF_IN_REVIEW&changesNotSentForReview=false',json={})
+          print('Play accepted the production edit for 2.5.26 (53). Check Play Console for review status.')
