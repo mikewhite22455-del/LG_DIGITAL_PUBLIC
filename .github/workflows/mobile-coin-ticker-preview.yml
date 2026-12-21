@@ -1,0 +1,38 @@
+name: LG Digital isolated coin ticker preview
+on:
+  push:
+    branches: [review/mobile-coin-ticker-20261221]
+    paths:
+      - review/mobile-coin-ticker/index.html
+      - .github/workflows/mobile-coin-ticker-preview.yml
+permissions:
+  contents: read
+concurrency:
+  group: lg-mobile-coin-ticker-preview
+  cancel-in-progress: false
+jobs:
+  preview:
+    if: github.ref == 'refs/heads/review/mobile-coin-ticker-20261221'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Deploy only the isolated, expiring preview
+        env:
+          FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -n "$FIREBASE_TOKEN"
+          cd "$RUNNER_TEMP"
+          mkdir -p preview
+          cp "$GITHUB_WORKSPACE/review/mobile-coin-ticker/index.html" preview/index.html
+          cat > firebase.json <<'JSON'
+          {"hosting":{"site":"gen-lang-client-0651956804","public":"preview","headers":[{"source":"**","headers":[{"key":"X-Robots-Tag","value":"noindex, nofollow"},{"key":"Cache-Control","value":"no-cache, must-revalidate"}]}]}}
+          JSON
+          npx --yes firebase-tools@15.39.0 hosting:channel:deploy mobile-coin-ticker-review --project gen-lang-client-0651956804 --expires 7d --non-interactive --json > deploy.json
+          node -e 'const r=require("./deploy.json");const u=Object.values(r.result||{}).find(x=>x.url)?.url;if(!u||!new URL(u).hostname.endsWith(".web.app")||!new URL(u).hostname.includes("mobile-coin-ticker-review"))throw Error("Missing preview URL");console.log("Review URL: "+u);require("fs").appendFileSync(process.env.GITHUB_STEP_SUMMARY,"Review URL: "+u+"\n")'
