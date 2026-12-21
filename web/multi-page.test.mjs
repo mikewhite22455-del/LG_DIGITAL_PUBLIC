@@ -118,3 +118,12 @@ test("Home uses the compact seven-link desktop row without replacing mobile or t
   assert.match(home, /aria-label="LG Digital hero banner"/);
   assert.match(home, /class="ticker-bar"/);
 });
+
+test("desktop Home uses the same LG Digital Android Command emblem and typography as other pages", async () => {
+  const home = await read("index.html");
+  assert.match(home, /class="home-desktop-emblem"[\s\S]*?src="\/assets\/android\/lg_digital_emblem\.png"[^>]*width="44" height="44"/);
+  assert.match(home, /class="home-desktop-brand-text"><strong>LG DIGITAL<\/strong><small>ANDROID COMMAND<\/small>/);
+  const css = await read("home-center.css");
+  assert.match(css, /\.home-desktop-brand-text strong\{font-family:"Orbitron"/);
+  assert.match(css, /\.home-desktop-brand-text small\{font-family:"DM Mono"/);
+});

@@ -164,16 +164,21 @@ body {
  content:"";position:absolute;inset:0;z-index:2;pointer-events:none;border:3px solid #edc56a;border-radius:12px;
 }
 
+@font-face{font-family:"Orbitron";src:url("/assets/android/orbitron.ttf") format("truetype");font-display:swap}
+@font-face{font-family:"Archivo Black";src:url("/assets/android/archivo_black.ttf") format("truetype");font-display:swap}
 @font-face{font-family:"Chakra Petch";src:url("/assets/android/chakra_petch.ttf") format("truetype");font-display:swap}
 .home-desktop-topbar{display:none}
 @media(min-width:801px){
-  .home-desktop-topbar{display:block;position:sticky;top:0;z-index:40;background:rgba(2,10,13,.88);backdrop-filter:blur(14px);border-bottom:1px solid rgba(66,217,213,.55)}
-  .home-desktop-topbar-inner{display:flex;align-items:center;gap:clamp(14px,4vw,48px);width:min(1240px,100%);margin:0 auto;padding:0 24px;min-height:56px}
-  .home-desktop-emblem{display:inline-flex;align-items:center;flex:none}
-  .home-desktop-emblem img{object-fit:contain}
-  .home-desktop-links{display:flex;align-items:center;gap:clamp(8px,1.4vw,24px);color:#c7d5d3;font:500 13px/1.2 "Chakra Petch","Segoe UI",system-ui,sans-serif;white-space:nowrap}
+  .home-desktop-topbar{display:block;position:sticky;top:0;z-index:40;background:rgba(1,9,14,.96);backdrop-filter:blur(14px);border-bottom:2px solid #42d9d5;box-shadow:0 2px 18px rgba(66,217,213,.16)}
+  .home-desktop-topbar-inner{display:flex;align-items:center;justify-content:space-between;gap:14px;width:min(1240px,100%);margin:0 auto;padding:0 24px;min-height:72px}
+  .home-desktop-emblem{display:inline-flex;align-items:center;gap:11px;flex:none}
+  .home-desktop-emblem img{width:44px;height:44px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 1.5px rgba(66,217,213,.72),0 0 14px rgba(66,217,213,.25)}
+  .home-desktop-brand-text{display:flex;flex-direction:column;line-height:1.1}
+  .home-desktop-brand-text strong{font-family:"Orbitron","Archivo Black","Chakra Petch",system-ui,sans-serif;font-weight:600;font-size:1.05rem;letter-spacing:.08em;color:#ffda7b;text-shadow:0 1px 4px rgba(0,0,0,.75)}
+  .home-desktop-brand-text small{font-family:"DM Mono",ui-monospace,SFMono-Regular,monospace;font-weight:400;font-size:.6875rem;letter-spacing:.22em;color:#c7d5d3;margin-top:2px;white-space:nowrap}
+  .home-desktop-links{display:flex;align-items:center;gap:clamp(8px,1.4vw,16px);color:#edc56a;font:500 13px/1.2 "Chakra Petch","Segoe UI",system-ui,sans-serif;white-space:nowrap}
   .home-desktop-links a{display:inline-flex;align-items:center;min-height:36px;padding:0 4px;border-bottom:2px solid transparent}
-  .home-desktop-links a[aria-current="page"]{color:#ffda7b;border-bottom-color:#42d9d5}
-  .home-desktop-links a:hover,.home-desktop-links a:focus-visible{color:#ffda7b}
-  #mining{scroll-margin-top:max(68px,var(--lab-offset,12px))}
+  .home-desktop-links a[aria-current="page"]{color:#42d9d5;border-bottom-color:#42d9d5}
+  .home-desktop-links a:hover,.home-desktop-links a:focus-visible{color:#42d9d5}
+  #mining{scroll-margin-top:max(84px,var(--lab-offset,12px))}
 }
