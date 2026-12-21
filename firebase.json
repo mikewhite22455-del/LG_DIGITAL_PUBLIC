@@ -26,13 +26,13 @@
         "type": 301
       },
       {
-        "source": "/app-info",
-        "destination": "/features",
+        "source": "/membership.html",
+        "destination": "/memberships",
         "type": 301
       },
       {
-        "source": "/membership.html",
-        "destination": "/memberships",
+        "source": "/app-info",
+        "destination": "/features",
         "type": 301
       },
       {
