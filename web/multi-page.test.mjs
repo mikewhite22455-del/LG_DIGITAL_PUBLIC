@@ -127,3 +127,9 @@ test("desktop Home uses the same LG Digital Android Command emblem and typograph
   assert.match(css, /\.home-desktop-brand-text strong\{font-family:"Orbitron"/);
   assert.match(css, /\.home-desktop-brand-text small\{font-family:"DM Mono"/);
 });
+
+test("desktop Home links have seven equal grid tracks and site turquoise borders", async () => {
+  const css = await read("home-center.css");
+  assert.match(css, /\.home-desktop-links\{display:grid;grid-template-columns:repeat\(7,minmax\(0,1fr\)\)/);
+  assert.match(css, /\.home-desktop-links a\{[^}]*height:36px;[^}]*border:1px solid #42d9d5/);
+});
