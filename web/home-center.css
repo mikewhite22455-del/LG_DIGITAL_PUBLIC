@@ -273,3 +273,78 @@ body {
 .home-desktop-footer .brand-text small{font-family:"DM Mono",ui-monospace,SFMono-Regular,monospace;font-weight:400;font-size:.6875rem;letter-spacing:.22em;color:#c7d5d3;margin-top:2px}
 }
 @media(min-width:801px) and (max-width:1040px){.home-desktop-footer .footer-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Match the other pages’ two turquoise header rules on compact screens. */
+@media(max-width:800px){
+  #home>.ticker-bar,.mobile-head{border-bottom:2px solid #42d9d5;background:rgba(1,9,14,.96);box-shadow:0 2px 12px rgba(66,217,213,.15)}
+  .mobile-head{min-height:64px;padding:8px clamp(10px,2.8vw,16px);gap:6px;backdrop-filter:blur(14px)}
+  .mobile-head>a.home-mobile-emblem{display:inline-flex;align-items:center;min-width:0;gap:5px}
+  .home-mobile-emblem img{flex:none;width:34px;height:34px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 1px rgba(66,217,213,.72)}
+  .home-mobile-brand{display:flex;flex-direction:column;line-height:1.12;white-space:nowrap;color:#ffda7b}
+  .home-mobile-brand strong{font-family:"Orbitron","Chakra Petch",system-ui,sans-serif;font-size:clamp(10px,3vw,15px);font-weight:600;letter-spacing:.03em}
+  .home-mobile-brand small{color:#c7d5d3;font-family:var(--font-mono);font-size:clamp(5.5px,1.65vw,9px);margin-top:3px;letter-spacing:.06em}
+  .home-mobile-actions{display:flex;align-items:center;gap:5px;flex:none;white-space:nowrap}
+  .home-mobile-actions .home-currency-switch{display:inline-flex;background:#000b10;border:1px solid #42d9d5;border-radius:999px;padding:2px}
+  .home-mobile-actions .home-curr-btn{border:0;background:transparent;color:#c7d5d3;font:600 10px/1.2 var(--font-mono);border-radius:999px;padding:0 6px;min-height:34px}
+  .home-mobile-actions .home-curr-btn.active{background:#42d9d5;color:#020a0d;font-weight:700}
+  .home-mobile-actions .home-cart-btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:40px;padding:0 6px;border:1px solid rgba(66,217,213,.55);border-radius:9px;color:#f4dd9a;font:600 12px/1.2 "Chakra Petch","DM Sans",system-ui,sans-serif}
+  .home-mobile-actions .home-cart-badge{display:inline-grid;place-items:center;min-width:16px;height:16px;border-radius:999px;padding:0 3px;background:#ffda7b;color:#020a0d;font:700 10px/1.2 var(--font-mono)}
+  .mobile-head .mobile-menu{display:inline-grid;place-items:center;flex:none;width:36px;height:40px;padding:0;border:1px solid rgba(66,217,213,.55);color:#f4dd9a;border-radius:9px}
+  .mobile-hero{padding-top:8px}
+}
+@media(min-width:390px) and (max-width:800px){
+  .home-mobile-actions{gap:7px}
+  .home-mobile-actions .home-curr-btn{padding-inline:8px}
+  .home-mobile-actions .home-cart-btn{padding-inline:8px}
+  .mobile-head .mobile-menu{width:40px}
+}
+
+/* Match Get Android’s shared mobile header; tighten the narrowest layout only. */
+@media(max-width:800px){
+  #home>.ticker-bar{border-bottom-width:1px;border-color:rgba(66,217,213,.42);box-shadow:none}
+  #home>.ticker-bar .ticker-inner{height:40px;padding-inline:24px;gap:14px}
+  .mobile-head{min-height:74px;padding:0 24px;gap:14px;font:400 16px/1.6 "Chakra Petch","DM Sans","Segoe UI",system-ui,-apple-system,sans-serif}
+  .mobile-head>a.home-mobile-emblem{gap:11px}
+  .home-mobile-emblem img{width:44px;height:44px;box-shadow:0 0 0 1.5px rgba(66,217,213,.72),0 0 14px rgba(66,217,213,.25)}
+  .home-mobile-brand strong{font:600 1.05rem/1.1 "Orbitron","Archivo Black","Chakra Petch",system-ui,sans-serif;letter-spacing:.08em;text-shadow:0 1px 4px rgba(0,0,0,.75)}
+  .home-mobile-brand small{font:400 .6875rem/1.1 var(--font-mono);margin-top:2px;letter-spacing:.22em}
+  .home-mobile-actions{gap:8px}
+  .home-mobile-actions .home-currency-switch{padding:3px}
+  .home-mobile-actions .home-curr-btn{font:500 11px/1.2 var(--font-mono);padding:5px 10px;min-width:41px;min-height:28px}
+  .home-mobile-actions .home-curr-btn.active{font-weight:700}
+  .home-mobile-actions .home-cart-btn{gap:7px;padding:0 12px;font-size:13px;background:rgba(1,9,14,.95)}
+  .home-mobile-actions .home-cart-badge{min-width:20px;height:20px;padding:0 6px;font-size:11px}
+  .mobile-head .mobile-menu{width:42px;height:42px;background:rgba(1,9,14,.95);border-radius:10px}
+}
+@media(max-width:520px){
+  .mobile-head{min-height:66px;padding-inline:24px 8px;gap:8px}
+  .mobile-head>a.home-mobile-emblem{gap:8px}
+  .home-mobile-emblem img{width:34px;height:34px}
+  .home-mobile-brand strong{font-size:.88rem;letter-spacing:.06em}
+  .home-mobile-brand small{font-size:.56rem;letter-spacing:.13em}
+  .home-mobile-actions{gap:6px}
+  .home-mobile-actions .home-cart-btn{gap:5px;padding-inline:9px;font-size:12px}
+  .mobile-head .mobile-menu{width:38px;height:38px}
+}
+@media(max-width:384px){
+  #home>.ticker-bar .ticker-inner{padding-inline:10px;gap:9px}
+  .mobile-head{padding-inline:10px;gap:5px}
+  .mobile-head>a.home-mobile-emblem{gap:5px}
+  .home-mobile-brand strong{font-size:.75rem;letter-spacing:.04em}
+  .home-mobile-brand small{font-size:.43rem;letter-spacing:.06em}
+  .home-mobile-actions{gap:4px}
+  .home-mobile-actions .home-currency-switch{padding:2px}
+  .home-mobile-actions .home-curr-btn{padding-inline:6px;min-width:31px}
+  .home-mobile-actions .home-cart-btn{padding-inline:5px;gap:4px}
+  .home-mobile-actions .home-cart-badge{min-width:16px;height:16px;padding:0 3px;font-size:10px}
+  .mobile-head .mobile-menu{width:36px}
+}
+
+/* Home navigation: align the lower rule with the ticker and share space evenly. */
+@media (min-width:801px) {
+  .home-desktop-topbar::after { left:0; width:100%; transform:none }
+  .home-desktop-links { justify-self:stretch; justify-content:space-evenly; gap:16px; font-size:clamp(14px,1vw,15px) }
+}
+@media (min-width:1201px) {
+  .home-desktop-topbar-inner { grid-template-columns:auto minmax(0,1fr) auto }
+}

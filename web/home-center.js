@@ -23,9 +23,14 @@ const hashRoutes = {
 const bookmark=location.hash.toLowerCase();
 if(Object.hasOwn(hashRoutes,bookmark)) location.replace(hashRoutes[bookmark]);
 document.querySelector('#menu-links a[href="#mining"]').addEventListener('click',()=>showMenu(false));
-const drawer=document.getElementById('drawer'),trigger=document.getElementById('menu-trigger');
-function showMenu(open){drawer.classList.toggle('open',open);trigger.setAttribute('aria-expanded',String(open));if(open) drawer.querySelector('button[data-close]').focus();else trigger.focus()}
-trigger.addEventListener('click',()=>showMenu(true));document.getElementById('mobile-menu').addEventListener('click',()=>showMenu(true));
+const drawer=document.getElementById('drawer'),trigger=document.getElementById('menu-trigger'),mobileTrigger=document.getElementById('mobile-menu');
+let activeTrigger=trigger;
+function showMenu(open,opener){
+ if(opener)activeTrigger=opener;
+ drawer.classList.toggle('open',open);for(const btn of [trigger,mobileTrigger])btn.setAttribute('aria-expanded',String(open&&btn===activeTrigger));
+ if(open)drawer.querySelector('button[data-close]').focus();else activeTrigger.focus();
+}
+trigger.addEventListener('click',()=>showMenu(true,trigger));mobileTrigger.addEventListener('click',()=>showMenu(true,mobileTrigger));
 drawer.addEventListener('click',e=>{if(e.target.closest('[data-close]'))showMenu(false)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&drawer.classList.contains('open'))showMenu(false)});
 
@@ -43,12 +48,66 @@ document.getElementById('reset').addEventListener('click',()=>{stopSim();makeCan
 [pair,tf].forEach(el=>el.addEventListener('change',()=>{stopSim();makeCandles()}));window.addEventListener('resize',()=>{if(candles.length)draw()});
 makeCandles();
 
-// Read-only public CoinGecko market data; never display synthetic quote values as live.
-let nextMarketAllowed=0;const status=document.getElementById('market-status');const refresh=document.getElementById('refresh');
+// Read-only public CAD quotes. Never substitute synthetic prices or treat USD as CAD.
+let nextMarketAllowed=0,marketBusy=false;
+const status=document.getElementById('market-status'),refresh=document.getElementById('refresh');
+const cadSource=document.getElementById('market-source');
 const cad=new Intl.NumberFormat('en-CA',{style:'currency',currency:'CAD',maximumFractionDigits:2,minimumFractionDigits:2});
+const cadAssets={bitcoin:'BTC',ethereum:'ETH',zcash:'ZEC'};
 function sparkline(values){if(!Array.isArray(values)||values.length<2)return '';const a=values.filter(Number.isFinite);if(a.length<2)return '';const lo=Math.min(...a),hi=Math.max(...a),span=hi-lo||1;return a.map((n,i)=>(i?'L':'M')+(i/(a.length-1)*180).toFixed(2)+' '+(65-(n-lo)/span*56).toFixed(2)).join(' ')}
-async function loadMarket(){if(Date.now()<nextMarketAllowed)return;nextMarketAllowed=Date.now()+30000;refresh.disabled=true;status.textContent='Fetching public CAD prices…';const ctrl=new AbortController();const timeout=setTimeout(()=>ctrl.abort(),12000);try{const url='https://api.coingecko.com/api/v3/coins/markets?vs_currency=cad&ids=bitcoin%2Cethereum%2Czcash&order=market_cap_desc&per_page=3&page=1&sparkline=true&price_change_percentage=24h';const r=await fetch(url,{signal:ctrl.signal,cache:'no-store',headers:{Accept:'application/json'}});if(!r.ok)throw new Error('market service unavailable');const data=await r.json();if(!Array.isArray(data)||!data.length)throw new Error('no data');let updated=0;for(const q of data){const el=document.querySelector('[data-coin="'+q.id+'"]');if(!el||!Number.isFinite(Number(q.current_price)))continue;updated++;el.querySelector('.price').textContent=cad.format(Number(q.current_price));const pct=Number(q.price_change_percentage_24h);const change=el.querySelector('.change');if(Number.isFinite(pct)){change.textContent=(pct>=0?'+':'')+pct.toFixed(2)+'% / 24h';change.className='change '+(pct>=0?'positive':'negative')}else{change.textContent='24h change unavailable';change.className='change'}const path=sparkline(q.sparkline_in_7d?.price);el.querySelector('svg path').setAttribute('d',path)}if(!updated)throw new Error('no valid prices');status.textContent='Public snapshot · '+new Date().toLocaleTimeString('en-CA',{hour:'numeric',minute:'2-digit'})+' · Not execution quotes'}catch(e){status.textContent='Public prices unavailable; retry after 30 seconds';for(const el of document.querySelectorAll('.coin')){if(el.querySelector('.price').textContent==='—')el.querySelector('.change').textContent='Unavailable'}}finally{clearTimeout(timeout);refresh.disabled=false}}
-refresh.addEventListener('click',loadMarket);loadMarket();
+async function cadJson(url,timeout=4500){
+ const r=await fetch(url,{signal:AbortSignal.timeout(timeout),credentials:'omit',headers:{Accept:'application/json'}});
+ if(!r.ok)throw new Error('Public CAD quote request failed');
+ return r.json();
+}
+function validCadPrice(n){return typeof n==='number'&&Number.isFinite(n)&&n>0;}
+function freshQuoteTime(time,now){return Number.isFinite(time)&&time>=now-180000&&time<=now+30000;}
+async function loadMarket(force=false){
+ const now=Date.now();
+ if(marketBusy||now<(force?nextMarketAllowed-40000:nextMarketAllowed)||(!force&&document.hidden))return;
+ marketBusy=true;nextMarketAllowed=now+60000;refresh.disabled=true;status.textContent='Fetching public CAD prices…';
+ const ids=Object.keys(cadAssets),quotes=new Map();
+ try{
+  const rich='https://api.coingecko.com/api/v3/coins/markets?vs_currency=cad&ids='+ids.join(',')+'&per_page=3&page=1&sparkline=true&price_change_percentage=24h';
+  const rows=await cadJson(rich).catch(()=>[]);
+  if(Array.isArray(rows))for(const row of rows){
+   if(!row||!Object.hasOwn(cadAssets,row.id)||!validCadPrice(row.current_price)||!freshQuoteTime(Date.parse(row.last_updated),Date.now()))continue;
+   quotes.set(row.id,{price:row.current_price,change:row.price_change_percentage_24h,history:row.sparkline_in_7d?.price,source:'CoinGecko'});
+  }
+  const missing=ids.filter(id=>!quotes.has(id));
+  if(missing.length){
+   const simple='https://api.coingecko.com/api/v3/simple/price?ids='+missing.join(',')+'&vs_currencies=cad&include_last_updated_at=true';
+   const simpleRequest=cadJson(simple).catch(()=>null);
+   const otherRequests=missing.map(async id=>{
+    const symbol=cadAssets[id],row=(await cadJson('https://api.coinbase.com/v2/prices/'+symbol+'-CAD/spot').catch(()=>null))?.data;
+    const price=typeof row?.amount==='string'&&row.amount.trim()?Number(row.amount):NaN;
+    return row?.base===symbol&&row?.currency==='CAD'&&validCadPrice(price)?{price,source:'Coinbase'}:null;
+   });
+   const [simpleRows,...other]=await Promise.all([simpleRequest,...otherRequests]);
+   missing.forEach((id,i)=>{
+    const row=simpleRows?.[id];
+    const isFresh=validCadPrice(row?.cad)&&freshQuoteTime(row.last_updated_at*1000,Date.now());
+    if(isFresh)quotes.set(id,{price:row.cad,source:'CoinGecko'});
+    else if(other[i])quotes.set(id,other[i]);
+   });
+  }
+  for(const id of ids){
+   const el=document.querySelector('[data-coin="'+id+'"]'),q=quotes.get(id),change=el.querySelector('.change');
+   el.querySelector('.price').textContent=q?cad.format(q.price):'—';
+   const pct=q?.change;
+   if(Number.isFinite(pct)){change.textContent=(pct>=0?'+':'')+pct.toFixed(2)+'% / 24h';change.className='change '+(pct>=0?'positive':'negative');}
+   else{change.textContent=q?'24h change unavailable':'Unavailable';change.className='change';}
+   el.querySelector('svg path').setAttribute('d',sparkline(q?.history));
+  }
+  const providers=new Set([...quotes.values()].map(x=>x.source));
+  cadSource.textContent=providers.size>1?'CoinGecko / Coinbase':providers.values().next().value||'CoinGecko / Coinbase';
+  cadSource.href=providers.size===1&&providers.has('Coinbase')?'https://www.coinbase.com/':'https://www.coingecko.com/';
+  status.textContent=quotes.size?'CAD spot snapshots · Retrieved '+new Date().toLocaleTimeString('en-CA',{hour:'numeric',minute:'2-digit'})+(quotes.size<ids.length?' · Some prices unavailable':''):'Public CAD prices unavailable · Retrying in one minute';
+ }finally{marketBusy=false;refresh.disabled=false;}
+}
+refresh.addEventListener('click',()=>loadMarket(true));loadMarket();
+setInterval(()=>loadMarket(),60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadMarket();});
 
 // Match the reviewed typography without changing navigation or destinations.
 for (const link of document.querySelectorAll('.drawer-links a')) {
@@ -69,7 +128,7 @@ for (const link of document.querySelectorAll('.drawer-links a')) {
  const pairs=assets.filter(([,symbol])=>symbol!=='KAS').map(([,symbol])=>symbol+'-USD');
  const feed=(currency)=>'https://api.coingecko.com/api/v3/coins/markets?vs_currency='+currency.toLowerCase()+'&ids='+assets.map(([id])=>id).join(',')+'&order=market_cap_desc&per_page=8&page=1&sparkline=true';
  const currencyButtons=[...document.querySelectorAll('[data-home-currency]')];
- const cart=document.querySelector('.home-cart-btn');
+ const carts=[...document.querySelectorAll('.home-cart-btn')];
  let currency='USD', generation=0;
  const prices=new Map();
  const format=(n)=>n.toLocaleString('en-US',{style:'currency',currency,minimumFractionDigits:n<1?4:2,maximumFractionDigits:n<1?4:2});
@@ -158,19 +217,20 @@ for (const link of document.querySelectorAll('.drawer-links a')) {
   bar.setAttribute('aria-label','Live spot prices in '+currency);
   bar.querySelector('.ticker-inner').setAttribute('aria-label','Scrollable spot prices in '+currency);
   bar.querySelector('.ticker-pill').title=currency==='CAD'?'CAD · CoinGecko snapshots':'USD · CoinGecko snapshots and Coinbase spot trades';
-  if(cart)cart.href='/features?openCart=1&displayCurrency='+currency;
+  for(const cart of carts)cart.href='/features?openCart=1&displayCurrency='+currency;
   render();start();
  }
  for(const button of currencyButtons)button.addEventListener('click',()=>chooseCurrency(button.dataset.homeCurrency));
  render();start();
- if(cart){
+ if(carts.length){
   const syncBadge=()=>{
-   const badge=document.getElementById('home-cart-badge');
+   const badges=document.querySelectorAll('.home-cart-badge');
+   const setBadge=text=>{for(const badge of badges)badge.textContent=text;};
    import('/store.mjs').then(({computeCartTotals})=>{
     let items=[];
     try{const raw=JSON.parse(localStorage.getItem('lg-digital-store-cart-v1')||'[]');if(Array.isArray(raw))items=raw.filter(item=>item&&typeof item.sku==='string');}catch{}
-    badge.textContent=String(computeCartTotals(items).itemCount);
-   }).catch(()=>{badge.textContent='—';});
+    setBadge(String(computeCartTotals(items).itemCount));
+   }).catch(()=>setBadge('—'));
   };
   syncBadge();window.addEventListener('pageshow',syncBadge);
   window.addEventListener('storage',event=>{if(event.key==='lg-digital-store-cart-v1'||event.key===null)syncBadge();});

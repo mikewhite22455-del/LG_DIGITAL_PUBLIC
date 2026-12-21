@@ -24,8 +24,8 @@
   <script type="application/ld+json">
   {"@context": "https://schema.org", "@type": "WebSite", "name": "LG Digital", "url": "https://lg-digital.ca/"}
   </script>
-<link rel="stylesheet" href="/home-center.css?v=gold-ccf56be6e5d39dd3">
-<script defer src="/home-center.js?v=gold-f860b9a13508f0fc"></script>
+<link rel="stylesheet" href="/home-center.css?v=gold-5515456be2899e99">
+<script defer src="/home-center.js?v=gold-469a5e932a3f2bdf"></script>
 <script defer src="/home-mining.js"></script>
   <script type="module" src="/walkthrough-player.js?v=20261215-public2"></script>
   <script type="module" src="/affiliates.js?v=20261215-venues3"></script>
@@ -65,7 +65,24 @@
   </div>
 </header>
 <div class="shell">
-<header class="mobile-head"><a href="/" aria-label="LG Digital home"><img src="/assets/home/logo.webp" alt="LG Digital coin"></a><div class="mobile-brand"><svg viewBox="712 30 735 97" role="img" aria-label="LG DIGITAL" overflow="hidden"><use href="#lg-banner-art"/></svg><svg class="mobile-insights" viewBox="799 127 538 38" role="img" aria-label="Trading Intelligence • Mining Insights" overflow="hidden"><use href="#lg-banner-art"/></svg></div><button class="mobile-menu" id="mobile-menu" aria-label="Open website menu">☰</button></header>
+<header class="mobile-head">
+  <a href="/" class="home-mobile-emblem" aria-label="LG Digital home">
+    <img src="/assets/android/lg_digital_emblem.png" alt="" width="44" height="44">
+    <span class="home-mobile-brand"><strong>LG DIGITAL</strong><small>ANDROID COMMAND</small></span>
+  </a>
+  <div class="home-mobile-actions">
+    <div class="home-currency-switch" role="group" aria-label="Display currency">
+      <button type="button" class="home-curr-btn active" data-home-currency="USD" aria-pressed="true">USD</button>
+      <button type="button" class="home-curr-btn" data-home-currency="CAD" aria-pressed="false">CAD</button>
+    </div>
+    <a href="/features?openCart=1" class="home-cart-btn" aria-label="Open shopping cart">
+      <span>Cart</span><span id="home-mobile-cart-badge" class="home-cart-badge">0</span>
+    </a>
+    <button type="button" class="mobile-menu" id="mobile-menu" aria-label="Open website menu" aria-controls="drawer" aria-haspopup="dialog" aria-expanded="false">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+    </button>
+  </div>
+</header>
 <div class="desktop-stage desktop-nav" aria-label="LG Digital hero banner"><img src="/assets/home/hero.webp" alt="LG Digital trading intelligence and mining insights hero, Trade Smarter Mine Smarter" />
 <a class="hotspot" data-slot="7" href="https://www.kraken.com/" target="_blank" rel="noopener" aria-label="Kraken Pro website"></a>
 <a class="hotspot" data-slot="8" href="https://www.coinbase.com/advanced-trade" target="_blank" rel="noopener" aria-label="Coinbase Advanced website"></a>
@@ -122,7 +139,7 @@
   <div class="market-area"><div class="coin" data-coin="bitcoin"><div class="coin-title"><span class="coin-icon">₿</span>BTC / CAD</div><output class="price">—</output><span class="change">Awaiting quote</span><svg class="spark" viewBox="0 0 180 70" preserveAspectRatio="none" aria-label="7 day market sparkline"><path d="" stroke="#42D9D5" stroke-width="3" fill="none"/></svg></div>
   <div class="coin" data-coin="ethereum"><div class="coin-title"><span class="coin-icon">◆</span>ETH / CAD</div><output class="price">—</output><span class="change">Awaiting quote</span><svg class="spark" viewBox="0 0 180 70" preserveAspectRatio="none"><path d="" stroke="#42D9D5" stroke-width="3" fill="none"/></svg></div>
   <div class="coin" data-coin="zcash"><div class="coin-title"><span class="coin-icon">ⓩ</span>ZEC / CAD</div><output class="price">—</output><span class="change">Awaiting quote</span><svg class="spark" viewBox="0 0 180 70" preserveAspectRatio="none"><path d="" stroke="#42D9D5" stroke-width="3" fill="none"/></svg></div></div>
-  <div class="market-footer"><span id="market-status" role="status">Requesting public market data…</span><span>Source: <a href="https://www.coingecko.com/" target="_blank" rel="noopener" data-slot="15">CoinGecko ↗</a></span></div>
+  <div class="market-footer"><span id="market-status" role="status">Requesting public market data…</span><span>Source: <a href="https://www.coingecko.com/" target="_blank" rel="noopener" id="market-source" data-slot="15">CoinGecko / Coinbase</a></span></div>
   </article></section>
 <p class="notice"><strong>PAPER SIMULATION.</strong> The simulator uses synthetic candles and cannot connect to exchange accounts or place orders. Real public price quotes may be delayed or unavailable.</p></div>
 <div id="drawer" class="drawer" role="dialog" aria-modal="true" aria-label="LG Digital existing website menu"><div class="drawer-shade" data-close="1"></div><div class="drawer-panel"><div class="drawer-head"><strong>LG DIGITAL · FULL SITE MENU</strong><button data-close="1">✕</button></div><p>Explore NiceHash mining tools and Gemini briefings under App Features.</p><div class="drawer-links" id="menu-links"><nav class="main-nav" aria-label="Main pages"><a href="/" aria-current="page">Home</a>
