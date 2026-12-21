@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { createApp } from "./server.mjs";
 
@@ -79,8 +80,26 @@ test("Home serves the reviewed coin framing and read-only ticker without alterin
     assert.match(response.headers.get("content-security-policy"), /wss:\/\/ws-feed\.exchange\.coinbase\.com/);
     const desk = await fetch(base + "/trading-desk");
     assert.doesNotMatch(desk.headers.get("content-security-policy"), /wss:\/\/ws-feed\.exchange\.coinbase\.com/);
-    const css = await (await fetch(base + "/home-center.css?v=20261221-gold")).text();
+    const cssRef = home.match(/href="(\/home-center\.css[^"]*)"/)[1];
+    const css = await (await fetch(base + cssRef)).text();
     assert.match(css, /border:3px solid #edc56a;border-radius:12px/);
     assert.match(css, /mask-composite:intersect/);
   });
+});
+
+test("clean Home HTML revalidates and loads content-versioned artwork resources", async () => {
+  const firebase = JSON.parse(await read("../firebase.json"));
+  const rootRule = firebase.hosting.headers.find(rule => rule.source === "/");
+  assert.equal(rootRule.headers.find(header => header.key === "Cache-Control").value,
+    "no-cache, max-age=0, must-revalidate");
+  // Keep existing static-asset caching: the HTML rule is deliberately narrow.
+  assert.ok(firebase.hosting.headers.some(rule =>
+    rule.headers.some(header => header.key === "Cache-Control" && header.value === "public,max-age=3600")));
+  const home = await read("index.html");
+  for (const path of ["home-center.css", "home-center.js"]) {
+    const version = createHash("sha256").update(await readFile(new URL(path, import.meta.url))).digest("hex").slice(0, 16);
+    assert.ok(home.includes(`/${path}?v=gold-${version}"`), `Home version mismatched for ${path}`);
+    assert.ok(!home.includes(`/${path}"`));
+  }
+  assert.match(await read("features.html"), /href="\/" class="brand" aria-label="LG Digital home"/);
 });
