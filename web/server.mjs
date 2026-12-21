@@ -27,6 +27,17 @@ import {
 
 const root = fileURLToPath(new URL(".", import.meta.url));
 const files = {
+  "/home-center.css": ["home-center.css", "text/css; charset=utf-8"],
+  "/home-center.js": ["home-center.js", "text/javascript; charset=utf-8"],
+  "/home-mining.js": ["home-mining.js", "text/javascript; charset=utf-8"],
+  "/assets/home/header.webp": ["assets/home/header.webp", "image/webp"],
+  "/assets/home/logo.webp": ["assets/home/logo.webp", "image/webp"],
+  "/assets/home/hero.webp": ["assets/home/hero.webp", "image/webp"],
+  "/assets/home/cards.webp": ["assets/home/cards.webp", "image/webp"],
+  "/assets/home/card-trading.webp": ["assets/home/card-trading.webp", "image/webp"],
+  "/assets/home/card-mining.webp": ["assets/home/card-mining.webp", "image/webp"],
+  "/assets/home/card-analysis.webp": ["assets/home/card-analysis.webp", "image/webp"],
+  "/assets/home/card-tools.webp": ["assets/home/card-tools.webp", "image/webp"],
   "/": ["index.html", "text/html; charset=utf-8"],
   "/index.html": ["index.html", "text/html; charset=utf-8"],
   "/download": ["download.html", "text/html; charset=utf-8"],
@@ -76,10 +87,6 @@ const files = {
   "/hashcade-privacy.html": ["hashcade-privacy.html", "text/html; charset=utf-8"],
   "/owner": ["owner.html", "text/html; charset=utf-8"],
   "/owner.html": ["owner.html", "text/html; charset=utf-8"],
-  "/command": ["command.html", "text/html; charset=utf-8"],
-  "/command.html": ["command.html", "text/html; charset=utf-8"],
-  "/start": ["command.html", "text/html; charset=utf-8"],
-  "/mobile": ["command.html", "text/html; charset=utf-8"],
   "/app.js": ["app.js", "text/javascript; charset=utf-8"],
   "/firebase-app-check.js": ["firebase-app-check.js", "text/javascript; charset=utf-8"],
   "/firebase-ai-chat.js": ["firebase-ai-chat.js", "text/javascript; charset=utf-8"],
@@ -113,10 +120,8 @@ const files = {
   "/qr.mjs": ["qr.mjs", "text/javascript; charset=utf-8"],
   "/hashcade.js": ["hashcade.js", "text/javascript; charset=utf-8"],
   "/hashcade-engine.mjs": ["hashcade-engine.mjs", "text/javascript; charset=utf-8"],
-  "/command.js": ["command.js", "text/javascript; charset=utf-8"],
   "/styles.css": ["styles.css", "text/css; charset=utf-8"],
   "/hashcade.css": ["hashcade.css", "text/css; charset=utf-8"],
-  "/command.css": ["command.css", "text/css; charset=utf-8"],
   "/favicon.svg": ["favicon.svg", "image/svg+xml; charset=utf-8"],
   "/hashcade-favicon.svg": ["hashcade-favicon.svg", "image/svg+xml; charset=utf-8"],
   "/hashcade-share-card.svg": ["hashcade-share-card.svg", "image/svg+xml; charset=utf-8"],
@@ -608,11 +613,18 @@ export function createApp({
     res.setHeader("X-Frame-Options", "DENY");
     res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
     res.setHeader("Permissions-Policy", "camera=(), microphone=(self), display-capture=(self), geolocation=()");
+    const entryPath = req.url.split("?")[0];
+    const homeRequest = ["/","/index.html"].includes(entryPath);
     res.setHeader(
       "Content-Security-Policy",
-      "default-src 'self'; connect-src 'self' https://raw.githubusercontent.com https://www.bankofcanada.ca https://api.coingecko.com https://api.kraken.com https://api.exchange.coinbase.com https://api.coinbase.com https://api.ndax.io:8443 https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firebaseappcheck.googleapis.com https://content-firebaseappcheck.googleapis.com https://firebasevertexai.googleapis.com https://www.google.com https://www.gstatic.com; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self' https://www.google.com https://www.gstatic.com; img-src 'self' data:; frame-src https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com https://www.google.com; media-src 'self' https: blob:; base-uri 'none'; frame-ancestors 'none'"
+      "default-src 'self'; connect-src 'self' https://raw.githubusercontent.com https://www.bankofcanada.ca https://api.coingecko.com https://api.kraken.com https://api.exchange.coinbase.com https://api.coinbase.com https://api.ndax.io:8443 https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firebaseappcheck.googleapis.com https://content-firebaseappcheck.googleapis.com https://firebasevertexai.googleapis.com https://www.google.com https://www.gstatic.com; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self' https://www.google.com https://www.gstatic.com; img-src 'self' data:" + (homeRequest ? " https://yesmining.io" : "") + "; frame-src https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com https://www.google.com; media-src 'self' https: blob:; base-uri 'none'; frame-ancestors 'none'"
     );
-    if (req.method !== "GET" && req.method !== "POST") {
+    if ((req.method === "GET" || req.method === "HEAD") &&
+        ["/command", "/command.html", "/mobile", "/start"].includes(entryPath)) {
+      res.writeHead(301, { Location: "/" + new URL(req.url, "http://localhost").search });
+      return res.end();
+    }
+    if (req.method !== "GET" && req.method !== "POST" && !(req.method === "HEAD" && homeRequest)) {
       res.writeHead(405, { Allow: "GET, POST" }).end();
       return;
     }

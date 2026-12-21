@@ -178,6 +178,9 @@ import kotlinx.serialization.Serializable
 data object MarketsRoute
 
 @Serializable
+data object MarketDashboardRoute
+
+@Serializable
 data object TradeRoute
 
 @Serializable
@@ -744,6 +747,7 @@ fun LgDigitalAppShell(
 
     val activeTabLabel = when {
         currentDest?.hasRoute(MarketsRoute::class) == true -> "HOME"
+        currentDest?.hasRoute(MarketDashboardRoute::class) == true -> "MARKETS"
         currentDest?.hasRoute(TradeRoute::class) == true -> when (selectedTradeWorkspace) {
             TradeSubWorkspace.ORDER -> "TRADE"
             TradeSubWorkspace.BACKTEST -> "BACKTEST"
@@ -760,7 +764,13 @@ fun LgDigitalAppShell(
     val useRail = widthSizeClass != WindowWidthSizeClass.Compact
     val isWide = widthSizeClass == WindowWidthSizeClass.Expanded
 
+    var homeRevision by remember { mutableStateOf(0) }
     fun navigateToTab(route: Any) {
+        if (route == MarketsRoute) {
+            navController.popBackStack(navController.graph.findStartDestination().id, false)
+            homeRevision++
+            return
+        }
         navController.navigate(route) {
             popUpTo(navController.graph.findStartDestination().id) {
                 saveState = true
@@ -1274,6 +1284,30 @@ fun LgDigitalAppShell(
                         .widthIn(max = 1080.dp)
                 ) {
                     composable<MarketsRoute> {
+                        androidx.compose.runtime.key(homeRevision) {
+                            CommandCenterHome { action ->
+                                when (action) {
+                                    "home" -> navigateToTab(MarketsRoute)
+                                    "membership" -> { showMembershipScreen = true }
+                                    "markets" -> navigateToTab(MarketDashboardRoute)
+                                    "miner" -> navigateToTab(NiceHashRoute)
+                                    "trade" -> {
+                                        selectedTradeWorkspace = TradeSubWorkspace.ORDER
+                                        navigateToTab(TradeRoute)
+                                    }
+                                    else -> {
+                                        selectedLabsTool = when (action) {
+                                            "mining" -> LabsTool.MINING
+                                            "arbitrage" -> LabsTool.ARBITRAGE
+                                            else -> LabsTool.ANALYSIS
+                                        }
+                                        navigateToTab(LabsRoute)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    composable<MarketDashboardRoute> {
                         DashboardScreen(
                             marketsState = marketsState,
                             arbitrageState = arbitrageState,

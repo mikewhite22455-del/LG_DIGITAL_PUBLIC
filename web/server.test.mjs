@@ -469,10 +469,10 @@ test("compliance pages, SEO files, healthz, security headers, and Kraken Pro liv
     assert.equal(affBody.appReleaseStatus, "live");
     const homepage = await (await fetch(base)).text();
     assert.doesNotMatch(homepage, /releases\/download\/v2\.5\.20/);
-    assert.match(homepage, /LIVE ON GOOGLE PLAY/);
+    assert.match(homepage, /View on Google Play/);
     assert.match(homepage, /play\.google\.com\/store\/apps\/details\?id=com\.aistudio\.lgdigital\.kxrmqp/);
     assert.doesNotMatch(homepage, /data-sim-mode="live_exchange"/);
-    assert.ok(homepage.includes(`Android Command · v${affBody.appVersion}`));
+    assert.match(homepage, /LG Digital Command Center/);
     const downloadPage = await (await fetch(`${base}/download`)).text();
     assert.doesNotMatch(downloadPage, /releases\/download\/v2\.5\.20/);
     assert.match(downloadPage, /LIVE ON GOOGLE PLAY/);

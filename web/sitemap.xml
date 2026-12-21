@@ -6,11 +6,6 @@
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://lg-digital.ca/command</loc>
-    <changefreq>daily</changefreq>
-    <priority>0.96</priority>
-  </url>
-  <url>
     <loc>https://lg-digital.ca/download</loc>
     <changefreq>weekly</changefreq>
     <priority>0.95</priority>
