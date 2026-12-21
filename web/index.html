@@ -20,485 +20,85 @@
   <meta name="twitter:image" content="https://lg-digital.ca/assets/og-share-card.png">
   <title>Crypto Paper Trading &amp; ASIC Mining Tools | LG DIGITAL</title>
   <link rel="icon" type="image/png" href="/assets/android/lg_digital_emblem.png">
-  <link rel="stylesheet" href="/styles.css?v=20261218-pages1">
-  <script type="module" src="/app.js?v=20261218-pages1"></script>
-  <script type="module" src="/walkthrough-player.js?v=20261215-public2"></script>
-  <script type="module" src="/affiliates.js?v=20261215-venues3"></script>
   <script type="module" src="/analytics.js"></script>
-  <script type="module" src="/lead-funnel.js?v=20261215-public2"></script>
   <script type="application/ld+json">
   {"@context": "https://schema.org", "@type": "WebSite", "name": "LG Digital", "url": "https://lg-digital.ca/"}
   </script>
-</head>
-<body>
-  <canvas id="circuit-bg" class="circuit-bg" aria-hidden="true"></canvas>
+<link rel="stylesheet" href="/home-center.css">
+<script defer src="/home-center.js"></script>
+<script defer src="/home-mining.js"></script>
+</head><body id="home"><h1 class="home-title">LG Digital Command Center · Crypto paper trading and ASIC mining</h1>
+<div class="shell">
+<div class="desktop-stage desktop-nav" aria-label="LG Digital navigation"><img src="/assets/home/header.webp" alt="LG Digital Command Center navigation design" />
+<a class="hotspot" data-slot="0" href="/" aria-label="Home on LG Digital"></a>
+<a class="hotspot" data-slot="1" href="/trading-desk" aria-label="Trading Desk"></a>
+<a class="hotspot" data-slot="2" href="#mining" aria-label="Mining Lab"></a>
+<a class="hotspot" data-slot="3" href="/trading-desk" aria-label="Arbitrage tools"></a>
+<a class="hotspot" data-slot="4" href="/tools" aria-label="Tools"></a>
+<a class="hotspot" data-slot="5" href="/how-it-works" aria-label="Guides"></a>
+<a class="hotspot" data-slot="6" href="/faq" aria-label="Support"></a></div>
+<button class="menu-toggle" id="menu-trigger" aria-haspopup="dialog" aria-controls="drawer" aria-expanded="false">☰ Full Site Menu</button>
+<header class="mobile-head"><a href="/" aria-label="LG Digital home"><img src="/assets/home/logo.webp" alt="LG Digital coin"></a><div class="mobile-brand"><span>LG</span> DIGITAL<small>COMMAND CENTER</small></div><button class="mobile-menu" id="mobile-menu" aria-label="Open website menu">☰</button></header>
+<div class="desktop-stage desktop-nav" aria-label="LG Digital hero banner"><img src="/assets/home/hero.webp" alt="LG Digital trading intelligence and mining insights hero, Trade Smarter Mine Smarter" />
+<a class="hotspot" data-slot="7" href="https://www.kraken.com/" target="_blank" rel="noopener" aria-label="Kraken Pro website"></a>
+<a class="hotspot" data-slot="8" href="https://www.coinbase.com/advanced-trade" target="_blank" rel="noopener" aria-label="Coinbase Advanced website"></a>
+<a class="hotspot" data-slot="9" href="https://ndax.io/" target="_blank" rel="noopener" aria-label="NDAX Canada website"></a></div>
+<div class="mobile-hero"><img class="mobile-hero-picture" src="/assets/home/hero.webp" alt="LG Digital original coin and mining graphic"><div class="mobile-tag">Trade Smarter. <em>Mine Smarter.</em></div><p class="mobile-sub">Trading Intelligence · Mining Insights</p><nav class="mobile-actions" aria-label="Exchanges"><a href="https://www.kraken.com/">Kraken Pro</a><a href="https://www.coinbase.com/advanced-trade">Coinbase Advanced</a><a href="https://ndax.io/">NDAX Canada</a></nav></div>
+<nav class="desktop-stage desktop-nav" aria-label="Feature shortcuts"><img src="/assets/home/cards.webp" alt="Trading Desk, Mining Lab, Analysis and Tools feature cards" />
+<a class="hotspot" data-slot="10" href="/trading-desk" aria-label="Open Trading Desk"></a>
+<a class="hotspot" data-slot="11" href="#mining" aria-label="Open Mining Lab"></a>
+<a class="hotspot" data-slot="12" href="/trading-desk#volatility-heatmap-panel" aria-label="Market Analysis"></a>
+<a class="hotspot" data-slot="13" href="/tools" aria-label="Tools and resources"></a></nav>
+<nav class="mobile-cards" aria-label="Feature shortcuts"><a href="/trading-desk"><img src="/assets/home/card-trading.webp" alt="Trading Desk card"><span>Trading Desk ↗</span></a><a href="#mining"><img src="/assets/home/card-mining.webp" alt="Mining Lab card"><span>Mining Lab · ROI</span></a><a href="/trading-desk#volatility-heatmap-panel"><img src="/assets/home/card-analysis.webp" alt="Analysis card"><span>Analysis ↗</span></a><a href="/tools"><img src="/assets/home/card-tools.webp" alt="Tools card"><span>Tools ↗</span></a></nav>
 
-  <!-- Live Market Ticker Bar -->
-  <div class="ticker-bar" aria-label="Live cryptocurrency ticker">
-    <div class="ticker-inner">
-      <span class="ticker-pill"><span class="pulse-dot" aria-hidden="true"></span>LIVE SPOT</span>
-      <div id="ticker-track" class="ticker-track">
-        <span class="ticker-loading">Connecting to live spot feeds…</span>
-      </div>
-    </div>
-  </div>
-
-  <!-- Sticky Topbar -->
-  <header class="topbar">
-    <div class="container topbar-inner">
-      <a href="/" class="brand" aria-label="LG Digital home">
-        <img src="/assets/android/lg_digital_emblem.png" alt="LG Digital emblem" width="44" height="44" class="brand-emblem">
-        <span class="brand-text">
-          <strong>LG DIGITAL</strong>
-          <small>ANDROID COMMAND</small>
-        </span>
-      </a>
-
-      <nav class="main-nav" aria-label="Primary navigation">
-        <a href="/" class="active-nav" aria-current="page">Home</a>
-        <a href="/features">App Features</a>
-        <a href="/videos">Video Guides</a>
-        <a href="/trading-desk">Trading Desk</a>
-        <a href="/tools">Free Calculators</a>
-        <a href="/hashrate-lab">Adaptive Miner</a>
-        <a href="/memberships">Memberships</a>
-        <a href="/concierge">1-on-1 Setup</a>
-        <a href="/miner-store">Miner Store</a>
-        <a href="/faq">FAQ</a>
-      </nav>
-
-      <div class="nav-actions">
-        <div class="currency-switch" role="group" aria-label="Display currency">
-          <button type="button" class="curr-btn active" data-currency="USD">USD</button>
-          <button type="button" class="curr-btn" data-currency="CAD">CAD</button>
-        </div>
-
-        <button type="button" id="open-cart-btn" class="cart-btn" aria-label="Open shopping cart">
-          <span>Cart</span>
-          <span id="cart-badge" class="cart-badge">0</span>
-        </button>
-
-        <a href="/download" class="btn btn-gold btn-sm nav-cta">Android availability</a>
-        <a href="/trading-desk" class="btn btn-teal btn-sm nav-cta">Launch Desk</a>
-
-        <button type="button" id="mobile-menu-btn" class="mobile-menu-btn" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="mobile-drawer">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <line x1="3" y1="6" x2="21" y2="6"></line>
-            <line x1="3" y1="12" x2="21" y2="12"></line>
-            <line x1="3" y1="18" x2="21" y2="18"></line>
-          </svg>
-        </button>
-      </div>
-    </div>
-
-    <nav id="mobile-drawer" class="mobile-drawer" aria-label="Mobile navigation" hidden>
-      <a href="/" class="active-nav" aria-current="page">Home</a>
-      <a href="/download">Android availability</a>
-      <a href="/features">App Features</a>
-      <a href="/videos">Short Video Guides</a>
-      <a href="/trading-desk">Trading Desk &amp; Adaptive Agent</a>
-      <a href="/tools">Free Risk, CRA Tax &amp; Fee Calculators</a>
-      <a href="/hashrate-lab">Adaptive Miner · NiceHash Intelligence (CAD/USD)</a>
-      <a href="/memberships">Memberships</a>
-      <a href="/concierge">1-on-1 Paid Setup Calls</a>
-      <a href="/enterprise">White-Label &amp; Team Licensing</a>
-      <a href="/partners">Ecosystem &amp; Partner With Us</a>
-      <a href="/miner-store">ASIC Miner Store</a>
-      <a href="/how-it-works">Full Quick Start Page</a>
-      <a href="/faq">FAQ</a>
-    </nav>
-  </header>
-
-  <main id="top">
-    <!-- Hero Section -->
-    <section class="hero" aria-labelledby="hero-heading">
-      <div class="container hero-grid">
-        <div class="hero-copy-box">
-          <div class="release-pill"><strong>LG DIGITAL · ANDROID COMMAND</strong><span>v2.5.24 · RELEASE CANDIDATE</span></div>
-          <h1 id="hero-heading" class="hero-title-lockup">
-            <img src="/assets/app/img_user_lg_coin.png" alt="LG Digital Gold & Turquoise Coin" width="96" height="96">
-            <span>LG DIGITAL</span>
-          </h1>
-          <p class="hero-tagline">Trade smarter. <span class="text-gradient">Mine smarter.</span></p>
-          <p class="hero-lead">
-            Meet your Android command center. <strong>Adaptive Agent</strong> runs paper-first trading autopilot with Exit-Only drawdown locks and Gemini briefings, while <strong>Adaptive Miner</strong> delivers NiceHash-powered mining intelligence, Strategy Lab, pools &amp; ASICs.
-          </p>
-          <div class="hero-actions">
-            <a href="/download" class="btn btn-gold btn-lg">Android availability</a>
-            <a href="/trading-desk" class="btn btn-teal btn-lg">Open Paper Desk</a>
-            <a href="/hashrate-lab" class="btn btn-ghost btn-lg">Open Adaptive Miner</a>
-          </div>
-          <div class="hero-metrics">
-            <div class="hero-stat">
-              <strong>3 Exchange Targets</strong>
-              <span>Kraken Pro · Coinbase Advanced · Ndax</span>
-            </div>
-            <div class="hero-stat">
-              <strong>Paper First</strong>
-              <span>Risk-Free Sandbox Mode Built In</span>
-            </div>
-            <div class="hero-stat">
-              <strong>AES-256 Vault</strong>
-              <span>Optional Read-Only Account Access</span>
-            </div>
-            <div class="hero-stat">
-              <strong>CA / US Ship</strong>
-              <span>Insured ASIC Hardware Dispatch</span>
-            </div>
-          </div>
-        </div>
-
-        <figure class="hero-visual hero-robot-figure">
-          <img
-            class="hero-robot-art"
-            src="/assets/brand-art/command-portrait.webp"
-            alt="Gold and turquoise LG Digital robotic portrait"
-            width="1024"
-            height="1024"
-            fetchpriority="high"
-          >
-          <figcaption class="hero-art-badge">
-            <img src="/assets/android/lg_digital_emblem.png" alt="LG Digital emblem" width="52" height="52" class="brand-emblem">
-            <div>
-              <strong>Built for your next perspective.</strong>
-              <span>LG DIGITAL Android Command · v2.5.24 release candidate</span>
-            </div>
-          </figcaption>
-        </figure>
-      </div>
-    </section>
-
-    <!-- Focused Directory: Open Each Destination on Its Own Dedicated Page -->
-    <section class="section section-alt home-directory-section" aria-labelledby="home-directory-heading">
-      <div class="container">
-        <div class="section-header">
-          <p class="eyebrow">CHOOSE YOUR WORKSPACE · DEDICATED PAGES</p>
-          <h2 id="home-directory-heading">Explore LG Digital</h2>
-          <p class="section-sub">Select any section below or from the top menu to open it on its own clean, dedicated page.</p>
-        </div>
-
-        <div class="home-directory-grid">
-          <a href="/download" class="home-dir-card home-dir-card-gold">
-            <div class="home-dir-head">
-              <span class="eyebrow">ANDROID COMMAND · v2.5.24</span>
-              <span class="venue-pill">INSTALLER PENDING</span>
-            </div>
-            <h3>Android Availability &amp; Screenshots</h3>
-            <p>View release candidate 2.5.24 status, Paper Mode highlights, and full-size Android app previews.</p>
-            <span class="home-dir-link">Open Android Page &rarr;</span>
-          </a>
-
-          <a href="/trading-desk" class="home-dir-card home-dir-card-teal">
-            <div class="home-dir-head">
-              <span class="eyebrow">ADAPTIVE AGENT · PAPER MODE</span>
-              <span class="venue-pill live">INTERACTIVE</span>
-            </div>
-            <h3>Paper Trading Desk &amp; Risk Analytics</h3>
-            <p>Practice with simulated funds, Historic Replay, RSI (14) chart, 30D Volatility Heatmap, Price Alerts &amp; Web AI Chat.</p>
-            <span class="home-dir-link">Open Trading Desk &rarr;</span>
-          </a>
-
-          <a href="/hashrate-lab" class="home-dir-card home-dir-card-gold">
-            <div class="home-dir-head">
-              <span class="eyebrow">ADAPTIVE MINER · CAD / USD</span>
-              <span class="venue-pill">NICEHASH</span>
-            </div>
-            <h3>Adaptive Miner &amp; Hashrate Lab</h3>
-            <p>Compare physical ASICs vs NiceHash rentals, scan ViaBTC &amp; 2Miners pools, and inspect 47 ASIC ROI profiles.</p>
-            <span class="home-dir-link">Open Adaptive Miner &rarr;</span>
-          </a>
-
-          <a href="/features" class="home-dir-card">
-            <div class="home-dir-head">
-              <span class="eyebrow">PLATFORM OVERVIEW</span>
-            </div>
-            <h3>App Features &amp; Gemini Briefings</h3>
-            <p>Explore Exit-Only risk shields, AI Market Advisor briefings, one-click rebalancer, and hardware visuals.</p>
-            <span class="home-dir-link">Open App Features &rarr;</span>
-          </a>
-
-          <a href="/videos" class="home-dir-card">
-            <div class="home-dir-head">
-              <span class="eyebrow">LEARN IN 3 MINUTES</span>
-            </div>
-            <h3>Short Video Guides &amp; Partners</h3>
-            <p>Watch 8 short interactive walkthroughs covering Paper Mode, CSV tax exports, NiceHash, and pool setups.</p>
-            <span class="home-dir-link">Open Video Guides &rarr;</span>
-          </a>
-
-          <a href="/tools" class="home-dir-card">
-            <div class="home-dir-head">
-              <span class="eyebrow">FREE QUANT UTILITIES</span>
-            </div>
-            <h3>Free Crypto &amp; CRA Tax Calculators</h3>
-            <p>Position sizing, risk/reward, Canadian CRA capital gains estimates, and exchange fee comparisons.</p>
-            <span class="home-dir-link">Open Calculators &rarr;</span>
-          </a>
-
-          <a href="/memberships" class="home-dir-card">
-            <div class="home-dir-head">
-              <span class="eyebrow">PRO &amp; ELITE ACCESS</span>
-            </div>
-            <h3>Memberships &amp; Founder Pass</h3>
-            <p>Compare annual and monthly plans for Android and desktop with card or BTC/USDC checkout.</p>
-            <span class="home-dir-link">Open Memberships &rarr;</span>
-          </a>
-
-          <a href="/concierge" class="home-dir-card">
-            <div class="home-dir-head">
-              <span class="eyebrow">LIVE SCREEN-SHARE</span>
-            </div>
-            <h3>1-on-1 Setup Calls</h3>
-            <p>Book private non-custodial onboarding for API keys, risk controls, CSV exports, or 240V ASIC planning.</p>
-            <span class="home-dir-link">Open 1-on-1 Setup &rarr;</span>
-          </a>
-
-          <a href="/miner-store" class="home-dir-card">
-            <div class="home-dir-head">
-              <span class="eyebrow">CA / US FULFILLMENT</span>
-            </div>
-            <h3>ASIC Miner Hardware Store</h3>
-            <p>Browse verified Bitmain, IceRiver, and silent home miners with live kWh profitability and crypto QR settlement.</p>
-            <span class="home-dir-link">Open Miner Store &rarr;</span>
-          </a>
-
-          <a href="/faq" class="home-dir-card">
-            <div class="home-dir-head">
-              <span class="eyebrow">QUESTIONS &amp; CHECKLIST</span>
-            </div>
-            <h3>FAQ &amp; Free Risk Checklist</h3>
-            <p>Plain-English answers on Paper Mode, RSI/Volatility telemetry, crypto checkout, and the Paper-to-Live checklist.</p>
-            <span class="home-dir-link">Open FAQ &rarr;</span>
-          </a>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <!-- Site Footer -->
-  <footer class="site-footer">
-    <div class="container">
-      <div class="footer-grid">
-        <div class="footer-brand">
-          <a href="/" class="brand">
-            <img src="/assets/android/lg_digital_emblem.png" alt="LG Digital emblem" width="40" height="40" class="brand-emblem">
-            <span class="brand-text">
-              <strong>LG DIGITAL</strong>
-              <small>YOUR MARKETS. YOUR CONTROL.</small>
-            </span>
-          </a>
-          <p>Quantitative crypto analytics, risk telemetry, paper &amp; live execution desk, and verified ASIC hardware for Canadian and North American operators.</p>
-          <div class="social-row">
-            <a href="mailto:lyle.gough@lg-digital.ca">lyle.gough@lg-digital.ca</a>
-            <a href="/trading-desk">Paper Desk</a>
-            <a href="/miner-store">Hardware Catalog</a>
-          </div>
-        </div>
-
-        <div class="footer-col">
-          <h4>Platform</h4>
-          <a href="/download">Android Availability</a>
-          <a href="/features">App Features</a>
-          <a href="/trading-desk">Portfolio &amp; RSI Chart</a>
-          <a href="/trading-desk#volatility-heatmap-panel">30D Volatility Heatmap</a>
-          <a href="/trading-desk#price-alerts-panel">Price Alerts</a>
-        </div>
-
-        <div class="footer-col">
-          <h4>Miner Store</h4>
-          <a href="/miner-store?cat=sha256">Bitcoin SHA-256</a>
-          <a href="/miner-store?cat=kheavyhash">Kaspa kHeavyHash</a>
-          <a href="/miner-store?cat=scrypt">Scrypt LTC / DOGE</a>
-          <a href="/miner-store?cat=home">Home / Silent Miners</a>
-        </div>
-
-        <div class="footer-col">
-          <h4>Account &amp; Support</h4>
-          <a href="/videos">Short Video Guides</a>
-          <a href="/how-it-works">Full Quick Start Guide</a>
-          <a href="/tools">Free Crypto Calculators</a>
-          <a href="/hashrate-lab">NiceHash Mining Profit Optimizing Toolkit</a>
-          <a href="/links">Official Bio Links Hub</a>
-          <a href="/memberships">Pro &amp; Elite Plans</a>
-          <a href="/concierge">1-on-1 Setup Calls</a>
-          <a href="/enterprise">White-Label &amp; Teams</a>
-          <a href="/partners">Partner With Us</a>
-          <a href="/faq">FAQ &amp; Risk Checklist</a>
-          <a href="/owner">Owner Analytics</a>
-          <a href="/privacy">Privacy Policy</a>
-          <a href="/terms">Terms &amp; Risk</a>
-          <a href="/delete-account">Delete Account</a>
-          <a href="mailto:lyle.gough@lg-digital.ca">Order Desk Email</a>
-        </div>
-      </div>
-
-      <div class="footer-bottom">
-        <span>&copy; LG Digital (Operated by Seal It Inc.) · lg-digital.ca · Android release candidate 2.5.24 · Google Play approval pending</span>
-        <span>Not investment advice. Market data and mining estimates are informational and subject to network conditions.</span>
-      </div>
-    </div>
-  </footer>
-
-  <!-- Shopping Cart Drawer -->
-  <div id="cart-backdrop" class="drawer-backdrop" hidden></div>
-  <aside id="cart-drawer" class="cart-drawer" aria-label="Shopping cart" hidden>
-    <div class="drawer-header">
-      <div>
-        <p class="eyebrow">LG DIGITAL STORE</p>
-        <h3>Your Cart</h3>
-      </div>
-      <button type="button" id="close-cart-btn" class="icon-close" aria-label="Close cart">&times;</button>
-    </div>
-
-    <div id="cart-items" class="cart-items"></div>
-
-    <div class="cart-footer">
-      <div id="shipping-row" class="shipping-selector" hidden>
-        <label for="shipping-region">Hardware Shipping Region</label>
-        <select id="shipping-region">
-          <option value="canada">Canada Insured Courier ($39+)</option>
-          <option value="us">USA Insured Courier ($65+)</option>
-          <option value="pickup">Canadian Warehouse Pickup ($0)</option>
-        </select>
-        <p id="free-ship-note" class="ship-note" hidden></p>
-      </div>
-
-      <div class="totals-box">
-        <div class="total-line"><span>Subtotal</span><strong id="cart-subtotal">$0.00</strong></div>
-        <div class="total-line"><span>Shipping</span><strong id="cart-shipping">$0.00</strong></div>
-        <div class="total-line grand"><span>Total</span><strong id="cart-total">$0.00</strong></div>
-      </div>
-
-      <div class="cart-cta-stack">
-        <button type="button" id="proceed-checkout-btn" class="btn btn-teal btn-block" disabled>Proceed to Checkout</button>
-        <button type="button" id="proceed-crypto-btn" class="btn btn-gold btn-block" hidden>Pay with Crypto (BTC / USDC QR)</button>
-      </div>
-    </div>
-  </aside>
-
-  <!-- Checkout Modal -->
-  <div id="checkout-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="checkout-modal-title" hidden>
-    <div class="modal-card">
-      <div class="modal-header">
-        <div>
-          <p class="eyebrow">VERIFIED ORDER CHECKOUT</p>
-          <h3 id="checkout-modal-title">Complete Your Order</h3>
-        </div>
-        <button type="button" id="close-checkout-btn" class="icon-close" aria-label="Close checkout">&times;</button>
-      </div>
-
-      <div id="checkout-form-wrap">
-        <div id="checkout-summary-pill" class="checkout-summary-pill">0 item(s) · Total $0.00</div>
-        <form id="checkout-form" class="checkout-form">
-          <p id="checkout-error" class="error" role="alert" hidden></p>
-
-          <div class="form-row-2">
-            <div>
-              <label for="cust-name">Full Name</label>
-              <input id="cust-name" type="text" required placeholder="Alex Rivera">
-            </div>
-            <div>
-              <label for="cust-email">Receipt &amp; Member Email</label>
-              <input id="cust-email" type="email" required placeholder="you@domain.com">
-            </div>
-          </div>
-
-          <div id="hardware-address-fields" hidden>
-            <label for="cust-address">Shipping Address (Canada / USA)</label>
-            <input id="cust-address" type="text" placeholder="Street, City, Province/State, Postal Code">
-          </div>
-
-          <label for="payment-rail">Payment Method</label>
-          <select id="payment-rail">
-            <option value="stripe">Card / Apple Pay / Google Pay (Stripe)</option>
-            <option value="crypto">Crypto QR Settlement (BTC / USDC)</option>
-            <option value="etransfer">Canadian Interac e-Transfer / Wire Invoice</option>
-          </select>
-
-          <div id="crypto-pay-panel" class="crypto-pay-panel" hidden>
-            <div class="crypto-pay-head">
-              <div>
-                <span class="crypto-pay-kicker">LIVE CRYPTO SETTLEMENT QUOTE</span>
-                <small id="crypto-rate-note">Calculating live rate…</small>
-              </div>
-              <div class="crypto-asset-switch" role="group" aria-label="Select cryptocurrency">
-                <button type="button" class="crypto-asset-btn active" data-crypto-asset="BTC" aria-pressed="true">BTC</button>
-                <button type="button" class="crypto-asset-btn" data-crypto-asset="USDC" aria-pressed="false">USDC</button>
-              </div>
-            </div>
-
-            <div class="crypto-qr-layout">
-              <div class="crypto-qr-card">
-                <div id="crypto-qr-box" class="crypto-qr-box"></div>
-                <span id="crypto-countdown" class="crypto-countdown">Rate lock: 15:00</span>
-              </div>
-
-              <div class="crypto-qr-details">
-                <div class="crypto-due-block">
-                  <span>EXACT AMOUNT DUE</span>
-                  <strong id="crypto-amount-due">—</strong>
-                  <small id="crypto-usd-equiv">—</small>
-                </div>
-
-                <div class="crypto-meta-line">
-                  <span>Network</span>
-                  <strong id="crypto-network">—</strong>
-                </div>
-
-                <div class="crypto-addr-block">
-                  <span>SETTLEMENT ADDRESS</span>
-                  <code id="crypto-address">—</code>
-                </div>
-
-                <div class="crypto-qr-actions">
-                  <button type="button" id="copy-crypto-amount-btn" class="btn btn-outline btn-xs">Copy Amount</button>
-                  <button type="button" id="copy-crypto-addr-btn" class="btn btn-outline btn-xs">Copy Address</button>
-                  <a id="crypto-wallet-uri-link" href="#" class="btn btn-ghost btn-xs">Open Wallet</a>
-                  <button type="button" id="crypto-refresh-rate-btn" class="btn btn-ghost btn-xs">Refresh Rate</button>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <label for="cust-notes">Order Notes (Optional)</label>
-          <textarea id="cust-notes" placeholder="Pool config, voltage preference, or delivery instructions…"></textarea>
-
-          <button type="submit" id="checkout-submit-btn" class="btn btn-teal btn-block">Generate Verified Order &amp; Payment Link</button>
-        </form>
-      </div>
-
-      <div id="checkout-confirmation" class="checkout-confirmation" hidden>
-        <span class="confirm-badge">ORDER REFERENCE CREATED</span>
-        <h4 id="confirm-ref">LGD-000000</h4>
-        <p id="confirm-copy"></p>
-
-        <div id="confirm-crypto-box" class="confirm-crypto-box" hidden>
-          <div id="confirm-crypto-qr" class="crypto-qr-box"></div>
-          <div class="confirm-crypto-info">
-            <strong id="confirm-crypto-amount">—</strong>
-            <small id="confirm-crypto-network">—</small>
-            <code id="confirm-crypto-addr">—</code>
-            <div class="crypto-qr-actions">
-              <button type="button" id="confirm-copy-amount-btn" class="btn btn-outline btn-xs">Copy Amount</button>
-              <button type="button" id="confirm-copy-addr-btn" class="btn btn-outline btn-xs">Copy Address</button>
-              <a id="confirm-wallet-uri-link" href="#" class="btn btn-ghost btn-xs">Open Wallet</a>
-            </div>
-          </div>
-        </div>
-
-        <pre id="confirm-receipt" class="receipt-box"></pre>
-
-        <div class="confirm-actions">
-          <a id="confirm-stripe-link" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-teal btn-sm" hidden>Pay Now via Stripe</a>
-          <a id="confirm-mailto-link" href="#" class="btn btn-gold btn-sm">Email Order to LG Digital</a>
-          <button type="button" id="download-receipt-btn" class="btn btn-ghost btn-sm">Download Receipt (.txt)</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Toast Notifications -->
-  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
-  <div id="toast-stack" class="toast-stack" aria-live="polite"></div>
-</body>
-</html>
+<section class="panel" id="mining" hidden>
+<button id="hideLab">Close ×</button><small data-slot="14">MINING LAB &nbsp; / &nbsp; CAD</small>
+<h2>Compare hydro costs and ROI</h2>
+<p>Illustrative estimates only. Replace the sample costs and daily revenue with your own figures. Changing the model resets both amounts.</p>
+<div class="fields">
+<div id="photo"></div>
+<label>ASIC model<select id="model"></select></label>
+<label><span id="watts"></span><input id="units" type="number" min="1" max="10000" value="1" aria-label="Number of miners">Number of miners</label>
+<label>Hardware cost per miner (CAD)<input id="cost" type="number" min=".01" step="any"></label>
+<label>Gross per miner per day (CAD)<input id="gross" type="number" min="0" step="any"></label>
+<label>Site A · CAD/kWh<input id="hydro" type="number" value="0.12" min="0" step="any"></label>
+<label>Site B · CAD/kWh<input id="other" type="number" value="0" min="0" step="any"></label>
+</div>
+<div id="output" aria-live="polite"></div>
+<p>Sample inputs use LG Digital catalog benchmarks at 1.38 CAD per USD. Assumes continuous operation and constant revenue. Year 1 ROI deducts hardware cost from 365 days of earnings after power, then divides by hardware cost. Payback uses the same daily earnings. Excludes fees, downtime, cooling, tax and resale value.</p>
+<a id="shop" href="/miner-store">Open Miner Store ↗</a> &nbsp; &nbsp; <a href="/hashrate-lab#hl-asics">Fleet calculator ↗</a>
+</section>
+<section class="panels" aria-label="Simulated Adaptive Agent and public market overview">
+  <article class="panel"><div class="panel-header"><div><h2>Adaptive Agent Sandbox <span class="pill"><span class="dot"></span>LIVE SIM</span></h2><p class="subtitle">Interactive candlestick &amp; RSI(14) guard simulator</p></div></div>
+  <div class="sim-body"><div class="sim-controls"><label>Exchange (Sim)<select id="ex"><option>NDAX (CAD)</option><option>Kraken (CAD)</option><option>Coinbase (CAD)</option></select></label><label>Pair<select id="pair"><option value="BTC">BTC/CAD</option><option value="ETH">ETH/CAD</option><option value="ZEC">ZEC/CAD</option></select></label><label>Timeframe<select id="tf"><option value="15">15 min</option><option value="60">1 hour</option><option value="240">4 hours</option></select></label><button class="run" id="run">▶ Run Simulation</button><button id="reset">↻ Reset</button></div>
+  <div class="charts"><div class="chart-toolbar"><strong id="pair-label">BTC/CAD</strong><span class="sim-badge">SIMULATED</span><span id="fake-price">—</span></div><canvas id="chart" class="chart-canvas" role="img" aria-label="Synthetic candlestick and RSI chart"></canvas><div class="chart-foot"><span id="sim-status">Synthetic candles — no orders</span><span id="rsi-readout">RSI(14): —</span></div></div></div></article>
+  <article class="panel"><div class="panel-header"><div><h2>▥ Live Market Overview</h2><p class="subtitle">Public spot snapshots in CAD · not trade quotes</p></div><button class="refresh" id="refresh" title="Request fresh public quotes">↻ Refresh</button></div>
+  <div class="market-area"><div class="coin" data-coin="bitcoin"><div class="coin-title"><span class="coin-icon">₿</span>BTC / CAD</div><output class="price">—</output><span class="change">Awaiting quote</span><svg class="spark" viewBox="0 0 180 70" preserveAspectRatio="none" aria-label="7 day market sparkline"><path d="" stroke="#42D9D5" stroke-width="3" fill="none"/></svg></div>
+  <div class="coin" data-coin="ethereum"><div class="coin-title"><span class="coin-icon">◆</span>ETH / CAD</div><output class="price">—</output><span class="change">Awaiting quote</span><svg class="spark" viewBox="0 0 180 70" preserveAspectRatio="none"><path d="" stroke="#42D9D5" stroke-width="3" fill="none"/></svg></div>
+  <div class="coin" data-coin="zcash"><div class="coin-title"><span class="coin-icon">ⓩ</span>ZEC / CAD</div><output class="price">—</output><span class="change">Awaiting quote</span><svg class="spark" viewBox="0 0 180 70" preserveAspectRatio="none"><path d="" stroke="#42D9D5" stroke-width="3" fill="none"/></svg></div></div>
+  <div class="market-footer"><span id="market-status" role="status">Requesting public market data…</span><span>Source: <a href="https://www.coingecko.com/" target="_blank" rel="noopener" data-slot="15">CoinGecko ↗</a></span></div>
+  </article></section>
+<p class="notice"><strong>PAPER SIMULATION.</strong> The simulator uses synthetic candles and cannot connect to exchange accounts or place orders. Real public price quotes may be delayed or unavailable.</p></div>
+<div id="drawer" class="drawer" role="dialog" aria-modal="true" aria-label="LG Digital existing website menu"><div class="drawer-shade" data-close="1"></div><div class="drawer-panel"><div class="drawer-head"><strong>LG DIGITAL · FULL SITE MENU</strong><button data-close="1">✕</button></div><p>All original site pages remain available.</p><nav class="drawer-links" id="menu-links"><a href="/">Home</a>
+<a href="/trading-desk">Trading Desk</a>
+<a href="#mining">Mining Lab</a>
+<a href="/trading-desk#volatility-heatmap-panel">Market Analysis</a>
+<a href="/trading-desk">Arbitrage</a>
+<a href="/tools">Tools &amp; Calculators</a>
+<a href="/features">App Features</a>
+<a href="/videos">Video Guides</a>
+<a href="/memberships">Memberships</a>
+<a href="/concierge">1-on-1 Setup</a>
+<a href="/miner-store">Miner Store</a>
+<a href="/enterprise">Enterprise &amp; Teams</a>
+<a href="/partners">Partners</a>
+<a href="/how-it-works">Quick Start</a>
+<a href="/faq">FAQ &amp; Support</a>
+<a href="/download">Android Availability</a>
+<a href="/privacy">Privacy</a>
+<a href="/terms">Terms &amp; Risks</a>
+<a href="/delete-account">Delete Account</a>
+<a href="/hashrate-lab#hl-asics">Mining fleet ROI</a>
+<a href="/links">Official links</a>
+<a href="/share">Share LG Digital</a></nav></div></div>
+</body></html>
