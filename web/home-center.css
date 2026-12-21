@@ -27,13 +27,6 @@
 #mining p{color:#a5c7c4;font-size:14px;line-height:1.55}
 @media(max-width:680px){#mining .fields,#output{grid-template-columns:1fr}#photo{grid-row:auto}#photo img{max-width:145px}}
 
-#home [data-slot="0"]{left:45.9%;top:12%;width:6.4%;height:76%}
-#home [data-slot="1"]{left:52.3%;top:8%;width:8.5%;height:83%}
-#home [data-slot="2"]{left:60.8%;top:8%;width:8.1%;height:83%}
-#home [data-slot="3"]{left:68.9%;top:8%;width:7.2%;height:83%}
-#home [data-slot="4"]{left:76.1%;top:8%;width:6.5%;height:83%}
-#home [data-slot="5"]{left:82.6%;top:8%;width:7%;height:83%}
-#home [data-slot="6"]{left:89.6%;top:8%;width:7%;height:83%}
 #home [data-slot="7"]{left:40.7%;top:72%;width:14%;height:22%}
 #home [data-slot="8"]{left:55.2%;top:72%;width:17.8%;height:22%}
 #home [data-slot="9"]{left:73.1%;top:72%;width:15.3%;height:22%}
@@ -169,4 +162,18 @@ body {
 .desktop-stage[aria-label="LG Digital hero banner"]{border-radius:12px}
 .lg-mobile-coin-frame::after,.desktop-stage[aria-label="LG Digital hero banner"]::after{
  content:"";position:absolute;inset:0;z-index:2;pointer-events:none;border:3px solid #edc56a;border-radius:12px;
+}
+
+@font-face{font-family:"Chakra Petch";src:url("/assets/android/chakra_petch.ttf") format("truetype");font-display:swap}
+.home-desktop-topbar{display:none}
+@media(min-width:801px){
+  .home-desktop-topbar{display:block;position:sticky;top:0;z-index:40;background:rgba(2,10,13,.88);backdrop-filter:blur(14px);border-bottom:1px solid rgba(66,217,213,.55)}
+  .home-desktop-topbar-inner{display:flex;align-items:center;gap:clamp(14px,4vw,48px);width:min(1240px,100%);margin:0 auto;padding:0 24px;min-height:56px}
+  .home-desktop-emblem{display:inline-flex;align-items:center;flex:none}
+  .home-desktop-emblem img{object-fit:contain}
+  .home-desktop-links{display:flex;align-items:center;gap:clamp(8px,1.4vw,24px);color:#c7d5d3;font:500 13px/1.2 "Chakra Petch","Segoe UI",system-ui,sans-serif;white-space:nowrap}
+  .home-desktop-links a{display:inline-flex;align-items:center;min-height:36px;padding:0 4px;border-bottom:2px solid transparent}
+  .home-desktop-links a[aria-current="page"]{color:#ffda7b;border-bottom-color:#42d9d5}
+  .home-desktop-links a:hover,.home-desktop-links a:focus-visible{color:#ffda7b}
+  #mining{scroll-margin-top:max(68px,var(--lab-offset,12px))}
 }

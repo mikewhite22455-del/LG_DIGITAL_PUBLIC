@@ -103,3 +103,18 @@ test("clean Home HTML revalidates and loads content-versioned artwork resources"
   }
   assert.match(await read("features.html"), /href="\/" class="brand" aria-label="LG Digital home"/);
 });
+
+test("Home uses the compact seven-link desktop row without replacing mobile or the coin hero", async () => {
+  const home = await read("index.html");
+  const desktop = home.match(/<nav class="home-desktop-links" aria-label="Desktop primary navigation">([\s\S]*?)<\/nav>/)[1];
+  assert.deepEqual([...desktop.matchAll(/<a href="([^"]+)"[^>]*>([^<]+)<\/a>/g)]
+    .map(([, href, label]) => [label, href]), [
+    ["Home", "/"], ["Trading Desk", "/trading-desk"], ["Mining Lab", "#mining"],
+    ["Arbitrage", "/trading-desk"], ["Tools", "/tools"], ["Guides", "/how-it-works"], ["Support", "/faq"]
+  ]);
+  assert.match(desktop, /href="\/" aria-current="page"/);
+  assert.doesNotMatch(home, /\/assets\/home\/header\.webp/);
+  assert.match(home, /class="mobile-head"/);
+  assert.match(home, /aria-label="LG Digital hero banner"/);
+  assert.match(home, /class="ticker-bar"/);
+});
