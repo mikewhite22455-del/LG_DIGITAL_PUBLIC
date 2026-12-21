@@ -610,18 +610,23 @@ export function createApp({
       "Content-Security-Policy",
       "default-src 'self'; connect-src 'self' https://raw.githubusercontent.com https://www.bankofcanada.ca https://api.coingecko.com https://api.kraken.com https://api.exchange.coinbase.com https://api.coinbase.com https://api.ndax.io:8443 https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firebaseappcheck.googleapis.com https://content-firebaseappcheck.googleapis.com https://firebasevertexai.googleapis.com https://www.google.com https://www.gstatic.com; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self' https://www.google.com https://www.gstatic.com; img-src 'self' data:; frame-src https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com https://www.google.com; media-src 'self' https: blob:; base-uri 'none'; frame-ancestors 'none'"
     );
-    if (req.method !== "GET" && req.method !== "POST") {
-      res.writeHead(405, { Allow: "GET, POST" }).end();
-      return;
-    }
     const urlObj = new URL(req.url, "http://localhost");
     const path = urlObj.pathname;
     if (req.method === "GET" || req.method === "HEAD") {
-      const target = path === "/membership" ? "/memberships" : path === "/app-info" ? "/features" : null;
+      const target = ["/membership", "/membership.html"].includes(path) ? "/memberships"
+        : ["/app-info", "/app-info.html"].includes(path) ? "/features"
+        : ["/store", "/store/", "/store/index", "/store/index.html"].includes(path) ? "/miner-store" : null;
       if (target) {
         res.writeHead(301, { Location: target + urlObj.search });
         return res.end();
       }
+    }
+
+    const publicHead = req.method === "HEAD" && Object.hasOwn(files, path) &&
+      (files[path][0].endsWith(".html") || path === "/robots.txt" || path === "/sitemap.xml");
+    if (req.method !== "GET" && req.method !== "POST" && !publicHead) {
+      res.writeHead(405, { Allow: "GET, POST" }).end();
+      return;
     }
 
     const clientIp = String(req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "unknown").split(",")[0].trim();
