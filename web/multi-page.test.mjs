@@ -150,12 +150,13 @@ test("desktop Home left-aligns seven links with App Features text-link styling",
   assert.doesNotMatch(css, /\.home-desktop-links a\{[^}]*border:/);
 });
 
-test("desktop Home footer matches the Trading Desk footer without including its trading controls", async () => {
+test("Home footer matches the Trading Desk footer without including its trading controls", async () => {
   const extract = text => text.match(/<footer class="site-footer[^"]*">[\s\S]*?<\/footer>/)[0];
   const home = extract(await read("index.html")).replace('class="site-footer home-desktop-footer"', 'class="site-footer"');
   assert.equal(home.replace(/\s+/g, " "), extract(await read("trading-desk.html")).replace(/\s+/g, " "));
   const css = await read("home-center.css");
-  assert.match(css, /\.home-desktop-footer\{display:none\}\s*@media\(min-width:801px\)/);
+  assert.doesNotMatch(css, /\.home-desktop-footer\{display:none\}/);
+  assert.match(css, /@media\(max-width:800px\)\{\s*\.home-desktop-footer\{padding:27px 0 20px\}/);
 });
 
 test("desktop Home feature cards are four individually clipped links on the shared page background", async () => {

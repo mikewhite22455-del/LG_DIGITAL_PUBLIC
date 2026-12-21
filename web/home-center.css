@@ -214,8 +214,6 @@ body {
 
 /* Trade Desk’s shared footer, scoped so Home’s other components stay intact. */
 @font-face{font-family:"DM Sans";src:url("/assets/android/dm_sans.ttf") format("truetype");font-display:swap}
-.home-desktop-footer{display:none}
-@media(min-width:801px){
 .home-desktop-footer{
  --border:rgba(66,217,213,.55);--panel:rgba(1,9,14,.95);--ink:#f4dd9a;
  --ink-muted:#c7d5d3;--ink-dim:#8eafba;--gold-bright:#ffda7b;
@@ -271,8 +269,20 @@ body {
 .home-desktop-footer .brand-text{display:flex;flex-direction:column;line-height:1.1}
 .home-desktop-footer .brand-text strong{font-family:"Orbitron","Archivo Black","Chakra Petch",system-ui,sans-serif;font-weight:600;font-size:1.05rem;letter-spacing:.08em;color:#ffda7b;text-shadow:0 1px 4px rgba(0,0,0,.75)}
 .home-desktop-footer .brand-text small{font-family:"DM Mono",ui-monospace,SFMono-Regular,monospace;font-weight:400;font-size:.6875rem;letter-spacing:.22em;color:#c7d5d3;margin-top:2px}
-}
 @media(min-width:801px) and (max-width:1040px){.home-desktop-footer .footer-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:800px){
+  .home-desktop-footer{padding:27px 0 20px}
+  .home-desktop-footer .container{padding-inline:clamp(13px,4.6vw,26px)}
+  .home-desktop-footer .footer-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:19px 13px;padding-bottom:22px}
+  .home-desktop-footer .footer-brand{grid-column:1/-1}
+  .home-desktop-footer .footer-brand p{max-width:100%;margin:10px 0 12px}
+  .home-desktop-footer .footer-col{line-height:1.35;gap:0;min-width:0}
+  .home-desktop-footer .footer-col h4{margin:0 0 4px}
+  .home-desktop-footer .footer-col a{padding:7px 0;overflow-wrap:anywhere}
+  .home-desktop-footer .footer-col:last-child{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:13px}
+  .home-desktop-footer .footer-col:last-child h4{grid-column:1/-1}
+  .home-desktop-footer .footer-bottom{padding-top:13px;gap:7px;line-height:1.4}
+}
 
 /* Match the other pages’ two turquoise header rules on compact screens. */
 @media(max-width:800px){
