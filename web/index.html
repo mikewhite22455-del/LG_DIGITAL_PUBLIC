@@ -29,6 +29,43 @@
 <script defer src="/home-mining.js"></script>
   <script type="module" src="/walkthrough-player.js?v=20261215-public2"></script>
   <script type="module" src="/affiliates.js?v=20261215-venues3"></script>
+<style id="isolated-welcome-preview">
+.welcome-outer{width:var(--desktop-home-rail,calc(100% - 20px));margin-inline:auto}
+.welcome-hero{display:block;overflow:hidden;border:2px solid #42d9d5;border-radius:12px;text-decoration:none;color:#e9f7f7;background:#041017;box-shadow:0 0 18px #42d9d525}
+.welcome-hero:focus-visible{outline:3px solid #ffdb77;outline-offset:4px}
+.welcome-hero:hover .welcome-cta{background:#ffe7a3;border-color:#fff3bc;box-shadow:0 0 13px #eac16459}
+.welcome-desktop-art{position:relative;padding-bottom:8px;background:#041017}
+.welcome-desktop-art img{display:block;width:100%;height:auto}
+.welcome-board{position:relative}
+.welcome-venue-overlay{position:absolute;inset:0 2px auto;top:2px;aspect-ratio:1672/340;pointer-events:none}
+.welcome-venue-overlay .welcome-exchange{pointer-events:auto;border-radius:10px}
+.welcome-venue-overlay .welcome-exchange:hover,.welcome-venue-overlay .welcome-exchange:focus-visible{outline:2px solid #f9d980;outline-offset:-1px}
+.welcome-hero{border:none;box-shadow:inset 0 0 0 2px #42d9d5,0 0 18px #42d9d525}
+.welcome-venue-overlay{inset:0 0 auto;top:0}
+.welcome-rail{box-shadow:inset 2px -2px 0 #42d9d5,inset -2px 0 0 #42d9d5}
+
+.welcome-rail{border-top:1px solid #42d9d5a8;display:flex;align-items:center;justify-content:space-between;gap:20px;padding:17px clamp(18px,2.2vw,34px);background:linear-gradient(100deg,#081c22,#041017 80%)}
+.welcome-message{min-width:0}
+.welcome-kicker{display:block;font:700 10px/1.1 'Orbitron',system-ui,sans-serif;letter-spacing:.17em;color:#64e1da;margin:0 0 7px}
+.welcome-rail h2{color:#efffff;font:650 clamp(16px,2vw,29px)/1.2 'Orbitron',system-ui,sans-serif;margin:0 0 4px}
+.welcome-rail p{color:#bcd3d3;font:500 clamp(13px,1.4vw,18px)/1.28 'Chakra Petch',system-ui,sans-serif;margin:0}
+.welcome-cta{flex:none;border:1px solid #edc56a;border-radius:8px;background:#edc56a;color:#091316;padding:11px 15px;font:700 clamp(13px,1.4vw,17px)/1.12 'Chakra Petch',system-ui,sans-serif;display:inline-flex;align-items:center;gap:12px;min-height:44px}
+.welcome-mobile-art,.welcome-venues{display:none}
+@media(max-width:800px){
+.welcome-outer{width:calc(100% - 20px);margin:8px auto 0}
+.welcome-desktop-art,.welcome-venue-overlay{display:none}
+.welcome-mobile-art{display:block;width:100%;height:auto;aspect-ratio:500.8/268}
+.welcome-rail{flex-direction:column;align-items:stretch;gap:9px;padding:12px 13px}
+.welcome-rail h2{font-size:clamp(15px,4.25vw,22px)}
+.welcome-rail p{font-size:clamp(13.5px,3.7vw,15px)}
+.welcome-kicker{font-size:clamp(8px,2.4vw,10px);letter-spacing:.1em;margin-bottom:5px}
+.welcome-cta{justify-content:center}
+.welcome-venues{display:grid;grid-template-columns:1fr 1.18fr 1fr;gap:5px;margin:11px 0 4px}
+.welcome-venues a{display:flex;align-items:center;min-width:0;min-height:44px}
+.welcome-venues svg{display:block;width:100%}
+#home .mobile-cards{margin-top:0}
+}
+</style>
 </head><body id="home"><h1 class="home-title" id="home-directory-heading">LG Digital Command Center · Crypto paper trading and ASIC mining</h1>
 <section class="ticker-bar" aria-label="Live spot prices in US dollars">
  <div class="ticker-inner" tabindex="0" aria-label="Scrollable spot prices in USD">
@@ -83,12 +120,9 @@
     </button>
   </div>
 </header>
-<div class="desktop-stage desktop-nav" aria-label="LG Digital hero banner"><img src="/assets/home/hero.webp" alt="LG Digital trading intelligence and mining insights hero, Trade Smarter Mine Smarter" />
-<a class="hotspot" data-slot="7" href="https://www.kraken.com/" target="_blank" rel="noopener" aria-label="Kraken Pro website"></a>
-<a class="hotspot" data-slot="8" href="https://www.coinbase.com/advanced-trade" target="_blank" rel="noopener" aria-label="Coinbase Advanced website"></a>
-<a class="hotspot" data-slot="9" href="https://ndax.io/" target="_blank" rel="noopener" aria-label="NDAX Canada website"></a></div>
-<div class="mobile-hero">
-<div class="lg-mobile-coin-frame"><svg class="mobile-hero-picture" viewBox="0 48 500.8 248" role="img" aria-label="LG coin and ASIC miners" overflow="hidden">
+<section class="welcome-outer" aria-label="Start with LG Digital">
+<div class="welcome-board"><a class="welcome-hero" href="/how-it-works#beginner-roadmap">
+<div class="welcome-desktop-art"><img src="/assets/home/hero.webp" alt="LG Digital. Trade Smarter. Mine Smarter." /></div><svg class="welcome-mobile-art" viewBox="0 43 500.8 268" role="img" aria-label="LG coin and ASIC miners" overflow="hidden">
 <defs>
 <image id="lg-banner-art" width="1672" height="340" href="/assets/home/hero.webp"/>
 <clipPath id="lg-face"><path d="M17 154 C17 80 73 15 157 14 L180 14 C256 14 314 78 314 154 C314 233 255 295 180 295 L157 295 C77 295 17 231 17 154Z"/></clipPath>
@@ -100,12 +134,19 @@
   <use href="#lg-banner-art" transform="translate(684 0) scale(-1 1)"/>
   <g clip-path="url(#lg-face)"><use href="#lg-banner-art" x="-355"/></g>
 </g>
-</svg></div>
-<nav class="mobile-actions" aria-label="Exchanges">
+</svg>
+<div class="welcome-rail">
+  <div class="welcome-message"><span class="welcome-kicker">START HERE / FIVE-STEP WALKTHROUGH</span><h2>Welcome to LG Digital</h2><p>Learn the basics in five steps, then try Paper Mode at your own pace.</p></div>
+  <span class="welcome-cta">Start the 5-Step Guide <span aria-hidden="true">→</span></span>
+</div></a><div class="welcome-venue-overlay" aria-label="Exchanges"><a class="welcome-exchange hotspot" data-slot="7" href="https://www.kraken.com/" target="_blank" rel="noopener" aria-label="Kraken Pro website"></a>
+<a class="welcome-exchange hotspot" data-slot="8" href="https://www.coinbase.com/advanced-trade" target="_blank" rel="noopener" aria-label="Coinbase Advanced website"></a>
+<a class="welcome-exchange hotspot" data-slot="9" href="https://ndax.io/" target="_blank" rel="noopener" aria-label="NDAX Canada website"></a></div></div>
+<nav class="welcome-venues" aria-label="Exchanges">
 <a href="https://www.kraken.com/" aria-label="Kraken Pro"><svg viewBox="688 250 241 68" overflow="hidden" aria-hidden="true" focusable="false"><use href="#lg-banner-art"/></svg></a>
 <a href="https://www.coinbase.com/advanced-trade" aria-label="Coinbase Advanced"><svg viewBox="936 250 294 68" overflow="hidden" aria-hidden="true" focusable="false"><use href="#lg-banner-art"/></svg></a>
 <a href="https://ndax.io/" aria-label="NDAX Canada"><svg viewBox="1238 250 247 68" overflow="hidden" aria-hidden="true" focusable="false"><use href="#lg-banner-art"/></svg></a>
-</nav><div class="mobile-tag"><svg viewBox="706 168 715 54" role="img" aria-label="Trade Smarter. Mine Smarter." overflow="hidden"><use href="#lg-banner-art"/></svg></div></div>
+</nav>
+</section>
 <nav class="desktop-nav home-desktop-cards" aria-label="Feature shortcuts">
 <svg width="0" height="0" class="home-card-art" aria-hidden="true"><defs><image id="lg-desktop-card-art" width="1672" height="138" href="/assets/home/cards.webp"/></defs></svg>
 <a href="/trading-desk" aria-label="Open Trading Desk"><svg viewBox="27 15 400 116" preserveAspectRatio="none" aria-hidden="true" focusable="false"><use href="#lg-desktop-card-art"/></svg></a>
@@ -132,15 +173,15 @@
 <a id="shop" href="/miner-store">Open Miner Store ↗</a> &nbsp; &nbsp; <a href="/hashrate-lab#hl-asics">Fleet calculator ↗</a>
 </section>
 <section class="panels" aria-label="Simulated Adaptive Agent and public market overview">
-  <article class="panel"><div class="panel-header"><div><h2>Adaptive Agent Sandbox <span class="pill"><span class="dot"></span>LIVE SIM</span></h2><p class="subtitle">Interactive candlestick &amp; RSI(14) guard simulator</p></div></div>
-  <div class="sim-body"><div class="sim-controls"><label>Exchange (Sim)<select id="ex"><option>NDAX (CAD)</option><option>Kraken (CAD)</option><option>Coinbase (CAD)</option></select></label><label>Pair<select id="pair"><option value="BTC">BTC/CAD</option><option value="ETH">ETH/CAD</option><option value="ZEC">ZEC/CAD</option></select></label><label>Timeframe<select id="tf"><option value="15">15 min</option><option value="60">1 hour</option><option value="240">4 hours</option></select></label><button class="run" id="run">▶ Run Simulation</button><button id="reset">↻ Reset</button></div>
-  <div class="charts"><div class="chart-toolbar"><strong id="pair-label">BTC/CAD</strong><span class="sim-badge">SIMULATED</span><span id="fake-price">—</span></div><canvas id="chart" class="chart-canvas" role="img" aria-label="Synthetic candlestick and RSI chart"></canvas><div class="chart-foot"><span id="sim-status">Synthetic candles — no orders</span><span id="rsi-readout">RSI(14): —</span></div></div></div></article>
   <article class="panel"><div class="panel-header"><div><h2>▥ Live Market Overview</h2><p class="subtitle">Public spot snapshots in CAD · not trade quotes</p></div><button class="refresh" id="refresh" title="Request fresh public quotes">↻ Refresh</button></div>
   <div class="market-area"><div class="coin" data-coin="bitcoin"><div class="coin-title"><span class="coin-icon">₿</span>BTC / CAD</div><output class="price">—</output><span class="change">Awaiting quote</span><svg class="spark" viewBox="0 0 180 70" preserveAspectRatio="none" aria-label="7 day market sparkline"><path d="" stroke="#42D9D5" stroke-width="3" fill="none"/></svg></div>
   <div class="coin" data-coin="ethereum"><div class="coin-title"><span class="coin-icon">◆</span>ETH / CAD</div><output class="price">—</output><span class="change">Awaiting quote</span><svg class="spark" viewBox="0 0 180 70" preserveAspectRatio="none"><path d="" stroke="#42D9D5" stroke-width="3" fill="none"/></svg></div>
   <div class="coin" data-coin="zcash"><div class="coin-title"><span class="coin-icon">ⓩ</span>ZEC / CAD</div><output class="price">—</output><span class="change">Awaiting quote</span><svg class="spark" viewBox="0 0 180 70" preserveAspectRatio="none"><path d="" stroke="#42D9D5" stroke-width="3" fill="none"/></svg></div></div>
   <div class="market-footer"><span id="market-status" role="status">Requesting public market data…</span><span>Source: <a href="https://www.coingecko.com/" target="_blank" rel="noopener" id="market-source" data-slot="15">CoinGecko / Coinbase</a></span></div>
-  </article></section>
+  </article>
+  <article class="panel"><div class="panel-header"><div><h2>Adaptive Agent Sandbox <span class="pill"><span class="dot"></span>LIVE SIM</span></h2><p class="subtitle">Interactive candlestick &amp; RSI(14) guard simulator</p></div></div>
+  <div class="sim-body"><div class="sim-controls"><label>Exchange (Sim)<select id="ex"><option>NDAX (CAD)</option><option>Kraken (CAD)</option><option>Coinbase (CAD)</option></select></label><label>Pair<select id="pair"><option value="BTC">BTC/CAD</option><option value="ETH">ETH/CAD</option><option value="ZEC">ZEC/CAD</option></select></label><label>Timeframe<select id="tf"><option value="15">15 min</option><option value="60">1 hour</option><option value="240">4 hours</option></select></label><button class="run" id="run">▶ Run Simulation</button><button id="reset">↻ Reset</button></div>
+  <div class="charts"><div class="chart-toolbar"><strong id="pair-label">BTC/CAD</strong><span class="sim-badge">SIMULATED</span><span id="fake-price">—</span></div><canvas id="chart" class="chart-canvas" role="img" aria-label="Synthetic candlestick and RSI chart"></canvas><div class="chart-foot"><span id="sim-status">Synthetic candles — no orders</span><span id="rsi-readout">RSI(14): —</span></div></div></div></article></section>
 <p class="notice"><strong>PAPER SIMULATION.</strong> The simulator uses synthetic candles and cannot connect to exchange accounts or place orders. Real public price quotes may be delayed or unavailable.</p></div>
 <div id="drawer" class="drawer" role="dialog" aria-modal="true" aria-label="LG Digital existing website menu"><div class="drawer-shade" data-close="1"></div><div class="drawer-panel"><div class="drawer-head"><strong>LG DIGITAL · FULL SITE MENU</strong><button data-close="1">✕</button></div><p>Explore NiceHash mining tools and Gemini briefings under App Features.</p><div class="drawer-links" id="menu-links"><nav class="main-nav" aria-label="Main pages"><a href="/" aria-current="page">Home</a>
 <a href="/trading-desk">Trading Desk</a>
