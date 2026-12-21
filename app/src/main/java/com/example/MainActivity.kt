@@ -75,6 +75,8 @@ import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
@@ -178,7 +180,7 @@ import kotlinx.serialization.Serializable
 data object MarketsRoute
 
 @Serializable
-data object MarketDashboardRoute
+data object CommandCenterRoute
 
 @Serializable
 data object TradeRoute
@@ -745,9 +747,11 @@ fun LgDigitalAppShell(
         TopNavItem(VaultRoute, "VAULT", Icons.Filled.AccountBalanceWallet, Icons.Outlined.AccountBalanceWallet, "nav_vault")
     )
 
+    val isHomeActive = currentDest?.hasRoute(MarketsRoute::class) == true
+    val isCommandCenterActive = currentDest?.hasRoute(CommandCenterRoute::class) == true
     val activeTabLabel = when {
-        currentDest?.hasRoute(MarketsRoute::class) == true -> "HOME"
-        currentDest?.hasRoute(MarketDashboardRoute::class) == true -> "MARKETS"
+        isHomeActive -> "HOME"
+        isCommandCenterActive -> "COMMAND CENTER"
         currentDest?.hasRoute(TradeRoute::class) == true -> when (selectedTradeWorkspace) {
             TradeSubWorkspace.ORDER -> "TRADE"
             TradeSubWorkspace.BACKTEST -> "BACKTEST"
@@ -764,11 +768,9 @@ fun LgDigitalAppShell(
     val useRail = widthSizeClass != WindowWidthSizeClass.Compact
     val isWide = widthSizeClass == WindowWidthSizeClass.Expanded
 
-    var homeRevision by remember { mutableStateOf(0) }
     fun navigateToTab(route: Any) {
         if (route == MarketsRoute) {
             navController.popBackStack(navController.graph.findStartDestination().id, false)
-            homeRevision++
             return
         }
         navController.navigate(route) {
@@ -1074,7 +1076,8 @@ fun LgDigitalAppShell(
                                 GroupedTopTabsDropdownMenu(
                                     expanded = topTabsExpanded,
                                     onDismissRequest = { topTabsExpanded = false },
-                                    isHomeActive = currentDest?.hasRoute(MarketsRoute::class) == true,
+                                    isHomeActive = isHomeActive,
+                                    isCommandCenterActive = isCommandCenterActive,
                                     isTradeActive = currentDest?.hasRoute(TradeRoute::class) == true,
                                     isNiceHashActive = currentDest?.hasRoute(NiceHashRoute::class) == true,
                                     isAdvisorActive = currentDest?.hasRoute(AdvisorRoute::class) == true,
@@ -1084,6 +1087,7 @@ fun LgDigitalAppShell(
                                     selectedTradeWorkspace = selectedTradeWorkspace,
                                     selectedLabsTool = selectedLabsTool,
                                     onSelectHome = { navigateToTab(MarketsRoute) },
+                                    onSelectCommandCenter = { navigateToTab(CommandCenterRoute) },
                                     onSelectNiceHash = { navigateToTab(NiceHashRoute) },
                                     onSelectAdvisor = { navigateToTab(AdvisorRoute) },
                                     onSelectTradeWorkspace = { workspace ->
@@ -1148,6 +1152,27 @@ fun LgDigitalAppShell(
                         }
                     }
 
+                    if (isHomeActive || isCommandCenterActive) {
+                        TabRow(
+                            selectedTabIndex = if (isCommandCenterActive) 1 else 0,
+                            containerColor = LgColors.PanelSlate,
+                            contentColor = LgColors.Gold,
+                            modifier = Modifier.testTag("home_view_tabs")
+                        ) {
+                            Tab(
+                                selected = isHomeActive,
+                                onClick = { navigateToTab(MarketsRoute) },
+                                text = { Text("Home", style = MaterialTheme.typography.labelLarge) },
+                                modifier = Modifier.testTag("home_view_dashboard_tab")
+                            )
+                            Tab(
+                                selected = isCommandCenterActive,
+                                onClick = { navigateToTab(CommandCenterRoute) },
+                                text = { Text("Command Center", style = MaterialTheme.typography.labelLarge) },
+                                modifier = Modifier.testTag("home_view_command_center_tab")
+                            )
+                        }
+                    }
                     HorizontalDivider(color = LgColors.Gold.copy(alpha = 0.45f), thickness = 1.dp)
                 }
             }
@@ -1283,31 +1308,28 @@ fun LgDigitalAppShell(
                         .fillMaxSize()
                         .widthIn(max = 1080.dp)
                 ) {
-                    composable<MarketsRoute> {
-                        androidx.compose.runtime.key(homeRevision) {
-                            CommandCenterHome { action ->
-                                when (action) {
-                                    "home" -> navigateToTab(MarketsRoute)
-                                    "membership" -> { showMembershipScreen = true }
-                                    "markets" -> navigateToTab(MarketDashboardRoute)
-                                    "miner" -> navigateToTab(NiceHashRoute)
-                                    "trade" -> {
-                                        selectedTradeWorkspace = TradeSubWorkspace.ORDER
-                                        navigateToTab(TradeRoute)
+                    composable<CommandCenterRoute> {
+                        CommandCenterHome { action ->
+                            when (action) {
+                                "home", "markets" -> navigateToTab(MarketsRoute)
+                                "membership" -> { showMembershipScreen = true }
+                                "miner" -> navigateToTab(NiceHashRoute)
+                                "trade" -> {
+                                    selectedTradeWorkspace = TradeSubWorkspace.ORDER
+                                    navigateToTab(TradeRoute)
+                                }
+                                else -> {
+                                    selectedLabsTool = when (action) {
+                                        "mining" -> LabsTool.MINING
+                                        "arbitrage" -> LabsTool.ARBITRAGE
+                                        else -> LabsTool.ANALYSIS
                                     }
-                                    else -> {
-                                        selectedLabsTool = when (action) {
-                                            "mining" -> LabsTool.MINING
-                                            "arbitrage" -> LabsTool.ARBITRAGE
-                                            else -> LabsTool.ANALYSIS
-                                        }
-                                        navigateToTab(LabsRoute)
-                                    }
+                                    navigateToTab(LabsRoute)
                                 }
                             }
                         }
                     }
-                    composable<MarketDashboardRoute> {
+                    composable<MarketsRoute> {
                         DashboardScreen(
                             marketsState = marketsState,
                             arbitrageState = arbitrageState,

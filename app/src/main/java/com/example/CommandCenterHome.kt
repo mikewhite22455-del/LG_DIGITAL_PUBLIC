@@ -19,6 +19,19 @@ import kotlinx.coroutines.withContext
 
 private const val HOME_ORIGIN = "https://command-center.invalid/"
 
+// Drive only the bundled document's existing controls. No WebView history can leave the tab.
+private val CLOSE_PANEL_ON_BACK = """
+    (() => {
+        const closeDrawer = document.querySelector('.drawer.open button[data-close]');
+        const mining = document.getElementById('mining');
+        const closeMining = mining && !mining.hidden && document.getElementById('hideLab');
+        const button = closeDrawer || closeMining;
+        if (!button) return false;
+        button.click();
+        return true;
+    })();
+""".trimIndent()
+
 @Composable
 internal fun CommandCenterHome(onNavigate: (String) -> Unit) {
     val context = LocalContext.current
@@ -35,9 +48,17 @@ internal fun CommandCenterHome(onNavigate: (String) -> Unit) {
         Button(onClick = { navigate("markets") }) { Text("Open market dashboard") }
         return
     }
-    var panel by remember { mutableStateOf(false) }
     var browser by remember { mutableStateOf<WebView?>(null) }
-    BackHandler(enabled = panel) { navigate("home") }
+    BackHandler {
+        val view = browser
+        if (view == null) {
+            navigate("home")
+        } else {
+            view.evaluateJavascript(CLOSE_PANEL_ON_BACK) { closed ->
+                if (browser === view && closed != "true") navigate("home")
+            }
+        }
+    }
     DisposableEffect(Unit) {
         onDispose {
             browser?.stopLoading()
@@ -57,10 +78,6 @@ internal fun CommandCenterHome(onNavigate: (String) -> Unit) {
                 settings.javaScriptCanOpenWindowsAutomatically = false
                 settings.setSupportMultipleWindows(false)
                 webViewClient = object : WebViewClient() {
-                    override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) {
-                        panel = url == HOME_ORIGIN + "#mining" || url == HOME_ORIGIN + "#drawer"
-                    }
-
                     override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                         val uri = request.url
                         if (!request.isForMainFrame || uri.scheme != "https") return true
