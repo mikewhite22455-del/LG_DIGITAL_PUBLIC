@@ -21,7 +21,9 @@
   <title>LG DIGITAL | Adaptive Agent &amp; Adaptive Miner</title>
   <link rel="icon" type="image/png" href="/assets/android/lg_digital_emblem.png">
   <link rel="stylesheet" href="/styles.css?v=20261218-pages1">
+  <link rel="stylesheet" href="/command-home.css?v=preview1">
   <script type="module" src="/app.js?v=20261218-pages1"></script>
+  <script type="module" src="/command-home.mjs?v=preview1"></script>
   <script type="module" src="/walkthrough-player.js?v=20261215-public2"></script>
   <script type="module" src="/affiliates.js?v=20261215-venues3"></script>
   <script type="module" src="/analytics.js"></script>
@@ -107,167 +109,100 @@
   </header>
 
   <main id="top">
-    <!-- Hero Section -->
-    <section class="hero" aria-labelledby="hero-heading">
-      <div class="container hero-grid">
-        <div class="hero-copy-box">
-          <div class="release-pill"><strong>LG DIGITAL · ANDROID COMMAND</strong><span>v2.5.24 · RELEASE CANDIDATE</span></div>
-          <h1 id="hero-heading" class="hero-title-lockup">
-            <img src="/assets/app/img_user_lg_coin.png" alt="LG Digital Gold & Turquoise Coin" width="96" height="96">
-            <span>LG DIGITAL</span>
-          </h1>
-          <p class="hero-tagline">Trade smarter. <span class="text-gradient">Mine smarter.</span></p>
-          <p class="hero-lead">
-            Meet your Android command center. <strong>Adaptive Agent</strong> runs paper-first trading autopilot with Exit-Only drawdown locks and Gemini briefings, while <strong>Adaptive Miner</strong> delivers NiceHash-powered mining intelligence, Strategy Lab, pools &amp; ASICs.
-          </p>
-          <div class="hero-actions">
-            <a href="/download" class="btn btn-gold btn-lg">Android availability</a>
-            <a href="/trading-desk" class="btn btn-teal btn-lg">Open Paper Desk</a>
-            <a href="/hashrate-lab" class="btn btn-ghost btn-lg">Open Adaptive Miner</a>
-          </div>
-          <div class="hero-metrics">
-            <div class="hero-stat">
-              <strong>3 Exchange Targets</strong>
-              <span>Kraken Pro · Coinbase Advanced · Ndax</span>
-            </div>
-            <div class="hero-stat">
-              <strong>Paper First</strong>
-              <span>Risk-Free Sandbox Mode Built In</span>
-            </div>
-            <div class="hero-stat">
-              <strong>AES-256 Vault</strong>
-              <span>Optional Read-Only Account Access</span>
-            </div>
-            <div class="hero-stat">
-              <strong>CA / US Ship</strong>
-              <span>Insured ASIC Hardware Dispatch</span>
-            </div>
-          </div>
-        </div>
-
-        <figure class="hero-visual hero-robot-figure">
-          <img
-            class="hero-robot-art"
-            src="/assets/brand-art/command-portrait.webp"
-            alt="Gold and turquoise LG Digital robotic portrait"
-            width="1024"
-            height="1024"
-            fetchpriority="high"
-          >
-          <figcaption class="hero-art-badge">
-            <img src="/assets/android/lg_digital_emblem.png" alt="LG Digital emblem" width="52" height="52" class="brand-emblem">
-            <div>
-              <strong>Built for your next perspective.</strong>
-              <span>LG DIGITAL Android Command · v2.5.24 release candidate</span>
-            </div>
-          </figcaption>
-        </figure>
-      </div>
-    </section>
-
-    <!-- Focused Directory: Open Each Destination on Its Own Dedicated Page -->
-    <section class="section section-alt home-directory-section" aria-labelledby="home-directory-heading">
+    <!-- Visual + functional homepage concept. All other existing pages remain unchanged. -->
+    <section class="command-home" aria-labelledby="command-home-heading">
       <div class="container">
-        <div class="section-header">
-          <p class="eyebrow">CHOOSE YOUR WORKSPACE · DEDICATED PAGES</p>
-          <h2 id="home-directory-heading">Explore LG Digital</h2>
-          <p class="section-sub">Select any section below or from the top menu to open it on its own clean, dedicated page.</p>
+        <div class="command-hero">
+          <div class="command-hero-art">
+            <img class="command-coin" src="/assets/app/img_user_lg_coin.png" alt="LG Digital original gold-and-turquoise coin" width="512" height="512">
+            <span class="command-art-caption">TRADING INTELLIGENCE · MINING INSIGHTS</span>
+          </div>
+          <div class="command-hero-copy">
+            <p class="command-kicker">LG DIGITAL · COMMAND CENTER</p>
+            <h1 id="command-home-heading" class="command-title">LG <span>DIGITAL</span></h1>
+            <p class="command-tagline">Trade Smarter. <em>Mine Smarter.</em></p>
+            <p class="command-desc">Trading intelligence, mining insights, and easy access to the complete LG Digital website. Paper trading uses simulated funds; live real-money execution is a separate private workflow.</p>
+            <nav class="command-exchange-links" aria-label="Exchange websites">
+              <a href="https://www.kraken.com/" target="_blank" rel="noopener noreferrer"><img src="https://www.google.com/s2/favicons?domain=kraken.com&amp;sz=64" alt="">Kraken Pro ↗</a>
+              <a href="https://www.coinbase.com/advanced-trade" target="_blank" rel="noopener noreferrer"><img src="https://www.google.com/s2/favicons?domain=coinbase.com&amp;sz=64" alt="">Coinbase Advanced ↗</a>
+              <a href="https://ndax.io/" target="_blank" rel="noopener noreferrer"><img src="https://www.google.com/s2/favicons?domain=ndax.io&amp;sz=64" alt="">NDAX Canada ↗</a>
+            </nav>
+          </div>
         </div>
-
-        <div class="home-directory-grid">
-          <a href="/download" class="home-dir-card home-dir-card-gold">
-            <div class="home-dir-head">
-              <span class="eyebrow">ANDROID COMMAND · v2.5.24</span>
-              <span class="venue-pill">INSTALLER PENDING</span>
+        <nav class="command-feature-grid" aria-label="Main LG Digital workspaces">
+          <a class="command-feature-card" href="/trading-desk"><span class="command-card-icon"><svg viewBox="0 0 50 50" fill="none" aria-hidden="true"><path d="M8 42V17m12 25V8m12 34V24m12 18V10" stroke="#45F4EE" stroke-width="2"/><rect x="4" y="23" width="8" height="12" fill="#FFDA7B"/><rect x="16" y="12" width="8" height="19" fill="#45F4EE"/><rect x="28" y="29" width="8" height="9" fill="#FFDA7B"/><rect x="40" y="16" width="8" height="13" fill="#45F4EE"/></svg></span><span><strong>TRADING DESK</strong><small>Portfolio, paper orders, risk tools and market research.</small></span><span class="command-card-arrow" aria-hidden="true">›</span></a>
+          <a class="command-feature-card" href="/hashrate-lab"><span class="command-card-icon"><svg viewBox="0 0 50 50" fill="none" stroke="#FFDA7B" stroke-linecap="round" stroke-width="4" aria-hidden="true"><path d="m7 41 33-33m-15-1 16 3 3 15M15 24l-6-8m28 17 6 8"/><path d="M7 42h13l4-7" stroke="#45F4EE"/></svg></span><span><strong>MINING LAB</strong><small>ASIC profitability, electricity costs and pool comparisons.</small></span><span class="command-card-arrow" aria-hidden="true">›</span></a>
+          <a class="command-feature-card" href="/trading-desk#volatility-heatmap-panel"><span class="command-card-icon"><svg viewBox="0 0 50 50" fill="none" aria-hidden="true"><path d="M4 43h42" stroke="#FFDA7B" stroke-width="2"/><rect x="8" y="30" width="8" height="12" fill="#45F4EE"/><rect x="20" y="20" width="8" height="22" fill="#42D9D5"/><rect x="32" y="9" width="8" height="33" fill="#FFDA7B"/><path d="m4 26 12-7 8 2L44 3" stroke="#FFDA7B" stroke-width="3"/></svg></span><span><strong>ANALYSIS</strong><small>Volatility, RSI and market analytics.</small></span><span class="command-card-arrow" aria-hidden="true">›</span></a>
+          <a class="command-feature-card" href="/tools"><span class="command-card-icon"><svg viewBox="0 0 50 50" fill="none" stroke-linecap="round" stroke-width="4" aria-hidden="true"><path d="M8 42 33 18m-4-12a14 14 0 0 0 12 17L18 46a8 8 0 0 1-11-11L30 12a14 14 0 0 0-1-6" stroke="#45F4EE"/><path d="M9 8 40 39" stroke="#FFDA7B"/></svg></span><span><strong>TOOLS</strong><small>Calculators, risk, fees and Canadian tax utilities.</small></span><span class="command-card-arrow" aria-hidden="true">›</span></a>
+        </nav>
+        <div class="command-desk-grid">
+          <section class="command-panel" aria-labelledby="command-agent-title">
+            <div class="command-panel-head">
+              <img src="/assets/app/img_user_advisor_robot.jpg" alt="LG Digital AI advisor" width="42" height="42">
+              <div><h2 id="command-agent-title">Adaptive Agent Sandbox</h2><p>Paper trading with market snapshots · session price line &amp; RSI(14)</p></div>
+              <span class="command-status">PAPER / PREVIEW</span>
             </div>
-            <h3>Android Availability &amp; Screenshots</h3>
-            <p>View release candidate 2.5.24 status, Paper Mode highlights, and full-size Android app previews.</p>
-            <span class="home-dir-link">Open Android Page &rarr;</span>
-          </a>
-
-          <a href="/trading-desk" class="home-dir-card home-dir-card-teal">
-            <div class="home-dir-head">
-              <span class="eyebrow">ADAPTIVE AGENT · PAPER MODE</span>
-              <span class="venue-pill live">INTERACTIVE</span>
+            <div class="command-mode-tabs" role="group" aria-label="Trading execution mode">
+              <button type="button" data-command-mode="paper" class="selected" aria-pressed="true">PAPER TRADING</button>
+              <button type="button" data-command-mode="live" aria-pressed="false">LIVE TRADING</button>
             </div>
-            <h3>Paper Trading Desk &amp; Risk Analytics</h3>
-            <p>Practice with simulated funds, Historic Replay, RSI (14) chart, 30D Volatility Heatmap, Price Alerts &amp; Web AI Chat.</p>
-            <span class="home-dir-link">Open Trading Desk &rarr;</span>
-          </a>
-
-          <a href="/hashrate-lab" class="home-dir-card home-dir-card-gold">
-            <div class="home-dir-head">
-              <span class="eyebrow">ADAPTIVE MINER · CAD / USD</span>
-              <span class="venue-pill">NICEHASH</span>
+            <div id="command-paper-content">
+              <div class="command-chart">
+                <svg viewBox="0 0 400 125" role="img" aria-label="Session quote trend, updated from observed public BTC quotes; not a historical candlestick chart">
+                  <g stroke="#17414A" stroke-width="1"><path d="M0 31H400M0 62H400M0 93H400M80 0V125M160 0V125M240 0V125M320 0V125"/></g>
+                  <path id="command-paper-chart-line" d="" stroke="#45F4EE" stroke-width="3" fill="none" vector-effect="non-scaling-stroke"/>
+                </svg>
+              </div>
+              <p id="command-rsi-label" class="command-market-caption">Collecting market samples · session trend only</p>
+              <div class="command-paper-balances">
+                <div><small>PAPER CASH (USD)</small><strong id="command-paper-cash">—</strong></div>
+                <div><small>PAPER ACCOUNT VALUE (USD)</small><strong id="command-paper-total">—</strong></div>
+              </div>
+              <p id="command-paper-positions" class="command-market-caption">No paper holdings</p>
+              <form id="command-paper-order" class="command-paper-form" autocomplete="off">
+                <label>Asset<select id="command-paper-asset" required><option value="bitcoin">Bitcoin (BTC)</option><option value="ethereum">Ethereum (ETH)</option><option value="zcash">Zcash (ZEC)</option></select></label>
+                <label>Side<select id="command-paper-side" required><option value="BUY">Buy</option><option value="SELL">Sell</option></select></label>
+                <label>USD amount<input id="command-paper-amount" required type="number" min="1" max="1000000" step="0.01" placeholder="100.00" inputmode="decimal"></label>
+                <button type="submit" class="command-paper-submit">PLACE PAPER ORDER</button>
+              </form>
+              <p id="command-paper-message" class="command-market-caption" role="status" aria-live="polite">No real orders are sent. Paper orders share the existing LG Digital paper account in this browser.</p>
+              <ul id="command-paper-orders" class="command-paper-orders" aria-label="Recent paper orders"><li>No paper orders yet.</li></ul>
+              <div class="command-panel-actions">
+                <a class="command-bottom-link" href="/trading-desk">Open Full Paper Trading Desk →</a>
+                <button type="button" id="command-paper-reset" class="command-reset">Reset Paper Account</button>
+              </div>
             </div>
-            <h3>Adaptive Miner &amp; Hashrate Lab</h3>
-            <p>Compare physical ASICs vs NiceHash rentals, scan ViaBTC &amp; 2Miners pools, and inspect 47 ASIC ROI profiles.</p>
-            <span class="home-dir-link">Open Adaptive Miner &rarr;</span>
-          </a>
-
-          <a href="/features" class="home-dir-card">
-            <div class="home-dir-head">
-              <span class="eyebrow">PLATFORM OVERVIEW</span>
+            <div id="command-live-content" hidden>
+              <p class="command-live-warning"><strong>LIVE REAL-MONEY EXECUTION IS NOT ENABLED ON THIS PUBLIC HOMEPAGE.</strong> The Android/authorized exchange workflow requires secure API connections, an authenticated session, per-order safeguards, and verified execution. No trade will be sent by this panel.</p>
+              <a class="command-bottom-link" href="/download">Android App Availability &amp; Private Access →</a>
+              <p class="command-market-caption">Kraken Pro · Coinbase Advanced · NDAX Canada. Exchange support and order execution depend on the verified build and account connection.</p>
+              <button type="button" class="command-live-back" data-command-mode="paper">Back to Paper Trading</button>
             </div>
-            <h3>App Features &amp; Gemini Briefings</h3>
-            <p>Explore Exit-Only risk shields, AI Market Advisor briefings, one-click rebalancer, and hardware visuals.</p>
-            <span class="home-dir-link">Open App Features &rarr;</span>
-          </a>
-
-          <a href="/videos" class="home-dir-card">
-            <div class="home-dir-head">
-              <span class="eyebrow">LEARN IN 3 MINUTES</span>
+          </section>
+          <section class="command-panel" aria-labelledby="command-market-title">
+            <div class="command-panel-head">
+              <div><h2 id="command-market-title">Live Market Overview</h2><p>Public spot price snapshots · USD / CAD selector above</p></div>
+              <span class="command-status">PUBLIC DATA</span>
             </div>
-            <h3>Short Video Guides &amp; Partners</h3>
-            <p>Watch 8 short interactive walkthroughs covering Paper Mode, CSV tax exports, NiceHash, and pool setups.</p>
-            <span class="home-dir-link">Open Video Guides &rarr;</span>
-          </a>
-
-          <a href="/tools" class="home-dir-card">
-            <div class="home-dir-head">
-              <span class="eyebrow">FREE QUANT UTILITIES</span>
+            <div class="command-markets-grid">
+              <div class="command-market" data-coin="bitcoin"><div class="command-market-top"><img src="/assets/coins/coin_btc.png" alt="">BTC</div><strong class="command-price" data-market="price">—</strong><small class="command-change" data-market="change">—</small></div>
+              <div class="command-market" data-coin="ethereum"><div class="command-market-top"><img src="/assets/coins/coin_eth.png" alt="">ETH</div><strong class="command-price" data-market="price">—</strong><small class="command-change" data-market="change">—</small></div>
+              <div class="command-market" data-coin="zcash"><div class="command-market-top"><img src="/assets/coins/coin_zec.png" alt="">ZEC</div><strong class="command-price" data-market="price">—</strong><small class="command-change" data-market="change">—</small></div>
             </div>
-            <h3>Free Crypto &amp; CRA Tax Calculators</h3>
-            <p>Position sizing, risk/reward, Canadian CRA capital gains estimates, and exchange fee comparisons.</p>
-            <span class="home-dir-link">Open Calculators &rarr;</span>
-          </a>
-
-          <a href="/memberships" class="home-dir-card">
-            <div class="home-dir-head">
-              <span class="eyebrow">PRO &amp; ELITE ACCESS</span>
+            <p id="command-market-status" class="command-markets-status" role="status" aria-live="polite">Loading public quote snapshots…</p>
+            <a href="/trading-desk" class="command-bottom-link">Advanced Charting &amp; Analytics →</a>
+            <div class="command-market-guide">
+              <h3>Continue Into LG Digital</h3>
+              <p>Keep all existing site content. Open the original pages and use their complete tools and guides.</p>
+              <a href="/features">App Features ↗</a><a href="/videos">Video Guides ↗</a>
+              <a href="/miner-store">ASIC Miner Store ↗</a><a href="/memberships">Memberships ↗</a>
+              <a href="/concierge">1-on-1 Setup ↗</a><a href="/faq">Help &amp; FAQ ↗</a>
             </div>
-            <h3>Memberships &amp; Founder Pass</h3>
-            <p>Compare annual and monthly plans for Android and desktop with card or BTC/USDC checkout.</p>
-            <span class="home-dir-link">Open Memberships &rarr;</span>
-          </a>
-
-          <a href="/concierge" class="home-dir-card">
-            <div class="home-dir-head">
-              <span class="eyebrow">LIVE SCREEN-SHARE</span>
-            </div>
-            <h3>1-on-1 Setup Calls</h3>
-            <p>Book private non-custodial onboarding for API keys, risk controls, CSV exports, or 240V ASIC planning.</p>
-            <span class="home-dir-link">Open 1-on-1 Setup &rarr;</span>
-          </a>
-
-          <a href="/miner-store" class="home-dir-card">
-            <div class="home-dir-head">
-              <span class="eyebrow">CA / US FULFILLMENT</span>
-            </div>
-            <h3>ASIC Miner Hardware Store</h3>
-            <p>Browse verified Bitmain, IceRiver, and silent home miners with live kWh profitability and crypto QR settlement.</p>
-            <span class="home-dir-link">Open Miner Store &rarr;</span>
-          </a>
-
-          <a href="/faq" class="home-dir-card">
-            <div class="home-dir-head">
-              <span class="eyebrow">QUESTIONS &amp; CHECKLIST</span>
-            </div>
-            <h3>FAQ &amp; Free Risk Checklist</h3>
-            <p>Plain-English answers on Paper Mode, RSI/Volatility telemetry, crypto checkout, and the Paper-to-Live checklist.</p>
-            <span class="home-dir-link">Open FAQ &rarr;</span>
-          </a>
+          </section>
         </div>
+        <p class="command-keep-pages">Existing <a href="/features">features</a>, <a href="/hashrate-lab">mining tools</a>,
+        <a href="/trading-desk">Trading Desk</a>, <a href="/tools">calculators</a>, <a href="/miner-store">store</a>,
+        and <a href="/faq">support</a> remain on their own dedicated pages.</p>
       </div>
     </section>
   </main>
