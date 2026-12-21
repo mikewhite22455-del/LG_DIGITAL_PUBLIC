@@ -74,7 +74,9 @@ test("Home serves the reviewed coin framing and read-only ticker without alterin
   await usingServer(app, async base => {
     const response = await fetch(base);
     const home = await response.text();
-    assert.match(home, /class="lg-mobile-coin-frame"><svg class="mobile-hero-picture" viewBox="0 48 500\.8 248"/);
+    assert.match(home, /class="welcome-mobile-art" viewBox="0 43 500\.8 268"/);
+    assert.match(home, /class="welcome-desktop-art"><img src="\/assets\/home\/hero\.webp"/);
+    assert.match(home, /\.welcome-desktop-art img\{display:block;width:100%;height:auto\}/);
     assert.match(home, /class="ticker-bar" aria-label="Live spot prices in US dollars"/);
     assert.match(home, /href="\/trading-desk"/);
     assert.match(response.headers.get("content-security-policy"), /wss:\/\/ws-feed\.exchange\.coinbase\.com/);
@@ -115,7 +117,17 @@ test("Home uses the compact seven-link desktop row without replacing mobile or t
   assert.match(desktop, /href="\/" aria-current="page"/);
   assert.doesNotMatch(home, /\/assets\/home\/header\.webp/);
   assert.match(home, /class="mobile-head"/);
-  assert.match(home, /aria-label="LG Digital hero banner"/);
+  assert.match(home, /class="welcome-hero" href="\/how-it-works#beginner-roadmap"/);
+  assert.match(home, /Welcome to LG Digital[\s\S]*?Start the 5-Step Guide/);
+  assert.match(await read("how-it-works.html"), /id="beginner-roadmap"/);
+  const desktopVenues = home.match(/class="welcome-venue-overlay"[^>]*>([\s\S]*?)<\/div>/)[1];
+  const mobileVenues = home.match(/<nav class="welcome-venues"[^>]*>([\s\S]*?)<\/nav>/)[1];
+  const getLinks = markup => [...markup.matchAll(/<a[^>]+href="([^"]+)"/g)].map(x => x[1]);
+  const expectedVenues = ["https://www.kraken.com/", "https://www.coinbase.com/advanced-trade", "https://ndax.io/"];
+  assert.deepEqual(getLinks(desktopVenues), expectedVenues);
+  assert.deepEqual(getLinks(mobileVenues), expectedVenues);
+  const ordered = ['class="welcome-outer"', 'class="desktop-nav home-desktop-cards"', 'Live Market Overview', 'Adaptive Agent Sandbox'].map(text => home.indexOf(text));
+  assert.ok(ordered[0] >= 0 && ordered.every((pos,i) => i === 0 || pos > ordered[i - 1]));
   assert.match(home, /class="ticker-bar"/);
 });
 
