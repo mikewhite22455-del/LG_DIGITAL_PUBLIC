@@ -7,6 +7,12 @@ const MARKETS = Object.freeze({
   bitcoin: { symbol: "BTC", label: "Bitcoin" },
   ethereum: { symbol: "ETH", label: "Ethereum" },
   zcash: { symbol: "ZEC", label: "Zcash" },
+  solana: { symbol: "SOL", label: "Solana" },
+  kaspa: { symbol: "KAS", label: "Kaspa" },
+  litecoin: { symbol: "LTC", label: "Litecoin" },
+  dogecoin: { symbol: "DOGE", label: "Dogecoin" },
+  cardano: { symbol: "ADA", label: "Cardano" },
+  ripple: { symbol: "XRP", label: "XRP" },
 });
 const QUOTE_MAX_AGE_MS = 180_000;
 let latestQuotes = null;
@@ -133,7 +139,7 @@ async function updateQuotes() {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 10_000);
   try {
-    const url = "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,zcash&vs_currencies=usd,cad&include_24hr_change=true&include_last_updated_at=true";
+    const url = "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,zcash,solana,kaspa,litecoin,dogecoin,cardano,ripple&vs_currencies=usd,cad&include_24hr_change=true&include_last_updated_at=true";
     const response = await fetch(url, { signal: controller.signal, cache: "no-store" });
     if (!response.ok) throw new Error("Market provider unavailable (HTTP " + response.status + ")");
     const data = await response.json();
