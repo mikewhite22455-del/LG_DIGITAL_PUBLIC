@@ -188,3 +188,65 @@ body {
 }
 
 @media(min-width:801px) and (max-width:950px){.home-desktop-topbar-inner{padding-inline:16px}}
+
+/* Trade Desk’s shared footer, scoped so Home’s other components stay intact. */
+@font-face{font-family:"DM Sans";src:url("/assets/android/dm_sans.ttf") format("truetype");font-display:swap}
+.home-desktop-footer{display:none}
+@media(min-width:801px){
+.home-desktop-footer{
+ --border:rgba(66,217,213,.55);--panel:rgba(1,9,14,.95);--ink:#f4dd9a;
+ --ink-muted:#c7d5d3;--ink-dim:#8eafba;--gold-bright:#ffda7b;
+ --font-display:"Chakra Petch","Segoe UI",system-ui,sans-serif;
+ display:block;color:var(--ink);font:400 16px/1.6 "Chakra Petch","DM Sans","Segoe UI",system-ui,-apple-system,sans-serif;
+}
+
+.home-desktop-footer {
+  position: relative;
+  z-index: 1;
+  background: #020A0D;
+  border-top: 1px solid var(--border);
+  padding: 54px 0 28px;
+}
+.home-desktop-footer .footer-grid {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr 1fr;
+  gap: 30px;
+  padding-bottom: 34px;
+  border-bottom: 1px solid rgba(66, 217, 213, 0.24);
+}
+.home-desktop-footer .footer-brand p { color: var(--ink-muted); font-size: 14px; max-width: 340px; margin: 14px 0 18px; }
+.home-desktop-footer .social-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.home-desktop-footer .social-row a {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+.home-desktop-footer .social-row a:hover { border-color: var(--teal); color: var(--teal); }
+.home-desktop-footer .footer-col { display: flex; flex-direction: column; gap: 9px; font-size: 14px; color: var(--ink-muted); }
+.home-desktop-footer .footer-col h4 { margin: 0 0 6px; font-family: var(--font-display); font-size: 15px; color: var(--ink); }
+.home-desktop-footer .footer-col a:hover { color: var(--gold-bright); }
+.home-desktop-footer .footer-bottom {
+  padding-top: 22px;
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--ink-dim);
+}
+
+
+.home-desktop-footer{background:rgba(1,9,14,.95);border-top:2px solid #42d9d5}
+.home-desktop-footer .container{position:relative;z-index:1;width:min(1240px,100%);margin:0 auto;padding:0 24px}
+.home-desktop-footer a{color:#edc56a}
+.home-desktop-footer a:hover{color:#42d9d5}
+.home-desktop-footer .brand{display:inline-flex;align-items:center;gap:11px;flex-shrink:0}
+.home-desktop-footer .brand img{border-radius:50%;object-fit:cover;box-shadow:0 0 0 1.5px rgba(66,217,213,.72),0 0 14px rgba(66,217,213,.25)}
+.home-desktop-footer .brand-text{display:flex;flex-direction:column;line-height:1.1}
+.home-desktop-footer .brand-text strong{font-family:"Orbitron","Archivo Black","Chakra Petch",system-ui,sans-serif;font-weight:600;font-size:1.05rem;letter-spacing:.08em;color:#ffda7b;text-shadow:0 1px 4px rgba(0,0,0,.75)}
+.home-desktop-footer .brand-text small{font-family:"DM Mono",ui-monospace,SFMono-Regular,monospace;font-weight:400;font-size:.6875rem;letter-spacing:.22em;color:#c7d5d3;margin-top:2px}
+}
+@media(min-width:801px) and (max-width:1040px){.home-desktop-footer .footer-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}

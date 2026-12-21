@@ -133,3 +133,11 @@ test("desktop Home links have seven equal grid tracks and site turquoise borders
   assert.match(css, /\.home-desktop-links\{display:grid;grid-template-columns:repeat\(7,minmax\(0,1fr\)\)/);
   assert.match(css, /\.home-desktop-links a\{[^}]*height:36px;[^}]*border:1px solid #42d9d5/);
 });
+
+test("desktop Home footer matches the Trading Desk footer without including its trading controls", async () => {
+  const extract = text => text.match(/<footer class="site-footer[^"]*">[\s\S]*?<\/footer>/)[0];
+  const home = extract(await read("index.html")).replace('class="site-footer home-desktop-footer"', 'class="site-footer"');
+  assert.equal(home.replace(/\s+/g, " "), extract(await read("trading-desk.html")).replace(/\s+/g, " "));
+  const css = await read("home-center.css");
+  assert.match(css, /\.home-desktop-footer\{display:none\}\s*@media\(min-width:801px\)/);
+});
