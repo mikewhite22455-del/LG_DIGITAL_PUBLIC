@@ -22,8 +22,8 @@ const FALLBACK_ECOSYSTEM = {
 
 function buildPartnerFactSheet() {
   return [
-    "LG DIGITAL — ECOSYSTEM & PARTNER FACT SHEET (V2.5.24 RELEASE CANDIDATE)",
-    "Android availability: public installer pending verification and Google Play approval.",
+    "LG DIGITAL — ECOSYSTEM & PARTNER FACT SHEET (V2.5.24 · LIVE ON GOOGLE PLAY)",
+    "Google Play: https://play.google.com/store/apps/details?id=com.aistudio.lgdigital.kxrmqp",
     "Website: https://lg-digital.ca | Partner Hub: https://lg-digital.ca/partners",
     "Bio Funnel: https://lg-digital.ca/links | Enterprise: https://lg-digital.ca/enterprise",
     "Direct Contact: lyle.gough@lg-digital.ca",

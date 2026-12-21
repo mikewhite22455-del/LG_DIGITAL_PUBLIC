@@ -1048,7 +1048,7 @@ function init() {
     await postLead({ email, source: "command_android_notify", exchange: "NDAX / Kraken / Coinbase" });
     input.value = "";
     closeModal("appModal");
-    showToast(`Added ${email} to LG Digital v2.5.24 Android launch alerts.`, "success");
+    showToast(`Subscribed ${email} to LG Digital release notes & updates.`, "success");
   });
 
   $("bookingForm")?.addEventListener("submit", async e => {

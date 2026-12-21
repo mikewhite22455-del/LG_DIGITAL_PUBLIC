@@ -307,9 +307,11 @@ function getSocialLinks(env = {}) {
   return resolveAffiliateCatalog(SOCIAL_CHANNEL_CATALOG, env);
 }
 
+const DEFAULT_PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=com.aistudio.lgdigital.kxrmqp";
+
 function getPlayStoreUrl(env = {}) {
   const raw = String(env.PLAY_STORE_URL || "").trim();
-  return /^https:\/\//i.test(raw) && !/placeholder/i.test(raw) ? raw : "";
+  return /^https:\/\//i.test(raw) && !/placeholder/i.test(raw) ? raw : DEFAULT_PLAY_STORE_URL;
 }
 
 function getAndroidApkUrl(env = {}) {
@@ -737,7 +739,7 @@ export function createApp({
 
     if (path === "/healthz") {
       res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
-      res.end(JSON.stringify({ status: "ok", version: "2.5.24", releaseStatus: "release-candidate", domain: "lg-digital.ca" }));
+      res.end(JSON.stringify({ status: "ok", version: "2.5.24", releaseStatus: "live", domain: "lg-digital.ca" }));
       return;
     }
     if (path === "/api/firebase-web-config") {
@@ -819,7 +821,7 @@ export function createApp({
         playStoreUrl: getPlayStoreUrl(env),
         androidApkUrl: getAndroidApkUrl(env),
         appVersion: "2.5.24",
-        appReleaseStatus: "release-candidate",
+        appReleaseStatus: "live",
         walkthroughVideos: getWalkthroughVideos(env),
         socialLinks: getSocialLinks(env),
         enterpriseCallUrl: getEnterpriseCallUrl(env),

@@ -15,8 +15,7 @@
       "**/server.mjs",
       "**/package*.json",
       "**/hashcade*",
-      "**/hashcade/**",
-      "**/command*"
+      "**/hashcade/**"
     ],
     "cleanUrls": true,
     "redirects": [
@@ -42,6 +41,18 @@
       }
     ],
     "rewrites": [
+      {
+        "source": "/command",
+        "destination": "/command.html"
+      },
+      {
+        "source": "/start",
+        "destination": "/command.html"
+      },
+      {
+        "source": "/mobile",
+        "destination": "/command.html"
+      },
       {
         "source": "/download",
         "destination": "/download.html"

@@ -13,8 +13,8 @@
   <meta property="og:url" content="https://lg-digital.ca/command">
   <meta property="og:image" content="https://lg-digital.ca/assets/og-share-card.png">
   <link rel="icon" type="image/png" href="/assets/android/lg_digital_emblem.png">
-  <link rel="stylesheet" href="/command.css?v=20261220-cmd1">
-  <script type="module" src="/command.js?v=20261220-cmd1"></script>
+  <link rel="stylesheet" href="/command.css?v=20261221-live1">
+  <script type="module" src="/command.js?v=20261221-live1"></script>
   <script type="module" src="/analytics.js"></script>
 </head>
 <body class="cmd-ambient">
@@ -30,7 +30,7 @@
         <span class="cmd-ticker-item">Connecting to live spot prices…</span>
       </div>
       <div class="cmd-ticker-meta">
-        <span class="cmd-version-chip">v2.5.24 RC</span>
+        <span class="cmd-version-chip">v2.5.24 · GOOGLE PLAY</span>
       </div>
     </div>
   </div>
@@ -66,7 +66,7 @@
           <span id="cartBadge" class="cmd-cart-badge hidden">0</span>
         </button>
 
-        <button type="button" class="cmd-cta-pill" data-open-modal="appModal">GET APP</button>
+        <a href="https://play.google.com/store/apps/details?id=com.aistudio.lgdigital.kxrmqp" target="_blank" rel="noopener noreferrer" class="cmd-cta-pill">GET APP &#8599;</a>
 
         <button type="button" id="openDrawerBtn" class="cmd-menu-btn" aria-label="Open Directory Menu">
           <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
@@ -122,11 +122,11 @@
 
           <!-- Primary & Secondary Thumb-Friendly CTAs -->
           <div class="cmd-cta-stack">
-            <button type="button" class="cmd-btn-primary" data-open-modal="appModal">
+            <a href="https://play.google.com/store/apps/details?id=com.aistudio.lgdigital.kxrmqp" target="_blank" rel="noopener noreferrer" class="cmd-btn-primary">
               <svg width="16" height="16" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
-              <span>Download Android App</span>
-              <span class="cmd-btn-tag">v2.5.24 RC</span>
-            </button>
+              <span>Get it on Google Play</span>
+              <span class="cmd-btn-tag">LIVE · v2.5.24</span>
+            </a>
 
             <a href="/trading-desk" class="cmd-btn-secondary">
               <span>Open Full Paper Trading Desk</span>
@@ -768,36 +768,40 @@
 
       <div style="border-top:1px solid rgba(30,41,59,0.9);padding-top:14px;display:flex;flex-direction:column;gap:10px;margin-top:16px;">
         <div style="font-size:11px;color:var(--text-muted);">
-          <strong style="color:#fff;display:block;">Android Command v2.5.24 RC</strong>
-          <span>Google Play verification pending.</span>
+          <strong style="color:#fff;display:block;">Android Command v2.5.24</strong>
+          <span>Live on Google Play.</span>
         </div>
-        <button type="button" class="cmd-btn-primary" data-close-drawer data-open-modal="appModal">Get Android Release Updates</button>
+        <a href="https://play.google.com/store/apps/details?id=com.aistudio.lgdigital.kxrmqp" target="_blank" rel="noopener noreferrer" class="cmd-btn-primary">Get it on Google Play &#8599;</a>
       </div>
     </aside>
   </div>
 
-  <!-- MODAL 1: ANDROID APP DOWNLOAD / RELEASE CANDIDATE -->
+  <!-- MODAL 1: ANDROID APP DOWNLOAD / GOOGLE PLAY -->
   <div id="appModal" class="cmd-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="appModalTitle">
     <div class="cmd-backdrop" data-close-modal="appModal"></div>
     <div class="cmd-modal-card">
       <div class="cmd-modal-head">
         <div>
-          <span class="cmd-badge-cyan">v2.5.24 · RELEASE CANDIDATE</span>
+          <span class="cmd-badge-emerald">v2.5.24 · LIVE ON GOOGLE PLAY</span>
           <h3 id="appModalTitle">LG Digital for Android</h3>
         </div>
         <button type="button" class="cmd-close-btn" data-close-modal="appModal" aria-label="Close">&#10005;</button>
       </div>
 
       <p style="margin:0;font-size:12px;line-height:1.55;color:var(--text-soft);">
-        Version 2.5.24 is currently in Google Play verification. Core features — Paper Mode, Exit-Only Locks, NiceHash Strategy Lab, and 47 ASIC ROI profiles — are available to try right now on the web.
+        Install LG Digital directly from Google Play — Paper Mode trading autopilot, Exit-Only risk locks, NiceHash Strategy Lab, and 47 ASIC ROI profiles built in.
       </p>
+
+      <a href="https://play.google.com/store/apps/details?id=com.aistudio.lgdigital.kxrmqp" target="_blank" rel="noopener noreferrer" class="cmd-btn-primary">
+        Get it on Google Play &#8599;
+      </a>
 
       <form id="appNotifyForm" style="display:flex;flex-direction:column;gap:10px;">
         <div>
-          <label for="notifyEmailInput" class="cmd-form-label">Get notified when Google Play goes live:</label>
+          <label for="notifyEmailInput" class="cmd-form-label">Get release notes &amp; new feature updates:</label>
           <input id="notifyEmailInput" type="email" required placeholder="you@domain.ca" class="cmd-input">
         </div>
-        <button type="submit" class="cmd-btn-primary">Notify Me on Launch</button>
+        <button type="submit" class="cmd-btn-secondary">Subscribe to Updates</button>
       </form>
 
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">

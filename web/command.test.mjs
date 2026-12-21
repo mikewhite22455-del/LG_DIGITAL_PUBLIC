@@ -53,22 +53,32 @@ test("command.html is strict-CSP compliant (no CDN scripts, no inline onclick ha
   }
 });
 
-test("firebase.json keeps /command and hashcade hidden on live site while preview config exposes them", async () => {
+test("firebase.json exposes /command, /start, and /mobile live while keeping hashcade hidden", async () => {
   const fb = JSON.parse(await read("../firebase.json"));
   const liveRewrites = fb.hosting?.rewrites || [];
   for (const src of ["/command", "/start", "/mobile"]) {
     assert.ok(
-      !liveRewrites.some(r => r.source === src),
-      `Live firebase.json should NOT expose ${src} during Play review`
+      liveRewrites.some(r => r.source === src && r.destination === "/command.html"),
+      `Live firebase.json should route ${src} -> /command.html`
     );
   }
   const ignores = fb.hosting?.ignore || [];
   assert.ok(ignores.includes("**/hashcade*"), "Expected **/hashcade* to stay ignored");
   assert.ok(ignores.includes("**/hashcade/**"), "Expected **/hashcade/** to stay ignored");
-  assert.ok(ignores.includes("**/command*"), "Expected **/command* to stay ignored on live site");
+  assert.ok(!ignores.includes("**/command*"), "Expected **/command* to be unhidden on live site");
+
+  const commandHtml = await read("command.html");
+  assert.match(commandHtml, /play\.google\.com\/store\/apps\/details\?id=com\.aistudio\.lgdigital\.kxrmqp/);
+  assert.doesNotMatch(commandHtml, /v2\.5\.24 RC/);
 
   const indexHtml = await read("index.html");
-  assert.doesNotMatch(indexHtml, /href="\/command"/, "Live index.html should not link to /command yet");
+  assert.match(indexHtml, /href="\/command"/, "Live index.html should link to /command");
+
+  const linksHtml = await read("links.html");
+  assert.match(linksHtml, /href="\/command"/, "Live links.html should link to /command");
+
+  const shareHtml = await read("share.html");
+  assert.match(shareHtml, /href="\/command"/, "Live share.html should link to /command");
 
   const previewFb = JSON.parse(await read("../firebase.hashcade-preview.json"));
   const previewRewrites = previewFb.hosting?.rewrites || [];

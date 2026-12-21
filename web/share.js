@@ -75,10 +75,10 @@ function applyDeviceOrdering() {
   const playBtn = document.getElementById("share-play-btn");
 
   if (android) {
-    if (devicePill) devicePill.textContent = "ANDROID INSTALLER PENDING";
+    if (devicePill) devicePill.textContent = "ANDROID DETECTED · GOOGLE PLAY";
     if (leadCopy) {
       leadCopy.textContent =
-        "Open the web Paper Desk in your browser. The public Android installer is pending.";
+        "Install LG Digital directly from Google Play, or open the free web Paper Desk in your browser.";
     }
   } else if (actions && webBtn) {
     // On desktop / iOS, promote the instant Web Desk first while keeping Android download immediately visible
