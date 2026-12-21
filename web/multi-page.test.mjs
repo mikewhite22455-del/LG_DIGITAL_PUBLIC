@@ -76,7 +76,6 @@ test("Home serves the reviewed coin framing and read-only ticker without alterin
     const home = await response.text();
     assert.match(home, /class="welcome-mobile-art" viewBox="0 43 500\.8 268"/);
     assert.match(home, /class="welcome-desktop-art"><img src="\/assets\/home\/hero\.webp"/);
-    assert.match(home, /\.welcome-desktop-art img\{display:block;width:100%;height:auto\}/);
     assert.match(home, /class="ticker-bar" aria-label="Live spot prices in US dollars"/);
     assert.match(home, /href="\/trading-desk"/);
     assert.match(response.headers.get("content-security-policy"), /wss:\/\/ws-feed\.exchange\.coinbase\.com/);
@@ -86,6 +85,8 @@ test("Home serves the reviewed coin framing and read-only ticker without alterin
     const css = await (await fetch(base + cssRef)).text();
     assert.match(css, /border:3px solid #edc56a;border-radius:12px/);
     assert.match(css, /mask-composite:intersect/);
+    assert.match(css, /\.welcome-desktop-art img\{display:block;width:100%;height:auto\}/);
+    assert.match(css, /--shared-topbar-width:min\(1240px,100%\); --shared-topbar-pad:24px/);
   });
 });
 
