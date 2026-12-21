@@ -67,3 +67,20 @@ test("app.js preserves legacy home hash redirects for older bookmarks", async ()
   assert.match(appJs, /"#live-desk": "\/trading-desk"/);
   assert.match(appJs, /"#miner-store": "\/miner-store"/);
 });
+
+test("Home serves the reviewed coin framing and read-only ticker without altering other route policies", async () => {
+  const app = createApp({ growthPersist: false });
+  await usingServer(app, async base => {
+    const response = await fetch(base);
+    const home = await response.text();
+    assert.match(home, /class="lg-mobile-coin-frame"><svg class="mobile-hero-picture" viewBox="0 48 500\.8 248"/);
+    assert.match(home, /class="ticker-bar" aria-label="Live spot prices in US dollars"/);
+    assert.match(home, /href="\/trading-desk"/);
+    assert.match(response.headers.get("content-security-policy"), /wss:\/\/ws-feed\.exchange\.coinbase\.com/);
+    const desk = await fetch(base + "/trading-desk");
+    assert.doesNotMatch(desk.headers.get("content-security-policy"), /wss:\/\/ws-feed\.exchange\.coinbase\.com/);
+    const css = await (await fetch(base + "/home-center.css?v=20261221-gold")).text();
+    assert.match(css, /border:3px solid #edc56a;border-radius:12px/);
+    assert.match(css, /mask-composite:intersect/);
+  });
+});

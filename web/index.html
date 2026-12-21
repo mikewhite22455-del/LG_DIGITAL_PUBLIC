@@ -24,12 +24,19 @@
   <script type="application/ld+json">
   {"@context": "https://schema.org", "@type": "WebSite", "name": "LG Digital", "url": "https://lg-digital.ca/"}
   </script>
-<link rel="stylesheet" href="/home-center.css">
-<script defer src="/home-center.js"></script>
+<link rel="stylesheet" href="/home-center.css?v=20261221-gold">
+<script defer src="/home-center.js?v=20261221-gold"></script>
 <script defer src="/home-mining.js"></script>
   <script type="module" src="/walkthrough-player.js?v=20261215-public2"></script>
   <script type="module" src="/affiliates.js?v=20261215-venues3"></script>
 </head><body id="home"><h1 class="home-title" id="home-directory-heading">LG Digital Command Center · Crypto paper trading and ASIC mining</h1>
+<section class="ticker-bar" aria-label="Live spot prices in US dollars">
+ <div class="ticker-inner" tabindex="0" aria-label="Scrollable spot prices in USD">
+  <span class="ticker-pill" title="USD · CoinGecko snapshots and Coinbase spot trades"><span class="pulse-dot" aria-hidden="true"></span><span role="status">CONNECTING</span></span>
+  <div id="ticker-track" class="ticker-track"></div>
+ </div>
+<button class="menu-toggle" id="menu-trigger" aria-haspopup="dialog" aria-controls="drawer" aria-expanded="false">☰ Full Site Menu</button>
+</section>
 <div class="shell">
 <div class="desktop-stage desktop-nav" aria-label="LG Digital navigation"><img src="/assets/home/header.webp" alt="LG Digital Command Center navigation design" />
 <a class="hotspot" data-slot="0" href="/" aria-label="Home on LG Digital"></a>
@@ -39,27 +46,29 @@
 <a class="hotspot" data-slot="4" href="/tools" aria-label="Tools"></a>
 <a class="hotspot" data-slot="5" href="/how-it-works" aria-label="Guides"></a>
 <a class="hotspot" data-slot="6" href="/faq" aria-label="Support"></a></div>
-<button class="menu-toggle" id="menu-trigger" aria-haspopup="dialog" aria-controls="drawer" aria-expanded="false">☰ Full Site Menu</button>
 <header class="mobile-head"><a href="/" aria-label="LG Digital home"><img src="/assets/home/logo.webp" alt="LG Digital coin"></a><div class="mobile-brand"><svg viewBox="712 30 735 97" role="img" aria-label="LG DIGITAL" overflow="hidden"><use href="#lg-banner-art"/></svg><svg class="mobile-insights" viewBox="799 127 538 38" role="img" aria-label="Trading Intelligence • Mining Insights" overflow="hidden"><use href="#lg-banner-art"/></svg></div><button class="mobile-menu" id="mobile-menu" aria-label="Open website menu">☰</button></header>
 <div class="desktop-stage desktop-nav" aria-label="LG Digital hero banner"><img src="/assets/home/hero.webp" alt="LG Digital trading intelligence and mining insights hero, Trade Smarter Mine Smarter" />
 <a class="hotspot" data-slot="7" href="https://www.kraken.com/" target="_blank" rel="noopener" aria-label="Kraken Pro website"></a>
 <a class="hotspot" data-slot="8" href="https://www.coinbase.com/advanced-trade" target="_blank" rel="noopener" aria-label="Coinbase Advanced website"></a>
 <a class="hotspot" data-slot="9" href="https://ndax.io/" target="_blank" rel="noopener" aria-label="NDAX Canada website"></a></div>
 <div class="mobile-hero">
-<svg class="mobile-hero-picture" viewBox="0 0 626 340" role="img" aria-label="LG coin, ASIC miners and Canadian maple leaf" overflow="hidden">
+<div class="lg-mobile-coin-frame"><svg class="mobile-hero-picture" viewBox="0 48 500.8 248" role="img" aria-label="LG coin and ASIC miners" overflow="hidden">
 <defs>
 <image id="lg-banner-art" width="1672" height="340" href="/assets/home/hero.webp"/>
 <clipPath id="lg-face"><path d="M17 154 C17 80 73 15 157 14 L180 14 C256 14 314 78 314 154 C314 233 255 295 180 295 L157 295 C77 295 17 231 17 154Z"/></clipPath>
-<clipPath id="lg-leaf"><path d="M437 249 L437 340 H626 V133 L501 160 Q494 161 490 168 L439 245 Z"/></clipPath>
+<clipPath id="lg-mobile-scene"><rect x="0" y="0" width="684" height="340" rx="10"/></clipPath>
+
 </defs>
-<use href="#lg-banner-art" transform="translate(686 0) scale(-1 1)"/>
-<g clip-path="url(#lg-face)"><use href="#lg-banner-art" x="-355"/></g>
-<g clip-path="url(#lg-leaf)"><use href="#lg-banner-art" x="-1046"/></g>
-</svg>
+
+<g class="mobile-hero-art" transform="translate(7.58 51) scale(.71)" clip-path="url(#lg-mobile-scene)">
+  <use href="#lg-banner-art" transform="translate(684 0) scale(-1 1)"/>
+  <g clip-path="url(#lg-face)"><use href="#lg-banner-art" x="-355"/></g>
+</g>
+</svg></div>
 <nav class="mobile-actions" aria-label="Exchanges">
-<a href="https://www.kraken.com/" aria-label="Kraken Pro"><svg viewBox="703 261 188 46" overflow="hidden" aria-hidden="true" focusable="false"><use href="#lg-banner-art"/></svg></a>
-<a href="https://www.coinbase.com/advanced-trade" aria-label="Coinbase Advanced"><svg viewBox="949 261 245 46" overflow="hidden" aria-hidden="true" focusable="false"><use href="#lg-banner-art"/></svg></a>
-<a href="https://ndax.io/" aria-label="NDAX Canada"><svg viewBox="1258 261 186 46" overflow="hidden" aria-hidden="true" focusable="false"><use href="#lg-banner-art"/></svg></a>
+<a href="https://www.kraken.com/" aria-label="Kraken Pro"><svg viewBox="688 250 241 68" overflow="hidden" aria-hidden="true" focusable="false"><use href="#lg-banner-art"/></svg></a>
+<a href="https://www.coinbase.com/advanced-trade" aria-label="Coinbase Advanced"><svg viewBox="936 250 294 68" overflow="hidden" aria-hidden="true" focusable="false"><use href="#lg-banner-art"/></svg></a>
+<a href="https://ndax.io/" aria-label="NDAX Canada"><svg viewBox="1238 250 247 68" overflow="hidden" aria-hidden="true" focusable="false"><use href="#lg-banner-art"/></svg></a>
 </nav><div class="mobile-tag"><svg viewBox="706 168 715 54" role="img" aria-label="Trade Smarter. Mine Smarter." overflow="hidden"><use href="#lg-banner-art"/></svg></div></div>
 <nav class="desktop-stage desktop-nav" aria-label="Feature shortcuts"><img src="/assets/home/cards.webp" alt="Trading Desk, Mining Lab, Analysis and Tools feature cards" />
 <a class="hotspot" data-slot="10" href="/trading-desk" aria-label="Open Trading Desk"></a>

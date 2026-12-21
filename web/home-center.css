@@ -5,10 +5,10 @@
 @media(max-width:1050px){.sim-body{grid-template-columns:115px 1fr}.coin{min-height:215px;padding:10px}.coin-title{font-size:12px}.coin-icon{width:26px;height:26px;font-size:17px}.price{font-size:19px}.market-area{gap:5px}.panel h2{font-size:18px}}
 @media(max-width:800px){.panels{grid-template-columns:1fr;gap:12px}.sim-body{grid-template-columns:145px 1fr}.market-area{gap:10px}.coin{min-height:205px}.desktop-nav{display:none}.mobile-head{display:flex;background:#020a0d;position:sticky;top:0;z-index:50;align-items:center;justify-content:space-between;padding:9px 15px;border-bottom:1px solid var(--warm);gap:10px}.mobile-head img{height:48px;width:48px;object-fit:contain}.mobile-brand{flex:0 1 min(63vw,270px);min-width:0;text-align:center;line-height:1.1}
 .mobile-brand svg,.mobile-tag svg{width:100%;height:auto;display:block;overflow:hidden}
-.mobile-brand .mobile-insights{margin:3px auto 0;width:100%}.mobile-head .mobile-menu{color:var(--gold);background:transparent;border:1px solid var(--gold);border-radius:8px;padding:8px 12px}.menu-toggle{display:none}.mobile-hero{display:block;background:#020a0d;border-bottom:1px solid #42D9D5}.mobile-hero-picture{display:block;width:100%;height:auto;max-width:580px;margin:auto;overflow:hidden}.mobile-tag{width:94%;max-width:534px;margin:12px auto}.mobile-actions{display:grid;grid-template-columns:minmax(0,188fr) minmax(0,245fr) minmax(0,186fr);gap:clamp(4px,1.35vw,9px);padding:8px clamp(8px,4.5vw,29px) 0;max-width:594px;margin:0 auto}
-.mobile-actions a{display:flex;align-items:center;justify-content:center;min-width:0;min-height:44px;padding:0 clamp(3px,1vw,7px);border:1px solid #d9b75c;border-radius:9px;background:#000908;box-shadow:0 0 9px #08e3db1a}
-.mobile-actions a:active{border-color:#45f4ee}
-.mobile-actions svg{display:block;width:100%;height:auto;overflow:hidden;pointer-events:none}.mobile-cards{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;padding:12px}.mobile-cards a{position:relative;border:1px solid var(--warm);border-radius:9px;overflow:hidden}.mobile-cards img{width:100%;display:block}.panels{padding:0 12px 12px}.notice{padding:0 12px 18px}}
+.mobile-brand .mobile-insights{margin:3px auto 0;width:100%}.mobile-head .mobile-menu{color:var(--gold);background:transparent;border:1px solid var(--gold);border-radius:8px;padding:8px 12px}.menu-toggle{display:none}.mobile-hero{display:block;background:#020a0d;border-bottom:1px solid #42D9D5}.mobile-hero-picture{display:block;width:100%;height:auto;max-width:580px;margin:auto;overflow:hidden}.mobile-tag{width:94%;max-width:534px;margin:4px auto 12px}.mobile-actions{display:grid;grid-template-columns:minmax(0,241fr) minmax(0,294fr) minmax(0,247fr);gap:clamp(4px,1.35vw,9px);padding:2px clamp(5px,2vw,13px) 0;max-width:462px;margin:0 auto}
+.mobile-actions a{display:flex;align-items:center;justify-content:center;min-width:0;min-height:44px;padding:0}
+.mobile-actions a:active svg{filter:brightness(1.3)}
+.mobile-actions svg{border-radius:7% / 24%;display:block;width:100%;height:auto;overflow:hidden;pointer-events:none}.mobile-cards{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;padding:12px}.mobile-cards a{position:relative;border:1px solid var(--warm);border-radius:9px;overflow:hidden}.mobile-cards img{width:100%;display:block}.panels{padding:0 12px 12px}.notice{padding:0 12px 18px}}
 @media(max-width:470px){.mobile-cards{grid-template-columns:1fr 1fr}.panel{padding:10px}.sim-body{grid-template-columns:90px 1fr;gap:6px}.sim-controls select{font-size:10px;padding:7px 3px}.sim-controls button{font-size:10px;padding:7px 5px}.chart-canvas{height:210px}.market-area{gap:5px}.coin{padding:9px 6px;min-height:190px}.coin-title{font-size:10px;gap:4px}.coin-icon{width:24px;height:24px;font-size:14px}.price{font-size:15px}.change{font-size:12px}.spark{height:55px}}
 
 
@@ -44,3 +44,129 @@
 #home [data-slot="14"]{color:var(--teal)}
 #home [data-slot="15"]{color:#45F4EE}
 .home-title{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.mobile-head>a{display:contents}.loss{color:var(--gold)}.gain{color:var(--teal)}
+
+/* Approved Home artwork and public spot ticker. */
+
+@media(max-width:800px){
+.drawer-head strong,.drawer-links a .menu-title{font-family:'Arial Narrow','Arial',sans-serif;font-weight:900;font-style:italic;letter-spacing:-.012em}
+.drawer-head strong{color:#ffce66}
+.drawer-links a .menu-title{display:inline-block;color:#f5f9ff;font-size:16px}
+.drawer-links a .menu-accent{color:#ffd36b}
+.drawer-links a:hover,.drawer-links a:focus-visible{border-color:#4ee2dd}
+.drawer-links a:hover .menu-title,.drawer-links a:focus-visible .menu-title{color:#fff}
+}
+
+/* Same artwork, positioning and scrim as the main LG Digital site. */
+body {
+  background-color: #020A0D;
+  background-image: linear-gradient(180deg, rgba(1,8,12,.12), rgba(1,8,12,.3)), url("/assets/lg-turquoise-circuit-background-v1.webp");
+  background-position: center top;
+  background-size: cover;
+  background-attachment: fixed;
+}
+@media(max-width:800px) {
+  .mobile-hero { background: transparent; }
+  .mobile-head { background: rgba(2,10,13,.86); }
+}
+@media(max-width:600px) {
+  body {
+    background-image: linear-gradient(180deg, rgba(1,8,12,.12), rgba(1,8,12,.3)), url("/assets/lg-turquoise-circuit-background-mobile-v1.webp");
+    background-size: 100% 100%, 100% auto;
+    background-repeat: no-repeat, repeat-y;
+    background-position: center top;
+    background-attachment: scroll;
+  }
+}
+
+@font-face{font-family:"DM Mono";src:url("/assets/android/dm_mono.ttf") format("truetype");font-display:swap}
+:root{--teal:#42D9D5;--ink:#F4DD9A;--ink-muted:#C7D5D3;--ink-dim:#8EAFBA;--crimson:#FF5A6E;--font-mono:"DM Mono",ui-monospace,SFMono-Regular,monospace}
+
+.ticker-bar {
+  position: relative;
+  z-index: 30;
+  background: #020A0D;
+  border-bottom: 1px solid rgba(66, 217, 213, 0.28);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+.ticker-inner {
+  width: min(1240px, 100%);
+  margin: 0 auto;
+  padding: 8px 24px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.ticker-inner::-webkit-scrollbar { display: none; }
+.ticker-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(66, 217, 213, 0.12);
+  border: 1px solid rgba(66, 217, 213, 0.35);
+  color: var(--teal);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+}
+.pulse-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--teal);
+  box-shadow: 0 0 8px var(--teal);
+}
+.ticker-track {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  white-space: nowrap;
+}
+.ticker-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-muted);
+}
+.ticker-item strong { color: var(--ink); font-weight: 500; }
+.trend-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+}
+.trend-pill.up { background: rgba(66, 217, 213, 0.14); color: var(--teal); }
+.trend-pill.down { background: rgba(66, 217, 213, 0.14); color: var(--crimson); }
+.ticker-loading { color: var(--ink-dim); }
+
+
+.ticker-bar{background:rgba(1,9,14,.96);border-bottom-color:rgba(66,217,213,.42);font-variant-numeric:tabular-nums}
+.ticker-pill{border-color:rgba(66,217,213,.48)}
+.ticker-bar:not([data-live="true"]) .pulse-dot{background:#8EAFBA;box-shadow:none}
+.trend-pill[hidden]{display:none}
+.ticker-inner:focus-visible{outline:2px solid #45F4EE;outline-offset:-2px}
+@media(max-width:600px){.ticker-inner{padding-inline:10px;gap:9px}.ticker-track{gap:12px}}
+/* Fade only the existing image edges, so the site artwork sits on the shared background. */
+.mobile-hero-picture,.desktop-stage[aria-label="LG Digital hero banner"]>img{
+  mask-image:linear-gradient(to right,transparent,#000 2.5%,#000 97.5%,transparent),
+             linear-gradient(to bottom,transparent,#000 4px,#000 calc(100% - 9px),transparent);
+  mask-composite:intersect;
+}
+.desktop-stage[aria-label="Feature shortcuts"]>img{
+  mask-image:linear-gradient(to bottom,transparent,#000 8px,#000 calc(100% - 8px),transparent);
+}
+@media(min-width:801px){.ticker-bar{padding-right:142px}.ticker-bar .menu-toggle{position:absolute;right:14px;top:4px;padding:5px 9px;font-size:12px;line-height:1.25}}
+.lg-mobile-coin-frame{position:relative;width:100%;max-width:580px;margin:auto;overflow:hidden;border-radius:12px}
+.desktop-stage[aria-label="LG Digital hero banner"]{border-radius:12px}
+.lg-mobile-coin-frame::after,.desktop-stage[aria-label="LG Digital hero banner"]::after{
+ content:"";position:absolute;inset:0;z-index:2;pointer-events:none;border:3px solid #edc56a;border-radius:12px;
+}
