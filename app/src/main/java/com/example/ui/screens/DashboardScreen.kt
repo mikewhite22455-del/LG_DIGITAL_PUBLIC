@@ -180,7 +180,8 @@ fun DashboardScreen(
     onNavigateToHomeMine: () -> Unit = onNavigateToMining,
     niceHashState: NiceHashArbitrageUiState = NiceHashArbitrageUiState(),
     onNavigateToNiceHashToolkit: () -> Unit = {},
-    onOpenBeginnerGuide: () -> Unit = onNavigateToNiceHashToolkit
+    onOpenBeginnerGuide: () -> Unit = onNavigateToNiceHashToolkit,
+    onStartHomeSetup: () -> Unit = onOpenWalkthrough
 ) {
     val uriHandler = LocalUriHandler.current
     var selectedCoinSheet by remember { mutableStateOf<MarketTicker?>(null) }
@@ -328,6 +329,9 @@ fun DashboardScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            item(key = "home_start_here") {
+                HomeStartHereCard(onStart = onStartHomeSetup)
+            }
             // 1. Same modern HOME portfolio card for PAPER and LIVE (no legacy LivePortfolioCard preview).
             item {
                 val loadedTickers = (marketsState.tickersState as? UiState.Success)?.data.orEmpty()

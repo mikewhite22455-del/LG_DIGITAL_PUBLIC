@@ -37,6 +37,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -98,6 +99,8 @@ enum class LabsTool(val label: String) {
 @Composable
 fun LabsScreen(
     activeTool: LabsTool,
+    setupMiningTab: String? = null,
+    onSetupMiningTabApplied: () -> Unit = {},
     onSelectTool: (LabsTool) -> Unit,
     state: LabsUiState,
     arbitrageState: ArbitrageUiState,
@@ -168,6 +171,12 @@ fun LabsScreen(
     var showDexSub by remember { mutableStateOf(false) }
     var quickAlertSymbol by remember { mutableStateOf("BTC") }
     var minerSubTab by remember { mutableStateOf("MOVERS") } // MOVERS, TOP_ASICS, TOP_POOLS, MY_FLEET, COMPARE, HUB
+    LaunchedEffect(activeTool, setupMiningTab) {
+        if (activeTool == LabsTool.MINING && setupMiningTab in listOf("MY_FLEET", "COMPARE")) {
+            minerSubTab = requireNotNull(setupMiningTab)
+            onSetupMiningTabApplied()
+        }
+    }
     var minerFiat by remember(tradeState.baseCurrency) { mutableStateOf(tradeState.baseCurrency) }
     var myFleetQuantities by remember { mutableStateOf(com.example.ui.components.MyAsicFleetStore.load(labsContext)) }
     val uriHandler = LocalUriHandler.current

@@ -38,6 +38,8 @@ import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -86,8 +88,13 @@ fun BeginnerGuideRoadmapCard(
     onOpenExchangeApi: () -> Unit,
     onOpenSignIn: () -> Unit,
     onAskAiGuide: (String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    paperModeFirst: Boolean = false,
 ) {
+    if (paperModeFirst) {
+        PaperModeRoadmap(modifier)
+        return
+    }
     var expandedStep by remember { mutableIntStateOf(1) }
 
     NiceHashBrandedCard(
@@ -204,6 +211,53 @@ fun BeginnerGuideRoadmapCard(
                 },
                 onAskAi = { onAskAiGuide(step.aiPrompt) }
             )
+        }
+    }
+}
+
+private data class PaperModeLesson(val title: String, val detail: String)
+
+@Composable
+private fun PaperModeRoadmap(modifier: Modifier) {
+    val lessons = listOf(
+        PaperModeLesson("Enter Paper Desk", "Choose Enter Paper Desk on the welcome screen. You can practise locally without a login, an exchange account, or keys."),
+        PaperModeLesson("Pick a market", "Open Trade, choose your market pair and confirm the screen says Paper."),
+        PaperModeLesson("Review a simulated order", "Enter an amount you want to practise with and review the order preview and risk controls. The guide does not submit anything."),
+        PaperModeLesson("Try a backtest", "Open Backtest Lab to see how a strategy would have behaved historically. If you want to run it, start the simulation yourself."),
+        PaperModeLesson("Review your Paper results", "Open Vault to see simulated positions and trade activity. You can also explore the Mining Lab without connecting a wallet."),
+    )
+    var expandedStep by remember { mutableIntStateOf(0) }
+    Surface(
+        color = LgColors.PanelSlate,
+        shape = RoundedCornerShape(12.dp),
+        border = BorderStroke(1.dp, LgColors.Gold.copy(alpha = 0.45f)),
+        modifier = modifier.fillMaxWidth().testTag("paper_beginner_roadmap")
+    ) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text("Five steps in Paper Mode", color = LgColors.GoldBright,
+                style = MaterialTheme.typography.titleMedium)
+            Text("No real orders. No exchange keys.", color = LgColors.InkSecondary,
+                style = MaterialTheme.typography.bodySmall)
+            lessons.forEachIndexed { index, lesson ->
+                val open = expandedStep == index
+                Row(
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                        .clickable { expandedStep = if (open) -1 else index }
+                        .testTag("paper_roadmap_step_${index + 1}"),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text("${index + 1}. ${lesson.title}", modifier = Modifier.weight(1f),
+                        color = LgColors.InkPrimary, style = MaterialTheme.typography.titleSmall)
+                    Icon(if (open) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                        contentDescription = if (open) "Collapse step" else "Expand step",
+                        tint = LgColors.Turquoise)
+                }
+                AnimatedVisibility(visible = open) {
+                    Text(lesson.detail, color = LgColors.InkSecondary,
+                        style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(bottom = 8.dp))
+                }
+            }
         }
     }
 }

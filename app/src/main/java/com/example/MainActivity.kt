@@ -89,6 +89,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -173,6 +174,7 @@ import com.example.ui.theme.TabLabelTextStyle
 import com.example.viewmodel.MainViewModel
 import androidx.compose.ui.unit.sp
 import kotlinx.serialization.Serializable
+import kotlinx.coroutines.flow.first
 
 @Serializable
 data object MarketsRoute
@@ -714,6 +716,9 @@ fun LgDigitalAppShell(
     var selectedTradeWorkspace by remember { mutableStateOf(TradeSubWorkspace.ORDER) }
     var showHelpSheet by remember { mutableStateOf(false) }
     var showDigitalWalkthrough by remember { mutableStateOf(false) }
+    fun openPaperGuide() {
+        showDigitalWalkthrough = true
+    }
     var showAllPagesPreview by remember { mutableStateOf(false) }
     var showFloatingAiChat by remember { mutableStateOf(false) }
     var topTabsExpanded by remember { mutableStateOf(false) }
@@ -749,6 +754,46 @@ fun LgDigitalAppShell(
         else -> "TABS"
     }
 
+    val setupPrefs = remember(context) {
+        context.getSharedPreferences("lg_setup_welcome", android.content.Context.MODE_PRIVATE)
+    }
+    var showSetupWelcome by rememberSaveable {
+        mutableStateOf(!setupPrefs.getBoolean("seen_v1", false))
+    }
+    var showSetup by rememberSaveable { mutableStateOf(false) }
+    var showPaperSetupHelp by rememberSaveable { mutableStateOf(false) }
+    var setupTrackId by rememberSaveable { mutableStateOf<String?>(null) }
+    var setupStep by rememberSaveable { mutableStateOf(0) }
+    var setupPendingTarget by rememberSaveable { mutableStateOf<String?>(null) }
+    var setupMiningTab by rememberSaveable { mutableStateOf<String?>(null) }
+    val setupTrack = setupTrackId?.let { id ->
+        com.example.ui.screens.PaperSetupTrack.entries.firstOrNull { it.name == id }
+    }
+    fun dismissSetupWelcome() {
+        setupPrefs.edit().putBoolean("seen_v1", true).apply()
+        showSetupWelcome = false
+    }
+    fun leaveSetup() {
+        showSetup = false
+        setupTrackId = null
+        setupStep = 0
+        setupPendingTarget = null
+        setupMiningTab = null
+    }
+    fun startSetup() {
+        dismissSetupWelcome()
+        showSetup = true
+    }
+    fun moveSetup(direction: Int) {
+        val track = setupTrack ?: return
+        if (direction > 0 && setupStep == track.steps.lastIndex) {
+            leaveSetup()
+        } else {
+            setupStep = (setupStep + direction).coerceIn(0, track.steps.lastIndex)
+            showSetup = true
+        }
+    }
+
     val useRail = widthSizeClass != WindowWidthSizeClass.Compact
     val isWide = widthSizeClass == WindowWidthSizeClass.Expanded
 
@@ -760,6 +805,54 @@ fun LgDigitalAppShell(
             launchSingleTop = true
             restoreState = true
         }
+    }
+
+    LaunchedEffect(setupPendingTarget, showSetup) {
+        val target = setupPendingTarget ?: return@LaunchedEffect
+        if (showSetup) return@LaunchedEffect
+        navController.currentBackStackEntryFlow.first()
+        setupPendingTarget = null
+        when (target) {
+            "FLEET", "POOL_COMPARE" -> {
+                setupMiningTab = if (target == "FLEET") "MY_FLEET" else "COMPARE"
+                selectedLabsTool = LabsTool.MINING
+                navigateToTab(LabsRoute)
+            }
+            "MINER" -> navigateToTab(NiceHashRoute)
+            "PAPER_DESK", "PAPER_BACKTEST" -> {
+                selectedTradeWorkspace = if (target == "PAPER_DESK") TradeSubWorkspace.ORDER else TradeSubWorkspace.BACKTEST
+                navigateToTab(TradeRoute)
+            }
+            "VAULT" -> navigateToTab(VaultRoute)
+        }
+    }
+
+    if (showPaperSetupHelp) {
+        com.example.ui.screens.PaperSetupHelpScreen(onClose = { showPaperSetupHelp = false })
+        return
+    }
+
+    if (showSetupWelcome || showSetup) {
+        com.example.ui.screens.PaperSetupScreen(
+            welcome = showSetupWelcome,
+            track = setupTrack,
+            stepIndex = setupStep,
+            onStart = ::startSetup,
+            onOpenHelp = { showPaperSetupHelp = true },
+            onSkip = if (showSetupWelcome) ::dismissSetupWelcome else ::leaveSetup,
+            onChoose = { track -> setupTrackId = track.name; setupStep = 0 },
+            onBack = if (setupStep == 0) {
+                { setupTrackId = null }
+            } else {
+                { moveSetup(-1) }
+            },
+            onNext = { moveSetup(1) },
+            onOpenTarget = { target ->
+                setupPendingTarget = target.name
+                showSetup = false
+            }
+        )
+        return
     }
 
     if (showDigitalWalkthrough) {
@@ -781,9 +874,14 @@ fun LgDigitalAppShell(
                 showDigitalWalkthrough = false
                 navigateToTab(AdvisorRoute)
             },
-            onOpenLabs = {
+            onOpenMining = {
                 showDigitalWalkthrough = false
+                selectedLabsTool = LabsTool.MINING
                 navigateToTab(LabsRoute)
+            },
+            onOpenPortfolio = {
+                showDigitalWalkthrough = false
+                navigateToTab(VaultRoute)
             },
             onClose = { showDigitalWalkthrough = false }
         )
@@ -1066,6 +1164,7 @@ fun LgDigitalAppShell(
                                     selectedTradeWorkspace = selectedTradeWorkspace,
                                     selectedLabsTool = selectedLabsTool,
                                     onSelectHome = { navigateToTab(MarketsRoute) },
+                                    onOpenPaperGuide = ::openPaperGuide,
                                     onSelectNiceHash = { navigateToTab(NiceHashRoute) },
                                     onSelectAdvisor = { navigateToTab(AdvisorRoute) },
                                     onSelectTradeWorkspace = { workspace ->
@@ -1130,6 +1229,16 @@ fun LgDigitalAppShell(
                         }
                     }
 
+                    if (setupTrack != null) {
+                        com.example.ui.screens.PaperSetupContinuation(
+                            track = setupTrack,
+                            stepIndex = setupStep,
+                            onBack = { moveSetup(-1) },
+                            onReturn = { moveSetup(0) },
+                            onNext = { moveSetup(1) },
+                            onExit = ::leaveSetup
+                        )
+                    }
                     HorizontalDivider(color = LgColors.Gold.copy(alpha = 0.45f), thickness = 1.dp)
                 }
             }
@@ -1316,7 +1425,8 @@ fun LgDigitalAppShell(
                             },
                             onNavigateToTrade = { navigateToTab(TradeRoute) },
                             onOpenAllPagesPreview = { showAllPagesPreview = true },
-                            onOpenWalkthrough = { showDigitalWalkthrough = true },
+                            onOpenWalkthrough = ::openPaperGuide,
+                            onStartHomeSetup = ::startSetup,
                             onSelectHistoryAsset = viewModel::selectHistoryAsset,
                             onSelectHistoryWindow = viewModel::selectHistoryWindow,
                             onRefreshHistory = viewModel::refreshAssetHistory,
@@ -1439,6 +1549,8 @@ fun LgDigitalAppShell(
                         val loadedTickers = (marketsState.tickersState as? UiState.Success)?.data.orEmpty()
                         LabsScreen(
                             activeTool = selectedLabsTool,
+                            setupMiningTab = setupMiningTab,
+                            onSetupMiningTabApplied = { setupMiningTab = null },
                             onSelectTool = { selectedLabsTool = it },
                             state = labsState,
                             arbitrageState = arbitrageState,

@@ -117,6 +117,7 @@ fun GroupedTopTabsDropdownMenu(
     selectedTradeWorkspace: TradeSubWorkspace,
     selectedLabsTool: LabsTool,
     onSelectHome: () -> Unit,
+    onOpenPaperGuide: () -> Unit = {},
     onSelectNiceHash: () -> Unit = {},
     onSelectAdvisor: () -> Unit,
     onSelectTradeWorkspace: (TradeSubWorkspace) -> Unit,
@@ -129,6 +130,7 @@ fun GroupedTopTabsDropdownMenu(
 ) {
     val sections = remember(
         isHomeActive,
+        onOpenPaperGuide,
         isTradeActive,
         isNiceHashActive,
         isAdvisorActive,
@@ -151,6 +153,13 @@ fun GroupedTopTabsDropdownMenu(
                         selected = isHomeActive,
                         tag = "dropdown_tab_home",
                         onClick = onSelectHome
+                    ),
+                    TopNavSubItem(
+                        label = "Getting Started Guide",
+                        icon = Icons.Filled.Home,
+                        selected = false,
+                        tag = "dropdown_getting_started_guide",
+                        onClick = onOpenPaperGuide
                     ),
                     TopNavSubItem(
                         label = "Trading Advisor",

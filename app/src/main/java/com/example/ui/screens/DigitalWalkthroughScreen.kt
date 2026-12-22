@@ -44,8 +44,6 @@ import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -56,7 +54,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -104,7 +101,8 @@ fun DigitalWalkthroughScreen(
     onOpenSecureSettings: () -> Unit,
     onOpenTradeDesk: () -> Unit,
     onOpenAdvisor: () -> Unit,
-    onOpenLabs: () -> Unit,
+    onOpenMining: () -> Unit,
+    onOpenPortfolio: () -> Unit,
     onClose: () -> Unit
 ) {
     BackHandler { onClose() }
@@ -115,120 +113,84 @@ fun DigitalWalkthroughScreen(
         listOf(
             WalkthroughStepData(
                 number = 1,
-                badge = "START HERE · RISK-FREE",
-                title = "Live Markets & 8-Exchange Coin Picker",
-                subtitle = "Browse markets on Kraken Pro, NDAX and Coinbase Advanced. CAD and USD pairs depend on account availability.",
-                icon = Icons.Filled.Home,
+                badge = "PAPER MODE · START HERE",
+                title = "Practice a paper trade",
+                subtitle = "Learn the Order Desk with simulated funds, not real money.",
+                icon = Icons.Filled.CandlestickChart,
                 accent = LgColors.Turquoise,
-                bullets = listOf(
-                    "Start in Paper Mode automatically: practice trades and test strategies with simulated USD or CAD funds.",
-                    "Tap any coin selector to search hundreds of live tradable pairs across all 8 compatible exchanges.",
-                    "Filter by a single exchange or scan all 8 together, then jump straight into charts, arbitrage, or AI analysis."
-                ),
-                proTip = "New to crypto automation? Spend 5 minutes in Paper Mode first—every chart, alert, and safety guard works identically to Live Mode.",
-                actionLabel = "RETURN TO HOME COMMAND CENTER"
+                bullets = listOf("Open the Order Desk, choose a market and review the simulated order.", "No exchange account or API keys are needed.", "Submitting a paper order affects only your simulated portfolio."),
+                proTip = "Take a moment to read the order preview before submitting.",
+                actionLabel = "OPEN PAPER DESK"
             ),
             WalkthroughStepData(
                 number = 2,
-                badge = "HARDWARE PRIVACY",
-                title = "Biometric Lock & On-Device Vault",
-                subtitle = "Your API keys stay strictly on your phone inside AndroidKeyStore AES-256-GCM encryption—never uploaded to any server.",
-                icon = Icons.Filled.Fingerprint,
+                badge = "MARKETS",
+                title = "Explore market prices",
+                subtitle = "Browse the existing Home Dashboard for public prices and charts.",
+                icon = Icons.Filled.Home,
                 accent = LgColors.GoldBright,
-                bullets = listOf(
-                    "Turn on Biometric Lock in Secure Settings to guard your dashboard with Fingerprint, Face Unlock, or PIN.",
-                    "Auto-Lock clears decrypted keys from memory whenever you switch away from the app.",
-                    "Android cloud backup is disabled for the key vault so secrets remain tied to your hardware."
-                ),
-                proTip = "Keep Auto-Lock on Background (15s) switched ON before you ever arm Live Mode.",
-                actionLabel = "OPEN SECURE SETTINGS"
+                bullets = listOf("Use search to find an asset.", "Open a chart or return to your paper portfolio."),
+                proTip = "Prices may be delayed or unavailable.",
+                actionLabel = "RETURN TO HOME"
             ),
             WalkthroughStepData(
                 number = 3,
-                badge = "8 COMPATIBLE EXCHANGES",
-                title = "Connect Kraken Pro, NDAX or Coinbase Advanced",
-                subtitle = "Check balances first. Disable withdrawals and transfers. Live Autopilot requires separate confirmation.",
-                icon = Icons.Filled.Key,
+                badge = "MINING TOOLS",
+                title = "Explore the Mining Lab",
+                subtitle = "Compare mining information and check the costs for external miners.",
+                icon = Icons.Filled.Analytics,
                 accent = LgColors.Turquoise,
-                bullets = listOf(
-                    "Always create TRADE-ONLY keys inside your exchange portal and leave Withdrawals / Fund Transfers OFF.",
-                    "Scan the exchange QR code locally with CameraX + ML Kit (zero photos uploaded) or paste your key and secret.",
-                    "Tap Verify All to test live latency and confirm signed authentication before placing your first live order."
-                ),
-                proTip = "You can connect one exchange or all eight—and wipe any key with a single tap whenever you want.",
-                actionLabel = "OPEN EXCHANGE CONFIGURATION"
+                bullets = listOf("Open Mining Lab from Labs.", "Estimates are not actual payouts. This app does not mine on your phone."),
+                proTip = "Compare electricity and fees with your own measurements.",
+                actionLabel = "OPEN MINING LAB"
             ),
             WalkthroughStepData(
                 number = 4,
-                badge = "AUTOPILOT & SAFETY GUARDS",
-                title = "Plain-English Risk Controls (Paper & Live)",
-                subtitle = "Every automated trade is wrapped in clear safety rails so you stay in control even during sharp market swings.",
-                icon = Icons.Filled.CandlestickChart,
+                badge = "PORTFOLIO",
+                title = "Review paper results",
+                subtitle = "Use Vault to find your paper portfolio and trade activity.",
+                icon = Icons.Filled.VerifiedUser,
                 accent = LgColors.GoldBright,
-                bullets = listOf(
-                    "Exit-Only Drawdown Lock: if your account dips past your limit, new buys pause automatically while Stop-Loss and Take-Profit exits stay active.",
-                    "Live Spread Guard & Order Caps: blocks buys during wide bid/ask spikes and enforces your max dollar cap per order.",
-                    "Kraken Native Stop-Loss: optionally places a protective stop-loss order right on Kraken's order book after a buy fills."
-                ),
-                proTip = "Start live trading on Conservative sizing ($25 max per order) to see real fills before scaling up.",
-                actionLabel = "OPEN TRADE DESK"
+                bullets = listOf("Review the simulated positions and orders you created.", "Public market prices and your paper records are different things."),
+                proTip = "You can return here after trying a paper order.",
+                actionLabel = "OPEN VAULT"
             ),
             WalkthroughStepData(
                 number = 5,
-                badge = "AI QUANT COPILOT",
-                title = "Ask Plain-English Questions Anytime",
-                subtitle = "Unsure what a chart indicator or risk setting means? Ask the built-in AI Trading Advisor in everyday language.",
+                badge = "AI ADVISOR",
+                title = "Get help with the tools",
+                subtitle = "Ask questions about charts and app features in plain language.",
                 icon = Icons.Filled.AutoAwesome,
                 accent = LgColors.Turquoise,
-                bullets = listOf(
-                    "Tap the floating AI sparkle button from any screen for quick briefings without losing your place.",
-                    "Ask for support/resistance levels, volatility checks, stop-loss ideas, or a walkthrough of your active risk guards.",
-                    "AI insights are educational analysis tools—you always have final control over every trade."
-                ),
-                proTip = "Tap the AI icon beside any coin on Home to automatically load its live price context into your question.",
-                actionLabel = "OPEN AI TRADING ADVISOR"
+                bullets = listOf("Try asking what an unfamiliar term means.", "Treat analysis as information, not a recommendation."),
+                proTip = "The guide will still be available in Home & AI.",
+                actionLabel = "OPEN AI ADVISOR"
             ),
             WalkthroughStepData(
                 number = 6,
-                badge = "LABS & CSV LEDGER",
-                title = "Arbitrage, Breakouts, DEX, Alerts & CSV Export",
-                subtitle = "Extra market tools plus one-tap CSV trade history exports and optional Google Sign-In cloud sync.",
-                icon = Icons.Filled.Analytics,
+                badge = "OPTIONAL · SECURITY",
+                title = "Review Secure Settings",
+                subtitle = "Set up extra protection when you are ready.",
+                icon = Icons.Filled.Fingerprint,
                 accent = LgColors.GoldBright,
-                bullets = listOf(
-                    "Arbitrage & Breakouts: spot price gaps across exchanges and momentum movers in real time.",
-                    "Price & RSI Alerts: get Android notifications when a coin crosses your price or RSI target.",
-                    "Zero-Permission CSV Export & Miner/Math Labs: export your trade ledger cleanly, estimate external rig math (zero phone mining), and run probability calculators (no wagering)."
-                ),
-                proTip = "Use the top-right menu on any screen to jump straight to any tool or watch our short video guides online.",
-                actionLabel = "OPEN QUANT LABS"
+                bullets = listOf("Secure Settings has the dashboard lock controls.", "Nothing here is required to start Paper Mode."),
+                proTip = "You can skip this step and come back later.",
+                actionLabel = "OPEN SECURE SETTINGS"
             ),
             WalkthroughStepData(
                 number = 7,
-                badge = "PRE-LIVE READINESS",
-                title = "4-Point Safety Checklist & Video Guides",
-                subtitle = "Run through these quick checks before switching from Paper Mode to Live Mode.",
-                icon = Icons.Filled.VerifiedUser,
+                badge = "OPTIONAL · CONNECTIONS",
+                title = "Review exchange connection settings",
+                subtitle = "You can finish this guide without adding an exchange account.",
+                icon = Icons.Filled.Key,
                 accent = LgColors.Turquoise,
-                bullets = listOf(
-                    "LG Digital is 100% non-custodial: your funds stay on your own exchange account at all times.",
-                    "Want a quick visual tour? Watch our 30–60 second walkthrough guides on lg-digital.ca/how-it-works."
-                ),
-                proTip = "Re-open this guide anytime from Home, Vault, or the top-right menu.",
-                actionLabel = "FINISH WALKTHROUGH"
+                bullets = listOf("If you choose to connect later, review which permissions the app asks for.", "Keep withdrawal and transfer permissions off. This build does not send real orders."),
+                proTip = "Do not enter a password or secret into a guide, message or chat.",
+                actionLabel = "OPEN EXCHANGE SETTINGS"
             )
         )
     }
 
-    val checklistItems = remember {
-        listOf(
-            "Biometric Dashboard Lock enabled in Secure Settings",
-            "Exchange API keys created with Withdrawals DISABLED",
-            "Verified strategy behavior in Paper Mode first",
-            "Reviewed Non-Custodial Risk & Privacy Disclosure"
-        )
-    }
-    val checkedStates = remember { mutableStateListOf(false, false, false, false) }
     var showLegalDialog by remember { mutableStateOf(false) }
 
     val pagerState = rememberPagerState(initialPage = 0, pageCount = { steps.size })
@@ -418,7 +380,7 @@ fun DigitalWalkthroughScreen(
                                     if (step.number == 1) {
                                         Image(
                                             painter = painterResource(id = R.drawable.img_play_store_feature_graphic),
-                                            contentDescription = "LG Digital Android Command banner",
+                                            contentDescription = "LG Digital app artwork",
                                             contentScale = ContentScale.Crop,
                                             modifier = Modifier
                                                 .fillMaxWidth()
@@ -467,66 +429,6 @@ fun DigitalWalkthroughScreen(
                                         }
                                     }
 
-                                    // Interactive Pre-Live Safety Checklist on final step
-                                    if (step.number == steps.size) {
-                                        Column(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .clip(RoundedCornerShape(12.dp))
-                                                .background(LgColors.ObsidianBg.copy(alpha = 0.78f))
-                                                .border(1.dp, LgColors.Turquoise.copy(alpha = 0.5f), RoundedCornerShape(12.dp))
-                                                .padding(10.dp),
-                                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                                        ) {
-                                            Text(
-                                                text = "PRE-LIVE LAUNCH CHECKLIST (${checkedStates.count { it }}/${checklistItems.size})",
-                                                style = TabLabelTextStyle,
-                                                color = LgColors.GoldBright
-                                            )
-                                            checklistItems.forEachIndexed { idx, label ->
-                                                Row(
-                                                    modifier = Modifier
-                                                        .fillMaxWidth()
-                                                        .clickable { checkedStates[idx] = !checkedStates[idx] }
-                                                        .testTag("walkthrough_checklist_$idx"),
-                                                    verticalAlignment = Alignment.CenterVertically
-                                                ) {
-                                                    Checkbox(
-                                                        checked = checkedStates[idx],
-                                                        onCheckedChange = { checkedStates[idx] = it },
-                                                        colors = CheckboxDefaults.colors(
-                                                            checkedColor = LgColors.Turquoise,
-                                                            checkmarkColor = LgColors.ObsidianBg
-                                                        )
-                                                    )
-                                                    Text(
-                                                        text = label,
-                                                        style = MaterialTheme.typography.bodySmall,
-                                                        color = if (checkedStates[idx]) LgColors.Turquoise else LgColors.InkPrimary
-                                                    )
-                                                }
-                                            }
-                                            OutlinedButton(
-                                                onClick = { showLegalDialog = true },
-                                                border = BorderStroke(1.dp, LgColors.Gold.copy(alpha = 0.7f)),
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .padding(top = 4.dp)
-                                                    .heightIn(min = 48.dp)
-                                                    .testTag("walkthrough_open_legal_button")
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.Filled.Shield,
-                                                    contentDescription = null,
-                                                    tint = LgColors.GoldBright,
-                                                    modifier = Modifier.size(18.dp)
-                                                )
-                                                Spacer(modifier = Modifier.size(8.dp))
-                                                Text("VIEW PRIVACY POLICY & RISK DISCLOSURE", color = LgColors.GoldBright, fontWeight = FontWeight.Bold)
-                                            }
-                                        }
-                                    }
-
                                     // Pro Tip Callout
                                     Row(
                                         modifier = Modifier
@@ -555,12 +457,13 @@ fun DigitalWalkthroughScreen(
                                     OutlinedButton(
                                         onClick = {
                                             when (step.number) {
-                                                1 -> onClose()
-                                                2 -> onOpenSecureSettings()
-                                                3 -> onOpenExchangeConfig()
-                                                4 -> onOpenTradeDesk()
+                                                1 -> onOpenTradeDesk()
+                                                2 -> onClose()
+                                                3 -> onOpenMining()
+                                                4 -> onOpenPortfolio()
                                                 5 -> onOpenAdvisor()
-                                                6 -> onOpenLabs()
+                                                6 -> onOpenSecureSettings()
+                                                7 -> onOpenExchangeConfig()
                                                 else -> onClose()
                                             }
                                         },
