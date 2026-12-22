@@ -83,8 +83,26 @@ test("Home serves the reviewed coin framing and read-only ticker without alterin
     assert.doesNotMatch(desk.headers.get("content-security-policy"), /wss:\/\/ws-feed\.exchange\.coinbase\.com/);
     const cssRef = home.match(/href="(\/home-center\.css[^"]*)"/)[1];
     const css = await (await fetch(base + cssRef)).text();
-    assert.match(css, /border:3px solid #edc56a;border-radius:12px/);
-    assert.match(css, /mask-composite:intersect/);
+    // The legacy gold frame and mask rules no longer apply to the welcome banner.
+    const mobile = home.match(/<svg class="welcome-mobile-art"[^>]*>([\s\S]*?)<\/svg>/)?.[1];
+    assert.ok(mobile, "Missing mobile coin artwork");
+    assert.match(mobile, /id="lg-banner-art"[^>]*href="\/assets\/home\/hero\.webp"/);
+    assert.match(mobile, /transform="translate\(7\.58 51\) scale\(\.71\)"[^>]*clip-path="url\(#lg-mobile-scene\)"/);
+    assert.match(mobile, /clip-path="url\(#lg-face\)">\s*<use href="#lg-banner-art" x="-355"/);
+
+    const frame = css.match(/#home \.welcome-desktop-art::after\s*\{([^}]*)\}/)?.[1];
+    assert.ok(frame, "Missing desktop coin frame");
+    assert.match(frame, /border:\s*2px solid var\(--teal\)/);
+    assert.match(frame, /inset:\s*0 0 8px/);
+    assert.match(frame, /pointer-events:\s*none/);
+
+    assert.match(css, /\.welcome-mobile-art,\s*\.welcome-venues\s*\{\s*display:\s*none/);
+    const mobileRules = [...css.matchAll(/@media\s*\(max-width:\s*800px\)\s*\{((?:[^{}]|\{[^{}]*\})*)\}/g)]
+      .map(match => match[1]).find(block => block.includes(".welcome-mobile-art"));
+    assert.ok(mobileRules, "Expected the mobile banner at 800px and below");
+    assert.match(mobileRules, /\.welcome-desktop-art,\s*\.welcome-venue-overlay\s*\{\s*display:\s*none/);
+    assert.match(mobileRules, /\.welcome-mobile-art\s*\{[^}]*display:\s*block[^}]*aspect-ratio:\s*500\.8\/268/);
+    assert.match(mobileRules, /\.welcome-venues\s*\{\s*display:\s*grid/);
     assert.match(css, /\.welcome-desktop-art img\{display:block;width:100%;height:auto\}/);
     assert.match(css, /--shared-topbar-width:min\(1240px,100%\); --shared-topbar-pad:24px/);
   });
@@ -110,6 +128,7 @@ test("clean Home HTML revalidates and loads content-versioned artwork resources"
 test("Home uses the compact seven-link desktop row without replacing mobile or the coin hero", async () => {
   const home = await read("index.html");
   const desktop = home.match(/<nav class="home-desktop-links" aria-label="Desktop primary navigation">([\s\S]*?)<\/nav>/)[1];
+  assert.equal([...desktop.matchAll(/<a\b/g)].length, 7, "Exactly seven desktop navigation links");
   assert.deepEqual([...desktop.matchAll(/<a href="([^"]+)"[^>]*><span>([^<]+)<\/span><\/a>/g)]
     .map(([, href, label]) => [label, href]), [
     ["Home", "/"], ["Trading Desk", "/trading-desk"], ["Mining Lab", "#mining"],
@@ -117,7 +136,10 @@ test("Home uses the compact seven-link desktop row without replacing mobile or t
   ]);
   assert.match(desktop, /href="\/" aria-current="page"/);
   assert.doesNotMatch(home, /\/assets\/home\/header\.webp/);
-  assert.match(home, /class="mobile-head"/);
+  const mobileHeader = home.match(/<header class="mobile-head">([\s\S]*?)<\/header>/)?.[1];
+  assert.ok(mobileHeader, "Missing mobile header");
+  assert.match(mobileHeader, /<button\b[^>]*id="mobile-menu"[^>]*aria-controls="drawer"/);
+  assert.match(mobileHeader, /<button\b[^>]*data-home-currency="CAD"/);
   assert.match(home, /class="welcome-hero" href="\/how-it-works#beginner-roadmap"/);
   assert.match(home, /Welcome to LG Digital[\s\S]*?Start the 5-Step Guide/);
   assert.match(await read("how-it-works.html"), /id="beginner-roadmap"/);
