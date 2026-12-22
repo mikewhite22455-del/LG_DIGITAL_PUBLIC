@@ -24,11 +24,13 @@
   <script type="application/ld+json">
   {"@context": "https://schema.org", "@type": "WebSite", "name": "LG Digital", "url": "https://lg-digital.ca/"}
   </script>
-<link rel="stylesheet" href="/home-center.css?v=gold-b6f923fdfcd5ab25">
-<script defer src="/home-center.js?v=gold-04eaeea765a56d09"></script>
+<link rel="stylesheet" href="/home-center.css?v=gold-3aa562b6276701a5">
+<script defer src="/home-center.js?v=gold-c715f191d524d718"></script>
 <script defer src="/home-mining.js"></script>
   <script type="module" src="/walkthrough-player.js?v=20261215-public2"></script>
   <script type="module" src="/affiliates.js?v=20261215-venues3"></script>
+  <link rel="stylesheet" href="/site-menu.css?v=2f0e71d1eae23119">
+  <script defer src="/site-menu.js?v=bed50ae2ba7b2a1b"></script>
 </head><body id="home"><h1 class="home-title" id="home-directory-heading">LG Digital Command Center · Crypto paper trading and ASIC mining</h1>
 <section class="ticker-bar" aria-label="Live spot prices in US dollars">
  <div class="ticker-inner" tabindex="0" aria-label="Scrollable spot prices in USD">
@@ -60,7 +62,7 @@
         <span>Cart</span><span id="home-cart-badge" class="home-cart-badge">0</span>
       </a>
       <a href="/download" class="home-get-android">Get Android App</a>
-      <button class="menu-toggle" id="menu-trigger" aria-haspopup="dialog" aria-controls="drawer" aria-expanded="false">☰ Full Site Menu</button>
+      <button class="menu-toggle" id="menu-trigger" data-site-menu aria-haspopup="dialog" aria-controls="drawer" aria-expanded="false">☰ Full Site Menu</button>
     </div>
   </div>
 </header>
@@ -78,7 +80,7 @@
     <a href="/features?openCart=1" class="home-cart-btn" aria-label="Open shopping cart">
       <span>Cart</span><span id="home-mobile-cart-badge" class="home-cart-badge">0</span>
     </a>
-    <button type="button" class="mobile-menu" id="mobile-menu" aria-label="Open website menu" aria-controls="drawer" aria-haspopup="dialog" aria-expanded="false">
+    <button type="button" class="mobile-menu" id="mobile-menu" data-site-menu aria-label="Open website menu" aria-controls="drawer" aria-haspopup="dialog" aria-expanded="false">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
     </button>
   </div>
@@ -146,29 +148,7 @@
   <div class="sim-body"><div class="sim-controls"><label>Exchange (Sim)<select id="ex"><option>NDAX (CAD)</option><option>Kraken (CAD)</option><option>Coinbase (CAD)</option></select></label><label>Pair<select id="pair"><option value="BTC">BTC/CAD</option><option value="ETH">ETH/CAD</option><option value="ZEC">ZEC/CAD</option></select></label><label>Timeframe<select id="tf"><option value="15">15 min</option><option value="60">1 hour</option><option value="240">4 hours</option></select></label><button class="run" id="run">▶ Run Simulation</button><button id="reset">↻ Reset</button></div>
   <div class="charts"><div class="chart-toolbar"><span class="sandbox-pair"><img class="sandbox-pair-icon" id="sandbox-pair-icon" src="/assets/coins/coin_btc.png" alt="" width="18" height="18"><strong id="pair-label">BTC/CAD</strong></span><span class="sim-badge">SIMULATED</span><span id="fake-price">—</span></div><canvas id="chart" class="chart-canvas" role="img" aria-label="Synthetic candlestick and RSI chart"></canvas><div class="chart-foot"><span id="sim-status">Synthetic candles — no orders</span><span id="rsi-readout">RSI(14): —</span></div></div></div></article></section>
 <p class="notice"><strong>PAPER SIMULATION.</strong> The simulator uses synthetic candles and cannot connect to exchange accounts or place orders. Real public price quotes may be delayed or unavailable.</p></div>
-<div id="drawer" class="drawer" role="dialog" aria-modal="true" aria-label="LG Digital existing website menu"><div class="drawer-shade" data-close="1"></div><div class="drawer-panel"><div class="drawer-head"><strong>LG DIGITAL · FULL SITE MENU</strong><button data-close="1">✕</button></div><p>Explore NiceHash mining tools and Gemini briefings under App Features.</p><div class="drawer-links" id="menu-links"><nav class="main-nav" aria-label="Main pages"><a href="/" aria-current="page">Home</a>
-<a href="/trading-desk">Trading Desk</a>
-<a href="/trading-desk">Arbitrage</a>
-<a href="/tools">Tools &amp; Calculators</a>
-<a href="/features">App Features</a>
-<a href="/videos">Video Guides</a>
-<a href="/memberships">Memberships</a>
-<a href="/concierge">1-on-1 Setup</a>
-<a href="/miner-store">Miner Store</a>
-<a href="/enterprise">Enterprise &amp; Teams</a>
-<a href="/partners">Partners</a>
-<a href="/how-it-works">Quick Start</a>
-<a href="/faq">FAQ &amp; Support</a>
-<a href="/download">Android availability</a>
-<a href="/privacy">Privacy</a>
-<a href="/terms">Terms &amp; Risks</a>
-<a href="/delete-account">Delete Account</a>
-<a href="/links">Official links</a>
-<a href="/share">Share LG Digital</a></nav>
-<nav aria-label="Shortcuts"><a href="#mining">Mining Lab</a>
-<a href="/trading-desk#volatility-heatmap-panel">Market Analysis</a>
-<a href="https://play.google.com/store/apps/details?id=com.aistudio.lgdigital.kxrmqp" target="_blank" rel="noopener">View on Google Play</a>
-<a href="/hashrate-lab#hl-asics">Mining fleet ROI</a></nav></div></div></div>
+
 <footer class="site-footer home-desktop-footer">
     <div class="container">
       <div class="footer-grid">

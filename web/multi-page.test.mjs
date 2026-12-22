@@ -16,9 +16,9 @@ async function usingServer(app, run) {
 }
 
 test("every primary navigation link opens its own separate page with active state", async () => {
-  const indexHtml = await read("index.html");
-  const navMatch = indexHtml.match(/<nav class="main-nav"[\s\S]*?<\/nav>/);
-  assert.ok(navMatch, "Expected primary navigation in index.html");
+  const menu = await read("site-menu.js");
+  const navMatch = menu.match(/<nav aria-label="Main pages"[\s\S]*?<\/nav>/);
+  assert.ok(navMatch, "Expected the shared Full Site Menu navigation");
   const navHrefs = [...navMatch[0].matchAll(/href="([^"]+)"/g)].map(m => m[1]);
   assert.ok(navHrefs.length >= 10, "Expected all primary nav items");
   for (const href of navHrefs) {
@@ -203,12 +203,29 @@ test("desktop Home uses one row-gap token for its topbar, hero, feature cards an
 });
 
 
-test("Full Site Menu keeps each set of dropdown links in one column", async () => {
-  const css = await read("home-center.css");
+test("Full Site Menu has one link list and is included across public pages", async () => {
+  const css = await read("site-menu.css");
   assert.match(css, /\.drawer-links > nav\{display:grid;grid-template-columns:minmax\(0,1fr\);gap:7px/);
-  const home = await read("index.html");
-  assert.match(home, /aria-label="Main pages">/);
-  assert.match(home, /aria-label="Shortcuts">/);
+  const menu = await read("site-menu.js");
+  assert.match(menu, /aria-label="Main pages">/);
+  assert.match(menu, /aria-label="Shortcuts">/);
+  assert.match(menu, /href="\/#mining">Mining Lab/);
+  assert.equal([...menu.matchAll(/<a href="/g)].length, 23);
+  const cssVersion = createHash("sha256").update(css).digest("hex").slice(0,16);
+  const jsVersion = createHash("sha256").update(menu).digest("hex").slice(0,16);
+  const files = ["index", "concierge", "delete-account", "download", "enterprise", "faq", "features",
+    "hashrate-lab", "how-it-works", "links", "memberships", "miner-store", "partners",
+    "privacy", "share", "terms", "tools", "trading-desk", "videos"];
+  for (const page of files) {
+    const html = await read(page + ".html");
+    assert.ok(html.includes(`/site-menu.css?v=${cssVersion}"`), page);
+    assert.ok(html.includes(`/site-menu.js?v=${jsVersion}"`), page);
+    assert.match(html, /<button[^>]+data-site-menu[^>]+aria-controls="drawer"/);
+    assert.doesNotMatch(html, /id="(?:drawer|mobile-drawer)"/);
+  }
+  for (const standalone of ["owner", "hashcade", "hashcade-terms", "hashcade-privacy"]) {
+    assert.doesNotMatch(await read(standalone + ".html"), /site-menu\.js/);
+  }
 });
 
 test("the Full Site Menu keeps the desktop ticker clear at normal and narrow widths", async () => {
@@ -218,7 +235,9 @@ test("the Full Site Menu keeps the desktop ticker clear at normal and narrow wid
   assert.match(index, /<div class="home-desktop-actions">[\s\S]*?id="menu-trigger"/);
   const css = await read("home-center.css");
   assert.match(css, /\.home-desktop-actions \.menu-toggle \{[^}]*position:static/);
-  assert.match(css, /@media \(min-width:801px\), \(hover:hover\) and \(pointer:fine\)/);
-  assert.match(css, /\.drawer-panel \{top:var\(--menu-start\)\}/);
-  assert.match(css, /\.drawer-shade \{[^}]*transparent var\(--menu-start\)/);
+  const menu = await read("site-menu.js");
+  assert.match(menu, /matchMedia\('\(min-width:801px\), \(hover:hover\) and \(pointer:fine\)'\)/);
+  const shared = await read("site-menu.css");
+  assert.match(shared, /\.drawer-panel\{[^}]*top:var\(--menu-start\)/);
+  assert.match(shared, /\.drawer-shade\{[^}]*transparent var\(--menu-start\)/);
 });

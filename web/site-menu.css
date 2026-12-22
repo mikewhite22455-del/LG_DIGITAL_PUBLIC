@@ -1,0 +1,40 @@
+/* Home's Full Site Menu, shared across the public website. */
+body>#drawer.drawer{position:fixed;inset:0;z-index:90;--menu-start:0px;color:#f4dd9a}
+body>#drawer[hidden]{display:none}
+#drawer .drawer-shade{position:absolute;inset:0;background:linear-gradient(to bottom, transparent var(--menu-start), rgba(0,0,0,.75) var(--menu-start))}
+#drawer .drawer-panel{box-sizing:border-box;position:absolute;right:0;top:var(--menu-start);bottom:0;width:min(385px,92vw);background:#020d13;border-left:2px solid #edc56a;padding:20px 18px;overflow:auto;overscroll-behavior:contain}
+#drawer .drawer-head{display:flex;justify-content:space-between;gap:8px;align-items:center}
+#drawer .drawer-head strong,#drawer .menu-title{font-family:'Arial Narrow',Arial,sans-serif;font-weight:900;font-style:italic;letter-spacing:-.012em}
+#drawer .drawer-head strong{color:#ffce66;font-size:16px;line-height:1.2}
+#drawer .drawer-head button{background:#071e26;border:1px solid #edc56a;border-radius:7px;color:#ffda7b;padding:7px;line-height:1.2;cursor:pointer}
+#drawer .drawer-panel p{color:#a5d1cc;font-size:13px;margin:13px 0;line-height:1.3}
+#drawer .drawer-links,#drawer .drawer-links > nav{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;min-width:0}
+#drawer .drawer-links a{display:block;padding:12px 13px;background:#071e26;border:1px solid rgba(237,197,106,.56);border-radius:9px;text-decoration:none;line-height:1.15}
+#drawer .drawer-links a .menu-title{display:inline-block;color:#f5f9ff;font-size:16px}
+#drawer .drawer-links a .menu-accent{color:#ffd36b}
+#drawer a:hover,#drawer a:focus-visible,#drawer a[aria-current="page"]{border-color:#4ee2dd}
+#drawer button:focus-visible,#drawer a:focus-visible,.site-menu-button:focus-visible{outline:2px solid #4ee2dd;outline-offset:2px}
+.site-menu-button{box-sizing:border-box;display:inline-grid;place-items:center;flex:none;width:42px;height:42px;background:rgba(1,9,14,.95);border:1px solid rgba(66,217,213,.55);border-radius:10px;color:#f4dd9a;cursor:pointer}
+.site-menu-standalone{display:flex;justify-content:flex-end;width:min(100% - 32px, 760px);margin:12px auto 0}
+@media (max-width:520px){.site-menu-button{width:38px;height:38px}}
+@media (max-width:384px){.site-menu-button{width:36px}}
+@media (max-width:520px){
+  .topbar-inner:has(.site-menu-button){padding-inline:12px}
+}
+@media (max-width:384px){
+  .topbar-inner:has(.site-menu-button){padding-inline:8px;gap:5px}
+  .topbar-inner:has(.site-menu-button) .brand{gap:5px}
+  .topbar-inner:has(.site-menu-button) .brand-text small{font-size:.47rem;white-space:nowrap}
+  .topbar-inner:has(.site-menu-button) .curr-btn{padding-inline:6px}
+  .topbar-inner:has(.site-menu-button) .nav-actions{gap:4px}
+}
+@media (min-width:1181px){
+  .topbar-inner:has(.site-menu-button) .main-nav{min-width:0;flex-wrap:wrap;gap:5px 12px}
+}
+@media (max-width:350px){
+  .topbar-inner:has(.site-menu-button) .brand-text strong{font-size:.75rem;letter-spacing:.035em}
+  .topbar-inner:has(.site-menu-button) .brand-text small{font-size:.42rem;letter-spacing:.03em}
+  .topbar-inner:has(.site-menu-button) .brand-emblem{width:30px;height:30px}
+  .topbar-inner:has(.site-menu-button) .cart-btn{padding-inline:5px;gap:4px}
+  .topbar-inner:has(.site-menu-button) .curr-btn{padding-inline:5px}
+}

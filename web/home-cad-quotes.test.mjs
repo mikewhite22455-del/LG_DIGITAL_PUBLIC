@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
-const src=readFileSync(new URL('./home-center.js',import.meta.url),'utf8').split('// Read-only public CAD quotes.')[1].split('// Match the reviewed typography')[0];
+const src=readFileSync(new URL('./home-center.js',import.meta.url),'utf8').split('// Read-only public CAD quotes.')[1].split('(() => {\n const bar=')[0];
 const ticker='/api/v3/coins/markets', simple='/api/v3/simple/price';
 async function scenario(payload){
  const now=Date.now(), prices={}, requests=[];

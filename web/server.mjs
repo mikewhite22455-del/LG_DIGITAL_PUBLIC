@@ -29,6 +29,8 @@ const root = fileURLToPath(new URL(".", import.meta.url));
 const files = {
   "/home-center.css": ["home-center.css", "text/css; charset=utf-8"],
   "/home-center.js": ["home-center.js", "text/javascript; charset=utf-8"],
+  "/site-menu.js": ["site-menu.js", "text/javascript; charset=utf-8"],
+  "/site-menu.css": ["site-menu.css", "text/css; charset=utf-8"],
   "/home-mining.js": ["home-mining.js", "text/javascript; charset=utf-8"],
   "/assets/home/header.webp": ["assets/home/header.webp", "image/webp"],
   "/assets/home/logo.webp": ["assets/home/logo.webp", "image/webp"],

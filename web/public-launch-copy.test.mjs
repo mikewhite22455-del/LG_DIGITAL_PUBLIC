@@ -41,7 +41,7 @@ test('public exchange copy and code exclude retired venues while leaving mining 
     'index.html', 'download.html', 'features.html', 'videos.html', 'trading-desk.html',
     'memberships.html', 'concierge.html', 'miner-store.html', 'faq.html',
     'tools.html', 'how-it-works.html', 'partners.html', 'delete-account.html',
-    'privacy.html', 'app.js', 'tools.js', 'affiliates.js', 'trading.mjs', 'server.mjs', 'live-exchange.mjs',
+    'privacy.html', 'site-menu.js', 'app.js', 'tools.js', 'affiliates.js', 'trading.mjs', 'server.mjs', 'live-exchange.mjs',
   ]) {
     assert.doesNotMatch(await read(file), retired, file);
   }
@@ -53,7 +53,8 @@ test('public exchange copy and code exclude retired venues while leaving mining 
   const home = await read('index.html');
   const features = await read('features.html');
   assert.match(home, /NiceHash/);
-  assert.match(home, /Gemini briefings/);
+  assert.match(home, /site-menu\.js/);
+  assert.match(await read("site-menu.js"), /Gemini briefings/);
   assert.match(features, /NiceHash/);
   assert.match(features, /Gemini briefings/);
   assert.match(await read('app.js'), /return false; \/\/ The public desk is simulation only\./);

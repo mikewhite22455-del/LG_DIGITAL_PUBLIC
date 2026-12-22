@@ -27,18 +27,6 @@ const hashRoutes = {
   };
 const bookmark=location.hash.toLowerCase();
 if(Object.hasOwn(hashRoutes,bookmark)) location.replace(hashRoutes[bookmark]);
-document.querySelector('#menu-links a[href="#mining"]').addEventListener('click',()=>showMenu(false));
-const drawer=document.getElementById('drawer'),trigger=document.getElementById('menu-trigger'),mobileTrigger=document.getElementById('mobile-menu');
-let activeTrigger=trigger;
-function showMenu(open,opener){
- if(opener)activeTrigger=opener;
- drawer.classList.toggle('open',open);for(const btn of [trigger,mobileTrigger])btn.setAttribute('aria-expanded',String(open&&btn===activeTrigger));
- if(open)drawer.querySelector('button[data-close]').focus();else activeTrigger.focus();
-}
-trigger.addEventListener('click',()=>showMenu(true,trigger));mobileTrigger.addEventListener('click',()=>showMenu(true,mobileTrigger));
-drawer.addEventListener('click',e=>{if(e.target.closest('[data-close]'))showMenu(false)});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&drawer.classList.contains('open'))showMenu(false)});
-
 // Strictly synthetic market simulation. Never route orders or use API credentials.
 const chart=document.getElementById('chart'),ctx=chart.getContext('2d'),pair=document.getElementById('pair'),tf=document.getElementById('tf');
 const values={BTC:63000,ETH:2100,ZEC:430};let candles=[],rsi=[],seed=1,playing=false;
@@ -113,18 +101,6 @@ async function loadMarket(force=false){
 refresh.addEventListener('click',()=>loadMarket(true));loadMarket();
 setInterval(()=>loadMarket(),60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadMarket();});
-
-// Match the reviewed typography without changing navigation or destinations.
-for (const link of document.querySelectorAll('.drawer-links a')) {
-  const label = document.createElement('span');
-  label.className = 'menu-title';
-  const words = link.textContent.trim().split(/\s+/);
-  const accent = document.createElement('span');
-  accent.className = 'menu-accent';
-  accent.textContent = words.pop();
-  label.append(words.length ? words.join(' ') + ' ' : '', accent);
-  link.replaceChildren(label);
-}
 
 (() => {
  const bar=document.querySelector('.ticker-bar'), track=bar.querySelector('.ticker-track');

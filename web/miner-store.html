@@ -23,6 +23,8 @@
   <script type="module" src="/app.js?v=checkout-cf84c3557c6c32e2"></script>
   <script type="module" src="/affiliates.js?v=20261215-venues3"></script>
   <script type="module" src="/analytics.js"></script>
+  <link rel="stylesheet" href="/site-menu.css?v=2f0e71d1eae23119">
+  <script defer src="/site-menu.js?v=bed50ae2ba7b2a1b"></script>
 </head>
 <body>
   <canvas id="circuit-bg" class="circuit-bg" aria-hidden="true"></canvas>
@@ -75,32 +77,10 @@
         <a href="/download" class="btn btn-gold btn-sm nav-cta">Get Android App</a>
         <a href="/trading-desk" class="btn btn-teal btn-sm nav-cta">Launch Desk</a>
 
-        <button type="button" id="mobile-menu-btn" class="mobile-menu-btn" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="mobile-drawer">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <line x1="3" y1="6" x2="21" y2="6"></line>
-            <line x1="3" y1="12" x2="21" y2="12"></line>
-            <line x1="3" y1="18" x2="21" y2="18"></line>
-          </svg>
-        </button>
+        <button type="button" class="site-menu-button" data-site-menu aria-label="Full Site Menu" aria-haspopup="dialog" aria-expanded="false" aria-controls="drawer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
       </div>
     </div>
 
-    <nav id="mobile-drawer" class="mobile-drawer" aria-label="Mobile navigation" hidden>
-      <a href="/">Home</a>
-      <a href="/download">Get Android App</a>
-      <a href="/features">App Features</a>
-      <a href="/videos">Short Video Guides</a>
-      <a href="/trading-desk">Trading Desk &amp; Adaptive Agent</a>
-      <a href="/tools">Free Risk, CRA Tax &amp; Fee Calculators</a>
-      <a href="/hashrate-lab">Adaptive Miner · NiceHash Intelligence (CAD/USD)</a>
-      <a href="/memberships">Memberships</a>
-      <a href="/concierge">1-on-1 Paid Setup Calls</a>
-      <a href="/enterprise">White-Label &amp; Team Licensing</a>
-      <a href="/partners">Ecosystem &amp; Partner With Us</a>
-      <a href="/miner-store" class="active-nav" aria-current="page">ASIC Miner Store</a>
-      <a href="/how-it-works">Full Quick Start Page</a>
-      <a href="/faq">FAQ</a>
-    </nav>
   </header>
 
   <main id="top" class="page-main">
