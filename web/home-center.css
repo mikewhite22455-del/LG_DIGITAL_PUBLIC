@@ -399,12 +399,24 @@ body {
 
 /* Share the site topbar/ticker rail without resizing Home artwork or content. */
 @media (min-width:801px) {
-  #home { --shared-topbar-width:min(1240px,100%); --shared-topbar-pad:24px }
+  #home {
+    --shared-topbar-width:min(1240px,100%); --shared-topbar-pad:24px;
+    --desktop-ticker-height:40px;
+    --desktop-ticker-rule:1px;
+    --desktop-ticker-end:calc(var(--desktop-ticker-height) + var(--desktop-ticker-rule));
+  }
+  #home>.ticker-bar {border-bottom-width:var(--desktop-ticker-rule)}
   #home>.ticker-bar .ticker-inner {
-    width:var(--shared-topbar-width);
-    height:40px;
-    padding-inline:var(--shared-topbar-pad) 165px;
+    width:calc(var(--shared-topbar-width) - 165px);
+    margin-left:max(0px,(100% - 1240px) / 2);
+    height:var(--desktop-ticker-height);
+    padding-inline:var(--shared-topbar-pad) 0;
     gap:14px;
+  }
+  /* Keep the live strip visible while the desktop menu is open. */
+  #home>.drawer .drawer-panel {top:var(--desktop-ticker-end)}
+  #home>.drawer .drawer-shade {
+    background:linear-gradient(to bottom, transparent var(--desktop-ticker-end), rgba(0,0,0,.75) var(--desktop-ticker-end));
   }
   #home>.ticker-bar .menu-toggle {
     right:calc(max(0px,(100% - 1240px) / 2) + var(--shared-topbar-pad));

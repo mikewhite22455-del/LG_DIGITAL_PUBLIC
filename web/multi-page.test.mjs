@@ -210,3 +210,11 @@ test("Full Site Menu keeps each set of dropdown links in one column", async () =
   assert.match(home, /aria-label="Main pages">/);
   assert.match(home, /aria-label="Shortcuts">/);
 });
+
+test("the desktop Full Site Menu leaves the ticker visible", async () => {
+  const css = await read("home-center.css");
+  assert.match(css, /@media \(min-width:801px\) \{\s*#home \{[^}]*--desktop-ticker-end:calc\(var\(--desktop-ticker-height\) \+ var\(--desktop-ticker-rule\)\)/);
+  assert.match(css, /\.ticker-inner \{[^}]*width:calc\(var\(--shared-topbar-width\) - 165px\)/);
+  assert.match(css, /\.drawer-panel \{top:var\(--desktop-ticker-end\)\}/);
+  assert.match(css, /\.drawer-shade \{[^}]*transparent var\(--desktop-ticker-end\)/);
+});
