@@ -211,10 +211,14 @@ test("Full Site Menu keeps each set of dropdown links in one column", async () =
   assert.match(home, /aria-label="Shortcuts">/);
 });
 
-test("the desktop Full Site Menu leaves the ticker visible", async () => {
+test("the Full Site Menu keeps the desktop ticker clear at normal and narrow widths", async () => {
+  const index = await read("index.html");
+  const ticker = index.match(/<section class="ticker-bar"[\s\S]*?<\/section>/)[0];
+  assert.doesNotMatch(ticker, /id="menu-trigger"/);
+  assert.match(index, /<div class="home-desktop-actions">[\s\S]*?id="menu-trigger"/);
   const css = await read("home-center.css");
-  assert.match(css, /@media \(min-width:801px\) \{\s*#home \{[^}]*--desktop-ticker-end:calc\(var\(--desktop-ticker-height\) \+ var\(--desktop-ticker-rule\)\)/);
-  assert.match(css, /\.ticker-inner \{[^}]*width:calc\(var\(--shared-topbar-width\) - 165px\)/);
-  assert.match(css, /\.drawer-panel \{top:var\(--desktop-ticker-end\)\}/);
-  assert.match(css, /\.drawer-shade \{[^}]*transparent var\(--desktop-ticker-end\)/);
+  assert.match(css, /\.home-desktop-actions \.menu-toggle \{[^}]*position:static/);
+  assert.match(css, /@media \(min-width:801px\), \(hover:hover\) and \(pointer:fine\)/);
+  assert.match(css, /\.drawer-panel \{top:var\(--menu-start\)\}/);
+  assert.match(css, /\.drawer-shade \{[^}]*transparent var\(--menu-start\)/);
 });

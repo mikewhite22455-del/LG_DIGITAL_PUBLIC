@@ -150,7 +150,6 @@ body {
              linear-gradient(to bottom,transparent,#000 4px,#000 calc(100% - 9px),transparent);
   mask-composite:intersect;
 }
-@media(min-width:801px){.ticker-bar{padding-right:142px}.ticker-bar .menu-toggle{position:absolute;right:14px;top:4px;padding:5px 9px;font-size:12px;line-height:1.25}}
 .lg-mobile-coin-frame{position:relative;width:100%;max-width:580px;margin:auto;overflow:hidden;border-radius:12px}
 .desktop-stage[aria-label="LG Digital hero banner"]{border-radius:12px}
 .lg-mobile-coin-frame::after,.desktop-stage[aria-label="LG Digital hero banner"]::after{
@@ -166,8 +165,6 @@ body {
   .home-desktop-topbar{display:block;position:sticky;top:0;z-index:40;background:rgba(1,9,14,.96);backdrop-filter:blur(14px);padding-bottom:2px}
   .home-desktop-topbar::after{content:"";position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:var(--desktop-home-rail);height:2px;background:#42d9d5;box-shadow:0 0 12px rgba(66,217,213,.22)}
   .ticker-bar{padding-right:0}
-  .ticker-inner{width:var(--desktop-home-rail);padding-inline:0 142px}
-  .ticker-bar .menu-toggle{right:max(calc(clamp(30px,3.2vw,54px) / 2),calc((100% - 1672px + 54px) / 2))}
   .home-desktop-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(8px,1vw,16px);width:var(--desktop-home-rail);margin:var(--desktop-home-row-gap) auto 0;padding:0;background:none}
   .home-card-art{position:absolute;pointer-events:none}
   .home-desktop-cards a{display:block;min-width:0;border-radius:3.5% / 14%;transition:filter .2s}
@@ -200,7 +197,7 @@ body {
   .home-desktop-links a[aria-current="page"] span{position:relative}
   .home-desktop-links a[aria-current="page"] span::after{content:"";position:absolute;left:0;right:0;bottom:-6px;height:2px;border-radius:999px;background:linear-gradient(90deg,var(--teal),var(--gold))}
   .desktop-stage[aria-label="LG Digital hero banner"]::after{border-color:#42d9d5}
-  .ticker-bar .menu-toggle,.panel,.sim-controls button:not(.run),.refresh{border-color:#42d9d5}
+  .panel,.sim-controls button:not(.run),.refresh{border-color:#42d9d5}
   #mining{margin-block:var(--desktop-home-row-gap) 0;scroll-margin-top:max(84px,var(--lab-offset,12px))}
 }
 
@@ -397,37 +394,37 @@ body {
 #home .mobile-cards{margin-top:0}
 }
 
-/* Share the site topbar/ticker rail without resizing Home artwork or content. */
+/* The ticker has its own row; the desktop menu lives with the header controls. */
+#home { --home-ticker-height:40px; --home-ticker-rule:1px; }
 @media (min-width:801px) {
-  #home {
-    --shared-topbar-width:min(1240px,100%); --shared-topbar-pad:24px;
-    --desktop-ticker-height:40px;
-    --desktop-ticker-rule:1px;
-    --desktop-ticker-end:calc(var(--desktop-ticker-height) + var(--desktop-ticker-rule));
-  }
-  #home>.ticker-bar {border-bottom-width:var(--desktop-ticker-rule)}
+  #home { --shared-topbar-width:min(1240px,100%); --shared-topbar-pad:24px }
+  #home>.ticker-bar {border-bottom-width:var(--home-ticker-rule)}
   #home>.ticker-bar .ticker-inner {
-    width:calc(var(--shared-topbar-width) - 165px);
-    margin-left:max(0px,(100% - 1240px) / 2);
-    height:var(--desktop-ticker-height);
-    padding-inline:var(--shared-topbar-pad) 0;
+    width:var(--shared-topbar-width);
+    height:var(--home-ticker-height);
+    padding-inline:var(--shared-topbar-pad);
     gap:14px;
   }
-  /* Keep the live strip visible while the desktop menu is open. */
-  #home>.drawer .drawer-panel {top:var(--desktop-ticker-end)}
-  #home>.drawer .drawer-shade {
-    background:linear-gradient(to bottom, transparent var(--desktop-ticker-end), rgba(0,0,0,.75) var(--desktop-ticker-end));
-  }
-  #home>.ticker-bar .menu-toggle {
-    right:calc(max(0px,(100% - 1240px) / 2) + var(--shared-topbar-pad));
-    top:50%;
-    transform:translateY(-50%);
+  .home-desktop-actions .menu-toggle {
+    position:static;z-index:auto;min-height:40px;flex:none;
+    border-color:rgba(66,217,213,.55);box-shadow:none;
+    padding:0 9px;font-size:13px;line-height:1.25;
   }
   .home-desktop-topbar-inner {
     width:var(--shared-topbar-width);
     padding-inline:var(--shared-topbar-pad);
   }
   .home-desktop-links {justify-content:space-between}
+}
+/* Also protect the ticker in narrow or zoomed-in desktop browser windows. */
+@media (min-width:801px), (hover:hover) and (pointer:fine) {
+  #home>.drawer {
+    --menu-start:calc(var(--home-ticker-height) + var(--home-ticker-rule) + 6px);
+  }
+  #home>.drawer .drawer-panel {top:var(--menu-start)}
+  #home>.drawer .drawer-shade {
+    background:linear-gradient(to bottom, transparent var(--menu-start), rgba(0,0,0,.75) var(--menu-start));
+  }
 }
 @media (min-width:801px) and (max-width:1200px) {
   .home-desktop-topbar-inner { padding-top:0; grid-template-rows:72px auto }
