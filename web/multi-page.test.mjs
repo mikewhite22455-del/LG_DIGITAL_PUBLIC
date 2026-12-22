@@ -241,3 +241,19 @@ test("the Full Site Menu keeps the desktop ticker clear at normal and narrow wid
   assert.match(shared, /\.drawer-panel\{[^}]*top:var\(--menu-start\)/);
   assert.match(shared, /\.drawer-shade\{[^}]*transparent var\(--menu-start\)/);
 });
+
+test("desktop page rails keep a short relevant link set independent of the full menu", async () => {
+  for (const [slug, expected] of Object.entries({
+    "features": ["/", "/features", "/trading-desk", "/hashrate-lab", "/videos"],
+    "trading-desk": ["/", "/trading-desk", "/tools", "/videos", "/faq"],
+    "miner-store": ["/", "/miner-store", "/hashrate-lab", "/tools", "/faq"],
+    "download": ["/", "/features", "/videos", "/faq"],
+    "privacy": ["/privacy", "/terms", "/delete-account"],
+  })) {
+    const html = await read(slug + ".html");
+    const rail = html.match(/<nav class="main-nav"[^>]*>([\s\S]*?)<\/nav>/)[1];
+    assert.deepEqual([...rail.matchAll(/href="([^"]+)"/g)].map(m => m[1]), expected, slug);
+  }
+  const css = await read("site-menu.css");
+  assert.match(css, /\.main-nav\{[^}]*flex-wrap:nowrap/);
+});
