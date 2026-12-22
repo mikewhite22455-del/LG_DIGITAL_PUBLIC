@@ -137,6 +137,7 @@ import com.example.ui.components.GroupedTopTabsDropdownMenu
 import com.example.ui.components.LgCircuitBackground
 import com.example.ui.components.PriceSummaryDashboardScreen
 import com.example.ui.components.StatusPill
+import com.example.ui.components.topBarEquityLabel
 import com.example.ui.screens.AdvisorScreen
 import com.example.ui.screens.AllPagesPreviewOverlay
 import com.example.ui.screens.BiometricLockScreen
@@ -922,12 +923,7 @@ fun LgDigitalAppShell(
                 tonalElevation = 2.dp
             ) {
                 val topIsLive = tradeState.executionMode == ExecutionMode.LIVE
-                val topEquityLabel = when {
-                    topIsLive && tradeState.isSyncingLiveBalance -> "Live Equity · Syncing..."
-                    topIsLive && tradeState.liveAccountSnapshot?.isConfigured == false -> "Live · Connect Keys"
-                    topIsLive -> "Kraken equity ${Formatters.formatUsd(tradeState.liveEquityUsd)}"
-                    else -> "Paper equity ${Formatters.formatUsd(vaultState.totalPortfolioEquityUsd)}"
-                }
+                val topEquityLabel = tradeState.topBarEquityLabel(vaultState.totalPortfolioEquityUsd)
                 val executionModePillText = when {
                     topIsLive -> "LIVE"
                     vaultState.account.autopilotRunning -> "BOT ON"
