@@ -5,7 +5,7 @@ const specifications = window.LG_STORE_SPECS;
 const $ = id => document.getElementById(id);
 const esc = text => String(text).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const groups = core.makeGroups(items);
-const selected = new Map(groups.map(g => [g.id, g.variants[0].id]));
+const selected = new Map(groups.map(g => [g.id, core.preferredVariant(g).id]));
 const shortlist = new Map();
 const storageKey = 'lg-digital-miner-list-v1';
 let storageAvailable = true;
@@ -24,6 +24,7 @@ const quoteReady = /^[A-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Z0-9](?:[A-Z0-9.-]*[A-Z0-9
 const current = g => g.variants.find(v => v.id === selected.get(g.id)) || g.variants[0];
 let lastButton;
 function technicalDetails(x) {
+  if (x.quoteOnly) return '<p class="warning">Confirm the exact configuration, power requirements and condition in a written quote.</p>';
   const info = specifications[x.family];
   if (!info) return '<p class="warning">Detailed technical specifications require confirmation.</p>';
   const same = info.matchingIds.includes(x.id);
@@ -43,7 +44,7 @@ function render() {
     const x = current(g);
     const header = g.maker !== previousMaker ? `<div class="maker-heading"><h3>${esc(g.maker)}</h3><p>Choose a model, then its hashrate and supplier timing.</p></div>` : '';
     previousMaker = g.maker;
-    return `${header}<article class="card"><div class="badges"><span>${esc(x.coin)}</span><span class="delivery">${esc(x.delivery)}</span></div><div class="product-art"><img loading="lazy" src="${esc(x.image)}" alt="${esc(x.imageLabel)} model reference photograph"></div>${x.note ? `<p class="photo-note">${esc(x.note)}</p>` : ''}<h3>${esc(x.name)}</h3><label class="variant-label" for="variant-${g.id}">Hashrate / supplier delivery<select id="variant-${g.id}" data-group="${g.id}">${g.variants.map(v => `<option value="${v.id}" ${v.id === x.id ? 'selected' : ''}>${esc(v.supplierLabel)}</option>`).join('')}</select></label><div class="spec"><span>${esc(x.hash)}</span><span>${esc(x.cooling)} cooling</span></div><p class="price">${core.money(x.priceCents)}<small>CAD</small></p><p class="estimate">Machine estimate · extras not included</p><div class="card-actions"><button data-id="${x.id}" aria-label="View ${esc(x.name)} ${esc(x.hash)} details">View details</button><button data-add="${x.id}" aria-label="Add ${esc(x.supplierLabel)} to hardware list">Add to list</button></div></article>`;
+    return `${header}<article class="card"><div class="badges"><span>${esc(x.coin)}</span><span class="delivery">${esc(x.priceDate ? x.delivery : "Historical variant · availability unconfirmed")}</span></div>${x.image ? `<div class="product-art"><img loading="lazy" src="${esc(x.image)}" alt="${esc(x.imageLabel)} model reference photograph"></div>` : '<div class="product-art product-art-placeholder"><p>Model photo not verified</p></div>'}${x.note ? `<p class="photo-note">${esc(x.note)}</p>` : ''}<h3>${esc(x.name)}</h3><label class="variant-label" for="variant-${g.id}">Hashrate / supplier delivery<select id="variant-${g.id}" data-group="${g.id}">${g.variants.map(v => `<option value="${v.id}" ${v.id === x.id ? 'selected' : ''}>${esc(v.supplierLabel)}</option>`).join('')}</select></label><div class="spec"><span>${esc(x.hash)}</span><span>${x.cooling ? esc(x.cooling) + " cooling" : "Cooling to confirm"}</span></div><p class="price">${core.money(x.priceCents)}<small>CAD</small></p><p class="estimate">${esc(core.priceBasis(x))} · extras not included</p><div class="card-actions"><button data-id="${x.id}" aria-label="View ${esc(x.name)} ${esc(x.hash)} details">View details</button><button data-add="${x.id}" aria-label="Add ${esc(x.supplierLabel)} to hardware list">Add to list</button></div></article>`;
   }).join('');
 }
 function renderShortlist() {
@@ -55,7 +56,7 @@ function renderShortlist() {
   $('shortlist-count').textContent = `${count} machine${count === 1 ? '' : 's'}`;
   $('shortlist-items').innerHTML = shortlist.size ? [...shortlist].map(([id, qty]) => {
     const x = items.find(i => i.id === id);
-    return `<article class="shortlist-row"><div><h3>${esc(x.name)}</h3><p>${esc(x.supplierLabel)}</p><small>${core.money(x.priceCents)} CAD each</small></div><label for="qty-${id}">Quantity<input id="qty-${id}" data-qty="${id}" type="number" min="1" max="99" step="1" value="${qty}" inputmode="numeric"></label><strong>${core.money(x.priceCents * qty)} CAD</strong><button data-remove="${id}" aria-label="Remove ${esc(x.supplierLabel)}">Remove</button></article>`;
+    return `<article class="shortlist-row"><div><h3>${esc(x.name)}</h3><p>${esc(x.supplierLabel)}</p><small>${core.money(x.priceCents)} CAD each · ${esc(core.priceBasis(x))}</small></div><label for="qty-${id}">Quantity<input id="qty-${id}" data-qty="${id}" type="number" min="1" max="99" step="1" value="${qty}" inputmode="numeric"></label><strong>${core.money(x.priceCents * qty)} CAD</strong><button data-remove="${id}" aria-label="Remove ${esc(x.supplierLabel)}">Remove</button></article>`;
   }).join('') : '<p class="shortlist-empty">Your equipment list is empty. Choose “Add to list” on a model above.</p>';
   $('shortlist-total').textContent = `Machine subtotal: ${core.money(core.total(items, shortlist))} CAD`;
   $('download-list').disabled = !shortlist.size;
@@ -82,7 +83,7 @@ $('products').addEventListener('click', e => {
   if (!button) return;
   lastButton = button;
   const x = items.find(i => i.id === button.dataset.id);
-  $('detail-body').innerHTML = `<p class="eyebrow">${esc(x.coin)} MINER</p><h2 id="detail-title">${esc(x.name)}</h2><p class="price">${core.money(x.priceCents)} CAD</p><dl><dt>Selected variation</dt><dd>${esc(x.supplierLabel)}</dd><dt>Hashrate</dt><dd>${esc(x.hash)}</dd><dt>Cooling</dt><dd>${esc(x.cooling)}</dd><dt>Supplier timing</dt><dd>${esc(x.delivery)}</dd></dl>${x.note ? `<p class="warning">${esc(x.note)}</p>` : ''}${technicalDetails(x)}<p class="image-source">Supplier model reference photo. <a href="${esc(x.supplierUrl)}" target="_blank" rel="noopener noreferrer">View the supplier reference</a>.</p><p class="warning">Catalog estimates require a current quote. Confirm the exact model, batch condition, power and cooling requirements, stock, warranty and return terms before ordering. Shipping, import charges and taxes are additional. Supplier timing labels do not reserve inventory.</p>`;
+  $('detail-body').innerHTML = `<p class="eyebrow">${esc(x.coin)} MINER</p><h2 id="detail-title">${esc(x.name)}</h2><p class="price">${core.money(x.priceCents)} CAD</p><p class="estimate">${esc(core.priceBasis(x))}</p><dl><dt>Selected variation</dt><dd>${esc(x.supplierLabel)}</dd><dt>Hashrate</dt><dd>${esc(x.hash)}</dd><dt>Cooling</dt><dd>${esc(x.cooling || "Confirm with supplier")}</dd><dt>Supplier timing</dt><dd>${esc(x.priceDate ? x.delivery : "Historical supplier reference: " + x.delivery + ". Current availability unconfirmed.")}</dd></dl>${x.note ? `<p class="warning">${esc(x.note)}</p>` : ''}${technicalDetails(x)}${x.supplierUrl && x.image ? `<p class="image-source">Supplier model reference photo. <a href="${esc(x.supplierUrl)}" target="_blank" rel="noopener noreferrer">View the supplier reference</a>.</p>` : ""}<p class="warning">Catalog estimates require a current quote. Confirm the exact model, batch condition, power and cooling requirements, stock, warranty and return terms before ordering. Shipping, import charges and taxes are additional. Supplier timing labels do not reserve inventory.</p>`;
   $('detail').showModal();
 });
 $('shortlist-items').addEventListener('change', e => {

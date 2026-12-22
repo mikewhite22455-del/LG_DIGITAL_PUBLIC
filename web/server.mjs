@@ -140,6 +140,15 @@ const files = {
   "/assets/mining-circuit-circle.jpg": ["assets/mining-circuit-circle.jpg", "image/jpeg"],
   "/assets/lg-ae2-miner-status-v1.jpg": ["assets/lg-ae2-miner-status-v1.jpg", "image/jpeg"],
   "/assets/lg-coin.png": ["assets/lg-coin.png", "image/png"],
+  "/assets/coins/coin_btc.png": ["assets/coins/coin_btc.png", "image/png"],
+  "/assets/coins/coin_eth.png": ["assets/coins/coin_eth.png", "image/png"],
+  "/assets/coins/coin_zec.png": ["assets/coins/coin_zec.png", "image/png"],
+  "/assets/coins/coin_sol.png": ["assets/coins/coin_sol.png", "image/png"],
+  "/assets/coins/coin_ltc.png": ["assets/coins/coin_ltc.png", "image/png"],
+  "/assets/coins/coin_doge.png": ["assets/coins/coin_doge.png", "image/png"],
+  "/assets/coins/coin_ada.png": ["assets/coins/coin_ada.png", "image/png"],
+  "/assets/coins/coin_xrp.png": ["assets/coins/coin_xrp.png", "image/png"],
+  "/assets/coins/coin_kas.svg": ["assets/coins/coin_kas.svg", "image/svg+xml; charset=utf-8"],
   "/assets/android/lg_digital_emblem.png": ["assets/android/lg_digital_emblem.png", "image/png"],
   "/assets/android/dm_sans.ttf": ["assets/android/dm_sans.ttf", "font/ttf"],
   "/assets/android/chakra_petch.ttf": ["assets/android/chakra_petch.ttf", "font/ttf"],
@@ -617,7 +626,7 @@ export function createApp({
     const homeRequest = ["/","/index.html"].includes(entryPath);
     res.setHeader(
       "Content-Security-Policy",
-      "default-src 'self'; connect-src 'self' https://raw.githubusercontent.com https://www.bankofcanada.ca https://api.coingecko.com https://api.kraken.com https://api.exchange.coinbase.com https://api.coinbase.com https://api.ndax.io:8443 https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firebaseappcheck.googleapis.com https://content-firebaseappcheck.googleapis.com https://firebasevertexai.googleapis.com https://www.google.com https://www.gstatic.com; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self' https://www.google.com https://www.gstatic.com; img-src 'self' data:" + (homeRequest ? " https://yesmining.io" : "") + "; frame-src https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com https://www.google.com; media-src 'self' https: blob:; base-uri 'none'; frame-ancestors 'none'"
+      "default-src 'self'; connect-src 'self' https://raw.githubusercontent.com https://www.bankofcanada.ca https://api.coingecko.com https://api.kraken.com https://api.exchange.coinbase.com https://api.coinbase.com https://api.ndax.io:8443 https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firebaseappcheck.googleapis.com https://content-firebaseappcheck.googleapis.com https://firebasevertexai.googleapis.com https://www.google.com https://www.gstatic.com" + (homeRequest ? " wss://ws-feed.exchange.coinbase.com" : "") + "; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self' https://www.google.com https://www.gstatic.com; img-src 'self' data:" + (homeRequest ? " https://yesmining.io" : "") + "; frame-src https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com https://www.google.com; media-src 'self' https: blob:; base-uri 'none'; frame-ancestors 'none'"
     );
     if ((req.method === "GET" || req.method === "HEAD") &&
         ["/command", "/command.html", "/mobile", "/start"].includes(entryPath)) {

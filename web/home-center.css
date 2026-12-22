@@ -5,10 +5,10 @@
 @media(max-width:1050px){.sim-body{grid-template-columns:115px 1fr}.coin{min-height:215px;padding:10px}.coin-title{font-size:12px}.coin-icon{width:26px;height:26px;font-size:17px}.price{font-size:19px}.market-area{gap:5px}.panel h2{font-size:18px}}
 @media(max-width:800px){.panels{grid-template-columns:1fr;gap:12px}.sim-body{grid-template-columns:145px 1fr}.market-area{gap:10px}.coin{min-height:205px}.desktop-nav{display:none}.mobile-head{display:flex;background:#020a0d;position:sticky;top:0;z-index:50;align-items:center;justify-content:space-between;padding:9px 15px;border-bottom:1px solid var(--warm);gap:10px}.mobile-head img{height:48px;width:48px;object-fit:contain}.mobile-brand{flex:0 1 min(63vw,270px);min-width:0;text-align:center;line-height:1.1}
 .mobile-brand svg,.mobile-tag svg{width:100%;height:auto;display:block;overflow:hidden}
-.mobile-brand .mobile-insights{margin:3px auto 0;width:100%}.mobile-head .mobile-menu{color:var(--gold);background:transparent;border:1px solid var(--gold);border-radius:8px;padding:8px 12px}.menu-toggle{display:none}.mobile-hero{display:block;background:#020a0d;border-bottom:1px solid #42D9D5}.mobile-hero-picture{display:block;width:100%;height:auto;max-width:580px;margin:auto;overflow:hidden}.mobile-tag{width:94%;max-width:534px;margin:12px auto}.mobile-actions{display:grid;grid-template-columns:minmax(0,188fr) minmax(0,245fr) minmax(0,186fr);gap:clamp(4px,1.35vw,9px);padding:8px clamp(8px,4.5vw,29px) 0;max-width:594px;margin:0 auto}
-.mobile-actions a{display:flex;align-items:center;justify-content:center;min-width:0;min-height:44px;padding:0 clamp(3px,1vw,7px);border:1px solid #d9b75c;border-radius:9px;background:#000908;box-shadow:0 0 9px #08e3db1a}
-.mobile-actions a:active{border-color:#45f4ee}
-.mobile-actions svg{display:block;width:100%;height:auto;overflow:hidden;pointer-events:none}.mobile-cards{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;padding:12px}.mobile-cards a{position:relative;border:1px solid var(--warm);border-radius:9px;overflow:hidden}.mobile-cards img{width:100%;display:block}.panels{padding:0 12px 12px}.notice{padding:0 12px 18px}}
+.mobile-brand .mobile-insights{margin:3px auto 0;width:100%}.mobile-head .mobile-menu{color:var(--gold);background:transparent;border:1px solid var(--gold);border-radius:8px;padding:8px 12px}.menu-toggle{display:none}.mobile-hero{display:block;background:#020a0d;border-bottom:1px solid #42D9D5}.mobile-hero-picture{display:block;width:100%;height:auto;max-width:580px;margin:auto;overflow:hidden}.mobile-tag{width:94%;max-width:534px;margin:4px auto 12px}.mobile-actions{display:grid;grid-template-columns:minmax(0,241fr) minmax(0,294fr) minmax(0,247fr);gap:clamp(4px,1.35vw,9px);padding:2px clamp(5px,2vw,13px) 0;max-width:462px;margin:0 auto}
+.mobile-actions a{display:flex;align-items:center;justify-content:center;min-width:0;min-height:44px;padding:0}
+.mobile-actions a:active svg{filter:brightness(1.3)}
+.mobile-actions svg{border-radius:7% / 24%;display:block;width:100%;height:auto;overflow:hidden;pointer-events:none}.mobile-cards{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;padding:12px}.mobile-cards a{position:relative;border:1px solid var(--warm);border-radius:9px;overflow:hidden}.mobile-cards img{width:100%;display:block}.panels{padding:0 12px 12px}.notice{padding:0 12px 18px}}
 @media(max-width:470px){.mobile-cards{grid-template-columns:1fr 1fr}.panel{padding:10px}.sim-body{grid-template-columns:90px 1fr;gap:6px}.sim-controls select{font-size:10px;padding:7px 3px}.sim-controls button{font-size:10px;padding:7px 5px}.chart-canvas{height:210px}.market-area{gap:5px}.coin{padding:9px 6px;min-height:190px}.coin-title{font-size:10px;gap:4px}.coin-icon{width:24px;height:24px;font-size:14px}.price{font-size:15px}.change{font-size:12px}.spark{height:55px}}
 
 
@@ -27,20 +27,415 @@
 #mining p{color:#a5c7c4;font-size:14px;line-height:1.55}
 @media(max-width:680px){#mining .fields,#output{grid-template-columns:1fr}#photo{grid-row:auto}#photo img{max-width:145px}}
 
-#home [data-slot="0"]{left:45.9%;top:12%;width:6.4%;height:76%}
-#home [data-slot="1"]{left:52.3%;top:8%;width:8.5%;height:83%}
-#home [data-slot="2"]{left:60.8%;top:8%;width:8.1%;height:83%}
-#home [data-slot="3"]{left:68.9%;top:8%;width:7.2%;height:83%}
-#home [data-slot="4"]{left:76.1%;top:8%;width:6.5%;height:83%}
-#home [data-slot="5"]{left:82.6%;top:8%;width:7%;height:83%}
-#home [data-slot="6"]{left:89.6%;top:8%;width:7%;height:83%}
 #home [data-slot="7"]{left:40.7%;top:72%;width:14%;height:22%}
 #home [data-slot="8"]{left:55.2%;top:72%;width:17.8%;height:22%}
 #home [data-slot="9"]{left:73.1%;top:72%;width:15.3%;height:22%}
-#home [data-slot="10"]{left:1.6%;top:8%;width:23.9%;height:82%}
-#home [data-slot="11"]{left:26.2%;top:8%;width:23%;height:82%}
-#home [data-slot="12"]{left:50%;top:8%;width:23%;height:82%}
-#home [data-slot="13"]{left:74%;top:8%;width:24%;height:82%}
 #home [data-slot="14"]{color:var(--teal)}
 #home [data-slot="15"]{color:#45F4EE}
 .home-title{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.mobile-head>a{display:contents}.loss{color:var(--gold)}.gain{color:var(--teal)}
+
+/* Approved Home artwork and public spot ticker. */
+
+/* Shared single-column Full Site Menu on desktop and mobile. */
+.drawer-links > nav{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;min-width:0}
+.drawer-head strong,.drawer-links a .menu-title{font-family:'Arial Narrow','Arial',sans-serif;font-weight:900;font-style:italic;letter-spacing:-.012em}
+.drawer-head strong{color:#ffce66}
+.drawer-links a .menu-title{display:inline-block;color:#f5f9ff;font-size:16px}
+.drawer-links a .menu-accent{color:#ffd36b}
+.drawer-links a:hover,.drawer-links a:focus-visible{border-color:#4ee2dd}
+.drawer-links a:hover .menu-title,.drawer-links a:focus-visible .menu-title{color:#fff}
+
+/* Same artwork, positioning and scrim as the main LG Digital site. */
+body {
+  background-color: #020A0D;
+  background-image: linear-gradient(180deg, rgba(1,8,12,.12), rgba(1,8,12,.3)), url("/assets/lg-turquoise-circuit-background-v1.webp");
+  background-position: center top;
+  background-size: cover;
+  background-attachment: fixed;
+}
+@media(max-width:800px) {
+  .mobile-hero { background: transparent; }
+  .mobile-head { background: rgba(2,10,13,.86); }
+}
+@media(max-width:600px) {
+  body {
+    background-image: linear-gradient(180deg, rgba(1,8,12,.12), rgba(1,8,12,.3)), url("/assets/lg-turquoise-circuit-background-mobile-v1.webp");
+    background-size: 100% 100%, 100% auto;
+    background-repeat: no-repeat, repeat-y;
+    background-position: center top;
+    background-attachment: scroll;
+  }
+}
+
+@font-face{font-family:"DM Mono";src:url("/assets/android/dm_mono.ttf") format("truetype");font-display:swap}
+:root{--teal:#42D9D5;--ink:#F4DD9A;--ink-muted:#C7D5D3;--ink-dim:#8EAFBA;--crimson:#FF5A6E;--font-mono:"DM Mono",ui-monospace,SFMono-Regular,monospace}
+
+.ticker-bar {
+  position: relative;
+  z-index: 30;
+  background: #020A0D;
+  border-bottom: 1px solid rgba(66, 217, 213, 0.28);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+.ticker-inner {
+  width: min(1240px, 100%);
+  margin: 0 auto;
+  padding: 8px 24px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.ticker-inner::-webkit-scrollbar { display: none; }
+.ticker-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(66, 217, 213, 0.12);
+  border: 1px solid rgba(66, 217, 213, 0.35);
+  color: var(--teal);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+}
+.pulse-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--teal);
+  box-shadow: 0 0 8px var(--teal);
+}
+.ticker-track {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  white-space: nowrap;
+}
+.ticker-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-muted);
+}
+.ticker-item strong { color: var(--ink); font-weight: 500; }
+.trend-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+}
+.trend-pill.up { background: rgba(66, 217, 213, 0.14); color: var(--teal); }
+.trend-pill.down { background: rgba(66, 217, 213, 0.14); color: var(--crimson); }
+.ticker-loading { color: var(--ink-dim); }
+
+
+.ticker-bar{background:rgba(1,9,14,.96);border-bottom-color:rgba(66,217,213,.42);font-variant-numeric:tabular-nums}
+.ticker-pill{border-color:rgba(66,217,213,.48)}
+.ticker-bar:not([data-live="true"]) .pulse-dot{background:#8EAFBA;box-shadow:none}
+.trend-pill[hidden]{display:none}
+.ticker-inner:focus-visible{outline:2px solid #45F4EE;outline-offset:-2px}
+@media(max-width:600px){.ticker-inner{padding-inline:10px;gap:9px}.ticker-track{gap:12px}}
+/* Fade only the existing image edges, so the site artwork sits on the shared background. */
+.mobile-hero-picture,.desktop-stage[aria-label="LG Digital hero banner"]>img{
+  mask-image:linear-gradient(to right,transparent,#000 2.5%,#000 97.5%,transparent),
+             linear-gradient(to bottom,transparent,#000 4px,#000 calc(100% - 9px),transparent);
+  mask-composite:intersect;
+}
+@media(min-width:801px){.ticker-bar{padding-right:142px}.ticker-bar .menu-toggle{position:absolute;right:14px;top:4px;padding:5px 9px;font-size:12px;line-height:1.25}}
+.lg-mobile-coin-frame{position:relative;width:100%;max-width:580px;margin:auto;overflow:hidden;border-radius:12px}
+.desktop-stage[aria-label="LG Digital hero banner"]{border-radius:12px}
+.lg-mobile-coin-frame::after,.desktop-stage[aria-label="LG Digital hero banner"]::after{
+ content:"";position:absolute;inset:0;z-index:2;pointer-events:none;border:3px solid #edc56a;border-radius:12px;
+}
+
+@font-face{font-family:"Orbitron";src:url("/assets/android/orbitron.ttf") format("truetype");font-display:swap}
+@font-face{font-family:"Archivo Black";src:url("/assets/android/archivo_black.ttf") format("truetype");font-display:swap}
+@font-face{font-family:"Chakra Petch";src:url("/assets/android/chakra_petch.ttf") format("truetype");font-display:swap}
+.home-desktop-topbar,.home-desktop-cards{display:none}
+@media(min-width:801px){
+  #home{--desktop-home-rail:calc(min(100%,1672px) - clamp(30px,3.2vw,54px));--desktop-home-row-gap:43px}
+  .home-desktop-topbar{display:block;position:sticky;top:0;z-index:40;background:rgba(1,9,14,.96);backdrop-filter:blur(14px);padding-bottom:2px}
+  .home-desktop-topbar::after{content:"";position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:var(--desktop-home-rail);height:2px;background:#42d9d5;box-shadow:0 0 12px rgba(66,217,213,.22)}
+  .ticker-bar{padding-right:0}
+  .ticker-inner{width:var(--desktop-home-rail);padding-inline:0 142px}
+  .ticker-bar .menu-toggle{right:max(calc(clamp(30px,3.2vw,54px) / 2),calc((100% - 1672px + 54px) / 2))}
+  .home-desktop-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(8px,1vw,16px);width:var(--desktop-home-rail);margin:var(--desktop-home-row-gap) auto 0;padding:0;background:none}
+  .home-card-art{position:absolute;pointer-events:none}
+  .home-desktop-cards a{display:block;min-width:0;border-radius:3.5% / 14%;transition:filter .2s}
+  .home-desktop-cards a:hover{filter:brightness(1.12)}
+  .desktop-stage[aria-label="LG Digital hero banner"],.panels,.notice,#mining{width:var(--desktop-home-rail);margin-inline:auto}
+  .panels,.notice{padding-inline:0}
+  .panels{margin-block-start:var(--desktop-home-row-gap)}
+  .home-desktop-cards a svg{display:block;width:100%;aspect-ratio:400/116;height:auto;overflow:hidden;border-radius:inherit}
+  /* App Features desktop gap: 42px section padding plus its 1px top rule. */
+  .home-desktop-topbar + .shell{padding-top:var(--desktop-home-row-gap)}
+  .home-desktop-topbar-inner{display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:center;gap:14px;width:var(--desktop-home-rail);margin:0 auto;min-height:72px}
+  .home-desktop-emblem{justify-self:start;display:inline-flex;align-items:center;gap:11px;flex:none}
+  .home-desktop-emblem img{width:44px;height:44px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 1.5px rgba(66,217,213,.72),0 0 14px rgba(66,217,213,.25)}
+  .home-desktop-brand-text{display:flex;flex-direction:column;line-height:1.1}
+  .home-desktop-brand-text strong{font-family:"Orbitron","Archivo Black","Chakra Petch",system-ui,sans-serif;font-weight:600;font-size:1.05rem;letter-spacing:.08em;color:#ffda7b;text-shadow:0 1px 4px rgba(0,0,0,.75)}
+  .home-desktop-brand-text small{font-family:"DM Mono",ui-monospace,SFMono-Regular,monospace;font-weight:400;font-size:.6875rem;letter-spacing:.22em;color:#c7d5d3;margin-top:2px;white-space:nowrap}
+  /* App Features primary-nav typography, spacing and link states. */
+  .home-desktop-links{display:flex;align-items:center;gap:16px;color:var(--ink-muted);font:500 13px/1.6 "Chakra Petch","DM Sans","Segoe UI",system-ui,-apple-system,sans-serif;white-space:nowrap;-webkit-font-smoothing:antialiased}
+  .home-desktop-links a{display:flex;align-items:center;justify-content:center;min-width:0;height:36px;color:var(--warm);transition:color .18s ease;text-align:center}
+  .home-desktop-links a:hover,.home-desktop-links a:focus-visible,.home-desktop-links a[aria-current="page"]{color:var(--teal)}
+  .home-desktop-actions{justify-self:end;display:flex;align-items:center;gap:8px;white-space:nowrap;font:400 16px/1.6 "Chakra Petch","DM Sans","Segoe UI",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+  .home-currency-switch{display:inline-flex;background:#000b10;border:1px solid var(--teal);border-radius:999px;padding:3px}
+  .home-curr-btn{border:0;background:transparent;color:var(--ink-muted);font-family:var(--font-mono);font-size:11px;font-weight:500;padding:5px 10px;border-radius:999px;transition:background .18s,color .18s}
+  .home-curr-btn.active{background:var(--teal);color:#020a0d;font-weight:700}
+  .home-cart-btn{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 12px;background:rgba(1,9,14,.95);border:1px solid rgba(66,217,213,.55);border-radius:10px;color:var(--ink);font-size:13px;font-weight:600}
+  .home-cart-btn:hover{border-color:var(--teal)}
+  .home-cart-badge{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--gold);color:#020a0d;font-family:var(--font-mono);font-size:11px;font-weight:700}
+  .home-get-android{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:38px;padding:7px 14px;border-radius:11px;background:linear-gradient(125deg,#ffe09b,#dbaa40);color:#041015;border:2px solid var(--teal);box-shadow:0 0 17px rgba(66,217,213,.16);font-size:13px;font-weight:700;transition:transform .16s,box-shadow .16s,background .16s,border-color .16s}
+  .home-get-android:hover{transform:translateY(-1px);background:#ffe5a4;box-shadow:0 0 24px rgba(66,217,213,.36)}
+  .home-desktop-links a[aria-current="page"] span{position:relative}
+  .home-desktop-links a[aria-current="page"] span::after{content:"";position:absolute;left:0;right:0;bottom:-6px;height:2px;border-radius:999px;background:linear-gradient(90deg,var(--teal),var(--gold))}
+  .desktop-stage[aria-label="LG Digital hero banner"]::after{border-color:#42d9d5}
+  .ticker-bar .menu-toggle,.panel,.sim-controls button:not(.run),.refresh{border-color:#42d9d5}
+  #mining{margin-block:var(--desktop-home-row-gap) 0;scroll-margin-top:max(84px,var(--lab-offset,12px))}
+}
+
+
+@media(min-width:801px) and (max-width:1200px){
+  .home-desktop-topbar-inner{grid-template-columns:1fr 1fr;grid-template-areas:"brand actions" "links links";gap:0;padding-top:6px}
+  .home-desktop-emblem{grid-area:brand}
+  .home-desktop-actions{grid-area:actions}
+  .home-desktop-links{grid-area:links;justify-self:start}
+}
+
+/* Trade Desk’s shared footer, scoped so Home’s other components stay intact. */
+@font-face{font-family:"DM Sans";src:url("/assets/android/dm_sans.ttf") format("truetype");font-display:swap}
+.home-desktop-footer{
+ --border:rgba(66,217,213,.55);--panel:rgba(1,9,14,.95);--ink:#f4dd9a;
+ --ink-muted:#c7d5d3;--ink-dim:#8eafba;--gold-bright:#ffda7b;
+ --font-display:"Chakra Petch","Segoe UI",system-ui,sans-serif;
+ display:block;color:var(--ink);font:400 16px/1.6 "Chakra Petch","DM Sans","Segoe UI",system-ui,-apple-system,sans-serif;
+}
+
+.home-desktop-footer {
+  position: relative;
+  z-index: 1;
+  background: #020A0D;
+  border-top: 1px solid var(--border);
+  padding: 54px 0 28px;
+}
+.home-desktop-footer .footer-grid {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr 1fr;
+  gap: 30px;
+  padding-bottom: 34px;
+  border-bottom: 1px solid rgba(66, 217, 213, 0.24);
+}
+.home-desktop-footer .footer-brand p { color: var(--ink-muted); font-size: 14px; max-width: 340px; margin: 14px 0 18px; }
+.home-desktop-footer .social-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.home-desktop-footer .social-row a {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+.home-desktop-footer .social-row a:hover { border-color: var(--teal); color: var(--teal); }
+.home-desktop-footer .footer-col { display: flex; flex-direction: column; gap: 9px; font-size: 14px; color: var(--ink-muted); }
+.home-desktop-footer .footer-col h4 { margin: 0 0 6px; font-family: var(--font-display); font-size: 15px; color: var(--ink); }
+.home-desktop-footer .footer-col a:hover { color: var(--gold-bright); }
+.home-desktop-footer .footer-bottom {
+  padding-top: 22px;
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--ink-dim);
+}
+
+
+.home-desktop-footer{background:rgba(1,9,14,.95);border-top:2px solid #42d9d5}
+.home-desktop-footer .container{position:relative;z-index:1;width:min(1240px,100%);margin:0 auto;padding:0 24px}
+.home-desktop-footer a{color:#edc56a}
+.home-desktop-footer a:hover{color:#42d9d5}
+.home-desktop-footer .brand{display:inline-flex;align-items:center;gap:11px;flex-shrink:0}
+.home-desktop-footer .brand img{border-radius:50%;object-fit:cover;box-shadow:0 0 0 1.5px rgba(66,217,213,.72),0 0 14px rgba(66,217,213,.25)}
+.home-desktop-footer .brand-text{display:flex;flex-direction:column;line-height:1.1}
+.home-desktop-footer .brand-text strong{font-family:"Orbitron","Archivo Black","Chakra Petch",system-ui,sans-serif;font-weight:600;font-size:1.05rem;letter-spacing:.08em;color:#ffda7b;text-shadow:0 1px 4px rgba(0,0,0,.75)}
+.home-desktop-footer .brand-text small{font-family:"DM Mono",ui-monospace,SFMono-Regular,monospace;font-weight:400;font-size:.6875rem;letter-spacing:.22em;color:#c7d5d3;margin-top:2px}
+@media(min-width:801px) and (max-width:1040px){.home-desktop-footer .footer-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:800px){
+  .home-desktop-footer{padding:27px 0 20px}
+  .home-desktop-footer .container{padding-inline:clamp(13px,4.6vw,26px)}
+  .home-desktop-footer .footer-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:19px 13px;padding-bottom:22px}
+  .home-desktop-footer .footer-brand{grid-column:1/-1}
+  .home-desktop-footer .footer-brand p{max-width:100%;margin:10px 0 12px}
+  .home-desktop-footer .footer-col{line-height:1.35;gap:0;min-width:0}
+  .home-desktop-footer .footer-col h4{margin:0 0 4px}
+  .home-desktop-footer .footer-col a{padding:7px 0;overflow-wrap:anywhere}
+  .home-desktop-footer .footer-col:last-child{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:13px}
+  .home-desktop-footer .footer-col:last-child h4{grid-column:1/-1}
+  .home-desktop-footer .footer-bottom{padding-top:13px;gap:7px;line-height:1.4}
+}
+
+/* Match the other pages’ two turquoise header rules on compact screens. */
+@media(max-width:800px){
+  #home>.ticker-bar,.mobile-head{border-bottom:2px solid #42d9d5;background:rgba(1,9,14,.96);box-shadow:0 2px 12px rgba(66,217,213,.15)}
+  .mobile-head{min-height:64px;padding:8px clamp(10px,2.8vw,16px);gap:6px;backdrop-filter:blur(14px)}
+  .mobile-head>a.home-mobile-emblem{display:inline-flex;align-items:center;min-width:0;gap:5px}
+  .home-mobile-emblem img{flex:none;width:34px;height:34px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 1px rgba(66,217,213,.72)}
+  .home-mobile-brand{display:flex;flex-direction:column;line-height:1.12;white-space:nowrap;color:#ffda7b}
+  .home-mobile-brand strong{font-family:"Orbitron","Chakra Petch",system-ui,sans-serif;font-size:clamp(10px,3vw,15px);font-weight:600;letter-spacing:.03em}
+  .home-mobile-brand small{color:#c7d5d3;font-family:var(--font-mono);font-size:clamp(5.5px,1.65vw,9px);margin-top:3px;letter-spacing:.06em}
+  .home-mobile-actions{display:flex;align-items:center;gap:5px;flex:none;white-space:nowrap}
+  .home-mobile-actions .home-currency-switch{display:inline-flex;background:#000b10;border:1px solid #42d9d5;border-radius:999px;padding:2px}
+  .home-mobile-actions .home-curr-btn{border:0;background:transparent;color:#c7d5d3;font:600 10px/1.2 var(--font-mono);border-radius:999px;padding:0 6px;min-height:34px}
+  .home-mobile-actions .home-curr-btn.active{background:#42d9d5;color:#020a0d;font-weight:700}
+  .home-mobile-actions .home-cart-btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:40px;padding:0 6px;border:1px solid rgba(66,217,213,.55);border-radius:9px;color:#f4dd9a;font:600 12px/1.2 "Chakra Petch","DM Sans",system-ui,sans-serif}
+  .home-mobile-actions .home-cart-badge{display:inline-grid;place-items:center;min-width:16px;height:16px;border-radius:999px;padding:0 3px;background:#ffda7b;color:#020a0d;font:700 10px/1.2 var(--font-mono)}
+  .mobile-head .mobile-menu{display:inline-grid;place-items:center;flex:none;width:36px;height:40px;padding:0;border:1px solid rgba(66,217,213,.55);color:#f4dd9a;border-radius:9px}
+  .mobile-hero{padding-top:8px}
+}
+@media(min-width:390px) and (max-width:800px){
+  .home-mobile-actions{gap:7px}
+  .home-mobile-actions .home-curr-btn{padding-inline:8px}
+  .home-mobile-actions .home-cart-btn{padding-inline:8px}
+  .mobile-head .mobile-menu{width:40px}
+}
+
+/* Match Get Android’s shared mobile header; tighten the narrowest layout only. */
+@media(max-width:800px){
+  #home>.ticker-bar{border-bottom-width:1px;border-color:rgba(66,217,213,.42);box-shadow:none}
+  #home>.ticker-bar .ticker-inner{height:40px;padding-inline:24px;gap:14px}
+  .mobile-head{min-height:74px;padding:0 24px;gap:14px;font:400 16px/1.6 "Chakra Petch","DM Sans","Segoe UI",system-ui,-apple-system,sans-serif}
+  .mobile-head>a.home-mobile-emblem{gap:11px}
+  .home-mobile-emblem img{width:44px;height:44px;box-shadow:0 0 0 1.5px rgba(66,217,213,.72),0 0 14px rgba(66,217,213,.25)}
+  .home-mobile-brand strong{font:600 1.05rem/1.1 "Orbitron","Archivo Black","Chakra Petch",system-ui,sans-serif;letter-spacing:.08em;text-shadow:0 1px 4px rgba(0,0,0,.75)}
+  .home-mobile-brand small{font:400 .6875rem/1.1 var(--font-mono);margin-top:2px;letter-spacing:.22em}
+  .home-mobile-actions{gap:8px}
+  .home-mobile-actions .home-currency-switch{padding:3px}
+  .home-mobile-actions .home-curr-btn{font:500 11px/1.2 var(--font-mono);padding:5px 10px;min-width:41px;min-height:28px}
+  .home-mobile-actions .home-curr-btn.active{font-weight:700}
+  .home-mobile-actions .home-cart-btn{gap:7px;padding:0 12px;font-size:13px;background:rgba(1,9,14,.95)}
+  .home-mobile-actions .home-cart-badge{min-width:20px;height:20px;padding:0 6px;font-size:11px}
+  .mobile-head .mobile-menu{width:42px;height:42px;background:rgba(1,9,14,.95);border-radius:10px}
+}
+@media(max-width:520px){
+  .mobile-head{min-height:66px;padding-inline:24px 8px;gap:8px}
+  .mobile-head>a.home-mobile-emblem{gap:8px}
+  .home-mobile-emblem img{width:34px;height:34px}
+  .home-mobile-brand strong{font-size:.88rem;letter-spacing:.06em}
+  .home-mobile-brand small{font-size:.56rem;letter-spacing:.13em}
+  .home-mobile-actions{gap:6px}
+  .home-mobile-actions .home-cart-btn{gap:5px;padding-inline:9px;font-size:12px}
+  .mobile-head .mobile-menu{width:38px;height:38px}
+}
+@media(max-width:384px){
+  #home>.ticker-bar .ticker-inner{padding-inline:10px;gap:9px}
+  .mobile-head{padding-inline:10px;gap:5px}
+  .mobile-head>a.home-mobile-emblem{gap:5px}
+  .home-mobile-brand strong{font-size:.75rem;letter-spacing:.04em}
+  .home-mobile-brand small{font-size:.43rem;letter-spacing:.06em}
+  .home-mobile-actions{gap:4px}
+  .home-mobile-actions .home-currency-switch{padding:2px}
+  .home-mobile-actions .home-curr-btn{padding-inline:6px;min-width:31px}
+  .home-mobile-actions .home-cart-btn{padding-inline:5px;gap:4px}
+  .home-mobile-actions .home-cart-badge{min-width:16px;height:16px;padding:0 3px;font-size:10px}
+  .mobile-head .mobile-menu{width:36px}
+}
+
+/* Home navigation: align the lower rule with the ticker and share space evenly. */
+@media (min-width:801px) {
+  .home-desktop-topbar::after { left:0; width:100%; transform:none }
+  .home-desktop-links { justify-self:stretch; justify-content:space-evenly; gap:16px; font-size:clamp(14px,1vw,15px) }
+}
+@media (min-width:1201px) {
+  .home-desktop-topbar-inner { grid-template-columns:auto minmax(0,1fr) auto }
+}
+
+/* Guided welcome on the original Home. */
+
+.welcome-outer{width:var(--desktop-home-rail,calc(100% - 20px));margin-inline:auto}
+.welcome-hero{display:block;overflow:hidden;border:2px solid #42d9d5;border-radius:12px;text-decoration:none;color:#e9f7f7;background:#041017;box-shadow:0 0 18px #42d9d525}
+.welcome-hero:focus-visible{outline:3px solid #ffdb77;outline-offset:4px}
+.welcome-hero:hover .welcome-cta{background:#ffe7a3;border-color:#fff3bc;box-shadow:0 0 13px #eac16459}
+.welcome-desktop-art{position:relative;padding-bottom:8px;background:#041017}
+.welcome-desktop-art img{display:block;width:100%;height:auto}
+.welcome-board{position:relative}
+.welcome-venue-overlay{position:absolute;inset:0 2px auto;top:2px;aspect-ratio:1672/340;pointer-events:none}
+.welcome-venue-overlay .welcome-exchange{pointer-events:auto;border-radius:10px}
+.welcome-venue-overlay .welcome-exchange:hover,.welcome-venue-overlay .welcome-exchange:focus-visible{outline:2px solid #f9d980;outline-offset:-1px}
+.welcome-hero{border:none;box-shadow:inset 0 0 0 2px #42d9d5,0 0 18px #42d9d525}
+.welcome-venue-overlay{inset:0 0 auto;top:0}
+.welcome-rail{box-shadow:inset 2px -2px 0 #42d9d5,inset -2px 0 0 #42d9d5}
+
+.welcome-rail{border-top:1px solid #42d9d5a8;display:flex;align-items:center;justify-content:space-between;gap:20px;padding:17px clamp(18px,2.2vw,34px);background:linear-gradient(100deg,#081c22,#041017 80%)}
+.welcome-message{min-width:0}
+.welcome-kicker{display:block;font:700 10px/1.1 'Orbitron',system-ui,sans-serif;letter-spacing:.17em;color:#64e1da;margin:0 0 7px}
+.welcome-rail h2{color:#efffff;font:650 clamp(16px,2vw,29px)/1.2 'Orbitron',system-ui,sans-serif;margin:0 0 4px}
+.welcome-rail p{color:#bcd3d3;font:500 clamp(13px,1.4vw,18px)/1.28 'Chakra Petch',system-ui,sans-serif;margin:0}
+.welcome-cta{flex:none;border:1px solid #edc56a;border-radius:8px;background:#edc56a;color:#091316;padding:11px 15px;font:700 clamp(13px,1.4vw,17px)/1.12 'Chakra Petch',system-ui,sans-serif;display:inline-flex;align-items:center;gap:12px;min-height:44px}
+.welcome-mobile-art,.welcome-venues{display:none}
+@media(max-width:800px){
+.welcome-outer{width:calc(100% - 20px);margin:8px auto 0}
+.welcome-desktop-art,.welcome-venue-overlay{display:none}
+.welcome-mobile-art{display:block;width:100%;height:auto;aspect-ratio:500.8/268}
+.welcome-rail{flex-direction:column;align-items:stretch;gap:9px;padding:12px 13px}
+.welcome-rail h2{font-size:clamp(15px,4.25vw,22px)}
+.welcome-rail p{font-size:clamp(13.5px,3.7vw,15px)}
+.welcome-kicker{font-size:clamp(8px,2.4vw,10px);letter-spacing:.1em;margin-bottom:5px}
+.welcome-cta{justify-content:center}
+.welcome-venues{display:grid;grid-template-columns:1fr 1.18fr 1fr;gap:5px;margin:11px 0 4px}
+.welcome-venues a{display:flex;align-items:center;min-width:0;min-height:44px}
+.welcome-venues svg{display:block;width:100%}
+#home .mobile-cards{margin-top:0}
+}
+
+/* Share the site topbar/ticker rail without resizing Home artwork or content. */
+@media (min-width:801px) {
+  #home { --shared-topbar-width:min(1240px,100%); --shared-topbar-pad:24px }
+  #home>.ticker-bar .ticker-inner {
+    width:var(--shared-topbar-width);
+    height:40px;
+    padding-inline:var(--shared-topbar-pad) 165px;
+    gap:14px;
+  }
+  #home>.ticker-bar .menu-toggle {
+    right:calc(max(0px,(100% - 1240px) / 2) + var(--shared-topbar-pad));
+    top:50%;
+    transform:translateY(-50%);
+  }
+  .home-desktop-topbar-inner {
+    width:var(--shared-topbar-width);
+    padding-inline:var(--shared-topbar-pad);
+  }
+  .home-desktop-links {justify-content:space-between}
+}
+@media (min-width:801px) and (max-width:1200px) {
+  .home-desktop-topbar-inner { padding-top:0; grid-template-rows:72px auto }
+}
+
+/* Use existing LG Digital coin brand assets; the Kaspa icon is from kaspa.org. */
+.market-area .coin img.coin-icon{display:block;object-fit:contain;background:none;border:none;border-radius:0;box-shadow:none;flex:none}
+.ticker-coin-icon,.sandbox-pair-icon{display:block;object-fit:contain;flex:none}
+.ticker-coin-icon{width:16px;height:16px}
+.sandbox-pair{display:inline-flex;align-items:center;gap:6px;min-width:0}
+.sandbox-pair-icon{width:18px;height:18px}
+
+/* Desktop Home: frame the artwork without changing its size or hit areas. */
+@media (min-width:801px) {
+  #home .welcome-desktop-art::after {
+    content:"";
+    position:absolute;
+    inset:0 0 8px;
+    border:2px solid var(--teal);
+    border-radius:12px 12px 8px 8px;
+    pointer-events:none;
+  }
+}

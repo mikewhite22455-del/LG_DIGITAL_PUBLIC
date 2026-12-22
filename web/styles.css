@@ -7122,9 +7122,22 @@ input, select, textarea {
 }
 .download-feature-banner img {
   width: 100%;
-  aspect-ratio: 16 / 7;
-  object-fit: cover;
+  height: auto;
+  object-fit: contain;
   display: block;
+}
+.download-card-head .download-app-icon {
+  display: block;
+  flex: 0 0 56px;
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+  border-radius: 0;
+  box-shadow: none;
+}
+@media (max-width: 640px) {
+  .download-card-head { flex-wrap: wrap; }
+  .download-card-head .venue-pill { margin-left: 0; }
 }
 .nh-preview-banner {
   margin: 1rem 0 0.25rem;

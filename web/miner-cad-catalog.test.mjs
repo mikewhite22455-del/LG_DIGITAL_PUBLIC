@@ -1,0 +1,36 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { runInNewContext } from "node:vm";
+const win = {};
+runInNewContext(readFileSync(new URL("./store/catalog.js", import.meta.url), "utf8"), { window: win });
+const rows = win.LG_STORE_CATALOG;
+const byId = new Map(rows.map(item => [item.id, item]));
+const scope = {};
+runInNewContext(readFileSync(new URL("./store/core.js", import.meta.url), "utf8"), scope);
+const core = scope.LGStoreCore;
+test("CAD hardware catalog lists 24 dated quotes without replacing existing variants or publishing cost inputs", () => {
+  assert.equal(byId.size,42);
+  for (let i=0;i<37;i++) assert.ok(byId.has(String(i)));
+  assert.equal(rows.filter(x=>x.priceDate==="2026-12-21").length,24);
+  assert.equal(rows.filter(x=>x.quoteOnly).length,5);
+  assert.equal(byId.get("ym-z15pro860").priceCents,1547355);
+  assert.equal(byId.get("ym-z15pro840").priceCents,1529363);
+  assert.equal(byId.get("ym-z15565").priceCents,719700);
+  assert.equal(byId.get("ym-s21pp225").priceCents,255044);
+  assert.equal(byId.get("ym-l79050-used").priceCents,115152);
+  assert.match(byId.get("ym-l79050-used").supplierLabel,/Used/);
+  assert.match(byId.get("28").delivery,/Preorder/);
+  assert(rows.every(x=>Object.keys(x).every(k=>!/cost|wholesale|markup/i.test(k))));
+});
+test("the quote shortlist preserves separate dated variants and applies exact integer-cent totals", () => {
+  const list=new Map([["ym-s21pp225",2],["ym-l79050-used",1]]);
+  assert.equal(core.total(rows,list),625240);
+  const text=core.summary(rows,list);
+  assert.match(text,/Dec 21, 2026 estimate/);
+  assert.match(text,/Cooling to confirm/);
+  assert.match(text,/Shipping, import charges and taxes are additional/);
+  assert.match(core.summary(rows,new Map([["12",1]])),/Historical estimate/);
+  const groups=core.makeGroups(rows);
+  assert.equal(core.preferredVariant(groups.find(g=>g.family==="Z15 Pro")).priceDate,"2026-12-21");
+});

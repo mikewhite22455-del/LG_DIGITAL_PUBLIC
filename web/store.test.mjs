@@ -7,6 +7,10 @@ import {
   computeCartTotals,
   computeCryptoPaymentQuote,
   estimateMinerDaily,
+  formatMinerPrice,
+  formatCartLine,
+  formatCartTotal,
+  refreshMinerCartPrices,
   generateOrderReference,
   updateCartQuantity,
 } from "./store.mjs";
@@ -71,4 +75,25 @@ test("computeCryptoPaymentQuote calculates real-time BTC and USDC hardware payme
   assert.equal(usdcQuote.cryptoAmountFormatted, "4290.50");
   assert.ok(usdcQuote.paymentUri.startsWith("ethereum:0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48/transfer?"));
   assert.ok(usdcQuote.paymentUri.includes("uint256=4290500000"));
+});
+
+test("checkout matches the exact December 21 CAD variants; stale carts cannot retain old prices", () => {
+  const xp = MINER_PRODUCTS.find(p => p.id === "antminer-s21-xp");
+  const l9 = MINER_PRODUCTS.find(p => p.id === "antminer-l9-16g");
+  for (const [p, usd, cad] of [[xp, 3408.75, "4,906.55"], [l9, 2937.50, "4,228.24"]]) {
+    assert.equal(p.priceUsd, usd);
+    assert.equal(formatMinerPrice(p, "CAD"), `$${cad} CAD`);
+    const stale = {sku: `miner-${p.id}`, type:"hardware", unitPriceUsd: 9999, quantity:1};
+    assert.equal(refreshMinerCartPrices([stale])[0].unitPriceUsd, usd);
+    assert.equal(formatCartLine(stale, "CAD"), `$${cad} CAD`);
+    assert.equal(formatCartTotal(computeCartTotals([stale], "pickup"), "CAD"), `$${cad} CAD`);
+    const canada = computeCartTotals([stale], "canada");
+    assert.equal(canada.shippingUsd, 39);
+    assert.equal(Math.round((canada.totalCad - canada.subtotalCad) * 100), 5382);
+    assert.equal(computeCryptoPaymentQuote(computeCartTotals([stale], "pickup").totalUsd, "USDC").totalUsd, usd);
+  }
+  assert.deepEqual(MINER_PRODUCTS.filter(p => Number.isSafeInteger(p.priceCadCents)).map(p => p.id),
+     ["antminer-s21-xp", "antminer-l9-16g"]);
+  const twice = [{sku:"miner-antminer-l9-16g", type:"hardware", unitPriceUsd:11400, quantity:2}];
+  assert.equal(formatCartTotal(computeCartTotals(twice, "canada"), "CAD"), "$8,456.48 CAD");
 });

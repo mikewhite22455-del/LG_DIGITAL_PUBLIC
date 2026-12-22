@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { createApp } from "./server.mjs";
 
@@ -66,4 +67,146 @@ test("app.js preserves legacy home hash redirects for older bookmarks", async ()
   assert.match(appJs, /"#download": "\/download"/);
   assert.match(appJs, /"#live-desk": "\/trading-desk"/);
   assert.match(appJs, /"#miner-store": "\/miner-store"/);
+});
+
+test("Home serves the reviewed coin framing and read-only ticker without altering other route policies", async () => {
+  const app = createApp({ growthPersist: false });
+  await usingServer(app, async base => {
+    const response = await fetch(base);
+    const home = await response.text();
+    assert.match(home, /class="welcome-mobile-art" viewBox="0 43 500\.8 268"/);
+    assert.match(home, /class="welcome-desktop-art"><img src="\/assets\/home\/hero\.webp"/);
+    assert.match(home, /class="ticker-bar" aria-label="Live spot prices in US dollars"/);
+    assert.match(home, /href="\/trading-desk"/);
+    assert.match(response.headers.get("content-security-policy"), /wss:\/\/ws-feed\.exchange\.coinbase\.com/);
+    const desk = await fetch(base + "/trading-desk");
+    assert.doesNotMatch(desk.headers.get("content-security-policy"), /wss:\/\/ws-feed\.exchange\.coinbase\.com/);
+    const cssRef = home.match(/href="(\/home-center\.css[^"]*)"/)[1];
+    const css = await (await fetch(base + cssRef)).text();
+    // The legacy gold frame and mask rules no longer apply to the welcome banner.
+    const mobile = home.match(/<svg class="welcome-mobile-art"[^>]*>([\s\S]*?)<\/svg>/)?.[1];
+    assert.ok(mobile, "Missing mobile coin artwork");
+    assert.match(mobile, /id="lg-banner-art"[^>]*href="\/assets\/home\/hero\.webp"/);
+    assert.match(mobile, /transform="translate\(7\.58 51\) scale\(\.71\)"[^>]*clip-path="url\(#lg-mobile-scene\)"/);
+    assert.match(mobile, /clip-path="url\(#lg-face\)">\s*<use href="#lg-banner-art" x="-355"/);
+
+    const frame = css.match(/#home \.welcome-desktop-art::after\s*\{([^}]*)\}/)?.[1];
+    assert.ok(frame, "Missing desktop coin frame");
+    assert.match(frame, /border:\s*2px solid var\(--teal\)/);
+    assert.match(frame, /inset:\s*0 0 8px/);
+    assert.match(frame, /pointer-events:\s*none/);
+
+    assert.match(css, /\.welcome-mobile-art,\s*\.welcome-venues\s*\{\s*display:\s*none/);
+    const mobileRules = [...css.matchAll(/@media\s*\(max-width:\s*800px\)\s*\{((?:[^{}]|\{[^{}]*\})*)\}/g)]
+      .map(match => match[1]).find(block => block.includes(".welcome-mobile-art"));
+    assert.ok(mobileRules, "Expected the mobile banner at 800px and below");
+    assert.match(mobileRules, /\.welcome-desktop-art,\s*\.welcome-venue-overlay\s*\{\s*display:\s*none/);
+    assert.match(mobileRules, /\.welcome-mobile-art\s*\{[^}]*display:\s*block[^}]*aspect-ratio:\s*500\.8\/268/);
+    assert.match(mobileRules, /\.welcome-venues\s*\{\s*display:\s*grid/);
+    assert.match(css, /\.welcome-desktop-art img\{display:block;width:100%;height:auto\}/);
+    assert.match(css, /--shared-topbar-width:min\(1240px,100%\); --shared-topbar-pad:24px/);
+  });
+});
+
+test("clean Home HTML revalidates and loads content-versioned artwork resources", async () => {
+  const firebase = JSON.parse(await read("../firebase.json"));
+  const rootRule = firebase.hosting.headers.find(rule => rule.source === "/");
+  assert.equal(rootRule.headers.find(header => header.key === "Cache-Control").value,
+    "no-cache, max-age=0, must-revalidate");
+  // Keep existing static-asset caching: the HTML rule is deliberately narrow.
+  assert.ok(firebase.hosting.headers.some(rule =>
+    rule.headers.some(header => header.key === "Cache-Control" && header.value === "public,max-age=3600")));
+  const home = await read("index.html");
+  for (const path of ["home-center.css", "home-center.js"]) {
+    const version = createHash("sha256").update(await readFile(new URL(path, import.meta.url))).digest("hex").slice(0, 16);
+    assert.ok(home.includes(`/${path}?v=gold-${version}"`), `Home version mismatched for ${path}`);
+    assert.ok(!home.includes(`/${path}"`));
+  }
+  assert.match(await read("features.html"), /href="\/" class="brand" aria-label="LG Digital home"/);
+});
+
+test("Home uses the compact seven-link desktop row without replacing mobile or the coin hero", async () => {
+  const home = await read("index.html");
+  const desktop = home.match(/<nav class="home-desktop-links" aria-label="Desktop primary navigation">([\s\S]*?)<\/nav>/)[1];
+  assert.equal([...desktop.matchAll(/<a\b/g)].length, 7, "Exactly seven desktop navigation links");
+  assert.deepEqual([...desktop.matchAll(/<a href="([^"]+)"[^>]*><span>([^<]+)<\/span><\/a>/g)]
+    .map(([, href, label]) => [label, href]), [
+    ["Home", "/"], ["Trading Desk", "/trading-desk"], ["Mining Lab", "#mining"],
+    ["Arbitrage", "/trading-desk"], ["Tools", "/tools"], ["Guides", "/how-it-works"], ["Support", "/faq"]
+  ]);
+  assert.match(desktop, /href="\/" aria-current="page"/);
+  assert.doesNotMatch(home, /\/assets\/home\/header\.webp/);
+  const mobileHeader = home.match(/<header class="mobile-head">([\s\S]*?)<\/header>/)?.[1];
+  assert.ok(mobileHeader, "Missing mobile header");
+  assert.match(mobileHeader, /<button\b[^>]*id="mobile-menu"[^>]*aria-controls="drawer"/);
+  assert.match(mobileHeader, /<button\b[^>]*data-home-currency="CAD"/);
+  assert.match(home, /class="welcome-hero" href="\/how-it-works#beginner-roadmap"/);
+  assert.match(home, /Welcome to LG Digital[\s\S]*?Start the 5-Step Guide/);
+  assert.match(await read("how-it-works.html"), /id="beginner-roadmap"/);
+  const desktopVenues = home.match(/class="welcome-venue-overlay"[^>]*>([\s\S]*?)<\/div>/)[1];
+  const mobileVenues = home.match(/<nav class="welcome-venues"[^>]*>([\s\S]*?)<\/nav>/)[1];
+  const getLinks = markup => [...markup.matchAll(/<a[^>]+href="([^"]+)"/g)].map(x => x[1]);
+  const expectedVenues = ["https://www.kraken.com/", "https://www.coinbase.com/advanced-trade", "https://ndax.io/"];
+  assert.deepEqual(getLinks(desktopVenues), expectedVenues);
+  assert.deepEqual(getLinks(mobileVenues), expectedVenues);
+  const ordered = ['class="welcome-outer"', 'class="desktop-nav home-desktop-cards"', 'Live Market Overview', 'Adaptive Agent Sandbox'].map(text => home.indexOf(text));
+  assert.ok(ordered[0] >= 0 && ordered.every((pos,i) => i === 0 || pos > ordered[i - 1]));
+  assert.match(home, /class="ticker-bar"/);
+});
+
+test("desktop Home uses the same LG Digital Android Command emblem and typography as other pages", async () => {
+  const home = await read("index.html");
+  assert.match(home, /class="home-desktop-emblem"[\s\S]*?src="\/assets\/android\/lg_digital_emblem\.png"[^>]*width="44" height="44"/);
+  assert.match(home, /class="home-desktop-brand-text"><strong>LG DIGITAL<\/strong><small>ANDROID COMMAND<\/small>/);
+  const css = await read("home-center.css");
+  assert.match(css, /\.home-desktop-brand-text strong\{font-family:"Orbitron"/);
+  assert.match(css, /\.home-desktop-brand-text small\{font-family:"DM Mono"/);
+});
+
+test("desktop Home left-aligns seven links with App Features text-link styling", async () => {
+  const css = await read("home-center.css");
+  assert.match(css, /\.home-desktop-topbar-inner\{display:grid;grid-template-columns:auto auto minmax\(0,1fr\)/);
+  assert.match(css, /\.home-desktop-links\{display:flex;align-items:center;gap:16px/);
+  assert.match(css, /\.home-desktop-links\{[^}]*font:500 13px\/1\.6 "Chakra Petch","DM Sans"/);
+  assert.match(css, /\.home-desktop-links a\[aria-current="page"\] span::after\{[^}]*bottom:-6px;[^}]*linear-gradient/);
+  assert.doesNotMatch(css, /\.home-desktop-links a\{[^}]*border:/);
+});
+
+test("Home footer matches the Trading Desk footer without including its trading controls", async () => {
+  const extract = text => text.match(/<footer class="site-footer[^"]*">[\s\S]*?<\/footer>/)[0];
+  const home = extract(await read("index.html")).replace('class="site-footer home-desktop-footer"', 'class="site-footer"');
+  assert.equal(home.replace(/\s+/g, " "), extract(await read("trading-desk.html")).replace(/\s+/g, " "));
+  const css = await read("home-center.css");
+  assert.doesNotMatch(css, /\.home-desktop-footer\{display:none\}/);
+  assert.match(css, /@media\(max-width:800px\)\{\s*\.home-desktop-footer\{padding:27px 0 20px\}/);
+});
+
+test("desktop Home feature cards are four individually clipped links on the shared page background", async () => {
+  const home = await read("index.html");
+  const cards = home.match(/<nav class="desktop-nav home-desktop-cards"[^>]*>([\s\S]*?)<\/nav>/)[1];
+  assert.deepEqual([...cards.matchAll(/<a href="([^"]+)"/g)].map(m => m[1]),
+    ["/trading-desk", "#mining", "/trading-desk#volatility-heatmap-panel", "/tools"]);
+  assert.equal([...cards.matchAll(/<svg viewBox=/g)].length, 4);
+  assert.doesNotMatch(cards, /<img/);
+  const css = await read("home-center.css");
+  assert.match(css, /\.home-desktop-cards\{display:grid;[^}]*width:var\(--desktop-home-rail\);[^}]*background:none/);
+  assert.match(css, /\.desktop-stage\[aria-label="LG Digital hero banner"\],\.panels,\.notice,#mining\{width:var\(--desktop-home-rail\)/);
+});
+
+
+test("desktop Home uses one row-gap token for its topbar, hero, feature cards and panels", async () => {
+  const css = await read("home-center.css");
+  assert.match(css, /--desktop-home-row-gap:43px/);
+  assert.match(css, /\.home-desktop-topbar \+ \.shell\{padding-top:var\(--desktop-home-row-gap\)/);
+  assert.match(css, /\.home-desktop-cards\{display:grid;[^}]*margin:var\(--desktop-home-row-gap\) auto 0/);
+  assert.match(css, /\.panels\{margin-block-start:var\(--desktop-home-row-gap\)/);
+});
+
+
+test("Full Site Menu keeps each set of dropdown links in one column", async () => {
+  const css = await read("home-center.css");
+  assert.match(css, /\.drawer-links > nav\{display:grid;grid-template-columns:minmax\(0,1fr\);gap:7px/);
+  const home = await read("index.html");
+  assert.match(home, /aria-label="Main pages">/);
+  assert.match(home, /aria-label="Shortcuts">/);
 });

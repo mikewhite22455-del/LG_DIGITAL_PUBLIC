@@ -38,15 +38,22 @@
     }, 0);
   }
   function money(cents) { return new Intl.NumberFormat('en-CA', { style: 'currency', currency: 'CAD' }).format(cents / 100); }
+  function priceBasis(item) {
+    return item.priceDate === '2026-12-21' ? 'Dec 21, 2026 estimate' : 'Historical estimate · Nov 9, 2026';
+  }
+  function preferredVariant(group) {
+    const dated = group.variants.filter(x => x.priceDate === '2026-12-21');
+    return dated.find(x => !x.quoteOnly) || dated[0] || group.variants[0];
+  }
   function summary(items, list) {
-    const lines = ['LG DIGITAL MINING HARDWARE', 'HARDWARE LIST · NOT AN ORDER OR RESERVATION', 'All estimates in CAD. Price snapshot November 9, 2026.', ''];
+    const lines = ['LG DIGITAL MINING HARDWARE', 'HARDWARE LIST · NOT AN ORDER OR RESERVATION', 'Machine estimates in CAD. Each line shows the pricing date; confirm current pricing in a written quote.', ''];
     for (const [id, qty] of list) {
       const x = items.find(i => i.id === id);
       if (!x) throw new Error('Unknown catalog item.');
-      lines.push(`${quantity(qty)} × ${x.name} — ${x.supplierLabel}`, `${x.hash} | ${x.cooling} cooling | ${x.delivery}`, `${money(x.priceCents)} CAD each · ${money(x.priceCents * qty)} CAD line estimate`, '');
+      lines.push(`${quantity(qty)} × ${x.name} — ${x.supplierLabel}`, `${x.hash} | ${x.cooling ? x.cooling + ' cooling' : 'Cooling to confirm'} | ${x.priceDate ? x.delivery : 'Historical supplier timing; confirm availability'}`, `${money(x.priceCents)} CAD each · ${money(x.priceCents * qty)} CAD line estimate`, priceBasis(x), '');
     }
     lines.push(`Estimated machine subtotal: ${money(total(items, list))} CAD`, 'Shipping, import charges and taxes are additional and require confirmation.', 'Confirm the exact model, batch condition, current availability, warranty, returns and complete delivered price before ordering.', 'This hardware list does not reserve stock, place an order or authorize payment.');
     return lines.join('\n');
   }
-  return { makeGroups, filterGroups, quantity, total, money, summary };
+  return { makeGroups, filterGroups, quantity, total, money, priceBasis, preferredVariant, summary };
 });
