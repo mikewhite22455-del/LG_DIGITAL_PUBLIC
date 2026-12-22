@@ -5,11 +5,19 @@ on:
     branches:
       - codex/pool-profit-optimizer-20261204
       - main
-  pull_request:
-    paths:
+    paths: &android_inputs
       - "app/**"
-      - "web/**"
+      - "gradle/**"
+      - "gradlew"
+      - "gradlew.bat"
+      - "gradle.properties"
+      - "build.gradle*"
+      - "settings.gradle*"
+      - "buildSrc/**"
+      - "build-logic/**"
       - ".github/workflows/mining-optimizer-tests.yml"
+  pull_request:
+    paths: *android_inputs
   workflow_dispatch:
 
 permissions:

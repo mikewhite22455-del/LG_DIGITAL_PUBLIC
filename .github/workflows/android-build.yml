@@ -4,9 +4,21 @@ on:
   push:
     branches:
       - main
+    paths: &android_inputs
+      - "app/**"
+      - "gradle/**"
+      - "gradlew"
+      - "gradlew.bat"
+      - "gradle.properties"
+      - "build.gradle*"
+      - "settings.gradle*"
+      - "buildSrc/**"
+      - "build-logic/**"
+      - ".github/workflows/android-build.yml"
   pull_request:
     branches:
       - main
+    paths: *android_inputs
   workflow_dispatch:
 
 permissions:
