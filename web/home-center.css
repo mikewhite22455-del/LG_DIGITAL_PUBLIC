@@ -427,3 +427,15 @@ body {
 .ticker-coin-icon{width:16px;height:16px}
 .sandbox-pair{display:inline-flex;align-items:center;gap:6px;min-width:0}
 .sandbox-pair-icon{width:18px;height:18px}
+
+/* Desktop Home: frame the artwork without changing its size or hit areas. */
+@media (min-width:801px) {
+  #home .welcome-desktop-art::after {
+    content:"";
+    position:absolute;
+    inset:0 0 8px;
+    border:2px solid var(--teal);
+    border-radius:12px 12px 8px 8px;
+    pointer-events:none;
+  }
+}
