@@ -24,8 +24,9 @@
   <script type="application/ld+json">
   {"@context": "https://schema.org", "@type": "WebSite", "name": "LG Digital", "url": "https://lg-digital.ca/"}
   </script>
-<link rel="stylesheet" href="/home-center.css?v=gold-de5b5ba3d8fc4541">
-<script defer src="/home-center.js?v=gold-c715f191d524d718"></script>
+<link rel="stylesheet" href="/home-center.css?v=gold-ddd2b4a44de11e2f">
+<script defer src="/home-center.js?v=gold-e02d5dcf466fc120"></script>
+<script defer src="/home-market-widgets.js?v=46f62eb4911fb4a4"></script>
 <script defer src="/home-mining.js"></script>
   <script type="module" src="/walkthrough-player.js?v=20261215-public2"></script>
   <script type="module" src="/affiliates.js?v=20261215-venues3"></script>
@@ -142,11 +143,14 @@
 <a id="shop" href="/miner-store">Open Miner Store ↗</a> &nbsp; &nbsp; <a href="/hashrate-lab#hl-asics">Fleet calculator ↗</a>
 </section>
 <section class="panels" aria-label="Simulated Adaptive Agent and public market overview">
-  <article class="panel"><div class="panel-header"><div><h2>▥ Live Market Overview</h2><p class="subtitle">Public spot snapshots in CAD · not trade quotes</p></div><button class="refresh" id="refresh" title="Request fresh public quotes">↻ Refresh</button></div>
-  <div class="market-area"><div class="coin" data-coin="bitcoin"><div class="coin-title"><img class="coin-icon" src="/assets/coins/coin_btc.png" alt="" decoding="async">BTC / CAD</div><output class="price">—</output><span class="change">Awaiting quote</span><svg class="spark" viewBox="0 0 180 70" preserveAspectRatio="none" aria-label="7 day market sparkline"><path d="" stroke="#42D9D5" stroke-width="3" fill="none"/></svg></div>
-  <div class="coin" data-coin="ethereum"><div class="coin-title"><img class="coin-icon" src="/assets/coins/coin_eth.png" alt="" decoding="async">ETH / CAD</div><output class="price">—</output><span class="change">Awaiting quote</span><svg class="spark" viewBox="0 0 180 70" preserveAspectRatio="none"><path d="" stroke="#42D9D5" stroke-width="3" fill="none"/></svg></div>
-  <div class="coin" data-coin="zcash"><div class="coin-title"><img class="coin-icon" src="/assets/coins/coin_zec.png" alt="" decoding="async">ZEC / CAD</div><output class="price">—</output><span class="change">Awaiting quote</span><svg class="spark" viewBox="0 0 180 70" preserveAspectRatio="none"><path d="" stroke="#42D9D5" stroke-width="3" fill="none"/></svg></div></div>
-  <div class="market-footer"><span id="market-status" role="status">Requesting public market data…</span><span>Source: <a href="https://www.coingecko.com/" target="_blank" rel="noopener" id="market-source" data-slot="15">CoinGecko / Coinbase</a></span></div>
+  <article class="panel market-overview-panel" data-gecko-market-widgets><div class="panel-header"><div><h2>▥ Live Market Overview</h2><p class="subtitle">BTC/CAD · ETH/CAD · ZEC/CAD · 24-hour charts, public snapshots</p></div><button class="refresh" id="refresh" type="button" title="Reload CoinGecko market charts">↻ Refresh</button></div>
+  <div class="market-chart-frame"><iframe id="market-widget-frame" data-src="/home-market-widgets.html" title="CoinGecko live market overview: Bitcoin, Ethereum and Zcash in CAD" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer" loading="lazy"></iframe></div>
+  <div class="market-footer"><span id="market-status" role="status">Market charts load when visible.</span><span>Powered by <a href="https://www.coingecko.com/en/widgets" target="_blank" rel="noopener" id="market-source" data-slot="15">CoinGecko</a> · Not trade quotes</span></div>
+  <div class="market-direct-links" aria-label="Open market directly on CoinGecko">
+    <a data-coin="bitcoin" href="https://www.coingecko.com/en/coins/bitcoin/cad" target="_blank" rel="noopener"><img class="coin-icon" src="/assets/coins/coin_btc.png" alt="" decoding="async">BTC/CAD</a>
+    <a data-coin="ethereum" href="https://www.coingecko.com/en/coins/ethereum/cad" target="_blank" rel="noopener"><img class="coin-icon" src="/assets/coins/coin_eth.png" alt="" decoding="async">ETH/CAD</a>
+    <a data-coin="zcash" href="https://www.coingecko.com/en/coins/zcash/cad" target="_blank" rel="noopener"><img class="coin-icon" src="/assets/coins/coin_zec.png" alt="" decoding="async">ZEC/CAD</a>
+  </div>
   </article>
   <article class="panel"><div class="panel-header"><div><h2>Adaptive Agent Sandbox <span class="pill"><span class="dot"></span>LIVE SIM</span></h2><p class="subtitle">Interactive candlestick &amp; RSI(14) guard simulator</p></div></div>
   <div class="sim-body"><div class="sim-controls"><label>Exchange (Sim)<select id="ex"><option>NDAX (CAD)</option><option>Kraken (CAD)</option><option>Coinbase (CAD)</option></select></label><label>Pair<select id="pair"><option value="BTC">BTC/CAD</option><option value="ETH">ETH/CAD</option><option value="ZEC">ZEC/CAD</option></select></label><label>Timeframe<select id="tf"><option value="15">15 min</option><option value="60">1 hour</option><option value="240">4 hours</option></select></label><button class="run" id="run">▶ Run Simulation</button><button id="reset">↻ Reset</button></div>

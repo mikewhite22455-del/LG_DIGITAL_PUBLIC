@@ -436,3 +436,21 @@ body {
 .home-browser-link{display:inline-flex;max-width:100%;min-height:44px;align-items:center;justify-content:center;gap:8px;padding:8px 15px;border:1px solid #42d9d5;border-radius:8px;background:#092326;color:#aaf4f1;text-decoration:none;font:700 1rem/1.1 'Chakra Petch',system-ui,sans-serif}
 .home-browser-link:hover{background:#10383a;color:#e4fffe}
 .home-browser-link:focus-visible{outline:3px solid #ffdb77;outline-offset:3px}
+
+/* Match the feature shortcut cards; keep the canonical browser app URL and readable arrow. */
+.home-browser-launch{flex-direction:column;gap:10px;margin:14px auto 5px;padding-inline:10px}
+.home-browser-link{width:min(360px,100%);border:2px solid var(--warm);border-radius:12px;color:#fff;background:linear-gradient(145deg,#031014,#073038);box-shadow:0 0 14px rgba(255,218,123,.15),inset 0 0 12px rgba(66,217,213,.08);font-size:clamp(1rem,2vw,1.18rem);min-height:48px}
+.home-browser-link span{color:var(--teal);font-size:1.25em}
+.home-browser-link:hover{border-color:var(--gold);color:#fff;background:linear-gradient(145deg,#08242b,#0a3d41)}
+/* Give each official chart the documented 300px minimum rather than clipping it. */
+#home .panels:has(.market-overview-panel){grid-template-columns:1fr}
+.market-overview-panel .panel-header{min-height:0;margin-bottom:12px}
+.market-chart-frame{border-radius:10px;background:#071318;overflow:hidden}
+#market-widget-frame{width:100%;height:352px;display:block;border:0;transition:none}
+.market-direct-links{display:flex;flex-wrap:wrap;gap:9px;margin-top:9px}
+.market-direct-links a{display:inline-flex;align-items:center;gap:5px;border:1px solid rgba(66,217,213,.45);border-radius:7px;padding:5px 8px;color:#e9f4f2;font-size:11px}
+.market-direct-links img.coin-icon{width:18px;height:18px;background:none;object-fit:contain;border:0}
+.market-direct-links a:hover{border-color:var(--teal)}
+@media(max-width:1000px){#market-widget-frame{height:708px}}
+@media(max-width:650px){#market-widget-frame{height:1050px}}
+@media(max-width:360px){#home .panels:has(.market-overview-panel){padding-inline:4px}.market-overview-panel{padding:3px}.market-overview-panel .panel-header{padding:5px}.market-direct-links,.market-overview-panel .market-footer{padding-inline:4px}}

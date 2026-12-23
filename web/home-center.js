@@ -98,9 +98,12 @@ async function loadMarket(force=false){
   status.textContent=quotes.size?'CAD spot snapshots · Retrieved '+new Date().toLocaleTimeString('en-CA',{hour:'numeric',minute:'2-digit'})+(quotes.size<ids.length?' · Some prices unavailable':''):'Public CAD prices unavailable · Retrying in one minute';
  }finally{marketBusy=false;refresh.disabled=false;}
 }
-refresh.addEventListener('click',()=>loadMarket(true));loadMarket();
-setInterval(()=>loadMarket(),60000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadMarket();});
+// The official embedded CoinGecko widget on Home owns this panel; never make duplicate CAD API requests.
+if(!document.querySelector('[data-gecko-market-widgets]')){
+ refresh.addEventListener('click',()=>loadMarket(true));loadMarket();
+ setInterval(()=>loadMarket(),60000);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadMarket();});
+}
 
 (() => {
  const bar=document.querySelector('.ticker-bar'), track=bar.querySelector('.ticker-track');

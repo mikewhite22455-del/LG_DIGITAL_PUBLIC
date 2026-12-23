@@ -4,12 +4,13 @@ import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 const src=readFileSync(new URL('./home-center.js',import.meta.url),'utf8').split('// Read-only public CAD quotes.')[1].split('(() => {\n const bar=')[0];
 const ticker='/api/v3/coins/markets', simple='/api/v3/simple/price';
-async function scenario(payload){
+async function scenario(payload, embedded=false){
  const now=Date.now(), prices={}, requests=[];
  const nodes={};let visibility,auto, click;
  function node(key){return nodes[key]??=( {textContent:'',disabled:false,href:'',setAttribute:(a,v)=>{prices[key]=v;},addEventListener:(k,fn)=>{if(k==='click')click=fn;}} );}
  const vm={
   document:{hidden:false,getElementById:node,addEventListener:(event,fn)=>{visibility=fn;},querySelector:s=>{
+   if(s==='[data-gecko-market-widgets]')return embedded?{}:null;
    const id=s.split('"')[1];return {querySelector:n=>node(id+n)};
   }},
   fetch:async url=>{requests.push(url);let body=payload(new URL(url),now);return {ok:body!==null,json:async()=>body};},
@@ -43,4 +44,9 @@ test('all failed quote feeds leave no synthetic prices',async()=>{
  assert.equal(a.nodes['bitcoin.price'].textContent,'—');
  assert.equal(a.nodes['zcash.price'].textContent,'—');
  assert.match(a.nodes['market-status'].textContent,/unavailable/);
+});
+
+test('Official widget panel suppresses the legacy direct CAD quote fetch and timers',async()=>{
+ const a=await scenario(()=>{throw new Error('duplicate direct provider call');},true);
+ assert.equal(a.requests.length,0);assert.equal(a.auto,undefined);assert.equal(a.click,undefined);
 });
