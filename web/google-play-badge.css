@@ -1,0 +1,30 @@
+/* Official Google Play badge, unmodified artwork. Use reserved clear space and preserve aspect ratio. */
+.download-btn-stack .google-play-download {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  justify-self: center;
+  max-width: 100%;
+  width: min(280px, 100%);
+  padding: 6px;
+  background: #051419;
+  border-radius: 8px;
+  box-sizing: border-box;
+  text-decoration: none;
+}
+.download-btn-stack .google-play-download img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: 100%;
+  object-fit: contain;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  filter: none;
+  transform: none;
+}
+.download-btn-stack .google-play-download:focus-visible {
+  outline: 2px solid #42d9d5;
+  outline-offset: 3px;
+}
