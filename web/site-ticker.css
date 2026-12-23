@@ -1,0 +1,14 @@
+/* Shared 24-hour market ticker: same cyan divider and compact dark header on each public page. */
+.ticker-bar[data-lg-shared-ticker]{position:relative;z-index:30;background:rgba(1,9,14,.96);border-bottom:1px solid rgba(66,217,213,.42);font-family:"DM Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums;font-size:12px;box-sizing:border-box;width:100%;max-width:100%;padding:0}
+.ticker-bar[data-lg-shared-ticker] .lg-shared-ticker-inner{box-sizing:border-box;width:min(1240px,100%);height:42px;margin:0 auto;padding:0 24px;gap:10px;display:flex;align-items:center;overflow:hidden;scrollbar-width:none}
+.ticker-bar[data-lg-shared-ticker] .lg-ticker-source{display:inline-flex;flex:0 0 auto;align-items:center;gap:5px;padding:3px 8px;border-radius:999px;border:1px solid rgba(66,217,213,.48);background:rgba(66,217,213,.12);font-size:10px;letter-spacing:.05em;color:#42d9d5;white-space:nowrap;text-decoration:none}
+.lg-ticker-dot{width:7px;height:7px;border-radius:50%;background:#8eafba}
+.lg-ticker-source[data-status=ready] .lg-ticker-dot{background:#42d9d5;box-shadow:0 0 7px #42d9d5}
+.lg-ticker-source[data-status=error] .lg-ticker-dot{background:#ff7887}
+.lg-ticker-frame{height:42px;min-width:0;flex:1 1 0;border:0;display:block;background:transparent}
+.lg-ticker-pause{border:1px solid rgba(66,217,213,.42);background:#06191f;color:#42d9d5;border-radius:6px;height:25px;width:25px;flex:0 0 auto;padding:0;font:700 11px system-ui,sans-serif;cursor:pointer}
+.lg-ticker-pause:focus-visible,.lg-ticker-source:focus-visible{outline:2px solid #f4ca79;outline-offset:2px}
+.lg-ticker-status{position:absolute;clip:rect(0,0,0,0);clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap}
+@media(max-width:600px){.ticker-bar[data-lg-shared-ticker] .lg-shared-ticker-inner{padding-inline:8px;gap:6px}.lg-ticker-source{padding-inline:5px;font-size:9px}.lg-ticker-pause{height:24px;width:24px}}
+
+#home>.ticker-bar[data-lg-shared-ticker] .lg-shared-ticker-inner{height:42px}
