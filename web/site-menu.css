@@ -53,3 +53,36 @@ body>#drawer[hidden]{display:none}
   .topbar-inner:has(.site-menu-button) .cart-btn{padding-inline:5px;gap:4px}
   .topbar-inner:has(.site-menu-button) .curr-btn{padding-inline:5px}
 }
+
+.header-store-link{display:inline-flex;align-items:center;justify-content:center;gap:5px;flex:0 0 auto;color:#f4ca79;border:1px solid #42d9d56e;background:#06171c;border-radius:10px;padding:6px 9px;font-weight:700;font-size:12px;text-decoration:none;white-space:nowrap;min-height:35px}.header-store-link:hover,.header-store-link:focus-visible{border-color:#f4ca79;color:#fff}.header-store-link svg{flex:0 0 auto}@media(max-width:1100px){.header-store-link{padding:6px;gap:4px}}@media(max-width:800px){.header-store-link{padding:6px;min-width:35px}.header-store-link span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}}
+
+/* Fit the added control beside existing currency, cart and menu controls. */
+@media(max-width:520px){
+.topbar-inner:has(.site-menu-button){padding-inline:8px;gap:5px}
+.topbar-inner:has(.site-menu-button) .brand{gap:4px;min-width:0}
+.topbar-inner:has(.site-menu-button) .brand-text strong{font-size:.78rem;letter-spacing:.035em;white-space:nowrap}
+.topbar-inner:has(.site-menu-button) .brand-text small{font-size:.46rem;letter-spacing:.035em;white-space:nowrap}
+.topbar-inner:has(.site-menu-button) .brand-emblem{width:30px;height:30px}
+.topbar-inner:has(.site-menu-button) .nav-actions{gap:4px}
+.topbar-inner:has(.site-menu-button) .curr-btn{padding-inline:6px}
+.topbar-inner:has(.site-menu-button) .cart-btn{padding:0 6px;gap:4px}
+.topbar-inner:has(.site-menu-button) .site-menu-button{width:34px;height:36px}
+.topbar-inner:has(.site-menu-button) .header-store-link{width:34px;min-width:34px;padding:4px;height:36px;min-height:36px;box-sizing:border-box}
+.mobile-head .home-mobile-actions{gap:4px}
+.mobile-head .home-mobile-emblem{gap:4px;min-width:0}
+.mobile-head .home-mobile-emblem img{width:30px;height:30px}
+.mobile-head .home-mobile-brand strong{font-size:.78rem;letter-spacing:.03em;white-space:nowrap}
+.mobile-head .home-mobile-brand small{font-size:.44rem;letter-spacing:.03em;white-space:nowrap}
+.mobile-head .home-curr-btn{padding-inline:6px}
+.mobile-head .home-cart-btn{padding-inline:6px;gap:4px}
+.mobile-head .header-store-link{width:34px;min-width:34px;height:36px;min-height:36px;padding:4px;box-sizing:border-box}
+.mobile-head .mobile-menu{width:34px;height:36px;min-width:34px;padding:4px}
+}
+@media(max-width:350px){
+.topbar-inner:has(.site-menu-button) .brand-text small,.mobile-head .home-mobile-brand small{display:none}
+.topbar-inner:has(.site-menu-button) .brand-text strong,.mobile-head .home-mobile-brand strong{font-size:.68rem}
+.topbar-inner:has(.site-menu-button) .curr-btn,.mobile-head .home-curr-btn{padding-inline:4px}
+.topbar-inner:has(.site-menu-button) .cart-btn,.mobile-head .home-cart-btn{padding-inline:4px}
+}
+
+@media(max-width:350px){.mobile-head .home-mobile-brand strong{font-size:.60rem;letter-spacing:0}.mobile-head .home-mobile-emblem img{width:29px;height:29px}}

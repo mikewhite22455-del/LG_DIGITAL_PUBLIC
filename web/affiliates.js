@@ -423,6 +423,68 @@ function renderTaxAndWalletHubs(taxPartners, walletPartners) {
   });
 }
 
+const miningPartnerLogos = {
+  "f2pool": {
+    "src": "/assets/mining-partners/f2pool.png",
+    "tone": "dark",
+    "iconOnly": false
+  },
+  "viabtc": {
+    "src": "/assets/mining-partners/viabtc.png",
+    "tone": "dark",
+    "iconOnly": false
+  },
+  "simple_mining": {
+    "src": "/assets/mining-partners/simple_mining.png",
+    "tone": "light",
+    "iconOnly": true
+  },
+  "dcentral": {
+    "src": "/assets/mining-partners/dcentral.png",
+    "tone": "light",
+    "iconOnly": true
+  },
+  "braiins": {
+    "src": "/assets/mining-partners/braiins.svg",
+    "tone": "dark",
+    "iconOnly": false
+  },
+  "luxor": {
+    "src": "/assets/mining-partners/luxor.svg",
+    "tone": "dark",
+    "iconOnly": false
+  },
+  "compass_mining": {
+    "src": "/assets/mining-partners/compass_mining.svg",
+    "tone": "dark",
+    "iconOnly": false
+  },
+  "hiveos": {
+    "src": "/assets/mining-partners/hiveos.svg",
+    "tone": "dark",
+    "iconOnly": false
+  },
+  "nicehash": {
+    "src": "/assets/mining-partners/nicehash.svg",
+    "tone": "dark",
+    "iconOnly": false
+  }
+};
+function miningPartnerHeading(p) {
+  const logo = miningPartnerLogos[p.id];
+  if (!logo) return el("h4", "", p.name);
+  const title = el("h4", "affiliate-logo-title " + logo.tone);
+  const icon = document.createElement("img");
+  icon.src = logo.src;
+  icon.alt = logo.iconOnly ? "" : p.name;
+  icon.decoding = "sync"; icon.loading = "eager";
+  if (logo.iconOnly) {
+    icon.className = "logo-mark";
+    title.append(icon, el("span", "affiliate-logo-name", p.name));
+  } else title.append(icon);
+  icon.addEventListener("error", () => title.replaceChildren(el("span", "affiliate-logo-name", p.name)), {once:true});
+  return title;
+}
 function renderMiningHubs(poolPartners, hostingPartners) {
   const hubs = document.querySelectorAll("[data-mining-hub]");
   hubs.forEach(container => {
@@ -454,7 +516,7 @@ function renderMiningHubs(poolPartners, hostingPartners) {
     poolPartners.forEach(p => {
       const card = el("article", "affiliate-card");
       const top = el("div", "affiliate-card-top");
-      top.appendChild(el("h4", "", p.name));
+      top.appendChild(miningPartnerHeading(p));
       top.appendChild(el("span", "affiliate-badge", p.badge));
       card.appendChild(top);
       card.appendChild(el("p", "affiliate-desc", p.highlight));
@@ -476,7 +538,7 @@ function renderMiningHubs(poolPartners, hostingPartners) {
     hostingPartners.forEach(p => {
       const card = el("article", "affiliate-card affiliate-card-gold");
       const top = el("div", "affiliate-card-top");
-      top.appendChild(el("h4", "", p.name));
+      top.appendChild(miningPartnerHeading(p));
       top.appendChild(el("span", "affiliate-badge badge-gold", p.badge));
       card.appendChild(top);
       card.appendChild(el("p", "affiliate-desc", p.highlight));

@@ -23,6 +23,17 @@ const menuMarkup = `<div id="drawer" class="drawer" role="dialog" aria-modal="tr
 <a href="https://play.google.com/store/apps/details?id=com.aistudio.lgdigital.kxrmqp" target="_blank" rel="noopener">View on Google Play</a>
 <a href="/hashrate-lab#hl-asics">Mining fleet ROI</a></nav></div></div></div>`;
 const triggers = [...document.querySelectorAll('[data-site-menu]')];
+// Store link is separate from checkout cart.
+for (const trigger of triggers) {
+  if (!trigger.parentElement || trigger.parentElement.querySelector(".header-store-link")) continue;
+  const shop = document.createElement("a");
+  shop.href = "/store/";
+  shop.className = "header-store-link";
+  shop.setAttribute("aria-label", "Open Miner Store");
+  shop.innerHTML = "<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M2 3h3l2.3 12h12.6L22 6H6\"/><circle cx=\"9\" cy=\"20\" r=\"1.4\"/><circle cx=\"18\" cy=\"20\" r=\"1.4\"/></svg><span>Store</span>";
+  trigger.before(shop);
+}
+
 if (triggers.length && !document.getElementById('drawer')) {
   document.body.insertAdjacentHTML('beforeend', menuMarkup);
   const drawer = document.getElementById('drawer');
