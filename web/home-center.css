@@ -429,10 +429,3 @@ body {
     pointer-events:none;
   }
 }
-
-/* Browser workspace entry; this is separate from the existing site header and Paper Desk. */
-.home-browser-launch{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 14px;margin:12px auto 4px;padding:0 2px;text-align:center}
-.home-browser-launch p{margin:0;color:#b6cbd0;font:500 .875rem/1.4 system-ui,sans-serif}
-.home-browser-link{display:inline-flex;max-width:100%;min-height:44px;align-items:center;justify-content:center;gap:8px;padding:8px 15px;border:1px solid #42d9d5;border-radius:8px;background:#092326;color:#aaf4f1;text-decoration:none;font:700 1rem/1.1 'Chakra Petch',system-ui,sans-serif}
-.home-browser-link:hover{background:#10383a;color:#e4fffe}
-.home-browser-link:focus-visible{outline:3px solid #ffdb77;outline-offset:3px}
