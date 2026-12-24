@@ -12,3 +12,10 @@
 @media(max-width:600px){.ticker-bar[data-lg-shared-ticker] .lg-shared-ticker-inner{padding-inline:8px;gap:6px}.lg-ticker-source{padding-inline:5px;font-size:9px}.lg-ticker-pause{height:24px;width:24px}}
 
 #home>.ticker-bar[data-lg-shared-ticker] .lg-shared-ticker-inner{height:42px}
+
+/* The same geometry, contrast, and movement controls on every public page. */
+.ticker-bar[data-lg-shared-ticker],#home>.ticker-bar[data-lg-shared-ticker]{border-bottom:1px solid rgba(66,217,213,.42);box-shadow:none}
+.ticker-bar[data-lg-shared-ticker] .lg-shared-ticker-inner,#home>.ticker-bar[data-lg-shared-ticker] .lg-shared-ticker-inner{height:42px;padding-inline:24px;gap:14px}
+.ticker-bar[data-lg-shared-ticker] .lg-ticker-source{font-family:ui-monospace,monospace;font-weight:500;line-height:1.2}
+.lg-ticker-source[data-status=stale] .lg-ticker-dot{background:#ffd675}
+@media(max-width:600px){.ticker-bar[data-lg-shared-ticker] .lg-shared-ticker-inner,#home>.ticker-bar[data-lg-shared-ticker] .lg-shared-ticker-inner{padding-inline:10px;gap:9px}}
