@@ -15,7 +15,9 @@
       "**/server.mjs",
       "**/package*.json",
       "**/hashcade*",
-      "**/hashcade/**"
+      "**/hashcade/**",
+      "**/live-exchange.mjs",
+      "**/growth-store.mjs"
     ],
     "cleanUrls": true,
     "redirects": [
@@ -148,11 +150,15 @@
     ],
     "headers": [
       {
-        "source": "/",
+        "source": "**",
         "headers": [
           {
-            "key": "Cache-Control",
-            "value": "no-cache, max-age=0, must-revalidate"
+            "key": "X-Content-Type-Options",
+            "value": "nosniff"
+          },
+          {
+            "key": "Referrer-Policy",
+            "value": "strict-origin-when-cross-origin"
           }
         ]
       },
@@ -171,6 +177,61 @@
           {
             "key": "Cache-Control",
             "value": "public,max-age=3600"
+          }
+        ]
+      },
+      {
+        "source": "/",
+        "headers": [
+          {
+            "key": "X-Frame-Options",
+            "value": "SAMEORIGIN"
+          },
+          {
+            "key": "Content-Security-Policy",
+            "value": "frame-ancestors 'self'; object-src 'none'; base-uri 'self'"
+          },
+          {
+            "key": "Permissions-Policy",
+            "value": "geolocation=()"
+          },
+          {
+            "key": "Cache-Control",
+            "value": "no-cache, max-age=0, must-revalidate"
+          }
+        ]
+      },
+      {
+        "regex": "^/(index|download|features|videos|trading-desk|live-desk|desk|memberships|concierge|miner-store|faq|hashrate-lab|how-it-works|tools|partners|links|share|enterprise|privacy|terms|delete-account|owner|home-market-widgets|site-ticker-widget|hashlab-ticker-widget)(\\.html)?/?$",
+        "headers": [
+          {
+            "key": "X-Frame-Options",
+            "value": "SAMEORIGIN"
+          },
+          {
+            "key": "Content-Security-Policy",
+            "value": "frame-ancestors 'self'; object-src 'none'; base-uri 'self'"
+          },
+          {
+            "key": "Permissions-Policy",
+            "value": "geolocation=()"
+          },
+          {
+            "key": "Cache-Control",
+            "value": "no-cache, max-age=0, must-revalidate"
+          }
+        ]
+      },
+      {
+        "regex": "^/owner(\\.html)?/?$",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-store"
+          },
+          {
+            "key": "Referrer-Policy",
+            "value": "no-referrer"
           }
         ]
       }
