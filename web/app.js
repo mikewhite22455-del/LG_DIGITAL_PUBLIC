@@ -3950,6 +3950,13 @@ function buildWebAiDeskContext() {
 }
 
 let webConfigLoaded = false;
+let webConfigReady = null;
+
+// Share the same initialization promise between boot and the chat handler.
+function ensureWebConfigReady() {
+  if (!webConfigReady) webConfigReady = loadFirebaseWebConfig();
+  return webConfigReady;
+}
 function renderWebAiStatus() {
   if (!webConfigLoaded || $("web-ai-status")?.dataset.locked || $("web-ai-status")?.dataset.complete) return;
   const status = getWebAiStatus();
@@ -4005,7 +4012,7 @@ async function handleWebAiChatSubmit() {
   appendWebAiMessage("user", prompt, "OPERATOR");
   if (input) input.value = "";
   try {
-    await webConfigReady;
+    await ensureWebConfigReady();
     const result = await sendWebAiChat(prompt, buildWebAiDeskContext());
     appendWebAiMessage("assistant", result.text, `ASSISTANT · ${result.model}`);
     if (statusEl) statusEl.textContent = `AI Chat OK via ${result.model} · App Check enforced.`;
@@ -4750,7 +4757,7 @@ if (!redirectLegacyHomeHash()) {
   renderPaperDesk();
   bindEvents();
   initAppScreenGallery();
-  const webConfigReady = loadFirebaseWebConfig();
+  void ensureWebConfigReady();
   fetchConciergeBookingUrls();
   refreshMarkets();
   setInterval(refreshMarkets, 60_000);
