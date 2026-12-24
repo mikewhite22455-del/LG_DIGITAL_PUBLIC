@@ -197,6 +197,29 @@ service cloud.firestore {
       allow list, create, update: if false;
     }
 
+    // Server-verified Stripe webhook handler (Cloud Functions Admin SDK) is the sole writer.
+    // Signed-in verified users may read only their own active/trialing, non-expired entitlement.
+    match /stripeMemberships/{userId} {
+      allow get: if isOwner(userId)
+        && request.auth.token.email_verified == true
+        && resource.data.uid == userId
+        && resource.data.tier in ['pro', 'elite']
+        && resource.data.status in ['active', 'trialing']
+        && resource.data.currentPeriodEnd is timestamp
+        && resource.data.currentPeriodEnd > request.time;
+      allow delete: if isOwner(userId);
+      allow list, create, update: if false;
+    }
+
+    // Server-only Stripe customer mapping and webhook event idempotency ledger.
+    match /stripeCustomers/{userId} {
+      allow read, write: if false;
+    }
+
+    match /stripeEvents/{eventId} {
+      allow read, write: if false;
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

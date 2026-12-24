@@ -65,6 +65,16 @@
 #output b{font-size:24px}#output strong{float:right}
 #mining p{color:#a5c7c4;font-size:14px;line-height:1.55}
 @media(max-width:680px){#mining .fields,#output{grid-template-columns:1fr}#photo{grid-row:auto}#photo img{max-width:145px}}
+html,body{background:transparent!important}
+.mobile-head{background:rgba(2,10,13,.84);backdrop-filter:blur(10px)}
+.mobile-hero{background:transparent}
+.mobile-hero-picture,.desktop-stage[aria-label="LG Digital hero banner"]>img{-webkit-mask-image:linear-gradient(to right,transparent,#000 3%,#000 97%,transparent),linear-gradient(to bottom,transparent,#000 4px,#000 calc(100% - 10px),transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(to right,transparent,#000 3%,#000 97%,transparent),linear-gradient(to bottom,transparent,#000 4px,#000 calc(100% - 10px),transparent);mask-composite:intersect}
+.panel{background:linear-gradient(155deg,rgba(1,9,14,.84),rgba(4,35,42,.78))}
+.charts{background:rgba(0,17,22,.82)}
+.coin{background:linear-gradient(180deg,rgba(3,25,30,.84),rgba(0,48,56,.78))}
+.mobile-actions a{background:rgba(0,9,8,.8)}
+.mobile-cards a{background:rgba(2,10,13,.72)}
+#output article{background:rgba(2,18,25,.84)}
 </style>
 <section class="panel" id="mining" hidden>
 <button id="hideLab">Close ×</button><small style="color:var(--teal)">MINING LAB &nbsp; / &nbsp; CAD</small>

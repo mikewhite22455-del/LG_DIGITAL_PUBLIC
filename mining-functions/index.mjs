@@ -1,9 +1,18 @@
 import { onRequest } from "firebase-functions/v2/https";
 import { getApps, initializeApp } from "firebase-admin/app";
 import { getAppCheck } from "firebase-admin/app-check";
-import { FieldValue, getFirestore } from "firebase-admin/firestore";
+import { getAuth } from "firebase-admin/auth";
+import { FieldValue, Timestamp, getFirestore } from "firebase-admin/firestore";
 import { createAiReportReceiver } from "./ai-reports.mjs";
 import { createMiningRelay } from "./relay.mjs";
+import {
+  createFirestoreEntitlementStore,
+  createStripeCheckoutHandler,
+  createStripePortalHandler,
+  createStripeWebhookHandler,
+  parseAllowedOrigins,
+  parsePriceMap,
+} from "./stripe-entitlements.mjs";
 
 const relay = createMiningRelay();
 export const miningPublicFeeds = onRequest({
@@ -43,3 +52,51 @@ export const aiContentReports = onRequest({
     });
   },
 }));
+
+// Server-only Stripe -> Firestore membership entitlement bridge (Web & Desktop).
+// Stripe secrets live exclusively in Cloud Functions environment / Secret Manager.
+const entitlementStore = createFirestoreEntitlementStore(reportDb, { FieldValue, Timestamp });
+const verifyFirebaseUser = token => getAuth(adminApp).verifyIdToken(token, true);
+
+export const stripeWebhook = onRequest({
+  region: "us-central1", invoker: "public", cors: false, timeoutSeconds: 15,
+  minInstances: 0, maxInstances: 4, concurrency: 10, memory: "256MiB",
+}, async (req, res) => {
+  const { priceToTier } = parsePriceMap(process.env);
+  const handler = createStripeWebhookHandler({
+    webhookSecret: process.env.STRIPE_WEBHOOK_SECRET || "",
+    stripeSecretKey: process.env.STRIPE_SECRET_KEY || "",
+    priceToTier,
+    store: entitlementStore,
+  });
+  return handler(req, res);
+});
+
+export const stripeCheckout = onRequest({
+  region: "us-central1", invoker: "public", cors: false, timeoutSeconds: 15,
+  minInstances: 0, maxInstances: 4, concurrency: 10, memory: "256MiB",
+}, async (req, res) => {
+  const { tierToPrice } = parsePriceMap(process.env);
+  const handler = createStripeCheckoutHandler({
+    stripeSecretKey: process.env.STRIPE_SECRET_KEY || "",
+    tierToPrice,
+    allowedOrigins: parseAllowedOrigins(process.env.STRIPE_ALLOWED_ORIGINS),
+    verifyIdToken: verifyFirebaseUser,
+    getCustomerId: uid => entitlementStore.getCustomerIdForUid(uid),
+  });
+  return handler(req, res);
+});
+
+export const stripePortal = onRequest({
+  region: "us-central1", invoker: "public", cors: false, timeoutSeconds: 15,
+  minInstances: 0, maxInstances: 4, concurrency: 10, memory: "256MiB",
+}, async (req, res) => {
+  const handler = createStripePortalHandler({
+    stripeSecretKey: process.env.STRIPE_SECRET_KEY || "",
+    allowedOrigins: parseAllowedOrigins(process.env.STRIPE_ALLOWED_ORIGINS),
+    verifyIdToken: verifyFirebaseUser,
+    getCustomerId: uid => entitlementStore.getCustomerIdForUid(uid),
+  });
+  return handler(req, res);
+});
+

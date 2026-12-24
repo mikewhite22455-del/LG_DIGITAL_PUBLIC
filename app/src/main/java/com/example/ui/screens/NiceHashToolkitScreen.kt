@@ -28,6 +28,7 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -210,13 +211,14 @@ fun NiceHashToolkitScreen(
                 )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     NiceHashWordmark(
                         markSize = 38.dp,
                         fontSize = 22.sp,
-                        subtitle = "NICEHASH-POWERED MINING INTELLIGENCE"
+                        subtitle = "NICEHASH-POWERED MINING INTELLIGENCE",
+                        modifier = Modifier.weight(1f)
                     )
                     // CAD / USD Instant Toggle for all calculators & tables
                     Row(
@@ -230,18 +232,20 @@ fun NiceHashToolkitScreen(
                         listOf(BaseFiatCurrency.CAD, BaseFiatCurrency.USD).forEach { cur ->
                             val isSel = selectedFiat == cur
                             Box(
+                                contentAlignment = Alignment.Center,
                                 modifier = Modifier
+                                    .minimumInteractiveComponentSize()
                                     .clip(RoundedCornerShape(999.dp))
                                     .background(if (isSel) NiceHashColors.Yellow else Color.Transparent)
                                     .clickable { selectedFiat = cur }
-                                    .padding(horizontal = 10.dp, vertical = 5.dp)
+                                    .padding(horizontal = 12.dp, vertical = 8.dp)
                                     .testTag("nicehash_fiat_toggle_${cur.code.lowercase(Locale.US)}")
                             ) {
                                 Text(
                                     text = cur.code,
                                     fontFamily = NiceHashFontFamily,
                                     fontWeight = FontWeight.ExtraBold,
-                                    fontSize = 11.sp,
+                                    fontSize = 11.5.sp,
                                     color = if (isSel) NiceHashColors.Charcoal else NiceHashColors.InkSecondary
                                 )
                             }

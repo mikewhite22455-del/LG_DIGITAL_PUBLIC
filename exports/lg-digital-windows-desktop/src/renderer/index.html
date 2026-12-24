@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' https://us-central1-gen-lang-client-0651956804.cloudfunctions.net https://firestore.googleapis.com https://lg-digital.ca;" />
+  <title>LG Digital Desktop — Adaptive Miner &amp; Adaptive Agent</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body data-theme="oceanic_gold">
+  <div class="ambient-grid" aria-hidden="true"></div>
+  <div class="ambient-orb ambient-orb-a" aria-hidden="true"></div>
+  <div class="ambient-orb ambient-orb-b" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <!-- TOP COMMAND BAR -->
+    <header class="topbar">
+      <div class="brand-lockup">
+        <div class="emblem-halo">
+          <img id="brandEmblem" src="./assets/lg_digital_emblem.png" alt="LG Digital Emblem" class="brand-emblem" />
+        </div>
+        <div class="brand-copy">
+          <div class="brand-title-row">
+            <span class="brand-name">LG DIGITAL</span>
+            <span class="badge badge-gold">WINDOWS DESKTOP RC1</span>
+            <span id="runtimeModeBadge" class="badge badge-turquoise">PAPER MODE</span>
+          </div>
+          <div class="brand-sub">ADAPTIVE MINER &nbsp;|&nbsp; ADAPTIVE AGENT &nbsp;·&nbsp; NON-CUSTODIAL QUANT SUITE</div>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <label class="theme-picker" aria-label="Theme preset">
+          <span class="theme-picker-label">THEME</span>
+          <select id="themeSelect" class="select-compact">
+            <option value="oceanic_gold">Oceanic Gold (Android Default)</option>
+            <option value="cobalt_amber">Midnight Cobalt &amp; Gold</option>
+            <option value="emerald_matrix">Emerald Quant &amp; Platinum</option>
+            <option value="solar_copper">Solar Copper Noir</option>
+          </select>
+        </label>
+
+        <div id="membershipPill" class="status-pill status-pill-muted">
+          <span class="dot"></span>
+          <span id="membershipPillText">TIER: FREE (SERVER CHECK)</span>
+        </div>
+
+        <button id="stopAllBtn" type="button" class="btn-stop-all" title="Immediately halt all sessions and return to Paper Mode">
+          <span class="stop-dot"></span>
+          <span>STOP ALL</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- LIVE TELEMETRY TICKER RIBBON -->
+    <section class="ticker-strip" aria-label="Sample market prices">
+      <div class="ticker-tag">SAMPLE DESK FEED</div>
+      <div id="tickerItems" class="ticker-items"></div>
+    </section>
+
+    <!-- STOP ALL ALERT BANNER (HIDDEN UNLESS TRIPPED) -->
+    <div id="stopAllBanner" class="stop-banner hidden" role="alert">
+      <div class="stop-banner-copy">
+        <strong>STOP ALL ACTIVE</strong> — All live opt-ins cleared and execution forced back to Paper Mode. Verify any open exchange orders directly on your exchange before resetting.
+      </div>
+      <button id="resetStopAllBtn" type="button" class="btn btn-outline-crimson">Reset Kill Switch</button>
+    </div>
+
+    <!-- MAIN BODY: LEFT RAIL + CONTENT -->
+    <div class="workspace">
+      <aside class="nav-rail" aria-label="Primary navigation">
+        <div class="nav-section-label">FLAGSHIP SUITE</div>
+        <button type="button" class="nav-btn active" data-view="start">
+          <span class="nav-icon" aria-hidden="true">◎</span>
+          <span class="nav-text">
+            <strong>Start Here</strong>
+            <small>Guided Setup &amp; Safety</small>
+          </span>
+        </button>
+        <button type="button" class="nav-btn" data-view="miner">
+          <span class="nav-icon nav-icon-nh" aria-hidden="true">⛏</span>
+          <span class="nav-text">
+            <strong>Adaptive Miner</strong>
+            <small>Any-Rig Mining Lab</small>
+          </span>
+        </button>
+        <button type="button" class="nav-btn" data-view="agent">
+          <span class="nav-icon" aria-hidden="true">◈</span>
+          <span class="nav-text">
+            <strong>Adaptive Agent</strong>
+            <small>Paper Spot Desk</small>
+          </span>
+        </button>
+
+        <div class="nav-section-label">SECURITY &amp; ACCESS</div>
+        <button type="button" class="nav-btn" data-view="livegate">
+          <span class="nav-icon" aria-hidden="true">⛨</span>
+          <span class="nav-text">
+            <strong>Vault &amp; Live Gate</strong>
+            <small>3-Exchange Checks</small>
+          </span>
+        </button>
+        <button type="button" class="nav-btn" data-view="membership">
+          <span class="nav-icon" aria-hidden="true">★</span>
+          <span class="nav-text">
+            <strong>Stripe Pro / Elite</strong>
+            <small>Server Verification</small>
+          </span>
+        </button>
+
+        <div class="rail-footer-card">
+          <div class="rail-footer-head">
+            <span>LIVE ORDERS</span>
+            <span id="railLockBadge" class="badge badge-crimson">LOCKED</span>
+          </div>
+          <p id="railLockHint" class="rail-footer-text">Paper Mode is active by default. Live order dispatch stays locked until all gates pass.</p>
+        </div>
+      </aside>
+
+      <main class="main-stage">
+        <!-- VIEW 1: START HERE WALKTHROUGH -->
+        <section id="view-start" class="view-panel active" aria-labelledby="startHeading">
+          <div class="hero-card hero-card-split">
+            <div class="hero-copy">
+              <div class="eyebrow">MINER-FIRST UTILITY · DESKTOP COMMAND CENTER</div>
+              <h1 id="startHeading" class="hero-title">Run Real Rig &amp; Power Math First — Then Practice Paper Mode</h1>
+              <p class="hero-lead">
+                Model <strong>any ASIC, Bitaxe, GPU, or CPU rig</strong> against real Ontario, Hydro, or custom kWh power rates and compare Direct Pool vs. NiceHash right away. Starts in <strong>Paper Mode</strong> every launch so you can practice disciplined spot trading, encrypt trade-only exchange keys locally with <strong>Withdrawals OFF</strong>, and verify Stripe Pro/Elite access server-side.
+              </p>
+              <div class="hero-cta-row">
+                <button type="button" class="btn btn-gold" data-jump="miner">Open Any-Rig Mining Lab</button>
+                <button type="button" class="btn btn-primary" data-jump="agent">Launch Paper Spot Desk</button>
+                <button type="button" class="btn btn-ghost" data-jump="livegate">Run 3-Exchange Checks</button>
+              </div>
+            </div>
+            <div class="hero-ring-panel">
+              <svg class="progress-ring" viewBox="0 0 160 160" aria-label="Start Here walkthrough progress">
+                <defs>
+                  <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#00FFF0" />
+                    <stop offset="100%" stop-color="#FFD447" />
+                  </linearGradient>
+                </defs>
+                <circle class="ring-track" cx="80" cy="80" r="64" />
+                <circle id="walkthroughRingArc" class="ring-fill" cx="80" cy="80" r="64" stroke-dasharray="402.12" stroke-dashoffset="402.12" />
+              </svg>
+              <div class="ring-center-label">
+                <span id="walkthroughCount" class="mono-kpi">0/5</span>
+                <small>READINESS</small>
+              </div>
+            </div>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <span class="kpi-label">MINING LAB ENGINE</span>
+              <strong class="kpi-value text-nh">ANY RIG READY</strong>
+              <span class="kpi-sub">10 presets + Custom rig · NiceHash comparison</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">DEFAULT MODE</span>
+              <strong class="kpi-value text-turquoise">PAPER SIMULATION</strong>
+              <span class="kpi-sub">$10,000 CAD virtual equity · Zero real funds</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">ON-DEVICE KEY VAULT</span>
+              <strong id="kpiVaultMode" class="kpi-value text-gold">OS ENCRYPTED</strong>
+              <span class="kpi-sub">Windows DPAPI / AES-256-GCM · Withdrawals OFF</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">3-EXCHANGE CHECKS</span>
+              <strong id="kpiCertStatus" class="kpi-value">PENDING RUN</strong>
+              <span class="kpi-sub">Kraken Pro · Coinbase Advanced · NDAX Canada</span>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title">Start Here Walkthrough</h2>
+                <p class="panel-subtitle">Start with real rig &amp; power math, then complete each Paper Mode and safety milestone before considering live spot trading.</p>
+              </div>
+              <span class="badge badge-turquoise">STEP-BY-STEP</span>
+            </div>
+            <div id="walkthroughList" class="walkthrough-list"></div>
+          </div>
+        </section>
+
+        <!-- VIEW 2: ADAPTIVE AGENT (PAPER SPOT DESK) -->
+        <section id="view-agent" class="view-panel" aria-labelledby="agentHeading">
+          <div class="desk-top-grid">
+            <div class="panel-card chart-panel">
+              <div class="panel-header">
+                <div>
+                  <div class="pair-header-row">
+                    <h2 id="agentHeading" class="panel-title">Adaptive Agent — Paper Spot Desk</h2>
+                    <span class="badge badge-turquoise">PAPER MODE DEFAULT</span>
+                  </div>
+                  <div class="pair-price-row">
+                    <select id="paperPairSelect" class="select-compact" aria-label="Select spot pair">
+                      <option value="BTC/CAD">BTC/CAD (NDAX / Kraken)</option>
+                      <option value="ETH/CAD">ETH/CAD (NDAX / Kraken)</option>
+                      <option value="SOL/CAD">SOL/CAD (NDAX / Kraken)</option>
+                      <option value="XRP/CAD">XRP/CAD (NDAX / Kraken)</option>
+                      <option value="BTC/USD">BTC/USD (Coinbase / Kraken)</option>
+                      <option value="ETH/USD">ETH/USD (Coinbase / Kraken)</option>
+                    </select>
+                    <span id="activePairPrice" class="price-big mono-kpi">$132,450.00</span>
+                    <span id="activePairDelta" class="delta-pill delta-up">+2.14%</span>
+                  </div>
+                </div>
+                <div class="tf-group" role="group" aria-label="Chart timeframe">
+                  <button type="button" class="tf-btn active" data-tf="1H">1H</button>
+                  <button type="button" class="tf-btn" data-tf="4H">4H</button>
+                  <button type="button" class="tf-btn" data-tf="1D">1D</button>
+                  <button type="button" class="tf-btn" data-tf="7D">7D</button>
+                </div>
+              </div>
+
+              <div class="canvas-stage">
+                <canvas id="agentChartCanvas" class="chart-canvas" width="840" height="320" aria-label="Interactive spot price and paper fill chart"></canvas>
+              </div>
+
+              <div class="equity-strip">
+                <div class="equity-stat">
+                  <span>PAPER CASH</span>
+                  <strong id="paperCashValue" class="mono-kpi">$10,000.00</strong>
+                </div>
+                <div class="equity-stat">
+                  <span>OPEN POSITIONS VALUE</span>
+                  <strong id="paperPositionValue" class="mono-kpi">$0.00</strong>
+                </div>
+                <div class="equity-stat">
+                  <span>TOTAL VIRTUAL EQUITY</span>
+                  <strong id="paperTotalEquity" class="mono-kpi text-turquoise">$10,000.00</strong>
+                </div>
+                <div class="equity-stat">
+                  <span>UNREALIZED / REALIZED P&amp;L</span>
+                  <strong id="paperPnlValue" class="mono-kpi">$0.00 (0.00%)</strong>
+                </div>
+              </div>
+            </div>
+
+            <!-- PAPER ORDER TICKET -->
+            <div class="panel-card ticket-panel">
+              <div class="panel-header">
+                <div>
+                  <h3 class="panel-title">Paper Order Ticket</h3>
+                  <p class="panel-subtitle">Simulated spot execution · Zero real exchange calls</p>
+                </div>
+              </div>
+
+              <div class="side-toggle">
+                <button type="button" id="sideBuyBtn" class="side-btn side-buy active">BUY SPOT</button>
+                <button type="button" id="sideSellBtn" class="side-btn side-sell">SELL SPOT</button>
+              </div>
+
+              <form id="paperOrderForm" class="stack-form">
+                <label class="field">
+                  <span>ORDER TYPE</span>
+                  <select id="orderTypeSelect" class="input">
+                    <option value="MARKET">Market (Instant Paper Fill)</option>
+                    <option value="LIMIT">Limit (Resting Paper Order)</option>
+                  </select>
+                </label>
+
+                <label class="field">
+                  <span>AMOUNT (QUOTE CAD/USD)</span>
+                  <input id="orderNotionalInput" type="number" class="input mono-input" value="500" min="10" step="10" required />
+                </label>
+
+                <label id="limitPriceField" class="field hidden">
+                  <span>LIMIT PRICE</span>
+                  <input id="orderLimitPriceInput" type="number" class="input mono-input" step="0.01" />
+                </label>
+
+                <div class="risk-row">
+                  <label class="field">
+                    <span>STOP-LOSS (%)</span>
+                    <input id="orderStopLossInput" type="number" class="input mono-input" value="3.0" min="0.5" max="25" step="0.5" />
+                  </label>
+                  <label class="field">
+                    <span>TAKE-PROFIT (%)</span>
+                    <input id="orderTakeProfitInput" type="number" class="input mono-input" value="6.5" min="1" max="50" step="0.5" />
+                  </label>
+                </div>
+
+                <div class="preset-chips">
+                  <button type="button" class="chip-btn" data-notional="250">$250</button>
+                  <button type="button" class="chip-btn" data-notional="500">$500</button>
+                  <button type="button" class="chip-btn" data-notional="1000">$1,000</button>
+                  <button type="button" class="chip-btn" data-notional="2500">$2,500</button>
+                </div>
+
+                <button type="submit" id="submitPaperOrderBtn" class="btn btn-primary btn-block">Execute Paper Order</button>
+                <button type="button" id="resetPaperDeskBtn" class="btn btn-ghost btn-block">Reset $10,000 Paper Desk</button>
+              </form>
+
+              <div class="depth-mini">
+                <div class="depth-mini-head">
+                  <span>SIMULATED ORDER BOOK DEPTH</span>
+                  <span class="mono-dim">SPREAD 0.06%</span>
+                </div>
+                <div id="orderBookBars" class="depth-bars"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-header">
+              <div>
+                <h3 class="panel-title">Paper Open Orders &amp; Trade Journal</h3>
+                <p class="panel-subtitle">Every simulated order, fill, and cancellation is logged locally for discipline tracking.</p>
+              </div>
+              <button type="button" id="simulateTickBtn" class="btn btn-ghost">Simulate Market Tick</button>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>TIME</th>
+                    <th>PAIR</th>
+                    <th>SIDE</th>
+                    <th>TYPE</th>
+                    <th>QTY</th>
+                    <th>PRICE</th>
+                    <th>SL / TP</th>
+                    <th>STATUS</th>
+                    <th>ACTION</th>
+                  </tr>
+                </thead>
+                <tbody id="paperJournalBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 3: ADAPTIVE MINER (ANY-RIG MINING LAB) -->
+        <section id="view-miner" class="view-panel" aria-labelledby="minerHeading">
+          <div class="miner-banner">
+            <div>
+              <div class="eyebrow eyebrow-nh">ADAPTIVE MINER · ANY-RIG STRATEGY LAB</div>
+              <h2 id="minerHeading" class="hero-title-sm">Model Any ASIC, GPU, CPU, or Home Solo Rig vs. NiceHash</h2>
+              <p class="hero-lead-sm">
+                Pick a hardware preset or enter <strong>any custom rig specification</strong> (any algorithm, H/s to PH/s, watts, Ontario/Hydro Time-of-Use power rates, and pool fee). Numbers use transparent offline sample baselines unless you enter your own live hashprice override.
+              </p>
+            </div>
+            <div class="nh-partner-box">
+              <span class="badge badge-nh">NICEHASH PARTNER PATH</span>
+              <p class="nh-disclosure">Partner Disclosure: NiceHash links may include LG Digital's referral code at no extra cost to you. Mining yields vary with difficulty, coin price, and power rates.</p>
+              <button type="button" id="openNiceHashBtn" class="btn btn-nh">Open NiceHash Onboarding ↗</button>
+            </div>
+          </div>
+
+          <div class="miner-grid">
+            <div class="panel-card nh-surface">
+              <div class="panel-header">
+                <div>
+                  <h3 class="panel-title">Rig Builder (Any Hardware)</h3>
+                  <p class="panel-subtitle">Select a preset or customize every parameter freely</p>
+                </div>
+                <span class="badge badge-nh">SAMPLE BASELINE</span>
+              </div>
+
+              <div class="preset-pills" id="rigPresetButtons"></div>
+
+              <form id="miningForm" class="miner-form-grid">
+                <label class="field field-span-2">
+                  <span>RIG NAME (ANY MODEL OR CUSTOM BUILD)</span>
+                  <input id="rigNameInput" type="text" class="input" value="Bitmain Antminer S21 Pro" maxlength="80" />
+                </label>
+
+                <label class="field">
+                  <span>ALGORITHM</span>
+                  <select id="rigAlgoSelect" class="input">
+                    <option value="SHA-256">SHA-256 (BTC / BCH)</option>
+                    <option value="Scrypt">Scrypt (LTC + DOGE)</option>
+                    <option value="kHeavyHash">kHeavyHash (KAS)</option>
+                    <option value="KawPow">KawPow (RVN / GPU)</option>
+                    <option value="Etchash">Etchash (ETC / GPU)</option>
+                    <option value="Autolykos2">Autolykos2 (ERG / GPU)</option>
+                    <option value="RandomX">RandomX (XMR / CPU)</option>
+                    <option value="Custom">Custom Algorithm</option>
+                  </select>
+                </label>
+
+                <label class="field">
+                  <span>UNIT COUNT</span>
+                  <input id="rigCountInput" type="number" class="input mono-input" value="1" min="1" max="10000" />
+                </label>
+
+                <label class="field">
+                  <span>HASHRATE PER RIG</span>
+                  <input id="rigHashrateInput" type="number" class="input mono-input" value="234" min="0.01" step="any" />
+                </label>
+
+                <label class="field">
+                  <span>HASHRATE UNIT</span>
+                  <select id="rigUnitSelect" class="input">
+                    <option value="H/s">H/s</option>
+                    <option value="kH/s">kH/s</option>
+                    <option value="MH/s">MH/s</option>
+                    <option value="GH/s">GH/s</option>
+                    <option value="TH/s" selected>TH/s</option>
+                    <option value="PH/s">PH/s</option>
+                  </select>
+                </label>
+
+                <label class="field">
+                  <span>POWER DRAW (WATTS / RIG)</span>
+                  <input id="rigWattsInput" type="number" class="input mono-input" value="3510" min="1" step="1" />
+                </label>
+
+                <label class="field">
+                  <span>HARDWARE COST (USD / RIG)</span>
+                  <input id="rigCostInput" type="number" class="input mono-input" value="4200" min="0" step="10" />
+                </label>
+
+                <label class="field">
+                  <span>POWER RATE PRESET</span>
+                  <select id="touPresetSelect" class="input">
+                    <option value="0.076">Ontario Off-Peak ($0.076/kWh)</option>
+                    <option value="0.122">Ontario Mid-Peak ($0.122/kWh)</option>
+                    <option value="0.158">Ontario On-Peak ($0.158/kWh)</option>
+                    <option value="0.068">Quebec / Hydro ($0.068/kWh)</option>
+                    <option value="0.075">Colocation Hosting ($0.075/kWh)</option>
+                  </select>
+                </label>
+
+                <label class="field">
+                  <span>ELECTRICITY ($ / kWh)</span>
+                  <input id="rigPowerRateInput" type="number" class="input mono-input" value="0.076" min="0" max="2" step="0.001" />
+                </label>
+
+                <label class="field">
+                  <span>POOL FEE (%)</span>
+                  <input id="rigPoolFeeInput" type="number" class="input mono-input" value="1.5" min="0" max="25" step="0.1" />
+                </label>
+
+                <label class="field">
+                  <span>CUSTOM HASHPRICE OVERRIDE (OPTIONAL $/UNIT/DAY)</span>
+                  <input id="rigCustomHashpriceInput" type="number" class="input mono-input" placeholder="Auto baseline" min="0" step="any" />
+                </label>
+              </form>
+            </div>
+
+            <!-- MINING VISUAL OUTPUT PANEL -->
+            <div class="panel-card nh-surface">
+              <div class="panel-header">
+                <div>
+                  <h3 class="panel-title">Profitability &amp; Efficiency Telemetry</h3>
+                  <p id="minerResultSubtitle" class="panel-subtitle">Bitmain Antminer S21 Pro · SHA-256</p>
+                </div>
+                <span id="minerProfitBadge" class="badge badge-turquoise">PROFITABLE</span>
+              </div>
+
+              <div class="miner-kpi-grid">
+                <div class="miner-kpi">
+                  <span>DIRECT POOL NET / DAY</span>
+                  <strong id="minerPoolNetDay" class="mono-kpi text-turquoise">$0.00</strong>
+                  <small id="minerPoolNetMo">$0.00 / mo</small>
+                </div>
+                <div class="miner-kpi">
+                  <span>NICEHASH NET / DAY</span>
+                  <strong id="minerNhNetDay" class="mono-kpi text-nh">$0.00</strong>
+                  <small id="minerNhNetMo">$0.00 / mo · BTC 4h</small>
+                </div>
+                <div class="miner-kpi">
+                  <span>DAILY POWER COST</span>
+                  <strong id="minerPowerCost" class="mono-kpi text-crimson">$0.00</strong>
+                  <small id="minerDailyKwh">0 kWh / day</small>
+                </div>
+                <div class="miner-kpi">
+                  <span>BREAKEVEN POWER</span>
+                  <strong id="minerBreakevenKwh" class="mono-kpi text-gold">$0.000/kWh</strong>
+                  <small id="minerEfficiency">0 W/unit</small>
+                </div>
+              </div>
+
+              <div class="canvas-stage canvas-stage-sm">
+                <canvas id="miningChartCanvas" class="chart-canvas" width="540" height="220" aria-label="Direct Pool vs NiceHash daily economics bar chart"></canvas>
+              </div>
+
+              <div class="miner-recommendation">
+                <div>
+                  <span class="kpi-label">RECOMMENDED STRATEGY</span>
+                  <strong id="minerRecommendationText" class="text-nh">Direct Pool Mining</strong>
+                </div>
+                <div>
+                  <span class="kpi-label">ESTIMATED ROI</span>
+                  <strong id="minerRoiText" class="mono-kpi">—</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 4: VAULT & LIVE GATE (3-EXCHANGE CERTIFICATION) -->
+        <section id="view-livegate" class="view-panel" aria-labelledby="liveGateHeading">
+          <div class="gate-grid">
+            <!-- LEFT: 3-EXCHANGE ZERO-FUNDS VERIFICATION -->
+            <div class="panel-card">
+              <div class="panel-header">
+                <div>
+                  <h2 id="liveGateHeading" class="panel-title">3-Exchange Zero-Funds Certification</h2>
+                  <p class="panel-subtitle">Live orders remain locked until Kraken Pro, Coinbase Advanced, and NDAX pass order, fill, cancel, recovery, and withdrawal-block checks without real funds.</p>
+                </div>
+                <button type="button" id="runCertBtn" class="btn btn-primary">Run Zero-Funds Verification</button>
+              </div>
+
+              <div id="certMatrix" class="cert-matrix"></div>
+            </div>
+
+            <!-- RIGHT: ON-DEVICE ENCRYPTED KEY VAULT -->
+            <div class="panel-card">
+              <div class="panel-header">
+                <div>
+                  <h3 class="panel-title">Encrypted On-Device Exchange Vault</h3>
+                  <p class="panel-subtitle">Keys stay encrypted locally on this PC (Windows DPAPI / AES-256-GCM). Never uploaded to servers. Withdrawals OFF required.</p>
+                </div>
+              </div>
+
+              <div id="vaultSummaryList" class="vault-list"></div>
+
+              <form id="vaultForm" class="stack-form">
+                <label class="field">
+                  <span>EXCHANGE</span>
+                  <select id="vaultExchangeSelect" class="input">
+                    <option value="kraken">Kraken Pro (CAD &amp; USD Spot)</option>
+                    <option value="coinbase">Coinbase Advanced (USD &amp; CAD Spot)</option>
+                    <option value="ndax">NDAX Canada (FINTRAC CAD Spot)</option>
+                  </select>
+                </label>
+
+                <label id="ndaxUserIdField" class="field hidden">
+                  <span>NDAX NUMERIC USER ID</span>
+                  <input id="vaultUserIdInput" type="text" class="input mono-input" placeholder="e.g. 123456" />
+                </label>
+
+                <label class="field">
+                  <span>TRADE-ONLY API KEY</span>
+                  <input id="vaultApiKeyInput" type="password" class="input mono-input" placeholder="Paste trade-only API key" autocomplete="off" />
+                </label>
+
+                <label class="field">
+                  <span>API SECRET (ENCRYPTED LOCALLY)</span>
+                  <input id="vaultApiSecretInput" type="password" class="input mono-input" placeholder="Paste API secret" autocomplete="off" />
+                </label>
+
+                <label class="checkbox-row">
+                  <input id="vaultWithdrawalsOffCheck" type="checkbox" />
+                  <span>I confirm <strong>Withdrawals &amp; Transfers are DISABLED</strong> on this exchange API key.</span>
+                </label>
+
+                <button type="submit" class="btn btn-gold btn-block">Encrypt &amp; Save Locally on This PC</button>
+                <div id="vaultFeedback" class="feedback-line" aria-live="polite"></div>
+              </form>
+            </div>
+          </div>
+
+          <!-- EXPLICIT LIVE-MODE OPT-IN & LOCK STATUS -->
+          <div class="panel-card live-optin-card">
+            <div class="panel-header">
+              <div>
+                <h3 class="panel-title">Explicit Live-Mode Opt-In &amp; Release Locks</h3>
+                <p class="panel-subtitle">Every gate below must clear simultaneously before live orders can ever be dispatched.</p>
+              </div>
+              <span id="liveGateStatusBadge" class="badge badge-crimson">LIVE ORDERS LOCKED</span>
+            </div>
+
+            <div class="optin-grid">
+              <div>
+                <div class="kpi-label">ACTIVE SAFETY LOCKS / BLOCKERS</div>
+                <ul id="liveGateBlockers" class="blocker-list"></ul>
+              </div>
+
+              <form id="liveOptInForm" class="stack-form">
+                <label class="checkbox-row">
+                  <input id="optInPreflightCheck" type="checkbox" />
+                  <span>Preflight balance &amp; exchange connectivity check confirmed fresh.</span>
+                </label>
+                <label class="checkbox-row">
+                  <input id="optInRiskCheck" type="checkbox" />
+                  <span>I understand software stop-losses can be interrupted by network or PC shutdown, and stopping the app does not cancel open exchange orders.</span>
+                </label>
+                <label class="field">
+                  <span>TYPE <strong>START LIVE</strong> TO OPT IN</span>
+                  <input id="optInPhraseInput" type="text" class="input mono-input" placeholder="START LIVE" autocomplete="off" />
+                </label>
+                <button type="submit" class="btn btn-outline-crimson btn-block">Validate Live-Mode Opt-In</button>
+                <div id="optInFeedback" class="feedback-line" aria-live="polite"></div>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 5: STRIPE SERVER-VERIFIED MEMBERSHIP -->
+        <section id="view-membership" class="view-panel" aria-labelledby="membershipHeading">
+          <div class="panel-card">
+            <div class="panel-header">
+              <div>
+                <h2 id="membershipHeading" class="panel-title">Server-Verified Stripe Memberships</h2>
+                <p class="panel-subtitle">Connects directly to your existing LG Digital Firebase Auth + Stripe-to-Firestore Cloud Functions bridge (`stripeWebhook`, `stripeCheckout`, `stripePortal`). Desktop clients can never self-grant Pro or Elite access.</p>
+              </div>
+              <span id="serverVerifyBadge" class="badge badge-gold">FAIL-CLOSED VERIFIER</span>
+            </div>
+
+            <div class="tier-grid">
+              <article class="tier-card">
+                <div class="tier-head">
+                  <span class="badge badge-turquoise">FREE FOREVER</span>
+                  <h3>Mining Lab &amp; Paper Desk</h3>
+                </div>
+                <ul class="tier-list">
+                  <li>Any-Rig Mining Lab (ASIC, Bitaxe, GPU, CPU) + NiceHash comparison</li>
+                  <li>Full Paper Spot Desk ($10,000 simulated equity)</li>
+                  <li>Start Here walkthrough &amp; 3-exchange zero-funds checks</li>
+                </ul>
+                <div class="tier-status">Active by default</div>
+              </article>
+
+              <article class="tier-card tier-card-pro">
+                <div class="tier-head">
+                  <span class="badge badge-gold">DESKTOP PRO · STRIPE</span>
+                  <h3>Live Spot Suite</h3>
+                </div>
+                <ul class="tier-list">
+                  <li>Unlocks non-custodial Desktop Live Spot eligibility (after release flip)</li>
+                  <li>Kraken Pro, Coinbase Advanced &amp; NDAX local encrypted vault</li>
+                  <li>Server-verified entitlement synced to your LG Digital account</li>
+                </ul>
+                <button type="button" id="checkoutProBtn" class="btn btn-gold btn-block">Manage / Checkout Pro via Stripe ↗</button>
+              </article>
+
+              <article class="tier-card tier-card-elite">
+                <div class="tier-head">
+                  <span class="badge badge-gold">DESKTOP ELITE · STRIPE</span>
+                  <h3>Quant &amp; Fleet Pro</h3>
+                </div>
+                <ul class="tier-list">
+                  <li>Everything in Desktop Pro + multi-rig fleet strategy exports</li>
+                  <li>Priority Strategy Lab &amp; Adaptive Agent analytics</li>
+                  <li>Self-service Stripe Billing Portal for instant upgrades/cancels</li>
+                </ul>
+                <button type="button" id="checkoutEliteBtn" class="btn btn-primary btn-block">Manage / Checkout Elite via Stripe ↗</button>
+              </article>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-header">
+              <div>
+                <h3 class="panel-title">Verify Server-Side Entitlement Status</h3>
+                <p class="panel-subtitle">Checks `stripeMemberships/{uid}` and `complimentaryMemberships/{uid}` in your named Firestore database (`ai-studio-android-lg-094ea793-65d7-4a4f-b1f4-62d68fe697df`).</p>
+              </div>
+              <button type="button" id="openPortalBtn" class="btn btn-ghost">Open Stripe Billing Portal ↗</button>
+            </div>
+
+            <form id="verifyMembershipForm" class="verify-grid">
+              <label class="field">
+                <span>FIREBASE USER UID</span>
+                <input id="verifyUidInput" type="text" class="input mono-input" placeholder="Signed-in Firebase UID" autocomplete="off" />
+              </label>
+              <label class="field">
+                <span>VERIFIED FIREBASE ID TOKEN</span>
+                <input id="verifyTokenInput" type="password" class="input mono-input" placeholder="Bearer ID token from Google Sign-In" autocomplete="off" />
+              </label>
+              <div class="verify-actions">
+                <button type="submit" class="btn btn-primary">Verify Against Server Now</button>
+              </div>
+            </form>
+            <div id="membershipFeedback" class="feedback-line" aria-live="polite"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>

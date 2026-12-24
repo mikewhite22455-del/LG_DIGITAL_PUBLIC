@@ -248,18 +248,23 @@ fun WelcomeSignInScreen(
                                 onClick = dismissIntoDesk,
                                 modifier = Modifier
                                     .align(Alignment.TopEnd)
-                                    .size(40.dp)
-                                    .clip(CircleShape)
-                                    .background(LgColors.ObsidianBg.copy(alpha = 0.80f))
-                                    .border(1.2.dp, LgColors.GoldBright, CircleShape)
                                     .testTag("welcome_popup_close_button")
                             ) {
-                                Icon(
-                                    imageVector = Icons.Filled.Close,
-                                    contentDescription = "Close Welcome Pop-Up",
-                                    tint = LgColors.GoldBright,
-                                    modifier = Modifier.size(20.dp)
-                                )
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier
+                                        .size(38.dp)
+                                        .clip(CircleShape)
+                                        .background(LgColors.ObsidianBg.copy(alpha = 0.80f))
+                                        .border(1.2.dp, LgColors.GoldBright, CircleShape)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Close,
+                                        contentDescription = "Close Welcome Pop-Up",
+                                        tint = LgColors.GoldBright,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
                             }
                         }
                     }
@@ -306,7 +311,7 @@ private fun ClassicWelcomeContent(
         Spacer(modifier = Modifier.height(6.dp))
 
         StatusPill(
-            text = "LG DIGITAL v${BuildConfig.VERSION_NAME} · LIVE QUANT TERMINAL",
+            text = "LG DIGITAL v${BuildConfig.VERSION_NAME} · MINER LAB & PAPER DESK",
             color = LgColors.Turquoise
         )
 
@@ -344,10 +349,10 @@ private fun ClassicWelcomeContent(
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Text(
-                text = "WELCOME TO · VERSION ${BuildConfig.VERSION_NAME}",
+                text = "BUILDER UTILITY SUITE · VERSION ${BuildConfig.VERSION_NAME}",
                 style = TabLabelTextStyle,
                 color = LgColors.Turquoise,
-                letterSpacing = 2.4.sp
+                letterSpacing = 2.2.sp
             )
             Text(
                 text = "LG DIGITAL",
@@ -359,7 +364,7 @@ private fun ClassicWelcomeContent(
                 textAlign = TextAlign.Center
             )
             Text(
-                text = "Bollinger & SMA/EMA Overlays, Drawdown & Sharpe Ratios, Correlation Matrix, Cloud Sync, DCA Simulator, AI Copilot & Universal Miner Suite",
+                text = "Compare real ASIC, Bitaxe & NiceHash math against your exact power rate — plus zero-risk Paper Mode spot trading, AI research, and cloud sync.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = LgColors.InkSecondary,
                 textAlign = TextAlign.Center,
@@ -367,9 +372,9 @@ private fun ClassicWelcomeContent(
             )
         }
 
-        // Updated v2.4.0 Feature Matrix Card
+        // Restructured Utility-First Feature Matrix (Adaptive Miner wedge leads -> Paper Desk -> Research & Sync)
         CyberFrameCard(
-            title = "COMMAND SUITE · v${BuildConfig.VERSION_NAME}",
+            title = "START WITH REAL MATH · v${BuildConfig.VERSION_NAME}",
             modifier = Modifier.fillMaxWidth()
         ) {
             Row(
@@ -377,35 +382,16 @@ private fun ClassicWelcomeContent(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 WelcomeFeaturePill(
-                    icon = Icons.Filled.CandlestickChart,
-                    title = "Charts & BB",
-                    subtitle = "RSI, SMA / EMA",
-                    accent = LgColors.Turquoise,
-                    modifier = Modifier.weight(1f)
-                )
-                WelcomeFeaturePill(
-                    icon = Icons.Filled.QueryStats,
-                    title = "Risk & Matrix",
-                    subtitle = "Drawdown · Sharpe",
+                    icon = Icons.Filled.Memory,
+                    title = "Adaptive Miner",
+                    subtitle = "Any Rig · Power Math",
                     accent = LgColors.GoldBright,
-                    modifier = Modifier.weight(1f)
-                )
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                WelcomeFeaturePill(
-                    icon = Icons.Filled.CloudDone,
-                    title = "Cloud Sync",
-                    subtitle = "App & Web Sync",
-                    accent = LgColors.CyanGlow,
                     modifier = Modifier.weight(1f)
                 )
                 WelcomeFeaturePill(
                     icon = Icons.Filled.Bolt,
-                    title = "DCA & Export",
-                    subtitle = "Trailing Stop · CSV",
+                    title = "NiceHash Lab",
+                    subtitle = "Pool vs. Hashpower",
                     accent = LgColors.Gold,
                     modifier = Modifier.weight(1f)
                 )
@@ -415,35 +401,80 @@ private fun ClassicWelcomeContent(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 WelcomeFeaturePill(
-                    icon = Icons.Filled.AutoAwesome,
-                    title = "AI Advisor",
-                    subtitle = "Quant Copilot",
+                    icon = Icons.Filled.CandlestickChart,
+                    title = "Paper Spot Desk",
+                    subtitle = "Zero-Risk Practice",
                     accent = LgColors.Turquoise,
                     modifier = Modifier.weight(1f)
                 )
                 WelcomeFeaturePill(
-                    icon = Icons.Filled.Memory,
-                    title = "Universal Miner",
-                    subtitle = "Any Rig / Any Coin",
+                    icon = Icons.Filled.QueryStats,
+                    title = "Charts & Risk",
+                    subtitle = "SMA · Drawdown",
+                    accent = LgColors.CyanGlow,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                WelcomeFeaturePill(
+                    icon = Icons.Filled.AutoAwesome,
+                    title = "AI Research",
+                    subtitle = "Market Briefings",
+                    accent = LgColors.Turquoise,
+                    modifier = Modifier.weight(1f)
+                )
+                WelcomeFeaturePill(
+                    icon = Icons.Filled.CloudDone,
+                    title = "Cloud Sync",
+                    subtitle = "App & Web Sync",
                     accent = LgColors.GoldBright,
                     modifier = Modifier.weight(1f)
                 )
             }
         }
 
-        // Primary CTAs
+        // Primary CTA: Zero-friction entry into Miner Lab & Paper Desk first
         GoldMetallicButton(
-            text = if (existingSession != null) "SIGN IN / SWITCH ACCOUNT" else "SIGN IN TO LG DIGITAL",
-            onClick = onGoToSignIn,
+            text = if (existingSession != null) {
+                "OPEN DESK AS ${existingSession.displayName.uppercase()}"
+            } else {
+                if (ReviewTrading.enabled) "OPEN MINER LAB & DESK" else "OPEN MINER LAB & PAPER DESK"
+            },
+            onClick = onEnterDeskDirect,
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 54.dp)
-                .testTag("welcome_go_to_signin_button")
+                .testTag("welcome_enter_desk_button")
         )
 
         OutlinedButton(
+            onClick = onGoToSignIn,
+            border = BorderStroke(1.4.dp, LgColors.Turquoise.copy(alpha = 0.85f)),
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 50.dp)
+                .testTag("welcome_go_to_signin_button")
+        ) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.Login,
+                contentDescription = null,
+                tint = LgColors.Turquoise,
+                modifier = Modifier.padding(end = 8.dp).size(20.dp)
+            )
+            Text(
+                text = if (existingSession != null) "SIGN IN / SWITCH ACCOUNT" else "SIGN IN FOR CLOUD SYNC",
+                style = TabLabelTextStyle,
+                color = LgColors.Turquoise
+            )
+        }
+
+        OutlinedButton(
             onClick = onOpenMembershipSignUp,
-            border = BorderStroke(1.4.dp, LgColors.GoldBright.copy(alpha = 0.85f)),
+            border = BorderStroke(1.3.dp, LgColors.GoldBright.copy(alpha = 0.78f)),
             shape = RoundedCornerShape(12.dp),
             modifier = Modifier
                 .fillMaxWidth()
@@ -457,35 +488,9 @@ private fun ClassicWelcomeContent(
                 modifier = Modifier.padding(end = 8.dp).size(20.dp)
             )
             Text(
-                text = "MEMBERSHIP SIGN-UP & BILLING PLANS",
+                text = "MEMBERSHIP PLANS & ACCESS",
                 style = TabLabelTextStyle,
                 color = LgColors.GoldBright
-            )
-        }
-
-        OutlinedButton(
-            onClick = onEnterDeskDirect,
-            border = BorderStroke(1.3.dp, LgColors.Turquoise.copy(alpha = 0.78f)),
-            shape = RoundedCornerShape(12.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 50.dp)
-                .testTag("welcome_enter_desk_button")
-        ) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.Login,
-                contentDescription = null,
-                tint = LgColors.Turquoise,
-                modifier = Modifier.padding(end = 8.dp).size(20.dp)
-            )
-            Text(
-                text = if (existingSession != null) {
-                    "ENTER DESK AS ${existingSession.displayName.uppercase()}"
-                } else {
-                    if (ReviewTrading.enabled) "ENTER LIVE DESK" else "ENTER PAPER DESK"
-                },
-                style = TabLabelTextStyle,
-                color = LgColors.Turquoise
             )
         }
 

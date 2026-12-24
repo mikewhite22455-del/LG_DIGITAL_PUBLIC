@@ -328,33 +328,7 @@ fun DashboardScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // 1. Same modern HOME portfolio card for PAPER and LIVE (no legacy LivePortfolioCard preview).
-            item {
-                val loadedTickers = (marketsState.tickersState as? UiState.Success)?.data.orEmpty()
-                PortfolioSummaryWidget(
-                    vaultState = vaultState,
-                    tickers = loadedTickers,
-                    isRefreshing = marketsState.isRefreshing || (tradeState?.isSyncingLiveBalance == true),
-                    isWide = isWide,
-                    onRefresh = onRefreshAll,
-                    onOpenTrade = onNavigateToTrade,
-                    onSelectHolding = { sym ->
-                        onSelectHistoryAsset(sym)
-                        loadedTickers.firstOrNull { it.symbol == sym }?.let { ticker ->
-                            selectedCoinSheet = ticker
-                        } ?: onSelectCoinForTrade(sym)
-                    },
-                    tradeState = tradeState,
-                    onOpenExchangeConfig = onOpenExchangeConfig,
-                    onOpenResearchHub = onOpenResearchHub,
-                    firebaseUser = firebaseUser,
-                    onSignedInUser = onSignedInUser,
-                    onSignedOut = onSignedOut,
-                    onSaveCloudStrategy = onSaveCloudStrategy
-                )
-            }
-
-            // 1B. Flagship dual engines: Adaptive Agent (trading) + Adaptive Miner (NiceHash)
+            // 1. Flagship Utility Wedge First: Adaptive Miner (Left, Primary) | Adaptive Agent Paper Desk (Right)
             item {
                 val isLiveMode = tradeState?.isLiveMode == true
                 val autopilotOn = vaultState.account.autopilotRunning
@@ -369,79 +343,16 @@ fun DashboardScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    // Left: Adaptive Agent (Trading Autopilot)
+                    // Left (Lead Utility Wedge): Adaptive Miner (ASIC, Bitaxe & NiceHash Strategy Lab)
                     Column(
                         modifier = Modifier
                             .weight(1f)
                             .clip(RoundedCornerShape(14.dp))
-                            .background(LgColors.ObsidianBg.copy(alpha = 0.88f))
+                            .background(LgColors.ObsidianBg.copy(alpha = 0.92f))
                             .border(
-                                width = 1.dp,
-                                color = if (isLiveMode && autopilotOn) LgColors.Turquoise.copy(alpha = 0.7f)
-                                else LgColors.Gold.copy(alpha = 0.45f),
-                                shape = RoundedCornerShape(14.dp)
-                            )
-                            .clickable { onNavigateToTrade() }
-                            .padding(horizontal = 12.dp, vertical = 10.dp)
-                            .testTag("home_adaptive_agent_strip"),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Filled.Bolt,
-                                    contentDescription = "Adaptive Agent",
-                                    tint = if (isLiveMode) LgColors.Turquoise else LgColors.GoldBright,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Text(
-                                    text = "ADAPTIVE AGENT",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = if (isLiveMode) LgColors.Turquoise else LgColors.GoldBright,
-                                    fontWeight = FontWeight.Bold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
-                        Text(
-                            text = when {
-                                exitOnly -> "Exit-Only · Protecting"
-                                autopilotOn -> "Autopilot ON · $routeBadge"
-                                else -> if (isLiveMode) "LIVE desk ready" else "Paper Autopilot"
-                            },
-                            style = MaterialTheme.typography.labelMedium,
-                            color = LgColors.InkPrimary,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = if (autopilotOn) "Risk caps armed · Tap Trade" else "Trade smarter · Tap to arm",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = LgColors.InkMuted,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-
-                    // Right: Adaptive Miner (NiceHash-powered)
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(LgColors.ObsidianBg.copy(alpha = 0.88f))
-                            .border(
-                                width = 1.dp,
-                                color = if (mineRigsOnline > 0 || mineWorkersOnline > 0) LgColors.Turquoise.copy(alpha = 0.7f)
-                                else LgColors.Gold.copy(alpha = 0.45f),
+                                width = 1.4.dp,
+                                color = if (mineRigsOnline > 0 || mineWorkersOnline > 0) LgColors.Turquoise.copy(alpha = 0.8f)
+                                else LgColors.GoldBright.copy(alpha = 0.72f),
                                 shape = RoundedCornerShape(14.dp)
                             )
                             .clickable { onNavigateToNiceHashToolkit() }
@@ -482,10 +393,73 @@ fun DashboardScreen(
                         )
                         Text(
                             text = if (mineDailyNet != null) {
-                                "Est. ${Formatters.formatUsd(mineDailyNet)}/d · Mine smarter"
+                                "Est. ${Formatters.formatUsd(mineDailyNet)}/d · Real power math"
                             } else {
-                                "NiceHash intel · Purchases OFF"
+                                "ASIC · Bitaxe · NiceHash math"
                             },
+                            style = MaterialTheme.typography.labelSmall,
+                            color = LgColors.InkMuted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+
+                    // Right (Earned Cross-Sell): Adaptive Agent (Paper Spot Desk -> Optional Live)
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(LgColors.ObsidianBg.copy(alpha = 0.88f))
+                            .border(
+                                width = 1.dp,
+                                color = if (isLiveMode && autopilotOn) LgColors.Turquoise.copy(alpha = 0.7f)
+                                else LgColors.Turquoise.copy(alpha = 0.45f),
+                                shape = RoundedCornerShape(14.dp)
+                            )
+                            .clickable { onNavigateToTrade() }
+                            .padding(horizontal = 12.dp, vertical = 10.dp)
+                            .testTag("home_adaptive_agent_strip"),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Bolt,
+                                    contentDescription = "Adaptive Agent",
+                                    tint = if (isLiveMode) LgColors.Turquoise else LgColors.CyanGlow,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Text(
+                                    text = "ADAPTIVE AGENT",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = if (isLiveMode) LgColors.Turquoise else LgColors.CyanGlow,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                        Text(
+                            text = when {
+                                exitOnly -> "Exit-Only · Protecting"
+                                autopilotOn -> "Autopilot ON · $routeBadge"
+                                else -> if (isLiveMode) "LIVE desk ready" else "Paper Spot Desk"
+                            },
+                            style = MaterialTheme.typography.labelMedium,
+                            color = LgColors.InkPrimary,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = if (autopilotOn) "Risk caps armed · Tap Trade" else "Zero-risk practice · Tap Trade",
                             style = MaterialTheme.typography.labelSmall,
                             color = LgColors.InkMuted,
                             maxLines = 1,
@@ -495,16 +469,62 @@ fun DashboardScreen(
                 }
             }
 
-            // 0a. Live-Updating Crypto Fear & Greed Index Gauge (External API + Live Pulse)
+            // 2. Lead Utility Wedge Above the Fold: Adaptive Miner & NiceHash Profit Optimizing Toolkit
             item {
-                FearGreedGaugeWidget(
-                    fearGreedState = marketsState.fearGreedState,
-                    isRefreshing = marketsState.isRefreshingFearGreed,
-                    onRefresh = onRefreshFearGreed
+                NiceHashToolkitHomePreviewCard(
+                    state = niceHashState,
+                    onOpenNiceHashToolkitTab = onNavigateToNiceHashToolkit
                 )
             }
 
-            // 0b. Auto-Running Live Meters, Animated Radar Scanner & Live TradingView Chart
+            // 3. Paper / Live Portfolio Summary & Cloud Sync Card
+            item {
+                val loadedTickers = (marketsState.tickersState as? UiState.Success)?.data.orEmpty()
+                PortfolioSummaryWidget(
+                    vaultState = vaultState,
+                    tickers = loadedTickers,
+                    isRefreshing = marketsState.isRefreshing || (tradeState?.isSyncingLiveBalance == true),
+                    isWide = isWide,
+                    onRefresh = onRefreshAll,
+                    onOpenTrade = onNavigateToTrade,
+                    onSelectHolding = { sym ->
+                        onSelectHistoryAsset(sym)
+                        loadedTickers.firstOrNull { it.symbol == sym }?.let { ticker ->
+                            selectedCoinSheet = ticker
+                        } ?: onSelectCoinForTrade(sym)
+                    },
+                    tradeState = tradeState,
+                    onOpenExchangeConfig = onOpenExchangeConfig,
+                    onOpenResearchHub = onOpenResearchHub,
+                    firebaseUser = firebaseUser,
+                    onSignedInUser = onSignedInUser,
+                    onSignedOut = onSignedOut,
+                    onSaveCloudStrategy = onSaveCloudStrategy
+                )
+            }
+
+            // 4. Beginner's 5-Step Start-Here Builder Card (Bank -> Exchange -> Withdrawals OFF -> API Video)
+            item {
+                BeginnerGuideHomeCard(
+                    onOpenBeginnerGuide = onOpenBeginnerGuide,
+                    onWatchApiVideo = { showApiVideoDialog = true }
+                )
+            }
+
+            // 5. M3 Command Quick-Launch Card (Walkthrough, Backtest, NiceHash Marketplace Desk)
+            item {
+                PortfolioHeroM3Card(
+                    marketsState = marketsState,
+                    vaultState = vaultState,
+                    onRefreshAll = onRefreshAll,
+                    onNavigateToTrade = onNavigateToTrade,
+                    onOpenWalkthrough = onOpenWalkthrough,
+                    onOpenBacktest = { onOpenBacktest(marketsState.selectedHistorySymbol) },
+                    onNavigateToNiceHashToolkit = onNavigateToNiceHashToolkit
+                )
+            }
+
+            // 6. Auto-Running Live Meters, Animated Radar Scanner & Live TradingView Chart
             item {
                 val loadedTickers = (marketsState.tickersState as? UiState.Success)?.data.orEmpty()
                 LiveTelemetryCommandCard(
@@ -520,20 +540,37 @@ fun DashboardScreen(
                 )
             }
 
-            // 1. M3 Command Quick-Launch Card
+            // 7. Live-Updating Crypto Fear & Greed Index Gauge
             item {
-                PortfolioHeroM3Card(
-                    marketsState = marketsState,
-                    vaultState = vaultState,
-                    onRefreshAll = onRefreshAll,
-                    onNavigateToTrade = onNavigateToTrade,
-                    onOpenWalkthrough = onOpenWalkthrough,
-                    onOpenBacktest = { onOpenBacktest(marketsState.selectedHistorySymbol) },
-                    onNavigateToNiceHashToolkit = onNavigateToNiceHashToolkit
+                FearGreedGaugeWidget(
+                    fearGreedState = marketsState.fearGreedState,
+                    isRefreshing = marketsState.isRefreshingFearGreed,
+                    onRefresh = onRefreshFearGreed
                 )
             }
 
-            // 2. M3 Arbitrage Summary & Market Breadth (side-by-side on wide screens)
+            // 8. Detailed Historical Asset Performance Chart (1H / 24H / 7D)
+            item {
+                val loadedTickers = (marketsState.tickersState as? UiState.Success)?.data.orEmpty()
+                val activeTicker = loadedTickers.firstOrNull { it.symbol == marketsState.selectedHistorySymbol }
+                val quickSymbols = remember(loadedTickers) {
+                    val fromFeed = loadedTickers.take(10).map { it.symbol }
+                    (fromFeed + listOf("BTC", "ETH", "SOL", "XRP", "LINK", "AVAX", "ADA")).distinct().take(10)
+                }
+                AssetHistoricalChartCard(
+                    symbol = marketsState.selectedHistorySymbol,
+                    ticker = activeTicker,
+                    selectedWindow = marketsState.historyWindow,
+                    historyState = marketsState.historyState,
+                    quickSymbols = quickSymbols,
+                    onSelectSymbol = onSelectHistoryAsset,
+                    onSelectWindow = onSelectHistoryWindow,
+                    onRetry = onRefreshHistory,
+                    onOpenInTrade = onOpenBacktest
+                )
+            }
+
+            // 9. M3 Arbitrage Summary & Market Breadth (side-by-side on wide screens)
             item {
                 if (isWide) {
                     Row(
@@ -580,43 +617,6 @@ fun DashboardScreen(
                         )
                     }
                 }
-            }
-
-            // 2a-0. Beginner's 5-Step Start-Here Card (Bank -> Exchange -> LG Digital -> API Video)
-            item {
-                BeginnerGuideHomeCard(
-                    onOpenBeginnerGuide = onOpenBeginnerGuide,
-                    onWatchApiVideo = { showApiVideoDialog = true }
-                )
-            }
-
-            // 2a. NiceHash Mining Profit Optimizing Toolkit — Branded Mid-Home Preview & Direct Tab Link
-            item {
-                NiceHashToolkitHomePreviewCard(
-                    state = niceHashState,
-                    onOpenNiceHashToolkitTab = onNavigateToNiceHashToolkit
-                )
-            }
-
-            // 2b. Detailed Historical Asset Performance Chart (1H / 24H / 7D)
-            item {
-                val loadedTickers = (marketsState.tickersState as? UiState.Success)?.data.orEmpty()
-                val activeTicker = loadedTickers.firstOrNull { it.symbol == marketsState.selectedHistorySymbol }
-                val quickSymbols = remember(loadedTickers) {
-                    val fromFeed = loadedTickers.take(10).map { it.symbol }
-                    (fromFeed + listOf("BTC", "ETH", "SOL", "XRP", "LINK", "AVAX", "ADA")).distinct().take(10)
-                }
-                AssetHistoricalChartCard(
-                    symbol = marketsState.selectedHistorySymbol,
-                    ticker = activeTicker,
-                    selectedWindow = marketsState.historyWindow,
-                    historyState = marketsState.historyState,
-                    quickSymbols = quickSymbols,
-                    onSelectSymbol = onSelectHistoryAsset,
-                    onSelectWindow = onSelectHistoryWindow,
-                    onRetry = onRefreshHistory,
-                    onOpenInTrade = onOpenBacktest
-                )
             }
 
             // 3. Real-Time Crypto Price Feeds & CoinDesk RSS Wire Section

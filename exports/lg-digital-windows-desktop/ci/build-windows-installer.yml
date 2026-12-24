@@ -1,0 +1,60 @@
+name: Build & Clean-PC Test LG Digital Windows Installer
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - desktop/windows-rc1
+
+jobs:
+  build-and-verify-windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: exports/lg-digital-windows-desktop
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install desktop dev dependencies (Electron + electron-builder)
+        run: npm install
+
+      - name: Run automated security, Stripe & 3-exchange zero-funds test suite
+        run: npm test
+
+      - name: Run standalone 3-exchange zero-funds certification report
+        run: npm run verify:exchanges
+
+      - name: Build Windows NSIS Installer (.exe) and Portable (.exe)
+        run: npm run build:win
+
+      - name: Clean-PC Silent NSIS Install & Uninstall Verification
+        shell: pwsh
+        run: |
+          $installer = Get-ChildItem -Path "dist" -Filter "LG-Digital-Desktop-Setup-*.exe" | Select-Object -First 1
+          if (-not $installer) { throw "NSIS installer not found in dist/" }
+          Write-Host "Installing $($installer.FullName) silently on clean Windows runner..."
+          Start-Process -FilePath $installer.FullName -ArgumentList "/S" -Wait
+          $installedExe = Join-Path $env:LOCALAPPDATA "Programs\LG Digital Desktop\LG Digital Desktop.exe"
+          if (-not (Test-Path $installedExe)) { throw "Installed executable missing at $installedExe" }
+          Write-Host "Verified clean install executable: $installedExe"
+          $uninstaller = Join-Path $env:LOCALAPPDATA "Programs\LG Digital Desktop\Uninstall LG Digital Desktop.exe"
+          if (Test-Path $uninstaller) {
+            Start-Process -FilePath $uninstaller -ArgumentList "/S" -Wait
+          }
+          Get-FileHash -Path $installer.FullName -Algorithm SHA256 | Format-List
+
+      - name: Upload Windows Installer Artifacts (Not Published)
+        uses: actions/upload-artifact@v4
+        with:
+          name: lg-digital-windows-desktop-rc1
+          path: |
+            exports/lg-digital-windows-desktop/dist/*.exe
+            exports/lg-digital-windows-desktop/dist/*.blockmap
+          retention-days: 14

@@ -54,8 +54,17 @@ const COIN_COLORS = {
   FLUX: { bg: "#2B61D1", fg: "#FFFFFF" },
 };
 
+const CURRENCY_STORAGE_KEY = "lgd_hl_currency_v1";
+function readSavedCurrency() {
+  try {
+    const saved = window.localStorage?.getItem(CURRENCY_STORAGE_KEY);
+    if (saved === "CAD" || saved === "USD") return saved;
+  } catch {}
+  return "CAD";
+}
+
 const state = {
-  currency: "CAD", // "CAD" or "USD"
+  currency: readSavedCurrency(), // "CAD" or "USD"
   btcUsd: 100000,
   usdToCad: 1.38,
   marketFx: null,
@@ -183,6 +192,13 @@ function updateCurrencyChrome() {
     `1 BTC ≈ $${Math.round(btcCad).toLocaleString("en-CA")} CAD ($${Math.round(state.btcUsd).toLocaleString("en-US")} USD) · ${fxStatus}`,
   );
   setText("hl-example-fiat", fmtBtcAsFiat(0.000015, { signed: true }));
+  const kwhUsd = typeof asicsState !== "undefined" ? asicsState.kwhUsd : 0.08;
+  setText(
+    "hl-asic-kwh-label",
+    state.currency === "CAD"
+      ? `$${usdToFiat(kwhUsd).toFixed(2)}/kWh CAD ($${kwhUsd.toFixed(2)} USD)`
+      : `$${kwhUsd.toFixed(2)}/kWh USD`,
+  );
 }
 
 function renderBoard() {
@@ -678,6 +694,7 @@ function renderExtraLabs() {
 
 function renderAllViews() {
   renderMiningStrategy();
+  renderAdaptiveMinerStrategyLab();
   updateCurrencyChrome();
   renderBuyerHowto();
   renderBookRank();
@@ -705,6 +722,9 @@ function switchCurrency(nextCurrency) {
   if (state.currency === nextCurrency) return;
   const prevMult = fiatMultiplier();
   state.currency = nextCurrency;
+  try {
+    window.localStorage?.setItem(CURRENCY_STORAGE_KEY, nextCurrency);
+  } catch {}
   const nextMult = fiatMultiplier();
   const ratio = nextMult / prevMult;
 
@@ -724,6 +744,31 @@ function switchCurrency(nextCurrency) {
     if (Number.isFinite(val)) {
       const snapped = Math.max(25, Math.min(2500, Math.round((val * ratio) / 25) * 25));
       amountEl.value = String(snapped);
+    }
+  }
+  const vmBudgetEl = $("hl-vm-budget");
+  if (vmBudgetEl) {
+    const curBudget = Number(vmBudgetEl.value) || vmState.budgetFiat;
+    const min = Number(vmBudgetEl.min) || 25;
+    const max = Number(vmBudgetEl.max) || 1500;
+    const snapped = Math.max(min, Math.min(max, Math.round((curBudget * ratio) / 25) * 25));
+    vmBudgetEl.value = String(snapped);
+    vmState.budgetFiat = snapped;
+  } else {
+    vmState.budgetFiat = Math.max(25, Math.round((vmState.budgetFiat * ratio) / 25) * 25);
+  }
+  if (Array.isArray(vmState.points)) {
+    vmState.points = vmState.points.map((p) => ({
+      ...p,
+      payout: p.payout * ratio,
+      spend: p.spend * ratio,
+    }));
+  }
+  const alertEl = $("hl-pc-alert-target");
+  if (alertEl && alertEl.value !== "") {
+    const val = Number(alertEl.value);
+    if (Number.isFinite(val)) {
+      alertEl.value = (val * ratio).toFixed(2);
     }
   }
   renderAllViews();
@@ -1223,7 +1268,7 @@ function renderAsicsTable() {
         <td class="mono ${netCls}"><strong>${fmtUsdAsFiat(rig.dailyNetUsd, { signed: true })}</strong>/d</td>
         <td class="mono">
           <strong>${escHtml(roiLabel)}</strong>
-          <span class="hl-sub-btc">Break-even $${rig.breakEvenKwhUsd.toFixed(3)}/kWh</span>
+          <span class="hl-sub-btc">Break-even $${usdToFiat(rig.breakEvenKwhUsd).toFixed(3)}/kWh ${state.currency}</span>
         </td>
         <td>
           <button type="button" class="hl-chip ${qty > 0 ? "active" : ""}" data-fleet-add="${escHtml(rig.id)}">
@@ -1274,7 +1319,7 @@ function renderFleetPanel() {
   setText("hl-fleet-capex", fmtUsdAsFiat(totalCapexUsd));
   setText("hl-fleet-units", `${totalUnits} ${totalUnits === 1 ? "rig" : "rigs"} selected`);
   setText("hl-fleet-roi", blendedRoiDays ? `${blendedRoiDays} days` : "—");
-  setText("hl-fleet-breakeven", totalWatts > 0 ? `Break-even $${breakEvenKwh.toFixed(3)}/kWh` : "Add rigs above");
+  setText("hl-fleet-breakeven", totalWatts > 0 ? `Break-even $${usdToFiat(breakEvenKwh).toFixed(3)}/kWh ${state.currency}` : "Add rigs above");
 
   if (!entries.length) {
     listEl.innerHTML = `<p class="tool-note" style="margin:0">Tap <strong>+ My Fleet</strong> on any of the 47 machines above to calculate combined profit, 240V breaker load, and electricity stress tests.</p>`;
@@ -1317,7 +1362,7 @@ function renderFleetPanel() {
       const cy = y(p.netFiat);
       const col = p.netFiat >= 0 ? "#42D9D5" : "#FF5A6E";
       return `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="4" fill="${col}"></circle>
-        <text x="${cx.toFixed(1)}" y="${h - 9}" text-anchor="middle" fill="#8EAFBA" font-size="9.5" font-family="DM Mono, monospace">$${p.rate.toFixed(2)}</text>`;
+        <text x="${cx.toFixed(1)}" y="${h - 9}" text-anchor="middle" fill="#8EAFBA" font-size="9.5" font-family="DM Mono, monospace">$${usdToFiat(p.rate).toFixed(2)}</text>`;
     })
     .join("");
 
@@ -1326,7 +1371,7 @@ function renderFleetPanel() {
     <line x1="${pad}" y1="${zeroY.toFixed(1)}" x2="${w - pad}" y2="${zeroY.toFixed(1)}" stroke="rgba(255,255,255,0.2)" stroke-dasharray="4 4"></line>
     <path d="${d}" fill="none" stroke="#EDC56A" stroke-width="2.5"></path>
     ${bars}
-    <text x="${pad}" y="17" fill="#EDC56A" font-size="11" font-family="DM Sans, sans-serif" font-weight="700">My Fleet Electricity Stress Test · Daily Net (${state.currency}) from $0.04 to $0.20/kWh</text>
+    <text x="${pad}" y="17" fill="#EDC56A" font-size="11" font-family="DM Sans, sans-serif" font-weight="700">My Fleet Electricity Stress Test · Daily Net (${state.currency}) from $${usdToFiat(0.04).toFixed(2)} to $${usdToFiat(0.2).toFixed(2)}/kWh ${state.currency}</text>
     <text x="${w - pad}" y="${(zeroY - 5).toFixed(1)}" text-anchor="end" fill="#8EAFBA" font-size="9.5" font-family="DM Mono, monospace">Break-even ($0)</text>
   `;
 }
@@ -1597,7 +1642,8 @@ function renderPoolCompareResult() {
   const targetInput = $("hl-pc-alert-target");
   const target = targetInput?.value === "" ? NaN : Number(targetInput?.value);
   const winner = freshness === "Recent" && comparable && comparableFx && payload.betterVenue;
-  setText("hl-pc-alert", winner && Number.isFinite(target) && target >= 0 && payload.netDeltaUsdPerDay >= target
+  const netDeltaFiat = payload ? (state.currency === "CAD" ? payload.netDeltaUsdPerDay * (fx?.usdToCad ?? state.usdToCad) : payload.netDeltaUsdPerDay) : NaN;
+  setText("hl-pc-alert", winner && Number.isFinite(target) && target >= 0 && netDeltaFiat >= target
     ? `${winner} leads by ${marketFiat(payload.netDeltaUsdPerDay, fx)}/day. Your threshold was met.` : "");
 
   const chart = $("hl-pc-history");
@@ -1633,7 +1679,7 @@ function renderPoolCompareResult() {
     path.setAttribute("stroke-width", "2");
     chart.append(path);
   }
-  setText("hl-pc-history-status", `${history.length} estimates · ${fmtFiat(min, { showCode: false })} to ${fmtFiat(min + span, { showCode: false })} USD/day · NiceHash (gold), ViaBTC (turquoise)`);
+  setText("hl-pc-history-status", `${history.length} estimates · ${marketFiat(min, fx, { showCode: false })} to ${marketFiat(min + span, fx, { showCode: false })} ${state.currency}/day · NiceHash (gold), ViaBTC (turquoise)`);
 }
 
 async function runPoolCompare() {
@@ -1745,7 +1791,7 @@ function bindV254Features() {
   });
   $("hl-asic-kwh")?.addEventListener("input", () => {
     asicsState.kwhUsd = Number($("hl-asic-kwh").value) || 0.08;
-    setText("hl-asic-kwh-label", `$${asicsState.kwhUsd.toFixed(2)}/kWh USD`);
+    updateCurrencyChrome();
     fetchAsics();
     runPoolCompare();
   });
@@ -1911,61 +1957,62 @@ function bind() {
   bindAdaptiveMinerStrategyLab();
 }
 
+function renderAdaptiveMinerStrategyLab() {
+  const plan = comparePhysicalVsRental({
+    physical: {
+      profileId: "antminer-s21-pro",
+      name: "Antminer S21 Pro (owned)",
+      algorithm: "SHA256",
+      hashrate: 234,
+      hashrateUnit: "TH/s",
+      powerWatts: 3510,
+      grossRevenueUsdPerDay: 18,
+      poolFeePercent: 2,
+    },
+    rental: {
+      label: "NiceHash SHA256 rental",
+      algorithm: "SHA256",
+      units: 1,
+      unitLabel: "PH/s",
+      marketPriceBtcPerUnitDay: 0.000412,
+      poolRevenueBtcPerUnitDay: 0.000445,
+      durationHours: 24,
+      isEasyMining: false,
+    },
+    btcUsd: state.btcUsd,
+  });
+  const rec = $("hl-strategy-rec");
+  const delta = $("hl-strategy-delta");
+  const gate = $("hl-strategy-gate");
+  const prov = $("hl-strategy-prov");
+  const list = $("hl-strategy-list");
+  const disclaimer = $("hl-strategy-disclaimer");
+  if (rec) rec.textContent = plan.recommended?.title || "—";
+  if (delta) delta.textContent = fmtFiat(plan.physicalVsRentalDeltaUsd * fiatMultiplier(), { signed: true });
+  if (gate) gate.textContent = "PURCHASES OFF";
+  if (prov) prov.textContent = plan.recommended?.provenance?.label || "ESTIMATE";
+  if (disclaimer) disclaimer.textContent = plan.disclaimer;
+  if (list) {
+    list.innerHTML = plan.ranked
+      .map(
+        (row, i) => `<li class="hl-opt-item${i === 0 ? " top" : ""}">
+          <div>
+            <div><span class="rank">#${i + 1}</span> <strong class="nh-font">${row.title}</strong></div>
+            <div class="hl-opt-meta">${row.kind} · ${row.provenance?.label || "ESTIMATE"} · ${row.notes}</div>
+          </div>
+          <div class="hl-opt-score">
+            <strong>${fmtFiat(row.dailyNetUsd * fiatMultiplier(), { signed: true })}/d</strong>
+            <span class="hl-opt-meta">edge ${row.edgePct.toFixed(1)}%</span>
+          </div>
+        </li>`
+      )
+      .join("");
+  }
+}
+
 function bindAdaptiveMinerStrategyLab() {
-  const refresh = () => {
-    const plan = comparePhysicalVsRental({
-      physical: {
-        profileId: "antminer-s21-pro",
-        name: "Antminer S21 Pro (owned)",
-        algorithm: "SHA256",
-        hashrate: 234,
-        hashrateUnit: "TH/s",
-        powerWatts: 3510,
-        grossRevenueUsdPerDay: 18,
-        poolFeePercent: 2,
-      },
-      rental: {
-        label: "NiceHash SHA256 rental",
-        algorithm: "SHA256",
-        units: 1,
-        unitLabel: "PH/s",
-        marketPriceBtcPerUnitDay: 0.000412,
-        poolRevenueBtcPerUnitDay: 0.000445,
-        durationHours: 24,
-        isEasyMining: false,
-      },
-      btcUsd: state.btcUsd,
-    });
-    const rec = $("hl-strategy-rec");
-    const delta = $("hl-strategy-delta");
-    const gate = $("hl-strategy-gate");
-    const prov = $("hl-strategy-prov");
-    const list = $("hl-strategy-list");
-    const disclaimer = $("hl-strategy-disclaimer");
-    if (rec) rec.textContent = plan.recommended?.title || "—";
-    if (delta) delta.textContent = fmtFiat(plan.physicalVsRentalDeltaUsd * fiatMultiplier(), { signed: true });
-    if (gate) gate.textContent = "PURCHASES OFF";
-    if (prov) prov.textContent = plan.recommended?.provenance?.label || "ESTIMATE";
-    if (disclaimer) disclaimer.textContent = plan.disclaimer;
-    if (list) {
-      list.innerHTML = plan.ranked
-        .map(
-          (row, i) => `<li class="hl-opt-item${i === 0 ? " top" : ""}">
-            <div>
-              <div><span class="rank">#${i + 1}</span> <strong class="nh-font">${row.title}</strong></div>
-              <div class="hl-opt-meta">${row.kind} · ${row.provenance?.label || "ESTIMATE"} · ${row.notes}</div>
-            </div>
-            <div class="hl-opt-score">
-              <strong>${fmtFiat(row.dailyNetUsd * fiatMultiplier(), { signed: true })}/d</strong>
-              <span class="hl-opt-meta">edge ${row.edgePct.toFixed(1)}%</span>
-            </div>
-          </li>`
-        )
-        .join("");
-    }
-  };
-  $("hl-strategy-refresh")?.addEventListener("click", refresh);
-  refresh();
+  $("hl-strategy-refresh")?.addEventListener("click", renderAdaptiveMinerStrategyLab);
+  renderAdaptiveMinerStrategyLab();
 }
 
 if (document.readyState === "loading") {

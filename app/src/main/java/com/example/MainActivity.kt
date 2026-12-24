@@ -731,7 +731,6 @@ fun LgDigitalAppShell(
 
     val navItems = listOf(
         TopNavItem(MarketsRoute, "HOME", Icons.Filled.Home, Icons.Outlined.Home, "nav_markets"),
-        TopNavItem(TradeRoute, "TRADE", Icons.Filled.CandlestickChart, Icons.Outlined.CandlestickChart, "nav_trade"),
         TopNavItem(
             route = NiceHashRoute,
             label = "MINER",
@@ -740,6 +739,7 @@ fun LgDigitalAppShell(
             testTag = "nav_adaptive_miner",
             customDrawableRes = R.drawable.ic_nicehash_mark_pure
         ),
+        TopNavItem(TradeRoute, "TRADE", Icons.Filled.CandlestickChart, Icons.Outlined.CandlestickChart, "nav_trade"),
         TopNavItem(AdvisorRoute, "AI", Icons.Filled.AutoAwesome, Icons.Outlined.AutoAwesome, "nav_advisor"),
         TopNavItem(LabsRoute, "LABS", Icons.Filled.Analytics, Icons.Outlined.Analytics, "nav_labs"),
         TopNavItem(VaultRoute, "VAULT", Icons.Filled.AccountBalanceWallet, Icons.Outlined.AccountBalanceWallet, "nav_vault")

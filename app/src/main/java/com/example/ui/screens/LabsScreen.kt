@@ -36,6 +36,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -402,11 +403,13 @@ fun LabsScreen(
                                             ).forEach { cur ->
                                                 val sel = minerFiat == cur
                                                 Box(
+                                                    contentAlignment = Alignment.Center,
                                                     modifier = Modifier
+                                                        .minimumInteractiveComponentSize()
                                                         .clip(RoundedCornerShape(999.dp))
                                                         .background(if (sel) LgColors.GoldBright else Color.Transparent)
                                                         .clickable { minerFiat = cur }
-                                                        .padding(horizontal = 9.dp, vertical = 4.dp)
+                                                        .padding(horizontal = 11.dp, vertical = 6.dp)
                                                         .testTag("research_miner_fiat_${cur.code.lowercase()}")
                                                 ) {
                                                     Text(

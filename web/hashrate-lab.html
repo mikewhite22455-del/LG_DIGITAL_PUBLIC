@@ -354,7 +354,7 @@
       .hl-opt-actions { align-items: flex-start; width: 100%; flex-direction: row; justify-content: space-between; }
     }
   </style>
-  <script type="module" src="/hashrate-lab.js?v=20261219-startup-fix"></script>
+  <script type="module" src="/hashrate-lab.js?v=20261223-curr-fix"></script>
   <script type="module" src="/walkthrough-player.js?v=20261215-public2"></script>
   <script type="module" src="/lead-funnel.js?v=20261215-public2"></script>
   <script type="module" src="/analytics.js"></script>
@@ -380,6 +380,10 @@
         <a href="/partners">Partners</a>
       </nav>
       <div class="nav-actions">
+        <div class="hl-currency-toggle" role="group" aria-label="Header CAD or USD switch">
+          <button type="button" class="hl-curr-btn active" data-hl-currency="CAD" aria-pressed="true" style="padding:0.32rem 0.68rem;font-size:0.74rem">CAD</button>
+          <button type="button" class="hl-curr-btn" data-hl-currency="USD" aria-pressed="false" style="padding:0.32rem 0.68rem;font-size:0.74rem">USD</button>
+        </div>
         <button type="button" class="site-menu-button" data-site-menu aria-label="Full Site Menu" aria-haspopup="dialog" aria-expanded="false" aria-controls="drawer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
         <a href="/tools" class="btn btn-outline btn-sm">All tools</a>
       </div>
@@ -462,9 +466,22 @@
         </figure>
       </section>
 
+      <!-- Global CAD / USD Calculator Currency Bar -->
+      <section class="hl-currency-bar" aria-label="Calculator display currency">
+        <div class="hl-currency-toggle" role="group" aria-label="Select CAD or USD">
+          <strong class="nh-font" style="font-size:0.84rem;color:var(--gold-bright);margin-right:0.35rem">CALCULATOR CURRENCY:</strong>
+          <button type="button" id="hl-curr-cad" class="hl-curr-btn active" data-hl-currency="CAD" aria-pressed="true">CAD ($)</button>
+          <button type="button" id="hl-curr-usd" class="hl-curr-btn" data-hl-currency="USD" aria-pressed="false">USD ($)</button>
+        </div>
+        <div class="hl-rate-meta">
+          <span id="hl-btc-fiat-ref">1 BTC ≈ $138,000 CAD ($100,000 USD)</span>
+          <span style="color:var(--ink-dim)">· BTC shown as reference</span>
+        </div>
+      </section>
+
       <section id="hl-strategy-lab" class="panel" aria-labelledby="hl-strategy-title" style="margin-top:1.25rem;border:2px solid var(--teal)">
         <p class="eyebrow" style="color:var(--teal)">01 · ADAPTIVE MINER STRATEGY LAB · ADVISORY ONLY</p>
-        <h2 id="hl-strategy-title" class="nh-font">Physical ASIC vs NiceHash rental</h2>
+        <h2 id="hl-strategy-title" class="nh-font">Physical ASIC vs NiceHash rental (<span data-curr-label>CAD</span>)</h2>
         <p class="legal-meta">Ranks owned hardware (TOU electricity) against marketplace rental estimates. <strong>Estimates only. LG Digital does not place orders.</strong></p>
         <div id="hl-strategy-kpis" class="hl-kpi-row" aria-live="polite">
           <div class="hl-kpi"><small>Recommended</small><strong id="hl-strategy-rec">Loading…</strong></div>
@@ -477,19 +494,6 @@
         <div class="hl-buy-row">
           <a href="https://www.nicehash.com/marketplace" class="hl-nh-btn" target="_blank" rel="noopener noreferrer">Official NiceHash Marketplace →</a>
           <button type="button" class="btn btn-ghost btn-sm" id="hl-strategy-refresh">Refresh Strategy Lab</button>
-        </div>
-      </section>
-
-      <!-- Global CAD / USD Calculator Currency Bar -->
-      <section class="hl-currency-bar" aria-label="Calculator display currency">
-        <div class="hl-currency-toggle" role="group" aria-label="Select CAD or USD">
-          <strong class="nh-font" style="font-size:0.84rem;color:var(--gold-bright);margin-right:0.35rem">CALCULATOR CURRENCY:</strong>
-          <button type="button" id="hl-curr-cad" class="hl-curr-btn active" data-hl-currency="CAD" aria-pressed="true">CAD ($)</button>
-          <button type="button" id="hl-curr-usd" class="hl-curr-btn" data-hl-currency="USD" aria-pressed="false">USD ($)</button>
-        </div>
-        <div class="hl-rate-meta">
-          <span id="hl-btc-fiat-ref">1 BTC ≈ $138,000 CAD ($100,000 USD)</span>
-          <span style="color:var(--ink-dim)">· BTC shown as reference</span>
         </div>
       </section>
 
@@ -671,7 +675,7 @@
             </select>
           </label>
           <label class="tool-field" style="margin:0">
-            <span>Electricity rate: <strong id="hl-asic-kwh-label">$0.08/kWh USD</strong></span>
+            <span>Electricity rate: <strong id="hl-asic-kwh-label">$0.11/kWh CAD ($0.08 USD)</strong></span>
             <input id="hl-asic-kwh" type="range" min="0.03" max="0.22" step="0.01" value="0.08">
           </label>
         </div>

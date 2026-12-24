@@ -1,0 +1,555 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#04080f">
+  <title>LG DIGITAL | Command Center — Mining Insights &amp; Trading Intelligence</title>
+  <meta name="description" content="LG DIGITAL Command Center — Mine smarter. Trade smarter. Free Adaptive Miner &amp; NiceHash Strategy Lab, live CAD/USD markets, interactive Adaptive Agent candlestick &amp; RSI(14) paper simulator, and tools.">
+  <link rel="canonical" href="https://lg-digital.ca/command">
+  <meta property="og:title" content="LG DIGITAL | Command Center">
+  <meta property="og:description" content="Mining Insights • Trading Intelligence — Mine Smarter. Trade Smarter. Free Adaptive Miner Lab, live CAD/USD markets, Paper Mode Sandbox &amp; Google Play app.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://lg-digital.ca/command">
+  <meta property="og:image" content="https://lg-digital.ca/assets/og-share-card.png">
+  <link rel="icon" type="image/png" href="/assets/android/lg_digital_emblem.png">
+  <link rel="stylesheet" href="/command.css?v=20261221-cc2">
+  <script type="module" src="/command.js?v=20261221-cc2"></script>
+  <script type="module" src="/analytics.js"></script>
+</head>
+<body class="cc-body">
+
+  <!-- =======================================================================
+       TOP COMMAND BAR
+  ======================================================================== -->
+  <header class="cc-topbar">
+    <div class="cc-shell cc-topbar-inner">
+      <div class="cc-brand-group">
+        <a href="/command" class="cc-brand" aria-label="LG Digital Command Center Home">
+          <img src="/assets/android/lg_digital_emblem.png" alt="LG Digital emblem" width="44" height="44" class="cc-emblem">
+          <span class="cc-brand-lockup">
+            <span class="cc-brand-name"><span class="cc-cyan">LG</span> <span class="cc-gold">DIGITAL</span></span>
+            <span class="cc-brand-sub">Mining Insights &bull; Trading Intelligence</span>
+          </span>
+        </a>
+        <span class="cc-brand-divider" aria-hidden="true"></span>
+        <span class="cc-brand-mode">COMMAND<br>CENTER</span>
+      </div>
+
+      <nav class="cc-nav" aria-label="Command Center Navigation">
+        <a href="/command" class="cc-nav-item active" aria-current="page">
+          <svg class="cc-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5.5v-6.5h-5V21H4a1 1 0 01-1-1v-9.5z"/>
+          </svg>
+          <span>Home</span>
+        </a>
+
+        <a href="/hashrate-lab" class="cc-nav-item">
+          <svg class="cc-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M14.5 5.5l4 4M5 19l9.5-9.5M12 4c2.8-.2 5.7.9 8 3.2-1.8 1.4-3.7 2.2-5.5 2.3"/>
+          </svg>
+          <span>Mining Lab</span>
+        </a>
+
+        <a href="/trading-desk" class="cc-nav-item">
+          <svg class="cc-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 19h16M6 16v-4m4 4V9m4 7v-5m4 5V6"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 11l4-3 4 2 6-5"/>
+          </svg>
+          <span>Trading Desk</span>
+        </a>
+
+        <a href="/tools#exchange-fee-card" class="cc-nav-item">
+          <svg class="cc-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7 7h11m0 0l-3-3m3 3l-3 3M17 17H6m0 0l3-3m-3 3l3 3"/>
+          </svg>
+          <span>Arbitrage</span>
+        </a>
+
+        <a href="/tools" class="cc-nav-item">
+          <svg class="cc-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+            <rect x="4" y="4" width="6.5" height="6.5" rx="1.2"/>
+            <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.2"/>
+            <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.2"/>
+            <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.2"/>
+          </svg>
+          <span>Tools</span>
+        </a>
+
+        <a href="/videos" class="cc-nav-item">
+          <svg class="cc-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.5c-1.8-1.3-4.6-1.7-7.5-1v13c2.9-.7 5.7-.3 7.5 1m0-13c1.8-1.3 4.6-1.7 7.5-1v13c-2.9-.7-5.7-.3-7.5 1m0-13v13"/>
+          </svg>
+          <span>Guides</span>
+        </a>
+
+        <a href="/concierge" class="cc-nav-item">
+          <svg class="cc-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 13a8 8 0 0116 0v4a2 2 0 01-2 2h-1.5v-6H19M4 13v4a2 2 0 002 2h1.5v-6H5m7 6v1a2 2 0 002 2h1"/>
+          </svg>
+          <span>Support</span>
+        </a>
+      </nav>
+
+      <div class="cc-topbar-actions">
+        <a
+          href="https://play.google.com/store/apps/details?id=com.aistudio.lgdigital.kxrmqp"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="cc-play-pill"
+          title="Get LG Digital on Google Play"
+        >
+          <span class="cc-play-dot" aria-hidden="true"></span>
+          <span>Google Play &#8599;</span>
+        </a>
+        <button type="button" id="ccMenuToggle" class="cc-menu-btn" aria-label="Toggle Command Menu" aria-expanded="false" aria-controls="ccMobileMenu">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path stroke-linecap="round" d="M4 6h16M4 12h16M4 18h16"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Quick Drawer -->
+    <nav id="ccMobileMenu" class="cc-mobile-menu hidden" aria-label="Mobile Command Navigation">
+      <a href="/command" class="cc-mobile-link active">Home (Command Center)</a>
+      <a href="/hashrate-lab" class="cc-mobile-link">Mining Lab &amp; 47 ASICs (Free Utility)</a>
+      <a href="/trading-desk" class="cc-mobile-link">Trading Desk &amp; Adaptive Agent</a>
+      <a href="/tools#exchange-fee-card" class="cc-mobile-link">Arbitrage &amp; Exchange Fees</a>
+      <a href="/tools" class="cc-mobile-link">Tools &amp; CRA Calculators</a>
+      <a href="/videos" class="cc-mobile-link">Video Guides</a>
+      <a href="/concierge" class="cc-mobile-link">Support &amp; 1-on-1 Setup</a>
+      <a href="/miner-store" class="cc-mobile-link">ASIC Miner Store</a>
+      <a href="/" class="cc-mobile-link">Classic Full Website &#8599;</a>
+      <a href="https://play.google.com/store/apps/details?id=com.aistudio.lgdigital.kxrmqp" target="_blank" rel="noopener noreferrer" class="cc-mobile-play">
+        Get LG Digital on Google Play &#8599;
+      </a>
+    </nav>
+  </header>
+
+  <main class="cc-main">
+
+    <!-- =====================================================================
+         CINEMATIC HERO BANNER
+    ====================================================================== -->
+    <section class="cc-hero" aria-labelledby="cc-hero-title">
+      <!-- Layered Atmospheric Backdrop -->
+      <div class="cc-hero-bg" aria-hidden="true">
+        <img src="/assets/brand-art/mining-racks.webp" alt="" class="cc-hero-racks" loading="eager">
+        <div class="cc-hero-grid-overlay"></div>
+        <svg class="cc-hero-chart-art" viewBox="0 0 540 280" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="ccArrowGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.15"/>
+              <stop offset="55%" stop-color="#fbbf24" stop-opacity="0.85"/>
+              <stop offset="100%" stop-color="#fef08a" stop-opacity="1"/>
+            </linearGradient>
+          </defs>
+          <g opacity="0.34">
+            <rect x="255" y="150" width="9" height="42" rx="2" fill="#22e6ff"/>
+            <rect x="275" y="132" width="9" height="58" rx="2" fill="#22e6ff"/>
+            <rect x="295" y="144" width="9" height="36" rx="2" fill="#0ea5e9"/>
+            <rect x="315" y="116" width="9" height="66" rx="2" fill="#22e6ff"/>
+            <rect x="335" y="128" width="9" height="46" rx="2" fill="#0ea5e9"/>
+            <rect x="355" y="96" width="9" height="72" rx="2" fill="#22e6ff"/>
+            <rect x="375" y="82" width="9" height="84" rx="2" fill="#38f8ff"/>
+            <rect x="395" y="92" width="9" height="64" rx="2" fill="#22e6ff"/>
+            <rect x="415" y="64" width="9" height="86" rx="2" fill="#38f8ff"/>
+            <rect x="435" y="48" width="9" height="94" rx="2" fill="#22e6ff"/>
+          </g>
+          <path d="M120 250 C 260 240, 365 182, 468 42" stroke="url(#ccArrowGrad)" stroke-width="5" stroke-linecap="round"/>
+          <path d="M442 48 L473 36 L471 69" stroke="#fef08a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <!-- Glowing Canadian Gold Maple Emblem -->
+        <div class="cc-maple-crest">
+          <svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="ccMapleGold" x1="20" y1="15" x2="100" y2="105" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#fef08a"/>
+                <stop offset="50%" stop-color="#f59e0b"/>
+                <stop offset="100%" stop-color="#b45309"/>
+              </linearGradient>
+            </defs>
+            <path d="M60 12 L68 35 L83 28 L76 47 L99 44 L89 58 L97 64 L74 75 L77 86 L62 82 L63 107 L57 107 L58 82 L43 86 L46 75 L23 64 L31 58 L21 44 L44 47 L37 28 L52 35 Z" fill="url(#ccMapleGold)" stroke="#fef9c3" stroke-width="1.5"/>
+          </svg>
+        </div>
+      </div>
+
+      <div class="cc-shell cc-hero-inner">
+        <!-- Left Glowing LG Coin Pedestal -->
+        <div class="cc-hero-coin-stage">
+          <div class="cc-coin-halo" aria-hidden="true"></div>
+          <img
+            src="/assets/app/img_user_lg_coin.png"
+            alt="LG Digital Gold and Turquoise Coin"
+            width="230"
+            height="230"
+            class="cc-hero-coin"
+            loading="eager"
+          >
+          <div class="cc-coin-pedestal" aria-hidden="true"></div>
+        </div>
+
+        <!-- Right Hero Lockup & Exchange Strip -->
+        <div class="cc-hero-copy">
+          <h1 id="cc-hero-title" class="cc-hero-title">
+            <span class="cc-cyan">LG</span> <span class="cc-gold">DIGITAL</span>
+          </h1>
+
+          <div class="cc-hero-sub-rule">
+            <span class="cc-gold-line" aria-hidden="true"></span>
+            <span class="cc-hero-sub">Mining Insights &bull; Trading Intelligence</span>
+            <span class="cc-gold-line" aria-hidden="true"></span>
+          </div>
+
+          <p class="cc-hero-tagline">
+            Mine Smarter. <span class="cc-gold">Trade Smarter.</span>
+          </p>
+
+          <!-- 3 Gold-Bordered Partner Exchange Buttons -->
+          <div class="cc-exchange-row" aria-label="Supported Exchanges">
+            <a href="https://www.kraken.com/" target="_blank" rel="noopener noreferrer" data-partner-id="kraken" class="cc-ex-btn">
+              <span class="cc-ex-logo cc-ex-kraken" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18">
+                  <path d="M12 3C7.2 3 4 6.5 4 11.4V19a1.4 1.4 0 002.8 0v-4.2a1.1 1.1 0 012.2 0V19a1.4 1.4 0 002.8 0v-4.2a1.1 1.1 0 012.2 0V19a1.4 1.4 0 002.8 0v-4.2a1.1 1.1 0 012.2 0V19a1.4 1.4 0 002.8 0v-7.6C21.8 6.5 18.6 3 12 3z"/>
+                </svg>
+              </span>
+              <span class="cc-ex-text">kraken <span class="cc-pro-badge">PRO</span></span>
+              <span class="cc-ex-ext" aria-hidden="true">&#8599;</span>
+            </a>
+
+            <a href="https://www.coinbase.com/advanced-trade" target="_blank" rel="noopener noreferrer" data-partner-id="coinbase" class="cc-ex-btn">
+              <span class="cc-ex-logo cc-ex-coinbase" aria-hidden="true">C</span>
+              <span class="cc-ex-text">coinbase <span class="cc-ex-muted">Advanced</span></span>
+              <span class="cc-ex-ext" aria-hidden="true">&#8599;</span>
+            </a>
+
+            <a href="https://ndax.io/" target="_blank" rel="noopener noreferrer" data-partner-id="ndax" class="cc-ex-btn">
+              <span class="cc-ex-logo cc-ex-ndax" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16">
+                  <path d="M5 4l9 8-9 8v-5l4-3-4-3V4zm7 0l9 8-9 8v-5l4-3-4-3V4z"/>
+                </svg>
+              </span>
+              <span class="cc-ex-text">NDAX <span class="cc-red-maple" aria-hidden="true">&#127809;</span></span>
+              <span class="cc-ex-ext" aria-hidden="true">&#8599;</span>
+            </a>
+          </div>
+
+          <div class="cc-hero-app-bar">
+            <a href="/hashrate-lab" class="cc-hero-play-link">
+              <span class="cc-live-dot" aria-hidden="true"></span>
+              <span><strong>FREE WEB UTILITY</strong> &middot; Open Adaptive Miner Lab &rarr;</span>
+            </a>
+            <a
+              href="https://play.google.com/store/apps/details?id=com.aistudio.lgdigital.kxrmqp"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="cc-hero-classic-link"
+            >
+              Google Play v2.5.24 &#8599;
+            </a>
+            <a href="/" class="cc-hero-classic-link">Classic Full Site &#8599;</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         4 GOLD-FRAMED PILLAR NAVIGATION CARDS
+    ====================================================================== -->
+    <section class="cc-shell cc-pillars-section" aria-label="Command Center Workspaces">
+      <div class="cc-pillars-grid">
+        <a href="/hashrate-lab" class="cc-pillar-card">
+          <div class="cc-pillar-art" aria-hidden="true">
+            <svg viewBox="0 0 64 56" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <polygon points="8,48 22,28 36,34 48,26 58,48" fill="#0e4a5c" stroke="#22e6ff" stroke-width="1.5"/>
+              <polygon points="18,48 28,33 42,48" fill="#164e63"/>
+              <path d="M18 46 L42 14" stroke="#f59e0b" stroke-width="4.5" stroke-linecap="round"/>
+              <path d="M24 12 C 35 7, 48 11, 55 23 C 47 20, 38 18, 29 19 Z" fill="#fbbf24" stroke="#fef08a" stroke-width="1.4"/>
+            </svg>
+          </div>
+          <div class="cc-pillar-copy">
+            <h2>MINING <span class="cc-cyan">LAB</span></h2>
+            <p>Real ASIC, Bitaxe &amp; NiceHash kWh profitability and pool math.</p>
+          </div>
+          <span class="cc-pillar-chevron" aria-hidden="true">&#8250;</span>
+        </a>
+
+        <a href="/tools" class="cc-pillar-card">
+          <div class="cc-pillar-art" aria-hidden="true">
+            <svg viewBox="0 0 64 56" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="32" cy="36" r="10" stroke="#f59e0b" stroke-width="3" stroke-dasharray="4 3"/>
+              <path d="M16 14 L48 46" stroke="#22e6ff" stroke-width="5.5" stroke-linecap="round"/>
+              <path d="M48 14 L16 46" stroke="#fbbf24" stroke-width="4.5" stroke-linecap="round"/>
+              <circle cx="15" cy="13" r="6" fill="#0891b2" stroke="#67e8f9" stroke-width="2"/>
+              <circle cx="49" cy="13" r="5" fill="#d97706" stroke="#fef08a" stroke-width="2"/>
+            </svg>
+          </div>
+          <div class="cc-pillar-copy">
+            <h2>TOOLS</h2>
+            <p>Calculators, ROI, electricity costs, CRA tax and fee utilities.</p>
+          </div>
+          <span class="cc-pillar-chevron" aria-hidden="true">&#8250;</span>
+        </a>
+
+        <a href="/trading-desk" class="cc-pillar-card">
+          <div class="cc-pillar-art" aria-hidden="true">
+            <svg viewBox="0 0 64 56" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <line x1="12" y1="12" x2="12" y2="48" stroke="#22e6ff" stroke-width="2.2" stroke-linecap="round"/>
+              <rect x="8.5" y="24" width="7" height="16" rx="1.5" fill="#22e6ff"/>
+              <line x1="25" y1="8" x2="25" y2="46" stroke="#fbbf24" stroke-width="2.2" stroke-linecap="round"/>
+              <rect x="21.5" y="16" width="7" height="18" rx="1.5" fill="#fbbf24"/>
+              <line x1="38" y1="14" x2="38" y2="50" stroke="#22e6ff" stroke-width="2.2" stroke-linecap="round"/>
+              <rect x="34.5" y="20" width="7" height="15" rx="1.5" fill="#06b6d4"/>
+              <line x1="51" y1="6" x2="51" y2="44" stroke="#fbbf24" stroke-width="2.2" stroke-linecap="round"/>
+              <rect x="47.5" y="12" width="7" height="20" rx="1.5" fill="#f59e0b"/>
+            </svg>
+          </div>
+          <div class="cc-pillar-copy">
+            <h2>TRADING <span class="cc-gold">DESK</span></h2>
+            <p>Paper Mode sandbox, live markets, signals and portfolio tools.</p>
+          </div>
+          <span class="cc-pillar-chevron" aria-hidden="true">&#8250;</span>
+        </a>
+
+        <a href="/features" class="cc-pillar-card">
+          <div class="cc-pillar-art" aria-hidden="true">
+            <svg viewBox="0 0 64 56" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect x="8" y="34" width="8" height="14" rx="1.5" fill="#0891b2"/>
+              <rect x="20" y="27" width="8" height="21" rx="1.5" fill="#06b6d4"/>
+              <rect x="32" y="20" width="8" height="28" rx="1.5" fill="#22e6ff"/>
+              <rect x="44" y="12" width="8" height="36" rx="1.5" fill="#67e8f9"/>
+              <path d="M8 38 C 22 33, 36 23, 54 7" stroke="#fbbf24" stroke-width="3.2" stroke-linecap="round"/>
+              <path d="M44 7 H55 V18" stroke="#fef08a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="cc-pillar-copy">
+            <h2>ANALYSIS</h2>
+            <p>Market trends, price action, data and opportunity alerts.</p>
+          </div>
+          <span class="cc-pillar-chevron" aria-hidden="true">&#8250;</span>
+        </a>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         BOTTOM INTERACTIVE COMMAND DECK (SANDBOX + LIVE MARKET OVERVIEW)
+    ====================================================================== -->
+    <section class="cc-shell cc-deck-section" aria-label="Interactive Simulator and Live Markets">
+      <div class="cc-deck-grid">
+
+        <!-- LEFT PANEL: ADAPTIVE AGENT SANDBOX -->
+        <article class="cc-panel cc-sandbox-panel" id="adaptive-sandbox">
+          <div class="cc-panel-head">
+            <div class="cc-sandbox-identity">
+              <img
+                src="/assets/brand-art/command-portrait.webp"
+                alt="LG Digital Adaptive Agent AI Avatar"
+                width="54"
+                height="54"
+                class="cc-bot-avatar"
+              >
+              <div>
+                <div class="cc-panel-title-row">
+                  <h2>Adaptive Agent Sandbox</h2>
+                  <span id="simStatusPill" class="cc-live-sim-pill">
+                    <span class="cc-live-dot" aria-hidden="true"></span>
+                    <span id="simStatusText">LIVE SIM</span>
+                  </span>
+                </div>
+                <p class="cc-panel-sub">Interactive candlestick &amp; RSI(14) guard simulator</p>
+              </div>
+            </div>
+
+            <a href="/trading-desk" class="cc-popout-btn" title="Open Full Paper Trading Desk" aria-label="Open Full Paper Trading Desk">
+              &#8599;
+            </a>
+          </div>
+
+          <div class="cc-sandbox-body">
+            <!-- Left Controls Stack -->
+            <div class="cc-controls-col">
+              <div class="cc-field">
+                <label for="simExchangeSelect">Exchange (Sim)</label>
+                <select id="simExchangeSelect" class="cc-select">
+                  <option value="ndax" selected>NDAX (CAD)</option>
+                  <option value="kraken">Kraken Pro (CAD)</option>
+                  <option value="coinbase">Coinbase Adv (USD)</option>
+                </select>
+              </div>
+
+              <div class="cc-field">
+                <label for="simPairSelect">Pair</label>
+                <select id="simPairSelect" class="cc-select">
+                  <option value="BTC" selected>BTC/CAD</option>
+                  <option value="ETH">ETH/CAD</option>
+                  <option value="ZEC">ZEC/CAD</option>
+                  <option value="SOL">SOL/CAD</option>
+                  <option value="KAS">KAS/CAD</option>
+                </select>
+              </div>
+
+              <div class="cc-field">
+                <label for="simTimeframeSelect">Timeframe</label>
+                <select id="simTimeframeSelect" class="cc-select">
+                  <option value="15m" selected>15 min</option>
+                  <option value="1h">1 hour</option>
+                  <option value="4h">4 hour</option>
+                  <option value="1d">1 day</option>
+                </select>
+              </div>
+
+              <button type="button" id="runSimBtn" class="cc-run-btn" aria-pressed="false">
+                <span class="cc-run-icon" id="runSimIcon" aria-hidden="true">&#9654;</span>
+                <span id="runSimLabel">Run Simulation</span>
+              </button>
+
+              <div class="cc-sim-readout" id="simReadout" aria-live="polite">
+                Guard: <strong>RSI Neutral</strong> &middot; Paper Equity <span id="simEquityVal">$25,000 CAD</span>
+              </div>
+            </div>
+
+            <!-- Right Interactive Candlestick + RSI(14) Chart -->
+            <div class="cc-chart-box">
+              <div class="cc-chart-bar">
+                <div class="cc-chart-quote">
+                  <span id="chartPairLabel" class="cc-chart-pair">BTC/CAD (Sim)</span>
+                  <strong id="chartPriceVal" class="cc-chart-price">168,432.50</strong>
+                  <span id="chartChangeVal" class="cc-chart-change pos">+2.41%</span>
+                </div>
+                <div class="cc-chart-tools">
+                  <button type="button" id="toggleChartModeBtn" class="cc-tool-icon" title="Toggle Candlestick / Line Overlay" aria-label="Toggle chart style">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                      <path d="M6 4v16M6 8h3v6H6zM14 4v16M14 10h3v6h-3z"/>
+                    </svg>
+                  </button>
+                  <a href="/trading-desk" class="cc-tool-icon" title="Expand in Full Trading Desk" aria-label="Expand in Full Trading Desk">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>
+                    </svg>
+                  </a>
+                  <button type="button" id="resetSimBtn" class="cc-tool-icon" title="Reset Simulation Series" aria-label="Reset Simulation">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v6h6M20 20v-6h-6M5.5 14A7.5 7.5 0 0019 15.5M18.5 10A7.5 7.5 0 005 8.5"/>
+                    </svg>
+                  </button>
+                </div>
+              </div>
+
+              <div class="cc-candle-wrap">
+                <canvas id="sandboxCanvas" aria-label="Interactive candlestick and moving average simulator chart"></canvas>
+              </div>
+
+              <div class="cc-rsi-strip">
+                <div class="cc-rsi-head">
+                  <span>RSI (14)</span>
+                  <strong id="rsiValue" class="cc-rsi-num">62.4</strong>
+                  <span id="rsiGuardTag" class="cc-rsi-tag ok">GUARD OK</span>
+                </div>
+                <div class="cc-rsi-canvas-wrap">
+                  <canvas id="rsiCanvas" aria-label="RSI 14 momentum indicator chart"></canvas>
+                </div>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- RIGHT PANEL: LIVE MARKET OVERVIEW -->
+        <article class="cc-panel cc-markets-panel" id="live-market-overview">
+          <div class="cc-panel-head">
+            <div class="cc-markets-title-group">
+              <svg class="cc-markets-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 19h16M6 16v-3m4 3v-6m4 6v-4m4 4V8"/>
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 10l4-3 4 2 6-5"/>
+              </svg>
+              <h2>Live Market Overview</h2>
+            </div>
+
+            <div class="cc-markets-meta">
+              <button type="button" id="currencyToggleBtn" class="cc-curr-toggle" title="Switch CAD / USD">CAD</button>
+              <span class="cc-live-data-badge">
+                <span class="cc-live-dot" aria-hidden="true"></span>
+                <span id="liveFeedStatus">Live Data</span>
+              </span>
+            </div>
+          </div>
+
+          <div class="cc-coin-grid" role="list" aria-label="Live cryptocurrency overview">
+            <!-- BTC Card -->
+            <button type="button" class="cc-coin-card active" data-coin-card="BTC" role="listitem">
+              <div class="cc-coin-top">
+                <img src="/assets/coins/coin_btc.png" alt="Bitcoin" width="32" height="32" class="cc-coin-icon">
+                <span class="cc-coin-pair" data-coin-pair="BTC">BTC / CAD</span>
+              </div>
+              <div class="cc-coin-price" id="price-BTC">$168,432.50</div>
+              <div class="cc-coin-change pos" id="change-BTC">+2.41% &#9650;</div>
+              <div class="cc-spark-wrap">
+                <canvas id="spark-BTC" aria-hidden="true"></canvas>
+              </div>
+            </button>
+
+            <!-- ETH Card -->
+            <button type="button" class="cc-coin-card" data-coin-card="ETH" role="listitem">
+              <div class="cc-coin-top">
+                <img src="/assets/coins/coin_eth.png" alt="Ethereum" width="32" height="32" class="cc-coin-icon">
+                <span class="cc-coin-pair" data-coin-pair="ETH">ETH / CAD</span>
+              </div>
+              <div class="cc-coin-price" id="price-ETH">$5,812.34</div>
+              <div class="cc-coin-change pos" id="change-ETH">+3.18% &#9650;</div>
+              <div class="cc-spark-wrap">
+                <canvas id="spark-ETH" aria-hidden="true"></canvas>
+              </div>
+            </button>
+
+            <!-- ZEC Card -->
+            <button type="button" class="cc-coin-card" data-coin-card="ZEC" role="listitem">
+              <div class="cc-coin-top">
+                <img src="/assets/coins/coin_zec.png" alt="Zcash" width="32" height="32" class="cc-coin-icon">
+                <span class="cc-coin-pair" data-coin-pair="ZEC">ZEC / CAD</span>
+              </div>
+              <div class="cc-coin-price" id="price-ZEC">$112.87</div>
+              <div class="cc-coin-change pos" id="change-ZEC">+1.96% &#9650;</div>
+              <div class="cc-spark-wrap">
+                <canvas id="spark-ZEC" aria-hidden="true"></canvas>
+              </div>
+            </button>
+          </div>
+
+          <div class="cc-markets-foot">
+            <span>Tap any coin to load into the Adaptive Agent Sandbox</span>
+            <a href="/trading-desk" class="cc-inline-link">All Live Markets &#8599;</a>
+          </div>
+        </article>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- =======================================================================
+       COMPACT ECOSYSTEM & PLAY STORE FOOTER
+  ======================================================================== -->
+  <footer class="cc-footer">
+    <div class="cc-shell cc-footer-inner">
+      <div class="cc-footer-links">
+        <a href="https://play.google.com/store/apps/details?id=com.aistudio.lgdigital.kxrmqp" target="_blank" rel="noopener noreferrer" class="cc-footer-gold">Get on Google Play &#8599;</a>
+        <a href="/download">Android App</a>
+        <a href="/miner-store">ASIC Store</a>
+        <a href="/memberships">Memberships</a>
+        <a href="/partners">Partners</a>
+        <a href="/enterprise">Enterprise</a>
+        <a href="/">Full Website</a>
+        <a href="/privacy">Privacy</a>
+        <a href="/terms">Terms</a>
+      </div>
+      <p class="cc-footer-note">
+        &copy; LG Digital (Operated by Seal It Inc., Canada) &middot; Android v2.5.24 Live on Google Play &middot; Non-custodial research &amp; paper simulation software; not financial advice.
+      </p>
+    </div>
+  </footer>
+
+  <!-- Toast Stack -->
+  <div id="ccToastWrap" class="cc-toast-wrap" aria-live="polite"></div>
+
+</body>
+</html>

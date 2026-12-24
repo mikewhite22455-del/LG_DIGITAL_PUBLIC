@@ -93,6 +93,36 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["userId", "name", "symbolsCsv", "pinnedToWidget", "createdAt", "updatedAt"]
+    },
+    "ComplimentaryMembership": {
+      "title": "ComplimentaryMembership",
+      "description": "Server-written complimentary Pro or Elite grant readable only by the verified owner while unexpired.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "tier": { "type": "string", "enum": ["pro", "elite"] },
+        "expiresAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "tier", "expiresAt"]
+    },
+    "StripeMembershipEntitlement": {
+      "title": "StripeMembershipEntitlement",
+      "description": "Server-written Stripe web/desktop subscription entitlement readable only by the verified owner while active or trialing and unexpired.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "tier": { "type": "string", "enum": ["pro", "elite"] },
+        "status": {
+          "type": "string",
+          "enum": ["active", "trialing", "past_due", "canceled", "unpaid", "incomplete", "incomplete_expired", "paused"]
+        },
+        "currentPeriodEnd": { "type": "string", "format": "date-time" },
+        "cancelAtPeriodEnd": { "type": "boolean" },
+        "source": { "type": "string", "enum": ["stripe"] },
+        "lastEventCreated": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "tier", "status", "currentPeriodEnd", "source", "updatedAt"]
     }
   },
   "firestore": {
@@ -115,6 +145,14 @@
     "/users/{userId}/watchlists/{watchlistId}": {
       "schema": { "$ref": "#/entities/SyncedWatchlist" },
       "description": "Synced custom Kraken coin watchlists owned by userId."
+    },
+    "/complimentaryMemberships/{userId}": {
+      "schema": { "$ref": "#/entities/ComplimentaryMembership" },
+      "description": "IAM-written complimentary membership grant readable only by verified owner while active."
+    },
+    "/stripeMemberships/{userId}": {
+      "schema": { "$ref": "#/entities/StripeMembershipEntitlement" },
+      "description": "Stripe webhook-written web/desktop membership entitlement readable only by verified owner while active."
     }
   }
 }

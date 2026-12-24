@@ -49,7 +49,7 @@ internal fun CommandCenterHome(onNavigate: (String) -> Unit) {
         modifier = Modifier.fillMaxSize(),
         factory = { ctx ->
             WebView(ctx).apply {
-                setBackgroundColor(Color.rgb(2, 10, 13))
+                setBackgroundColor(Color.TRANSPARENT)
                 settings.allowFileAccess = false
                 settings.allowContentAccess = false
                 settings.domStorageEnabled = false

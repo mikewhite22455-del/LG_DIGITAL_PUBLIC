@@ -287,3 +287,105 @@ test("owner can CRUD price, pct, RSI alerts, strategies, and custom watchlists w
   await assertSucceeds(rsiAlertRef.delete());
   await assertSucceeds(stratRef.delete());
 });
+
+test("stripeMemberships allows verified owner to read active entitlement only; denies client writes, list, expired/canceled, and cross-user access", async () => {
+  const futureEnd = new Date(Date.now() + 86400 * 30 * 1000);
+  const expiredEnd = new Date(Date.now() - 60_000);
+  const now = pastDate(1000);
+
+  await testEnv.withSecurityRulesDisabled(async ctx => {
+    const adminDb = ctx.firestore({ databaseId: DATABASE_ID });
+    await adminDb.collection("stripeMemberships").doc("alice").set({
+      uid: "alice",
+      tier: "elite",
+      status: "active",
+      currentPeriodEnd: futureEnd,
+      cancelAtPeriodEnd: false,
+      source: "stripe",
+      lastEventCreated: 1766300000,
+      updatedAt: now,
+    });
+    await adminDb.collection("stripeMemberships").doc("carol").set({
+      uid: "carol",
+      tier: "pro",
+      status: "canceled",
+      currentPeriodEnd: futureEnd,
+      cancelAtPeriodEnd: true,
+      source: "stripe",
+      lastEventCreated: 1766300000,
+      updatedAt: now,
+    });
+    await adminDb.collection("stripeMemberships").doc("dave").set({
+      uid: "dave",
+      tier: "pro",
+      status: "active",
+      currentPeriodEnd: expiredEnd,
+      cancelAtPeriodEnd: false,
+      source: "stripe",
+      lastEventCreated: 1766300000,
+      updatedAt: now,
+    });
+    await adminDb.collection("stripeCustomers").doc("alice").set({
+      uid: "alice",
+      stripeCustomerId: "cus_secret_123",
+      updatedAt: now,
+    });
+    await adminDb.collection("stripeEvents").doc("evt_secret_123").set({
+      uid: "alice",
+      eventCreated: 1766300000,
+      processedAt: now,
+    });
+  });
+
+  const aliceVerifiedDb = testEnv
+    .authenticatedContext("alice", { email_verified: true })
+    .firestore({ databaseId: DATABASE_ID });
+  const aliceUnverifiedDb = testEnv
+    .authenticatedContext("alice", { email_verified: false })
+    .firestore({ databaseId: DATABASE_ID });
+  const bobVerifiedDb = testEnv
+    .authenticatedContext("bob", { email_verified: true })
+    .firestore({ databaseId: DATABASE_ID });
+  const carolVerifiedDb = testEnv
+    .authenticatedContext("carol", { email_verified: true })
+    .firestore({ databaseId: DATABASE_ID });
+  const daveVerifiedDb = testEnv
+    .authenticatedContext("dave", { email_verified: true })
+    .firestore({ databaseId: DATABASE_ID });
+
+  // Verified owner can read active, unexpired Stripe entitlement
+  const snap = await assertSucceeds(aliceVerifiedDb.collection("stripeMemberships").doc("alice").get());
+  assert.equal(snap.data().tier, "elite");
+
+  // Unverified email, cross-user, list, canceled, and expired must fail
+  await assertFails(aliceUnverifiedDb.collection("stripeMemberships").doc("alice").get());
+  await assertFails(bobVerifiedDb.collection("stripeMemberships").doc("alice").get());
+  await assertFails(aliceVerifiedDb.collection("stripeMemberships").get());
+  await assertFails(carolVerifiedDb.collection("stripeMemberships").doc("carol").get());
+  await assertFails(daveVerifiedDb.collection("stripeMemberships").doc("dave").get());
+
+  // Clients can never forge/create/update stripeMemberships
+  await assertFails(
+    bobVerifiedDb.collection("stripeMemberships").doc("bob").set({
+      uid: "bob",
+      tier: "elite",
+      status: "active",
+      currentPeriodEnd: futureEnd,
+      source: "stripe",
+      updatedAt: now,
+    })
+  );
+  await assertFails(
+    aliceVerifiedDb.collection("stripeMemberships").doc("alice").update({ tier: "pro" })
+  );
+
+  // Server-only collections are completely unreadable/unwritable by clients
+  await assertFails(aliceVerifiedDb.collection("stripeCustomers").doc("alice").get());
+  await assertFails(aliceVerifiedDb.collection("stripeCustomers").doc("alice").set({ uid: "alice", stripeCustomerId: "cus_fake" }));
+  await assertFails(aliceVerifiedDb.collection("stripeEvents").doc("evt_secret_123").get());
+
+  // Owner delete allowed for account deletion cleanup; cross-user delete denied
+  await assertFails(bobVerifiedDb.collection("stripeMemberships").doc("alice").delete());
+  await assertSucceeds(aliceVerifiedDb.collection("stripeMemberships").doc("alice").delete());
+});
+
