@@ -1,5 +1,6 @@
 package com.example.core
 
+import android.app.KeyguardManager
 import android.content.Context
 import android.content.Intent
 import android.os.Build
@@ -80,6 +81,18 @@ object BiometricAuthManager {
             }
         }.getOrDefault(BiometricCapability.NO_HARDWARE)
     }
+
+    // Never treat a temporarily unavailable or unknown credential check as authorization.
+    fun canContinueWithoutDeviceLock(context: Context): Boolean {
+        val deviceSecure = runCatching {
+            context.getSystemService(KeyguardManager::class.java)?.isDeviceSecure
+        }.getOrNull()
+        return canContinueWithoutDeviceLock(checkCapability(context), deviceSecure)
+    }
+
+    internal fun canContinueWithoutDeviceLock(capability: BiometricCapability, deviceSecure: Boolean?): Boolean =
+        deviceSecure == false && (capability == BiometricCapability.NOT_ENROLLED ||
+            capability == BiometricCapability.NO_HARDWARE)
 
     fun hasStrongBiometricsEnrolled(context: Context): Boolean {
         return runCatching {

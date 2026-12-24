@@ -3,6 +3,8 @@ package com.example
 import android.graphics.Color as AndroidColor
 import android.os.Bundle
 import androidx.activity.SystemBarStyle
+import android.view.WindowManager
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.fragment.app.FragmentActivity
@@ -257,12 +259,37 @@ fun LgDigitalAppShell(
     }
     var isDashboardUnlocked by remember { mutableStateOf(!biometricLockEnabled) }
     var isBiometricPromptActive by remember { mutableStateOf(false) }
+    var showExchangeConfig by remember { mutableStateOf(false) }
+    var exchangeConfigUnlocked by remember { mutableStateOf(false) }
+    var exchangeAuthGeneration by remember { mutableLongStateOf(0L) }
+
+    fun closeExchangeConfig() {
+        exchangeAuthGeneration++
+        exchangeConfigUnlocked = false
+        showExchangeConfig = false
+    }
+
+    BackHandler(enabled = showExchangeConfig) { closeExchangeConfig() }
+
+    // Hide saved API credentials from screenshots and recent-task previews.
+    DisposableEffect(showExchangeConfig, activity) {
+        val window = activity?.window
+        val hadSecureFlag = ((window?.attributes?.flags ?: 0) and WindowManager.LayoutParams.FLAG_SECURE) != 0
+        if (showExchangeConfig) window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        onDispose {
+            if (showExchangeConfig && !hadSecureFlag) window?.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        }
+    }
     var lastBackgroundedAtMs by remember { mutableLongStateOf(0L) }
 
     DisposableEffect(lifecycleOwner, biometricLockEnabled, autoLockOnBackground) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_STOP -> {
+                    if (!isBiometricPromptActive && showExchangeConfig) {
+                        exchangeAuthGeneration++
+                        exchangeConfigUnlocked = false
+                    }
                     if (!isBiometricPromptActive && biometricLockEnabled && autoLockOnBackground) {
                         lastBackgroundedAtMs = System.currentTimeMillis()
                     }
@@ -320,6 +347,7 @@ fun LgDigitalAppShell(
     var membershipProfile by remember { mutableStateOf(MembershipBillingPrefs.load(context)) }
     val reviewSession = isPasswordSession(firebaseUser)
     LaunchedEffect(firebaseUser?.uid) {
+        closeExchangeConfig()
         val user = firebaseUser
         if (user != null && isPasswordSession(user)) {
             val allowed = try {
@@ -404,7 +432,6 @@ fun LgDigitalAppShell(
     var showWelcomeOverlay by remember { mutableStateOf(false) }
     var showMembershipScreen by remember { mutableStateOf(false) }
     var showPriceSummaryDashboard by remember { mutableStateOf(false) }
-    var showExchangeConfig by remember { mutableStateOf(false) }
     var showSecureSettings by remember { mutableStateOf(false) }
 
     val marketsState by viewModel.marketsState.collectAsStateWithLifecycle()
@@ -500,12 +527,8 @@ fun LgDigitalAppShell(
     // Skip the vault gate when biometrics are not enrolled/ready so it cannot appear
     // as a second "wrong" welcome screen after Classic Welcome.
     if (biometricLockEnabled && !isDashboardUnlocked) {
-        val biometricReady = remember(activity, biometricLockEnabled) {
-            activity != null &&
-                BiometricAuthManager.checkCapability(context) == BiometricCapability.READY &&
-                BiometricAuthManager.hasStrongBiometricsEnrolled(context)
-        }
-        if (!biometricReady) {
+        // A PIN-only device still needs authentication; sensor errors must not unlock it.
+        if (BiometricAuthManager.canContinueWithoutDeviceLock(context)) {
             LaunchedEffect(Unit) {
                 isDashboardUnlocked = true
                 viewModel.logSecurityEvent(
@@ -573,6 +596,22 @@ fun LgDigitalAppShell(
     }
 
     if (showExchangeConfig) {
+        if (!exchangeConfigUnlocked) {
+            val requestGeneration = exchangeAuthGeneration
+            BiometricLockScreen(
+                activity = activity,
+                requireDeviceAuth = true,
+                onUnlocked = { usedFallbackWithoutLock ->
+                    if (!usedFallbackWithoutLock && showExchangeConfig &&
+                        requestGeneration == exchangeAuthGeneration) {
+                        exchangeConfigUnlocked = true
+                    }
+                },
+                onPromptActiveChange = { isBiometricPromptActive = it },
+                onClose = { closeExchangeConfig() }
+            )
+            return
+        }
         ExchangeConfigurationScreen(
             credentials = exchangeConfigState.credentials,
             testingExchangeId = exchangeConfigState.testingExchangeId,
@@ -597,7 +636,7 @@ fun LgDigitalAppShell(
             onToggleAutoVerify = viewModel::setAutoVerifyExchanges,
             onClearExchange = viewModel::clearExchangeCredentials,
             onClearAll = viewModel::clearAllExchangeCredentials,
-            onClose = { showExchangeConfig = false }
+            onClose = { closeExchangeConfig() }
         )
         return
     }

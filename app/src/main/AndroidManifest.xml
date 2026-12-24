@@ -49,7 +49,7 @@
 
         <receiver
             android:name=".widget.LgPortfolioWidgetProvider"
-            android:exported="true"
+            android:exported="false"
             android:label="@string/widget_portfolio_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
@@ -62,7 +62,7 @@
 
         <receiver
             android:name=".widget.LgTickerWatchWidgetProvider"
-            android:exported="true"
+            android:exported="false"
             android:label="@string/widget_ticker_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />

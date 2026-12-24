@@ -66,7 +66,9 @@ import com.example.ui.theme.LgColors
 fun BiometricLockScreen(
     activity: FragmentActivity?,
     onUnlocked: (usedFallbackWithoutLock: Boolean) -> Unit,
-    onPromptActiveChange: (Boolean) -> Unit
+    onPromptActiveChange: (Boolean) -> Unit,
+    requireDeviceAuth: Boolean = false,
+    onClose: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -94,8 +96,9 @@ fun BiometricLockScreen(
         onPromptActiveChange(true)
         BiometricAuthManager.authenticate(
             activity = activity,
-            title = "Unlock Trading Dashboard",
-            subtitle = "Use Fingerprint, Face Unlock, or Device Lock to enter LG Digital",
+            title = if (requireDeviceAuth) "Unlock Exchange Credentials" else "Unlock Trading Dashboard",
+            subtitle = "Use supported biometrics or device PIN",
+            confirmationRequired = requireDeviceAuth,
             onSuccess = {
                 onPromptActiveChange(false)
                 onUnlocked(false)
@@ -180,14 +183,18 @@ fun BiometricLockScreen(
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Text(
-                            text = "LG Digital Vault Locked",
+                            text = if (requireDeviceAuth) "Exchange Credentials Locked" else "LG Digital Vault Locked",
                             color = MaterialTheme.colorScheme.onSurface,
                             fontWeight = FontWeight.Bold,
                             textAlign = TextAlign.Center,
                             style = MaterialTheme.typography.headlineSmall
                         )
                         Text(
-                            text = "Authenticate with Fingerprint, Face Unlock, or Device PIN to access your trading dashboard, strategies, and vault.",
+                            text = if (requireDeviceAuth) {
+                                "Verify using your registered biometrics or device PIN before viewing or editing exchange credentials. Free tools remain available without a device lock."
+                            } else {
+                                "Authenticate with supported biometrics or Device PIN to access your trading dashboard, strategies, and vault."
+                            },
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center,
                             style = MaterialTheme.typography.bodyMedium
@@ -249,7 +256,7 @@ fun BiometricLockScreen(
                             .heightIn(min = 52.dp)
                             .testTag("biometric_unlock_button")
                     )
-                    if (capability == BiometricCapability.NOT_ENROLLED) {
+                    if (capability == BiometricCapability.NOT_ENROLLED || capability == BiometricCapability.NO_HARDWARE) {
                         FilledTonalButton(
                             onClick = { BiometricAuthManager.openBiometricEnrollment(context) },
                             modifier = Modifier
@@ -262,10 +269,10 @@ fun BiometricLockScreen(
                                 contentDescription = null,
                                 modifier = Modifier.padding(end = 8.dp).size(18.dp)
                             )
-                            Text("Set Up Fingerprint / Face Unlock")
+                            Text("Set Up Device PIN / Biometrics")
                         }
                     }
-                    if (capability == BiometricCapability.NOT_ENROLLED || capability == BiometricCapability.NO_HARDWARE) {
+                    if (!requireDeviceAuth && BiometricAuthManager.canContinueWithoutDeviceLock(context)) {
                         OutlinedButton(
                             onClick = { onUnlocked(true) },
                             modifier = Modifier
@@ -279,6 +286,11 @@ fun BiometricLockScreen(
                                 modifier = Modifier.padding(end = 8.dp).size(18.dp)
                             )
                             Text("Continue (No Device Lock Configured)")
+                        }
+                    }
+                    onClose?.let { close ->
+                        OutlinedButton(onClick = close, modifier = Modifier.fillMaxWidth()) {
+                            Text("Back")
                         }
                     }
                     Spacer(modifier = Modifier.height(2.dp))
