@@ -61,3 +61,11 @@ test('single dark ticker paints validated public quotes locally; obsolete widget
  assert.match(read('./site-ticker-widget.html'),/color-scheme:dark;margin:0;background:#01090e/);
  for(const f of ['hashlab-ticker.js','hashlab-ticker-widget.js','hashlab-ticker-widget.html'])assert.ok(cfg.ignore.includes('**/'+f),f);
 });
+
+
+test('Official Links mounts the shared ticker before its standalone menu, including a non-price loading state',()=>{
+ const html=read('./links.html');
+ assert.match(html,/<body class="legal-page links-page">\s*<section class="ticker-bar"[\s\S]*?Loading CoinGecko market snapshots[\s\S]*?<\/section>\s*<div class="site-menu-standalone">/);
+ assert.equal((html.match(/class="ticker-bar"/g)||[]).length,1);
+ assert.equal((html.match(/src="\/site-ticker\.js\?v=/g)||[]).length,1);
+});
