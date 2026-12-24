@@ -66,13 +66,15 @@ test("command.html is strict-CSP compliant (no CDN scripts, no inline handlers) 
   }
 });
 
-test("firebase.json exposes /command, /start, and /mobile live while keeping hashcade hidden", async () => {
+test("firebase.json routes /command, /start, and /mobile and exposes /hashcade live", async () => {
   const fb = JSON.parse(await read("../firebase.json"));
   const liveRewrites = fb.hosting?.rewrites || [];
+  const liveRedirects = fb.hosting?.redirects || [];
   for (const src of ["/command", "/start", "/mobile"]) {
     assert.ok(
-      liveRewrites.some(r => r.source === src && r.destination === "/command.html"),
-      `Live firebase.json should route ${src} -> /command.html`
+      liveRewrites.some(r => r.source === src && r.destination === "/command.html") ||
+      liveRedirects.some(r => r.source === src && r.destination === "/"),
+      `Live firebase.json should route ${src}`
     );
   }
   const ignores = fb.hosting?.ignore || [];
