@@ -58,32 +58,7 @@ function renderPartnerPills(containerId, items, tone = "teal") {
   });
 }
 
-function renderSocialChannels(socialList) {
-  const row = document.getElementById("links-social-row");
-  if (!row) return;
-  row.replaceChildren();
-
-  const activeOnly = Array.isArray(socialList)
-    ? socialList.filter(s => s.affiliateActive && safeHttps(s.url))
-    : [];
-  const list = activeOnly.length
-    ? activeOnly
-    : [
-        { name: "YouTube", url: "https://www.youtube.com/" },
-        { name: "TikTok", url: "https://www.tiktok.com/" },
-        { name: "X", url: "https://x.com/" },
-        { name: "Instagram", url: "https://www.instagram.com/" },
-        { name: "Telegram", url: "https://t.me/" },
-      ];
-
-  list.forEach(item => {
-    const a = el("a", "links-social-chip", item.name);
-    a.href = safeHttps(item.url, "/");
-    a.target = "_blank";
-    a.rel = "noopener noreferrer";
-    row.appendChild(a);
-  });
-}
+// Social links are verified static markup in links.html. Never replace them with generic platform links.
 
 async function initLinksHub() {
   const exchanges = mergeById(DEFAULT_EXCHANGE_PARTNERS, null);
@@ -105,7 +80,6 @@ async function initLinksHub() {
   renderPartnerPills("links-tax-wallets", taxAndWallets, "gold");
   renderPartnerPills("links-canadian-opsec", canadianOpsec, "teal");
   renderPartnerPills("links-mining", mining, "gold");
-  renderSocialChannels(null);
 
   try {
     const res = await fetch("/api/affiliates", { headers: { accept: "application/json" } });
@@ -138,7 +112,6 @@ async function initLinksHub() {
       ],
       "gold"
     );
-    renderSocialChannels(data?.socialLinks);
   } catch {
     // Keep safe official fallback URLs
   }
