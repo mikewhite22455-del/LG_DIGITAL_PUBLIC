@@ -47,3 +47,17 @@ test('same display currency defaults on Home, Store and Adaptive Miner without c
  assert.match(read('./hashrate-lab.html'),/data-hl-currency="CAD" aria-pressed="true"/);
  for(const path of ['./store/index.html','./hashrate-lab.html'])assert.equal((read(path).match(/<section class="ticker-bar"/g)||[]).length,1,path);
 });
+
+test('single dark ticker paints validated public quotes locally; obsolete widget is never visible or deployed',()=>{
+ const parent=read('./site-ticker.js'),css=read('./site-ticker.css'),cfg=JSON.parse(read('../firebase.json')).hosting;
+ assert.match(parent,/frame\.hidden=true/);
+ assert.match(parent,/frame\.setAttribute\('aria-hidden','true'\)/);
+ assert.match(parent,/const safe=coins>0\?sanitizeSnapshot\(snapshot\):null/);
+ assert.match(parent,/render\(safe,stale\)/);
+ assert.match(parent,/img\.src='\/assets\/coins\/'\+icons\[c\.symbol\]/);
+ assert.match(css,/\.lg-ticker-frame\{display:none!important/);
+ assert.match(css,/\.lg-ticker-viewport\{[^}]*background:#01090e/);
+ assert.match(css,/\.lg-ticker-note\{[^}]*background:#01090e/);
+ assert.match(read('./site-ticker-widget.html'),/color-scheme:dark;margin:0;background:#01090e/);
+ for(const f of ['hashlab-ticker.js','hashlab-ticker-widget.js','hashlab-ticker-widget.html'])assert.ok(cfg.ignore.includes('**/'+f),f);
+});

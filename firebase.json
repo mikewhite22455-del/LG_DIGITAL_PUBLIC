@@ -21,7 +21,10 @@
       "**/trading-desk.html",
       "**/owner.html",
       "**/owner.js",
-      "**/DEPLOY_*.md"
+      "**/DEPLOY_*.md",
+      "**/hashlab-ticker.js",
+      "**/hashlab-ticker-widget.js",
+      "**/hashlab-ticker-widget.html"
     ],
     "cleanUrls": true,
     "redirects": [
