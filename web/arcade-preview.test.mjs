@@ -1,0 +1,33 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+const read=p=>readFileSync(new URL(p,import.meta.url),'utf8');
+const html=read('./arcade-preview.html');
+const cfg=JSON.parse(read('../firebase.json')).hosting;
+test('Hashcade remains isolated as offline paper arcade with exact script hash and no outbound capability',()=>{
+  const policy=cfg.headers.find(r=>r.regex?.includes('(hashcade|arcade-preview)')).headers.find(h=>h.key==='Content-Security-Policy').value;
+  const scripts=[...html.matchAll(/<script id="arcade-script">([\s\S]*?)<\/script>/g)];
+  assert.equal(scripts.length,1);
+  const script=scripts[0][1],hash=createHash('sha256').update(script).digest('base64');
+  assert.ok(policy.includes("script-src 'sha256-"+hash+"'"));
+  assert.match(policy,/sandbox allow-scripts$/);
+  for(const rule of ["connect-src 'none'","frame-src 'none'","worker-src 'none'","form-action 'none'","object-src 'none'","frame-ancestors 'none'"])assert.ok(policy.includes(rule),rule);
+  assert.doesNotMatch(policy,/allow-same-origin|unsafe-eval/);
+  assert.doesNotMatch(script,/\b(?:fetch|XMLHttpRequest|WebSocket|localStorage|sessionStorage|indexedDB|sendBeacon|Worker|eval|innerHTML)\b/);
+  assert.doesNotMatch(html,/<form\b|<iframe\b|<script\b[^>]*src=|href=["']https?:/i);
+  assert.ok(cfg.ignore.includes('**/hashcade*') && cfg.ignore.includes('**/hashcade/**'));
+  assert.equal(cfg.rewrites.find(r=>r.source==='/hashcade').destination,'/arcade-preview.html');
+  assert.ok(cfg.ignore.includes('**/*.test.mjs'));
+});
+test('Coming Soon and existing video remain, alongside the paper monitor and four playable activities',()=>{
+ assert.match(html,/COMING SOON[\s\S]*<video controls/);
+ assert.match(html,/interface-demo\.mp4/);
+ assert.match(html,/PAPER MODE · OFFLINE · \$0 CASH VALUE/);
+ assert.match(html,/SIMULATED TELEMETRY ONLY/);
+ assert.match(html,/data-mode="hunt"/);
+ for(const mode of ['circuit','drop','grid'])assert.match(html,new RegExp('data-mode="'+mode+'"'));
+ assert.match(html,/Points are earned for completing tasks, never staked, bought, redeemed or transferred/);
+ assert.match(html,/No actual hashrate, price, rewards, or network odds are calculated/);
+ assert.match(html,/points reset on reload/);
+});
