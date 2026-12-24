@@ -489,7 +489,7 @@ test("compliance pages, SEO files, healthz, security headers, and Kraken Pro liv
     assert.doesNotMatch(homepage, /id="miner-store"/, "Home page should not stack the Miner Store section inline");
     assert.doesNotMatch(homepage, /id="faq"/, "Home page should not stack the FAQ section inline");
     const sharePage = await (await fetch(`${base}/share`)).text();
-    assert.ok(sharePage.includes('property="og:image" content="https://lg-digital.ca/assets/og-share-card.png"'));
+    assert.ok(sharePage.includes('property="og:image" content="https://lg-digital.ca/assets/og-know-your-numbers-20261224.jpg"'));
     assert.ok(sharePage.includes('/assets/lg-digital-share-hero.webp'));
     assert.doesNotMatch(sharePage, /releases\/download\/v2\.5\.20/);
     assert.match(sharePage, /play\.google\.com\/store\/apps\/details\?id=com\.aistudio\.lgdigital\.kxrmqp/);

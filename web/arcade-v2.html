@@ -5,12 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#020A0D">
   <meta name="description" content="LG Digital Hashcade free virtual-credit arcade and educational paper mining monitor. No money, real accounts or cash value.">
-  <meta property="og:title" content="LG DIGITAL · HASHCADE — Mining Arcade &amp; Solo Block-Hunt Telemetry">
+  <meta property="og:title" content="LG DIGITAL · HASHCADE — Free Arcade &amp; Paper Mining Monitor">
   <meta property="og:description" content="LG Digital Hashcade free virtual-credit arcade and educational paper mining monitor. No money, real accounts or cash value.">
   <meta property="og:type" content="website">
-  <meta property="og:image" content="/assets/arcade-v2/share-card.svg">
+  <meta property="og:image" content="https://lg-digital.ca/assets/arcade-v2/solo-radar.jpg">
+  <meta property="og:image:alt" content="Hashcade simulated mining radar artwork">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:image" content="/assets/arcade-v2/share-card.svg">
+  <meta name="twitter:image" content="https://lg-digital.ca/assets/arcade-v2/solo-radar.jpg">
   <title>LG DIGITAL · HASHCADE — Free Arcade &amp; Paper Mining Monitor</title>
   <link rel="canonical" href="https://lg-digital.ca/hashcade">
   <link rel="icon" type="image/png" href="/assets/android/lg_digital_emblem.png">
@@ -2311,6 +2312,23 @@ body {
 .hc-provider-logo{display:block;max-width:112px;width:auto;height:24px;object-fit:contain}
 .hc-ribbon-partners{flex-wrap:wrap}.hc-paper-notice{font-size:.77rem;color:#ffda7b;line-height:1.35;flex:1 1 100%}
 @media(max-width:600px){.hc-provider-mark{min-height:32px;max-width:100px;padding:4px 8px}.hc-provider-logo{max-width:82px;height:19px}.hc-header-inner{flex-wrap:wrap}}
+
+/* Use the original full wordmarks, never a stretched mark or unreadable dark text. */
+.hc-provider-mark{max-width:none;width:166px;min-height:46px;padding:8px 12px;box-sizing:border-box;border:1px solid rgba(237,197,106,.65);border-radius:10px}
+.hc-provider-mark:not(.hc-provider-nicehash):not(.hc-provider-ndax) .hc-provider-logo{max-width:122px;width:auto;height:32px}
+.hc-provider-nicehash .hc-provider-logo{width:140px;max-width:100%;height:auto;aspect-ratio:6/1}
+.hc-provider-mark.hc-provider-ndax,.hc-ndax-wordmark{background:#f6f7fb}
+.hc-provider-ndax .hc-provider-logo{width:122px;max-width:100%;height:auto;aspect-ratio:3.7/1}
+.hc-nh-badge{padding:8px 14px;border-radius:10px;background:#07131a;border-color:rgba(237,197,106,.8)}
+.hc-nh-badge img{width:min(184px,45vw);height:auto;aspect-ratio:6/1;object-fit:contain}
+.hc-ndax-wordmark{display:inline-flex;padding:10px 15px;border-radius:10px;border:1px solid #d4d9e6;max-width:100%;box-sizing:border-box}
+.hc-ndax-wordmark img{display:block;width:min(168px,50vw);height:auto;aspect-ratio:3.7/1;object-fit:contain}
+@media(max-width:600px){
+ .hc-provider-mark{width:136px;min-height:40px;padding:6px 10px}
+ .hc-provider-mark:not(.hc-provider-nicehash):not(.hc-provider-ndax) .hc-provider-logo{max-width:105px;height:26px}
+ .hc-provider-nicehash .hc-provider-logo{width:114px}
+ .hc-provider-ndax .hc-provider-logo{width:105px}
+}
 </style></head>
 <body class="legal-page hc-site-page">
   <header class="topbar">
@@ -2380,8 +2398,8 @@ body {
       </div>
       <div class="hc-ribbon-partners">
         <span class="hc-ribbon-label">PROVIDER REFERENCES (not endorsements):</span>
-        <span class="hc-provider-mark"><img src="/assets/nicehash-logo.svg" alt="NiceHash" class="hc-provider-logo" loading="lazy" decoding="async"></span>
-        <span class="hc-provider-mark"><img src="/assets/ecosystem-partners/ndax.png" alt="NDAX" class="hc-provider-logo" loading="lazy" decoding="async"></span>
+        <span class="hc-provider-mark hc-provider-nicehash"><img src="/assets/mining-partners/nicehash.svg" alt="NiceHash" class="hc-provider-logo" width="180" height="30" decoding="async"></span>
+        <span class="hc-provider-mark hc-provider-ndax"><img src="/assets/ecosystem-partners/ndax.png" alt="NDAX" class="hc-provider-logo" width="370" height="100" decoding="async"></span>
         <span class="hc-provider-mark"><img src="/assets/mining-partners/viabtc.png" alt="ViaBTC" class="hc-provider-logo" loading="lazy" decoding="async"></span>
         <span class="hc-provider-mark"><img src="/assets/ecosystem-partners/kraken.png" alt="Kraken" class="hc-provider-logo" loading="lazy" decoding="async"></span>
       </div>
@@ -2893,7 +2911,7 @@ body {
             </table>
           </div>
 
-          <div class="hc-side-card hc-ndax-spotlight"><h2 class="hc-card-title"><img src="/assets/ecosystem-partners/ndax.png" alt="NDAX" class="hc-provider-logo"></h2><p>Educational market scenario. No simulated quotes, orders or deposits.</p><div id="hc-pickem-btc-cad" class="hc-alert-banner">Simulation only</div></div></aside>
+          <div class="hc-side-card hc-ndax-spotlight"><h2 class="hc-card-title"><span class="hc-ndax-wordmark"><img src="/assets/ecosystem-partners/ndax.png" alt="NDAX" width="370" height="100" decoding="async"></span></h2><p>Educational market scenario. No simulated quotes, orders or deposits.</p><div id="hc-pickem-btc-cad" class="hc-alert-banner">Simulation only</div></div></aside>
       </div>
     </section>
 
@@ -2918,7 +2936,7 @@ body {
             </div>
             <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap">
               <span id="hc-nh-badge-link" class="hc-nh-badge" aria-label="NiceHash logo; informational only">
-                <img src="/assets/nicehash-logo.svg" alt="NiceHash" width="96" height="20">
+                <img src="/assets/mining-partners/nicehash.svg" alt="NiceHash" width="180" height="30" decoding="async">
               </span>
               <button type="button" id="hc-tracker-refresh" class="hc-icon-btn">↻ Refresh Demo</button>
             </div>

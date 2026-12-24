@@ -15,7 +15,7 @@ test('new arcade uses exact authorized inline code and remains isolated from mar
  assert.doesNotMatch(script,/\b(?:fetch|XMLHttpRequest|WebSocket|sendBeacon)\s*\(/);
  assert.match(h,/PAPER ONLY/);assert.match(h,/\$0 Cash Value/);
  for(const id of ['slots','wheel','plinko','mines','pickem','tracker'])assert.match(h,new RegExp('data-hc-tab="'+id+'"'));
- for(const src of ['nicehash-logo.svg','ecosystem-partners/ndax.png','mining-partners/viabtc.png','ecosystem-partners/kraken.png'])assert.ok(h.includes(src));
+ for(const src of ['mining-partners/nicehash.svg','ecosystem-partners/ndax.png','mining-partners/viabtc.png','ecosystem-partners/kraken.png'])assert.ok(h.includes(src));
  assert.equal(cfg.rewrites.find(x=>x.source==='/hashcade').destination,'/arcade-v2.html');
  assert.ok(cfg.ignore.includes('**/hashcade*'));
 });
