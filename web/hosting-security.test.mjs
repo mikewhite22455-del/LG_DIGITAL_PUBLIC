@@ -25,3 +25,12 @@ test('Hosting page headers cover clean URLs and preserve reserved auth endpoints
  assert.equal(page.headers.find(h=>h.key==='Cache-Control').value,'no-cache, max-age=0, must-revalidate');
  const owner=config.headers.find(h=>h.regex?.startsWith("^/owner"));assert.match(owner.regex,/owner/);assert.equal(owner.headers.find(h=>h.key==='Cache-Control').value,'no-store');
 });
+test('Owner launchpad and deployment documentation stay out of public static Hosting',()=>{
+ for(const file of ['**/owner.html','**/owner.js','**/DEPLOY_*.md'])assert.ok(config.ignore.includes(file),file);
+ assert.ok(!config.rewrites.some(r=>r.destination==='/owner.html'));
+ for(const file of readdirSync(new URL('web/',root))){
+   if(!file.endsWith('.html')||file==='owner.html')continue;
+   assert.doesNotMatch(readFileSync(new URL('web/'+file,root),'utf8'),/href=["']\/owner(?:[.\/?"'#]|$)/,file);
+ }
+ assert.equal(config.headers.find(h=>h.regex?.startsWith('^/owner')).headers.find(h=>h.key==='X-Robots-Tag').value,'noindex, nofollow');
+});

@@ -18,7 +18,10 @@
       "**/hashcade/**",
       "**/live-exchange.mjs",
       "**/growth-store.mjs",
-      "**/trading-desk.html"
+      "**/trading-desk.html",
+      "**/owner.html",
+      "**/owner.js",
+      "**/DEPLOY_*.md"
     ],
     "cleanUrls": true,
     "redirects": [
@@ -165,10 +168,6 @@
       {
         "source": "/delete-account",
         "destination": "/delete-account.html"
-      },
-      {
-        "source": "/owner",
-        "destination": "/owner.html"
       }
     ],
     "headers": [
@@ -248,6 +247,10 @@
       {
         "regex": "^/owner(\\.html)?/?$",
         "headers": [
+          {
+            "key": "X-Robots-Tag",
+            "value": "noindex, nofollow"
+          },
           {
             "key": "Cache-Control",
             "value": "no-store"

@@ -17,7 +17,7 @@ permissions:
 
 jobs:
   deploy:
-    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main' || (github.ref == 'refs/heads/release/mining-first-ai-20261224' && github.event.head_commit.message == 'Publish approved V5 site cleanup and Hashcade preview')
+    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main' || (github.ref == 'refs/heads/release/mining-first-ai-20261224' && github.event.head_commit.message == 'Remove private owner launchpad from public Hosting')
     name: Deploy web/ to Firebase Hosting
     runs-on: ubuntu-latest
     steps:
