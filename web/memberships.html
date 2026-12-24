@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#020A0D">
-  <meta name="description" content="LG DIGITAL Pro Trader & Elite Desk Memberships — unlock whole-exchange scanning, AI Quant Copilot, unlimited backtesting, and multi-rig fleet tools.">
+  <meta name="description" content="LG DIGITAL Starter, Pro and Elite browser memberships. CAD pricing for research, strategy presets, Paper Mode and eligible AI tools.">
   <link rel="canonical" href="https://lg-digital.ca/memberships">
   <meta property="og:title" content="Memberships | LG DIGITAL">
-  <meta property="og:description" content="Pro Trader & Elite Desk memberships across Android and web with instant activation and card or BTC/USDC checkout.">
+  <meta property="og:description" content="Compare LG DIGITAL browser membership plans in Canadian dollars. Sign in and check payment availability on the secure member workspace.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://lg-digital.ca/memberships">
   <meta property="og:image" content="https://lg-digital.ca/assets/og-share-card.png">
@@ -15,12 +15,11 @@
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Memberships | LG DIGITAL">
-  <meta name="twitter:description" content="Pro Trader & Elite Desk memberships across Android and web.">
+  <meta name="twitter:description" content="Compare Starter, Pro and Elite browser plans in CAD. Research and Paper Mode; eligible AI subject to usage limits.">
   <meta name="twitter:image" content="https://lg-digital.ca/assets/og-share-card.png">
   <title>Memberships | LG DIGITAL</title>
   <link rel="icon" type="image/png" href="/assets/android/lg_digital_emblem.png">
   <link rel="stylesheet" href="/styles.css?v=20261218-pages1">
-  <script type="module" src="/app.js?v=checkout-cf84c3557c6c32e2"></script>
   <script type="module" src="/analytics.js"></script>
   <link rel="stylesheet" href="/site-menu.css?v=d31dcb9e2cfdf47b">
   <link rel="stylesheet" href="/site-ticker.css?v=b124618101c52cf1">
@@ -60,18 +59,13 @@
       </nav>
 
       <div class="nav-actions">
-        <div class="currency-switch" role="group" aria-label="Display currency">
-          <button type="button" class="curr-btn active" data-currency="USD">USD</button>
-          <button type="button" class="curr-btn" data-currency="CAD">CAD</button>
+        <div class="currency-switch" role="group" aria-label="Market ticker display currency, membership prices are CAD">
+          <button type="button" class="curr-btn active" data-currency="USD" aria-pressed="true">USD</button>
+          <button type="button" class="curr-btn" data-currency="CAD" aria-pressed="false">CAD</button>
         </div>
 
-        <button type="button" id="open-cart-btn" class="cart-btn" aria-label="Open shopping cart">
-          <span>Cart</span>
-          <span id="cart-badge" class="cart-badge">0</span>
-        </button>
-
         <a href="/download" class="btn btn-gold btn-sm nav-cta">Get Android App</a>
-        <a href="/trading-desk" class="btn btn-teal btn-sm nav-cta">Launch Desk</a>
+        <a href="https://app.lg-digital.ca/studio-v5.html" class="btn btn-teal btn-sm nav-cta">Launch Desk</a>
 
         <button type="button" class="site-menu-button" data-site-menu aria-label="Full Site Menu" aria-haspopup="dialog" aria-expanded="false" aria-controls="drawer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
       </div>
@@ -80,32 +74,68 @@
   </header>
 
   <main id="top" class="page-main">
-    <!-- Memberships Section -->
-    <section id="memberships" class="section section-alt">
+    <!-- Memberships: public information only. All account and payment actions occur on the secure member workspace. -->
+    <section id="memberships" class="section section-alt" aria-labelledby="membership-title">
       <div class="container">
         <div class="section-header">
-          <p class="eyebrow">PRO TRADER &amp; ELITE DESK ACCESS</p>
-          <h1>Upgrade your LG Digital edge</h1>
-          <p class="section-sub">Unlock whole-exchange profit scanning, unlimited backtesting, AI Quant Copilot, and VIP multi-rig fleet tools across Android and web.</p>
-
-          <div class="billing-controls">
-            <div class="billing-toggle" role="group" aria-label="Membership billing cycle">
-              <button type="button" class="bill-btn active" data-billing="annual">Annual <span class="save-chip">SAVE 20%</span></button>
-              <button type="button" class="bill-btn" data-billing="monthly">Monthly</button>
-            </div>
-          </div>
+          <p class="eyebrow">LG DIGITAL · BROWSER MEMBERSHIPS</p>
+          <h1 id="membership-title">Choose your membership</h1>
+          <p class="section-sub">Research and Paper Mode with virtual funds. New verified accounts begin with a card-free 7-day trial; Starter remains free afterward. Prices below are in Canadian dollars, before applicable taxes.</p>
         </div>
-
-        <div id="membership-grid" class="membership-grid"></div>
-        <div id="founder-pass-slot" class="founder-pass-slot"></div>
-
-        <div class="membership-banner">
+        <div class="membership-grid" aria-label="Compare browser membership plans">
+          <article class="tier-card">
+            <span class="tier-badge">ALWAYS FREE</span>
+            <h3>Starter</h3>
+            <p class="tier-tagline">Explore market research and practice with virtual Paper Mode.</p>
+            <div class="tier-price"><strong>Free</strong></div>
+            <div class="tier-subprice">No payment method required</div>
+            <ul class="tier-features">
+              <li>3 strategy presets</li>
+              <li>1 saved strategy setup</li>
+              <li>Market research and Paper Mode</li>
+              <li>No paid AI tools</li>
+            </ul>
+            <a class="btn btn-outline btn-block" href="https://app.lg-digital.ca/membership.html">Create account or sign in</a>
+          </article>
+          <article class="tier-card highlighted">
+            <span class="tier-badge">MOST POPULAR</span>
+            <h3>Pro</h3>
+            <p class="tier-tagline">Additional research presets and saved paper-strategy setups.</p>
+            <div class="tier-price"><strong>C$15.99</strong><span>/ month</span></div>
+            <div class="tier-subprice">Annual option: C$149.99 / year</div>
+            <ul class="tier-features">
+              <li>8 strategy presets</li>
+              <li>3 saved strategy setups</li>
+              <li>Research and Paper Mode</li>
+              <li>Paid AI and 30-day backtests not included</li>
+            </ul>
+            <a class="btn btn-teal btn-block" href="https://app.lg-digital.ca/membership.html">View Pro on member page</a>
+          </article>
+          <article class="tier-card">
+            <span class="tier-badge">RESEARCH + AI</span>
+            <h3>Elite</h3>
+            <p class="tier-tagline">Expanded research, eligible AI tools and historical analysis.</p>
+            <div class="tier-price"><strong>C$39.99</strong><span>/ month</span></div>
+            <div class="tier-subprice">Annual option: C$349.99 / year</div>
+            <ul class="tier-features">
+              <li>All 10 standard strategy presets</li>
+              <li>No plan limit on saved strategy setups</li>
+              <li>AI analysis subject to usage limits and service availability</li>
+              <li>Custom research tools and 30-day backtests on supported markets</li>
+              <li>Research and Paper Mode</li>
+            </ul>
+            <a class="btn btn-gold btn-block" href="https://app.lg-digital.ca/membership.html">View Elite on member page</a>
+          </article>
+        </div>
+        <div class="membership-banner" role="status" aria-label="Membership checkout availability">
           <div>
-            <strong>Instant Activation Across Android &amp; Desktop</strong>
-            <p>Memberships sync via your verified receipt email and support Visa, Mastercard, Apple Pay, Google Pay, or BTC/USDC checkout at <code>lg-digital.ca</code>.</p>
+            <strong>Secure membership page · checkout availability</strong>
+            <p>Check current checkout availability on the secure LG Digital member page. Sign in to a verified account, choose monthly or annual billing, and accept the recurring subscription terms before continuing to Stripe. Paid plans renew automatically until cancelled through the member billing portal. Paid access is granted only after a verified paid invoice.</p>
+            <p>No card or cryptocurrency payments are taken on this public information page. Membership does not include live trading, exchange connections or access to another person's exchange account.</p>
           </div>
-          <a href="/trading-desk" class="btn btn-teal btn-sm">Try Paper Desk Free</a>
+          <a href="https://app.lg-digital.ca/membership.html" class="btn btn-teal btn-sm">Open secure membership page</a>
         </div>
+        <p class="section-sub" style="margin-top:1rem">Browser membership availability and Android app features may differ. Mining estimates, research and simulated results are informational; they do not guarantee profit.</p>
       </div>
     </section>
   </main>
@@ -122,7 +152,7 @@
               <small>YOUR MARKETS. YOUR CONTROL.</small>
             </span>
           </a>
-          <p>Quantitative crypto analytics, risk telemetry, paper &amp; live execution desk, and verified ASIC hardware for Canadian and North American operators.</p>
+          <p>Crypto market research, risk telemetry, Paper Mode and mining hardware estimates for Canadian and North American operators.</p>
           <div class="social-row">
             <a href="mailto:lyle.gough@lg-digital.ca">lyle.gough@lg-digital.ca</a>
             <a href="/trading-desk">Paper Desk</a>
@@ -168,172 +198,79 @@
       </div>
 
       <div class="footer-bottom">
-        <span>&copy; LG Digital (Operated by Seal It Inc.) · lg-digital.ca · Android v2.5.24 · Live on Google Play</span>
+        <span>&copy; LG Digital (Operated by Seal It Inc.) · lg-digital.ca · Android app on Google Play</span>
         <span>Not investment advice. Market data and mining estimates are informational and subject to network conditions.</span>
       </div>
     </div>
   </footer>
 
-  <!-- Shopping Cart Drawer -->
-  <div id="cart-backdrop" class="drawer-backdrop" hidden></div>
-  <aside id="cart-drawer" class="cart-drawer" aria-label="Shopping cart" hidden>
-    <div class="drawer-header">
-      <div>
-        <p class="eyebrow">LG DIGITAL STORE</p>
-        <h3>Your Cart</h3>
-      </div>
-      <button type="button" id="close-cart-btn" class="icon-close" aria-label="Close cart">&times;</button>
-    </div>
-
-    <div id="cart-items" class="cart-items"></div>
-
-    <div class="cart-footer">
-      <div id="shipping-row" class="shipping-selector" hidden>
-        <label for="shipping-region">Hardware Shipping Region</label>
-        <select id="shipping-region">
-          <option value="canada">Canada Insured Courier ($39+)</option>
-          <option value="us">USA Insured Courier ($65+)</option>
-          <option value="pickup">Canadian Warehouse Pickup ($0)</option>
-        </select>
-        <p id="free-ship-note" class="ship-note" hidden></p>
-      </div>
-
-      <div class="totals-box">
-        <div class="total-line"><span>Subtotal</span><strong id="cart-subtotal">$0.00</strong></div>
-        <div class="total-line"><span>Shipping</span><strong id="cart-shipping">$0.00</strong></div>
-        <div class="total-line grand"><span>Total</span><strong id="cart-total">$0.00</strong></div>
-      </div>
-
-      <div class="cart-cta-stack">
-        <button type="button" id="proceed-checkout-btn" class="btn btn-teal btn-block" disabled>Proceed to Checkout</button>
-        <button type="button" id="proceed-crypto-btn" class="btn btn-gold btn-block" hidden>Pay with Crypto (BTC / USDC QR)</button>
-      </div>
-    </div>
-  </aside>
-
-  <!-- Checkout Modal -->
-  <div id="checkout-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="checkout-modal-title" hidden>
-    <div class="modal-card">
-      <div class="modal-header">
-        <div>
-          <p class="eyebrow">VERIFIED ORDER CHECKOUT</p>
-          <h3 id="checkout-modal-title">Complete Your Order</h3>
-        </div>
-        <button type="button" id="close-checkout-btn" class="icon-close" aria-label="Close checkout">&times;</button>
-      </div>
-
-      <div id="checkout-form-wrap">
-        <div id="checkout-summary-pill" class="checkout-summary-pill">0 item(s) · Total $0.00</div>
-        <form id="checkout-form" class="checkout-form">
-          <p id="checkout-error" class="error" role="alert" hidden></p>
-
-          <div class="form-row-2">
-            <div>
-              <label for="cust-name">Full Name</label>
-              <input id="cust-name" type="text" required placeholder="Alex Rivera">
-            </div>
-            <div>
-              <label for="cust-email">Receipt &amp; Member Email</label>
-              <input id="cust-email" type="email" required placeholder="you@domain.com">
-            </div>
-          </div>
-
-          <div id="hardware-address-fields" hidden>
-            <label for="cust-address">Shipping Address (Canada / USA)</label>
-            <input id="cust-address" type="text" placeholder="Street, City, Province/State, Postal Code">
-          </div>
-
-          <label for="payment-rail">Payment Method</label>
-          <select id="payment-rail">
-            <option value="stripe">Card / Apple Pay / Google Pay (Stripe)</option>
-            <option value="crypto">Crypto QR Settlement (BTC / USDC)</option>
-            <option value="etransfer">Canadian Interac e-Transfer / Wire Invoice</option>
-          </select>
-
-          <div id="crypto-pay-panel" class="crypto-pay-panel" hidden>
-            <div class="crypto-pay-head">
-              <div>
-                <span class="crypto-pay-kicker">LIVE CRYPTO SETTLEMENT QUOTE</span>
-                <small id="crypto-rate-note">Calculating live rate…</small>
-              </div>
-              <div class="crypto-asset-switch" role="group" aria-label="Select cryptocurrency">
-                <button type="button" class="crypto-asset-btn active" data-crypto-asset="BTC" aria-pressed="true">BTC</button>
-                <button type="button" class="crypto-asset-btn" data-crypto-asset="USDC" aria-pressed="false">USDC</button>
-              </div>
-            </div>
-
-            <div class="crypto-qr-layout">
-              <div class="crypto-qr-card">
-                <div id="crypto-qr-box" class="crypto-qr-box"></div>
-                <span id="crypto-countdown" class="crypto-countdown">Rate lock: 15:00</span>
-              </div>
-
-              <div class="crypto-qr-details">
-                <div class="crypto-due-block">
-                  <span>EXACT AMOUNT DUE</span>
-                  <strong id="crypto-amount-due">—</strong>
-                  <small id="crypto-usd-equiv">—</small>
-                </div>
-
-                <div class="crypto-meta-line">
-                  <span>Network</span>
-                  <strong id="crypto-network">—</strong>
-                </div>
-
-                <div class="crypto-addr-block">
-                  <span>SETTLEMENT ADDRESS</span>
-                  <code id="crypto-address">—</code>
-                </div>
-
-                <div class="crypto-qr-actions">
-                  <button type="button" id="copy-crypto-amount-btn" class="btn btn-outline btn-xs">Copy Amount</button>
-                  <button type="button" id="copy-crypto-addr-btn" class="btn btn-outline btn-xs">Copy Address</button>
-                  <a id="crypto-wallet-uri-link" href="#" class="btn btn-ghost btn-xs">Open Wallet</a>
-                  <button type="button" id="crypto-refresh-rate-btn" class="btn btn-ghost btn-xs">Refresh Rate</button>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <label for="cust-notes">Order Notes (Optional)</label>
-          <textarea id="cust-notes" placeholder="Pool config, voltage preference, or delivery instructions…"></textarea>
-
-          <button type="submit" id="checkout-submit-btn" class="btn btn-teal btn-block">Generate Verified Order &amp; Payment Link</button>
-        </form>
-      </div>
-
-      <div id="checkout-confirmation" class="checkout-confirmation" hidden>
-        <span class="confirm-badge">ORDER REFERENCE CREATED</span>
-        <h4 id="confirm-ref">LGD-000000</h4>
-        <p id="confirm-copy"></p>
-
-        <div id="confirm-crypto-box" class="confirm-crypto-box" hidden>
-          <div id="confirm-crypto-qr" class="crypto-qr-box"></div>
-          <div class="confirm-crypto-info">
-            <strong id="confirm-crypto-amount">—</strong>
-            <small id="confirm-crypto-network">—</small>
-            <code id="confirm-crypto-addr">—</code>
-            <div class="crypto-qr-actions">
-              <button type="button" id="confirm-copy-amount-btn" class="btn btn-outline btn-xs">Copy Amount</button>
-              <button type="button" id="confirm-copy-addr-btn" class="btn btn-outline btn-xs">Copy Address</button>
-              <a id="confirm-wallet-uri-link" href="#" class="btn btn-ghost btn-xs">Open Wallet</a>
-            </div>
-          </div>
-        </div>
-
-        <pre id="confirm-receipt" class="receipt-box"></pre>
-
-        <div class="confirm-actions">
-          <a id="confirm-stripe-link" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-teal btn-sm" hidden>Pay Now via Stripe</a>
-          <a id="confirm-mailto-link" href="#" class="btn btn-gold btn-sm">Email Order to LG Digital</a>
-          <button type="button" id="download-receipt-btn" class="btn btn-ghost btn-sm">Download Receipt (.txt)</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Toast Notifications -->
-  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
-  <div id="toast-stack" class="toast-stack" aria-live="polite"></div>
+  <!-- Maintain the existing circuit artwork and public ticker currency controls without loading legacy checkout code. -->
+  <script>
+    (() => {
+      function initCircuitCanvas() {
+        const canvas = document.getElementById("circuit-bg");
+        if (!canvas) return;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return;
+      
+        function draw() {
+          const w = window.innerWidth;
+          const h = window.innerHeight;
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          canvas.width = Math.max(1, Math.floor(w * dpr));
+          canvas.height = Math.max(1, Math.floor(h * dpr));
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ctx.clearRect(0, 0, w, h);
+      
+          const step = 68;
+          ctx.strokeStyle = "rgba(66, 217, 213, 0.065)";
+          ctx.lineWidth = 1;
+          for (let x = 0; x < w; x += step) {
+            ctx.beginPath();
+            ctx.moveTo(x, 0);
+            ctx.lineTo(x, h);
+            ctx.stroke();
+          }
+          for (let y = 0; y < h; y += step) {
+            ctx.beginPath();
+            ctx.moveTo(0, y);
+            ctx.lineTo(w, y);
+            ctx.stroke();
+          }
+      
+          // Subtle geometric turquoise & gold circuit traces
+          ctx.strokeStyle = "rgba(66, 217, 213, 0.16)";
+          ctx.lineWidth = 1.25;
+          for (let i = 0; i < 6; i++) {
+            const startX = (i * 230 + 60) % Math.max(240, w);
+            const startY = (i * 170 + 80) % Math.max(240, h);
+            ctx.beginPath();
+            ctx.moveTo(startX, startY);
+            ctx.lineTo(startX + 70, startY);
+            ctx.lineTo(startX + 104, startY + 34);
+            ctx.lineTo(startX + 170, startY + 34);
+            ctx.stroke();
+            ctx.fillStyle = i % 2 === 0 ? "rgba(66, 217, 213, 0.45)" : "rgba(237, 197, 106, 0.48)";
+            ctx.beginPath();
+            ctx.arc(startX + 170, startY + 34, 3, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      
+        draw();
+        window.addEventListener("resize", draw);
+      }
+      
+      initCircuitCanvas();
+      const buttons = Array.from(document.querySelectorAll('.curr-btn[data-currency]'));
+      for (const button of buttons) button.addEventListener('click', () => {
+        for (const other of buttons) {
+          const selected = other === button;
+          other.classList.toggle('active', selected);
+          other.setAttribute('aria-pressed', String(selected));
+        }
+      });
+    })();
+  </script>
 </body>
 </html>
