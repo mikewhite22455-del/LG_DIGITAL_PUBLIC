@@ -464,3 +464,59 @@ body {
 .home-browser-link .browser-card-arrow{font:700 2.7rem/.7 system-ui,sans-serif;color:#42f4ee;text-align:center}
 .home-browser-link:hover{border-color:transparent;background:linear-gradient(125deg,#062228,#17444b 30%,#03191d 60%,#031115) padding-box,linear-gradient(135deg,#fff6c9,#d49a20,#ffed7f,#fff2af,#c48707) border-box;filter:brightness(1.12)}
 @media(max-width:480px){.home-browser-link{gap:6px;min-height:96px;padding:4px 8px 4px 3px;grid-template-columns:minmax(80px,33%) minmax(0,1fr) 15px}.home-browser-link strong{font-size:clamp(.88rem,4.15vw,1.13rem);margin-bottom:5px}.home-browser-link small{font-size:.66rem}.home-browser-link .browser-card-arrow{font-size:2.3rem}}
+
+/* Mining-first homepage: compact, responsive, high contrast on the approved circuit art. */
+#home{background-color:#041016;background-image:linear-gradient(180deg,rgba(1,9,15,.59),rgba(1,9,15,.86)),url("/assets/lg-turquoise-circuit-background-v1.webp");background-position:center top;background-size:cover;background-attachment:fixed}
+#home .shell{width:100%;max-width:1400px;padding:16px clamp(12px,4.6vw,64px) 20px!important;margin:auto}
+#home .home-desktop-topbar+.shell{padding-top:22px!important}
+#home .mining-first,#home .mining-workspace,#home .mining-other{max-width:1160px;margin:0 auto 16px}
+#home .mining-first{display:grid;grid-template-columns:1.13fr 1fr;align-items:stretch;min-height:0;border:1px solid #2ba4ac;border-radius:13px;overflow:hidden;background:rgba(3,17,25,.93);box-shadow:0 0 28px #24c4ce18}
+#home .mining-first-intro{padding:clamp(19px,3.4vw,42px);display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-width:0}
+#home .mining-first-kicker{font:700 11px/1.5 "DM Mono",monospace;color:#62eee6;letter-spacing:1.45px;display:flex;gap:7px;align-items:center}
+#home .mining-free-dot{width:7px;height:7px;border-radius:50%;background:#4df4b5;box-shadow:0 0 9px #4df4b5}
+#home .mining-first h2{font:700 clamp(29px,3.7vw,52px)/1.14 "Orbitron","Chakra Petch",sans-serif;letter-spacing:-1.2px;color:#eef8f8;margin:12px 0 10px}
+#home .mining-first h2 span{color:#edcc81}
+#home .mining-first-intro p{max-width:550px;color:#c2d8db;line-height:1.55;font:500 15px/1.55 "DM Sans",sans-serif;margin:4px 0 18px}
+#home .mining-first-actions{display:flex;flex-wrap:wrap;gap:9px;align-items:center}
+#home .mining-primary,#home .mining-secondary{display:inline-flex;gap:12px;border-radius:8px;align-items:center;justify-content:center;min-height:42px;padding:11px 14px;font:700 14px/1.25 "Chakra Petch",sans-serif;text-decoration:none}
+#home .mining-primary{background:linear-gradient(135deg,#ffe39d,#d7a943);color:#09151b;border:1px solid #ffe4a2}
+#home .mining-primary:hover{background:#ffe5aa;box-shadow:0 0 15px #edcb7f50}
+#home .mining-secondary{border:1px solid #397f8a;color:#aedfe4;background:#02131d}
+#home .mining-first-trust{font:500 10.5px/1.6 "DM Mono",monospace;color:#9cbcc0;margin:14px 0 0}
+#home .mining-first-trust span{color:#e4bf72;margin-inline:4px}
+#home .mining-first-visual{position:relative;overflow:hidden;min-height:265px;background:#06232e;isolation:isolate}
+#home .mining-first-visual img{width:100%;height:100%;max-height:350px;display:block;object-fit:cover;object-position:center;filter:saturate(1.12)}
+#home .mining-first-visual::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#05162052,transparent 38%),linear-gradient(0deg,#030c16 0,transparent 42%);pointer-events:none}
+#home .mining-visual-caption{position:absolute;bottom:12px;left:17px;right:12px;z-index:1;display:grid;gap:3px}
+#home .mining-visual-caption strong{font:700 14px "Orbitron",sans-serif;color:#e9ca84}
+#home .mining-visual-caption span{font:500 11px "DM Mono",monospace;color:#afd5d9}
+#home .mining-section-header{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:16px 0 8px}
+#home .mining-section-header h2{margin:0;color:#efcc7b;font:650 19px "Orbitron",sans-serif}
+#home .mining-section-header>span{font:500 12px "DM Mono",monospace;color:#9cc2c9}
+#home .mining-tool-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+#home .mining-tool{display:flex;gap:10px;padding:15px 12px;min-width:0;border:1px solid #366b76;border-radius:10px;background:linear-gradient(150deg,#0c2831ee,#06141ceF);color:#d8edf0;transition:border-color .15s,transform .15s}
+#home .mining-tool:hover{transform:translateY(-2px);border-color:#49d9cf}
+#home .mining-tool-index{color:#edc673;font:700 12px "DM Mono",monospace;border:1px solid #9b854a;border-radius:6px;height:27px;min-width:27px;display:grid;place-items:center}
+#home .mining-tool strong{font:700 15px/1.25 "Chakra Petch",sans-serif;color:#f0f7f6;display:block}
+#home .mining-tool p{font:400 12px/1.5 "DM Sans",sans-serif;color:#b4ccd0;margin:6px 0}
+#home .mining-tool div>span{color:#51e1d8;font:700 12px "Chakra Petch",sans-serif}
+#home .mining-estimate-disclosure{font:400 11px/1.45 "DM Sans",sans-serif;color:#9bb6be;margin:8px 0 0}
+#home .mining-other{display:flex;align-items:center;gap:9px;flex-wrap:wrap;border:1px solid #335760;background:#05131ae6;border-radius:9px;padding:10px 13px}
+#home .mining-other div{margin-right:auto;display:grid;gap:3px;min-width:220px}
+#home .mining-other b{font:700 11px "DM Mono",monospace;color:#dfc581}
+#home .mining-other div>span{font:500 12px "DM Sans",sans-serif;color:#a6c5c9}
+#home .mining-other a{border:1px solid #3f707a;border-radius:6px;padding:7px 9px;background:#0c2833;color:#dbeef0;font:600 12px "Chakra Petch",sans-serif}
+#home .mining-market-details{max-width:1160px;margin:14px auto 4px;border:1px solid #315c65;border-radius:10px;background:#061820d9}
+#home .mining-market-details summary{cursor:pointer;padding:14px 17px;color:#d4ecee;font:700 14px "Chakra Petch",sans-serif;list-style-position:inside}
+#home .mining-market-details .panels{margin:0!important;padding:10px;width:100%}
+#home .mining-market-details .notice{margin:0;padding:0 12px 12px}
+#home #mining{max-width:1160px}
+@media(max-width:900px){#home .mining-tool-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#home .mining-first h2{font-size:32px}}
+@media(max-width:600px){#home{background-image:linear-gradient(180deg,rgba(1,9,15,.60),rgba(1,9,15,.86)),url("/assets/lg-turquoise-circuit-background-mobile-v1.webp");background-size:100% 100%,100% auto;background-attachment:scroll;background-repeat:no-repeat,repeat-y}#home .shell{padding:8px 10px 12px!important}#home .mining-first{grid-template-columns:1fr}#home .mining-first-intro{padding:19px}#home .mining-first h2{font-size:30px}#home .mining-first-visual{min-height:0;height:155px}#home .mining-first-visual img{object-position:center 45%}#home .mining-first-actions{width:100%}#home .mining-primary{width:100%}#home .mining-secondary{width:100%}#home .mining-section-header{display:block}#home .mining-section-header h2{font-size:17px;margin-bottom:4px}#home .mining-tool{padding:11px 8px;gap:7px}#home .mining-tool strong{font-size:13px}#home .mining-tool-index{font-size:10px;min-width:22px;height:22px}#home .mining-tool p{font-size:11px}#home .mining-other div{width:100%}#home .mining-other a{flex:1 1 43%;text-align:center}}
+
+#home .mining-provider-strip{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:10px 0 7px;color:#9bb6be;font:500 10px "DM Mono",monospace}
+#home .mining-provider-strip>span{margin-right:3px}
+#home .mining-provider-strip a{display:grid;place-items:center;border:1px solid #3c6977;border-radius:6px;background:#06141d;padding:4px 8px;height:30px;width:112px}
+#home .mining-provider-strip img{max-width:100%;max-height:19px;object-fit:contain}
+#home .mining-provider-strip .provider-light{background:#fff}
+@media(max-width:600px){#home .mining-provider-strip>span{width:100%}#home .mining-provider-strip a{width:30%;height:30px}}

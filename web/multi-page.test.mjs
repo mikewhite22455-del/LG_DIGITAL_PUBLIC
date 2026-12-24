@@ -69,42 +69,25 @@ test("app.js preserves legacy home hash redirects for older bookmarks", async ()
   assert.match(appJs, /"#miner-store": "\/miner-store"/);
 });
 
-test("Home serves the reviewed coin framing and read-only ticker without altering other route policies", async () => {
-  const app = createApp({ growthPersist: false });
-  await usingServer(app, async base => {
-    const response = await fetch(base);
-    const home = await response.text();
-    assert.match(home, /class="welcome-mobile-art" viewBox="0 43 500\.8 268"/);
-    assert.match(home, /class="welcome-desktop-art"><img src="\/assets\/home\/hero\.webp"/);
-    assert.match(home, /class="ticker-bar" aria-label="Live spot prices in US dollars"/);
-    assert.match(home, /href="\/trading-desk"/);
-    assert.match(response.headers.get("content-security-policy"), /wss:\/\/ws-feed\.exchange\.coinbase\.com/);
-    const desk = await fetch(base + "/trading-desk");
-    assert.doesNotMatch(desk.headers.get("content-security-policy"), /wss:\/\/ws-feed\.exchange\.coinbase\.com/);
-    const cssRef = home.match(/href="(\/home-center\.css[^"]*)"/)[1];
-    const css = await (await fetch(base + cssRef)).text();
-    // The legacy gold frame and mask rules no longer apply to the welcome banner.
-    const mobile = home.match(/<svg class="welcome-mobile-art"[^>]*>([\s\S]*?)<\/svg>/)?.[1];
-    assert.ok(mobile, "Missing mobile coin artwork");
-    assert.match(mobile, /id="lg-banner-art"[^>]*href="\/assets\/home\/hero\.webp"/);
-    assert.match(mobile, /transform="translate\(7\.58 51\) scale\(\.71\)"[^>]*clip-path="url\(#lg-mobile-scene\)"/);
-    assert.match(mobile, /clip-path="url\(#lg-face\)">\s*<use href="#lg-banner-art" x="-355"/);
-
-    const frame = css.match(/#home \.welcome-desktop-art::after\s*\{([^}]*)\}/)?.[1];
-    assert.ok(frame, "Missing desktop coin frame");
-    assert.match(frame, /border:\s*2px solid var\(--teal\)/);
-    assert.match(frame, /inset:\s*0 0 8px/);
-    assert.match(frame, /pointer-events:\s*none/);
-
-    assert.match(css, /\.welcome-mobile-art,\s*\.welcome-venues\s*\{\s*display:\s*none/);
-    const mobileRules = [...css.matchAll(/@media\s*\(max-width:\s*800px\)\s*\{((?:[^{}]|\{[^{}]*\})*)\}/g)]
-      .map(match => match[1]).find(block => block.includes(".welcome-mobile-art"));
-    assert.ok(mobileRules, "Expected the mobile banner at 800px and below");
-    assert.match(mobileRules, /\.welcome-desktop-art,\s*\.welcome-venue-overlay\s*\{\s*display:\s*none/);
-    assert.match(mobileRules, /\.welcome-mobile-art\s*\{[^}]*display:\s*block[^}]*aspect-ratio:\s*500\.8\/268/);
-    assert.match(mobileRules, /\.welcome-venues\s*\{\s*display:\s*grid/);
-    assert.match(css, /\.welcome-desktop-art img\{display:block;width:100%;height:auto\}/);
-    assert.match(css, /--shared-topbar-width:min\(1240px,100%\); --shared-topbar-pad:24px/);
+test("Home serves mining-first hero and read-only ticker without altering other route policies", async () => {
+  const app=createApp({growthPersist:false});
+  await usingServer(app,async base=>{
+    const response=await fetch(base),home=await response.text();
+    assert.match(home,/class="mining-primary" href="\/hashrate-lab"/);
+    assert.match(home,/class="mining-first-visual">\s*<img src="\/assets\/home\/mining-first-hero.jpg"/);
+    assert.match(home,/class="ticker-bar" aria-label="Live spot prices in US dollars"/);
+    assert.match(home,/href="\/trading-desk"/);
+    assert.match(response.headers.get("content-security-policy"),/wss:\/\/ws-feed\.exchange\.coinbase\.com/);
+    const desk=await fetch(base+"/trading-desk");
+    assert.doesNotMatch(desk.headers.get("content-security-policy"),/wss:\/\/ws-feed\.exchange\.coinbase\.com/);
+    const css=await (await fetch(base+home.match(/href="(\/home-center\.css[^"]*)"/)[1])).text();
+    assert.match(css,/mining-first\{display:grid;grid-template-columns:1\.13fr 1fr/);
+    assert.match(css,/@media\(max-width:600px\)[\s\S]*?#home \.mining-first\{grid-template-columns:1fr\}/);
+    assert.match(css,/rgba\(1,9,15,\.59\).*lg-turquoise-circuit-background-v1\.webp/);
+    assert.equal((await fetch(base+"/assets/home/mining-first-hero.jpg")).status,200);
+    for(const file of ["nicehash.svg","viabtc.png","2miners.svg","f2pool.png","braiins.svg"]) assert.equal((await fetch(base+"/assets/mining-partners/"+file)).status,200);
+    assert.match(home,/All figures are estimates unless explicitly labelled otherwise/);
+    assert.doesNotMatch(home,/data-sim-mode="live_exchange"/);
   });
 });
 
@@ -125,7 +108,7 @@ test("clean Home HTML revalidates and loads content-versioned artwork resources"
   assert.match(await read("features.html"), /href="\/" class="brand" aria-label="LG Digital home"/);
 });
 
-test("Home uses the compact seven-link desktop row without replacing mobile or the coin hero", async () => {
+test("Home preserves compact desktop and mobile navigation with mining-first calls to action", async () => {
   const home = await read("index.html");
   const desktop = home.match(/<nav class="home-desktop-links" aria-label="Desktop primary navigation">([\s\S]*?)<\/nav>/)[1];
   assert.equal([...desktop.matchAll(/<a\b/g)].length, 7, "Exactly seven desktop navigation links");
@@ -140,17 +123,14 @@ test("Home uses the compact seven-link desktop row without replacing mobile or t
   assert.ok(mobileHeader, "Missing mobile header");
   assert.match(mobileHeader, /<button\b[^>]*id="mobile-menu"[^>]*aria-controls="drawer"/);
   assert.match(mobileHeader, /<button\b[^>]*data-home-currency="CAD"/);
-  assert.match(home, /class="welcome-hero" href="\/how-it-works#beginner-roadmap"/);
-  assert.match(home, /Welcome to LG Digital[\s\S]*?Start the 5-Step Guide/);
+  assert.match(home, /class="mining-primary" href="\/hashrate-lab"/);
+  assert.match(home, /class="mining-secondary" href="\/how-it-works#beginner-roadmap"/);
   assert.match(await read("how-it-works.html"), /id="beginner-roadmap"/);
-  const desktopVenues = home.match(/class="welcome-venue-overlay"[^>]*>([\s\S]*?)<\/div>/)[1];
-  const mobileVenues = home.match(/<nav class="welcome-venues"[^>]*>([\s\S]*?)<\/nav>/)[1];
-  const getLinks = markup => [...markup.matchAll(/<a[^>]+href="([^"]+)"/g)].map(x => x[1]);
-  const expectedVenues = ["https://www.kraken.com/", "https://www.coinbase.com/advanced-trade", "https://ndax.io/"];
-  assert.deepEqual(getLinks(desktopVenues), expectedVenues);
-  assert.deepEqual(getLinks(mobileVenues), expectedVenues);
-  const ordered = ['class="welcome-outer"', 'class="desktop-nav home-desktop-cards"', 'Live Market Overview', 'Adaptive Agent Sandbox'].map(text => home.indexOf(text));
-  assert.ok(ordered[0] >= 0 && ordered.every((pos,i) => i === 0 || pos > ordered[i - 1]));
+  assert.match(home,/href="https:\/\/app\.lg-digital\.ca\/"/);
+  assert.match(home,/class="mining-provider-strip"/);
+  const ordered=['class="mining-first"','class="mining-workspace"','class="mining-other"','class="mining-market-details"','Live Market Overview','Adaptive Agent Sandbox'].map(text=>home.indexOf(text));
+  assert.ok(ordered[0]>=0&&ordered.every((pos,i)=>i===0||pos>ordered[i-1]));
+  assert.doesNotMatch(home,/class="welcome-desktop-art"/);
   assert.match(home, /class="ticker-bar"/);
 });
 
@@ -181,18 +161,18 @@ test("Home footer matches the Trading Desk footer without including its trading 
   assert.match(css, /@media\(max-width:800px\)\{\s*\.home-desktop-footer\{padding:27px 0 20px\}/);
 });
 
-test("desktop Home feature cards are four individually clipped links on the shared page background", async () => {
-  const home = await read("index.html");
-  const cards = home.match(/<nav class="desktop-nav home-desktop-cards"[^>]*>([\s\S]*?)<\/nav>/)[1];
-  assert.deepEqual([...cards.matchAll(/<a href="([^"]+)"/g)].map(m => m[1]),
-    ["/trading-desk", "#mining", "/trading-desk#volatility-heatmap-panel", "/tools"]);
-  assert.equal([...cards.matchAll(/<svg viewBox=/g)].length, 4);
-  assert.doesNotMatch(cards, /<img/);
-  const css = await read("home-center.css");
-  assert.match(css, /\.home-desktop-cards\{display:grid;[^}]*width:var\(--desktop-home-rail\);[^}]*background:none/);
-  assert.match(css, /\.desktop-stage\[aria-label="LG Digital hero banner"\],\.panels,\.notice,#mining\{width:var\(--desktop-home-rail\)/);
+test("Home offers four mining tools and explicit estimate disclosure", async () => {
+  const home=await read("index.html"), css=await read("home-center.css");
+  const cards=[...home.matchAll(/<a class="mining-tool" href="([^"]+)"/g)].map(m=>m[1]);
+  assert.deepEqual(cards,["/hashrate-lab#hl-asics","#mining","/hashrate-lab#hl-top-pools","/hashrate-lab#hl-optimizer"]);
+  assert.match(home,/aria-label="Open Mining Lab"/);
+  assert.match(home,/No purchase required/);
+  const lab=await read("hashrate-lab.html");
+  for(const id of ["hl-asics","hl-top-pools","hl-optimizer"])assert.ok(lab.includes('id="'+id+'"'));
+  assert.match(css,/mining-tool-grid\{display:grid;grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
+  assert.match(css,/@media\(max-width:900px\)\{#home \.mining-tool-grid\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)\}/);
+  assert.match(home,/no guaranteed profit or automatic rental purchases/);
 });
-
 
 test("desktop Home uses one row-gap token for its topbar, hero, feature cards and panels", async () => {
   const css = await read("home-center.css");
