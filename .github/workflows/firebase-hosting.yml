@@ -3,7 +3,7 @@ name: Firebase Hosting Deploy
 on:
   push:
     branches:
-      - main
+      - release/mining-first-ai-20261224
     paths:
       - "web/**"
       - "firebase.json"
@@ -14,8 +14,14 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: lg-digital-firebase-production
+  cancel-in-progress: false
+
 jobs:
   deploy:
+    # Production may never deploy main or another branch, even by manual dispatch.
+    if: github.ref == 'refs/heads/release/mining-first-ai-20261224' && (github.event_name == 'workflow_dispatch' || github.event.head_commit.message == 'Restore latest website and final launch cleanup')
     name: Deploy web/ to Firebase Hosting
     runs-on: ubuntu-latest
     steps:
