@@ -17,14 +17,14 @@
   inner.append(source,frame,pause,status); bar.replaceChildren(inner);
 
   const validCurrency=v=>v==='cad'||v==='usd';
-  const currencyControls='[data-home-currency][aria-pressed=true],.curr-btn.active[data-currency],[data-hl-currency][aria-pressed=true]';
+  // Ticker currency is a display preference, not a catalog price or mining calculation.
+  // Use one homepage-default currency and reuse the sanitized quote cache on navigation.
+  const preferenceKey='lg-public-ticker-display-currency-v1';
   function currencyFromPage(){
-    const selected=document.querySelector(currencyControls);
     const query=new URLSearchParams(location.search).get('displayCurrency')?.toLowerCase();
     if(validCurrency(query))return query;
-    const value=(selected?.dataset.homeCurrency||selected?.dataset.currency||selected?.dataset.hlCurrency||'').toLowerCase();
-    if(validCurrency(value))return value;
-    return /^\/(store|hashrate-lab)(\/|\.html|$)/.test(location.pathname)?'cad':'usd';
+    try{const saved=sessionStorage.getItem(preferenceKey);if(validCurrency(saved))return saved;}catch{}
+    return 'usd';
   }
   let currency=currencyFromPage(),paused=matchMedia('(prefers-reduced-motion:reduce)').matches,reported=false,tries=0,watchdog;
   const names=new Set(['BTC','ETH','SOL','KAS','LTC','DOGE','ADA','XRP']);
@@ -46,15 +46,14 @@
   function post(){frame.contentWindow?.postMessage({type:'lg-shared-ticker-settings',currency,paused,snapshot:getCache(currency)},'*');}
   function updateLabel(){label.textContent=currency.toUpperCase()+' · 24H'; source.setAttribute('aria-label','CoinGecko '+currency.toUpperCase()+' 24-hour market snapshots');bar.setAttribute('aria-label','CoinGecko public spot prices in '+currency.toUpperCase()+', 24-hour price changes');}
   function motion(){pause.textContent=paused?'▶':'Ⅱ';pause.setAttribute('aria-pressed',String(paused));pause.setAttribute('aria-label',paused?'Resume ticker movement':'Pause ticker movement');post();}
-  function choose(v){v=String(v).toLowerCase();if(!validCurrency(v)||v===currency)return;currency=v;updateLabel();source.dataset.status='loading';status.textContent='Loading '+currency.toUpperCase()+' CoinGecko market snapshots';post();}
+  function choose(v){v=String(v).toLowerCase();if(!validCurrency(v))return;try{sessionStorage.setItem(preferenceKey,v);}catch{}if(v===currency)return;currency=v;updateLabel();source.dataset.status='loading';status.textContent='Loading '+currency.toUpperCase()+' CoinGecko market snapshots';post();}
   function loadFrame(){reported=false;source.dataset.status='loading';status.textContent='Connecting CoinGecko market snapshots';frame.src='/site-ticker-widget.html?currency='+currency+'&paused='+paused+'&v=20261224-unified-1&attempt='+tries;clearTimeout(watchdog);watchdog=setTimeout(()=>{if(reported)return;if(tries++<1){loadFrame();return;}source.dataset.status='error';status.textContent='Ticker could not connect; reload to retry';},22000);}
   frame.addEventListener('load',post);
   pause.addEventListener('click',()=>{paused=!paused;motion();});
   document.addEventListener('click',e=>{const b=e.target.closest?.('[data-home-currency],.curr-btn[data-currency],[data-hl-currency]');if(b)choose(b.dataset.homeCurrency||b.dataset.currency||b.dataset.hlCurrency);},true);
   window.addEventListener('lg-ticker-currency',e=>choose(e.detail));
-  // Trading Desk restores its chosen currency after initial render; mirror only currency UI state.
-  const observer=new MutationObserver(()=>{const b=document.querySelector(currencyControls);if(b)choose(b.dataset.homeCurrency||b.dataset.currency||b.dataset.hlCurrency);});
-  document.querySelectorAll('[data-home-currency],.curr-btn[data-currency],[data-hl-currency]').forEach(b=>observer.observe(b,{attributes:true,attributeFilter:['class','aria-pressed']}));
+  // Only explicit display choices update the shared preference. A page's initial
+  // CAD calculator state or an asynchronous redraw must not silently switch it.
   window.addEventListener('message',e=>{
     if(e.source!==frame.contentWindow||e.origin!=='null'||!e.data)return;
     if(e.data.type==='lg-shared-ticker-init'){post();return;}

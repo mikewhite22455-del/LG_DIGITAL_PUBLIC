@@ -30,3 +30,20 @@ test('unified ticker uses fixed public markets, safe isolated snapshots, no cred
  assert.match(parent,/lg-public-market-ticker-v2:/);assert.match(parent,/sanitizeSnapshot\(s\)/);
  assert.doesNotMatch(parent,/localStorage|innerHTML|eval\(/);
 });
+
+test('same display currency defaults on Home, Store and Adaptive Miner without changing calculations',async()=>{
+ const {runInNewContext}=await import('node:vm');
+ const parent=read('./site-ticker.js');
+ const body=parent.slice(parent.indexOf('  const validCurrency='),parent.indexOf('  let currency=')).concat('\ncurrencyFromPage()');
+ const initial=(pathname,search='',saved=null)=>runInNewContext(body,{location:{pathname,search},URLSearchParams,sessionStorage:{getItem:()=>saved}});
+ for(const path of ['/','/store/','/miner-store','/hashrate-lab']){
+  assert.equal(initial(path),'usd',path);
+  assert.equal(initial(path,'','cad'),'cad',path);
+  assert.equal(initial(path,'?displayCurrency=USD','cad'),'usd',path);
+  assert.equal(initial(path,'?displayCurrency=bad','bad'),'usd',path);
+ }
+ assert.match(parent,/sessionStorage\.setItem\(preferenceKey,v\)/);
+ assert.doesNotMatch(parent,/new MutationObserver/);
+ assert.match(read('./hashrate-lab.html'),/data-hl-currency="CAD" aria-pressed="true"/);
+ for(const path of ['./store/index.html','./hashrate-lab.html'])assert.equal((read(path).match(/<section class="ticker-bar"/g)||[]).length,1,path);
+});

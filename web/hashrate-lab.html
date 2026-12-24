@@ -360,10 +360,16 @@
   <script type="module" src="/analytics.js"></script>
   <link rel="stylesheet" href="/site-menu.css?v=d31dcb9e2cfdf47b">
   <link rel="stylesheet" href="/site-ticker.css?v=019fa62ef1a5e392">
-<script defer src="/site-ticker.js?v=25cd3ac5d3b8c816"></script>
+<script defer src="/site-ticker.js?v=ea8dd94114957fa7"></script>
 <script defer src="/site-menu.js?v=35cc0d437d6285dd"></script>
 </head>
 <body class="legal-page">
+<section class="ticker-bar" aria-label="Live public spot prices and 24-hour changes">
+ <div class="ticker-inner" tabindex="0" aria-label="Scrollable spot prices">
+  <span class="ticker-pill"><span class="pulse-dot" aria-hidden="true"></span><span role="status">CONNECTING</span></span>
+  <div id="ticker-track" class="ticker-track"></div>
+ </div>
+</section>
   <header class="topbar">
     <div class="container topbar-inner">
       <a href="/" class="brand" aria-label="LG Digital home">

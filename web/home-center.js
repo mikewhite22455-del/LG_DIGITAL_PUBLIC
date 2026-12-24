@@ -121,6 +121,7 @@ if(!document.querySelector('[data-gecko-market-widgets]')){
   window.dispatchEvent(new CustomEvent('lg-ticker-currency',{detail:currency}));
  }
  for(const button of currencyButtons)button.addEventListener('click',()=>chooseCurrency(button.dataset.homeCurrency));
+ try{const preferred=sessionStorage.getItem('lg-public-ticker-display-currency-v1');if(preferred==='cad')chooseCurrency('CAD');}catch{}
  if(carts.length){
   const syncBadge=()=>{
    const badges=document.querySelectorAll('.home-cart-badge');
