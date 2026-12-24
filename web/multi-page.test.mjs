@@ -22,13 +22,13 @@ test("every primary navigation link opens its own separate page with active stat
   const navHrefs = [...navMatch[0].matchAll(/href="([^"]+)"/g)].map(m => m[1]);
   assert.ok(navHrefs.length >= 10, "Expected all primary nav items");
   for (const href of navHrefs) {
-    assert.ok(href.startsWith("/"), `Primary nav link should be a separate page route, got: ${href}`);
+    assert.ok(href.startsWith("/") || href === "https://app.lg-digital.ca/studio-v5.html", `Primary nav link should be a separate page route, got: ${href}`);
     assert.ok(!href.includes("#"), `Primary nav link should not be an in-page hash, got: ${href}`);
   }
 
   const app = createApp({ growthPersist: false });
   await usingServer(app, async base => {
-    for (const href of [...navHrefs, "/download", "/live-desk", "/desk"]) {
+    for (const href of [...navHrefs.filter(h=>h.startsWith("/") && h!=="/hashcade"), "/download", "/live-desk", "/desk"]) {
       const res = await fetch(`${base}${href}`);
       assert.equal(res.status, 200, `Expected HTTP 200 for ${href}`);
       const html = await res.text();
@@ -115,7 +115,7 @@ test("Home preserves compact desktop and mobile navigation with mining-first cal
   assert.deepEqual([...desktop.matchAll(/<a href="([^"]+)"[^>]*><span>([^<]+)<\/span><\/a>/g)]
     .map(([, href, label]) => [label, href]), [
     ["Home", "/"], ["Trading Desk", "/trading-desk"], ["Mining Lab", "#mining"],
-    ["Arbitrage", "/trading-desk"], ["Tools", "/tools"], ["Guides", "/how-it-works"], ["Support", "/faq"]
+    ["Hashcade", "/hashcade"], ["Tools", "/tools"], ["Guides", "/how-it-works"], ["Support", "/faq"]
   ]);
   assert.match(desktop, /href="\/" aria-current="page"/);
   assert.doesNotMatch(home, /\/assets\/home\/header\.webp/);
@@ -126,7 +126,7 @@ test("Home preserves compact desktop and mobile navigation with mining-first cal
   assert.match(home, /class="mining-primary" href="\/hashrate-lab"/);
   assert.match(home, /class="mining-secondary" href="\/how-it-works#beginner-roadmap"/);
   assert.match(await read("how-it-works.html"), /id="beginner-roadmap"/);
-  assert.match(home,/href="https:\/\/app\.lg-digital\.ca\/"/);
+  assert.match(home,/href="https:\/\/app\.lg-digital\.ca\/studio-v5\.html"/);
   assert.match(home,/class="mining-provider-strip"/);
   const ordered=['class="mining-first"','class="mining-workspace"','class="mining-other"','class="mining-market-details"','Live Market Overview','Adaptive Agent Sandbox'].map(text=>home.indexOf(text));
   assert.ok(ordered[0]>=0&&ordered.every((pos,i)=>i===0||pos>ordered[i-1]));
@@ -188,9 +188,9 @@ test("Full Site Menu has one link list and is included across public pages", asy
   assert.match(css, /\.drawer-links > nav\{display:grid;grid-template-columns:minmax\(0,1fr\);gap:7px/);
   const menu = await read("site-menu.js");
   assert.match(menu, /aria-label="Main pages">/);
-  assert.match(menu, /aria-label="Shortcuts">/);
-  assert.match(menu, /href="\/#mining">Mining Lab/);
-  assert.equal([...menu.matchAll(/<a href="/g)].length, 23);
+  assert.doesNotMatch(menu, /aria-label="Shortcuts">/);
+  assert.match(menu, /href="\/hashrate-lab">Free Mining Lab/);
+  assert.equal([...menu.matchAll(/<a href="/g)].length, 12); assert.doesNotMatch(menu, />Arbitrage</);
   const cssVersion = createHash("sha256").update(css).digest("hex").slice(0,16);
   const jsVersion = createHash("sha256").update(menu).digest("hex").slice(0,16);
   const files = ["index", "concierge", "delete-account", "download", "enterprise", "faq", "features",

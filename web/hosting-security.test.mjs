@@ -23,5 +23,5 @@ test('Hosting page headers cover clean URLs and preserve reserved auth endpoints
  assert.equal(page.headers.find(h=>h.key==='X-Frame-Options').value,'SAMEORIGIN');
  assert.equal(page.headers.find(h=>h.key==='Content-Security-Policy').value,"frame-ancestors 'self'; object-src 'none'; base-uri 'self'");
  assert.equal(page.headers.find(h=>h.key==='Cache-Control').value,'no-cache, max-age=0, must-revalidate');
- const owner=config.headers.at(-1);assert.match(owner.regex,/owner/);assert.equal(owner.headers.find(h=>h.key==='Cache-Control').value,'no-store');
+ const owner=config.headers.find(h=>h.regex?.startsWith("^/owner"));assert.match(owner.regex,/owner/);assert.equal(owner.headers.find(h=>h.key==='Cache-Control').value,'no-store');
 });

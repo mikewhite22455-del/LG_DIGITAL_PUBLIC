@@ -1,27 +1,16 @@
 /* Shared LG Digital public navigation. The markup below is the single list. */
-const menuMarkup = `<div id="drawer" class="drawer" role="dialog" aria-modal="true" hidden aria-label="LG Digital full site menu"><div class="drawer-shade" data-close="1"></div><div class="drawer-panel"><div class="drawer-head"><strong>LG DIGITAL · FULL SITE MENU</strong><button type="button" data-close="1" aria-label="Close site menu">✕</button></div><p>Explore NiceHash mining tools and Gemini briefings under App Features.</p><div class="drawer-links" id="menu-links"><nav aria-label="Main pages"><a href="/">Home</a>
-<a href="/trading-desk">Trading Desk</a>
-<a href="/trading-desk">Arbitrage</a>
+const menuMarkup = `<div id="drawer" class="drawer" role="dialog" aria-modal="true" hidden aria-label="LG Digital full site menu"><div class="drawer-shade" data-close="1"></div><div class="drawer-panel"><div class="drawer-head"><strong>LG DIGITAL · FULL SITE MENU</strong><button type="button" data-close="1" aria-label="Close site menu">✕</button></div><p>Open the latest browser app, free mining research tools and Gemini briefings.</p><div class="drawer-links" id="menu-links"><nav aria-label="Main pages"><a href="/">Home</a>
+<a href="https://app.lg-digital.ca/studio-v5.html">Browser App (V5)</a>
+<a href="/hashrate-lab">Free Mining Lab</a>
+<a href="/hashcade">Hashcade Preview</a>
 <a href="/tools">Tools &amp; Calculators</a>
 <a href="/features">App Features</a>
-<a href="/videos">Video Guides</a>
+<a href="/how-it-works">Quick Start Guide</a>
+<a href="/download">Get Android</a>
 <a href="/memberships">Memberships</a>
-<a href="/concierge">1-on-1 Setup</a>
 <a href="/miner-store">Miner Store</a>
-<a href="/enterprise">Enterprise &amp; Teams</a>
 <a href="/partners">Partners</a>
-<a href="/how-it-works">Quick Start</a>
-<a href="/faq">FAQ &amp; Support</a>
-<a href="/download">Android availability</a>
-<a href="/privacy">Privacy</a>
-<a href="/terms">Terms &amp; Risks</a>
-<a href="/delete-account">Delete Account</a>
-<a href="/links">Official links</a>
-<a href="/share">Share LG Digital</a></nav>
-<nav aria-label="Shortcuts"><a href="/#mining">Mining Lab</a>
-<a href="/trading-desk#volatility-heatmap-panel">Market Analysis</a>
-<a href="https://play.google.com/store/apps/details?id=com.aistudio.lgdigital.kxrmqp" target="_blank" rel="noopener">View on Google Play</a>
-<a href="/hashrate-lab#hl-asics">Mining fleet ROI</a></nav></div></div></div>`;
+<a href="/faq">FAQ &amp; Support</a></nav></div></div></div>`;
 const triggers = [...document.querySelectorAll('[data-site-menu]')];
 // Store link is separate from checkout cart.
 for (const trigger of triggers) {

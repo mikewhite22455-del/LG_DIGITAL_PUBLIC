@@ -17,7 +17,8 @@
       "**/hashcade*",
       "**/hashcade/**",
       "**/live-exchange.mjs",
-      "**/growth-store.mjs"
+      "**/growth-store.mjs",
+      "**/trading-desk.html"
     ],
     "cleanUrls": true,
     "redirects": [
@@ -60,6 +61,36 @@
         "source": "/start",
         "destination": "/",
         "type": 301
+      },
+      {
+        "source": "/trading-desk",
+        "destination": "https://app.lg-digital.ca/studio-v5.html#trade",
+        "type": 302
+      },
+      {
+        "source": "/trading-desk.html",
+        "destination": "https://app.lg-digital.ca/studio-v5.html#trade",
+        "type": 302
+      },
+      {
+        "source": "/live-desk",
+        "destination": "https://app.lg-digital.ca/studio-v5.html#trade",
+        "type": 302
+      },
+      {
+        "source": "/live-desk.html",
+        "destination": "https://app.lg-digital.ca/studio-v5.html#trade",
+        "type": 302
+      },
+      {
+        "source": "/desk",
+        "destination": "https://app.lg-digital.ca/studio-v5.html#trade",
+        "type": 302
+      },
+      {
+        "source": "/desk.html",
+        "destination": "https://app.lg-digital.ca/studio-v5.html#trade",
+        "type": 302
       }
     ],
     "rewrites": [
@@ -74,18 +105,6 @@
       {
         "source": "/videos",
         "destination": "/videos.html"
-      },
-      {
-        "source": "/trading-desk",
-        "destination": "/trading-desk.html"
-      },
-      {
-        "source": "/live-desk",
-        "destination": "/trading-desk.html"
-      },
-      {
-        "source": "/desk",
-        "destination": "/trading-desk.html"
       },
       {
         "source": "/memberships",
@@ -106,6 +125,10 @@
       {
         "source": "/hashrate-lab",
         "destination": "/hashrate-lab.html"
+      },
+      {
+        "source": "/hashcade",
+        "destination": "/arcade-preview.html"
       },
       {
         "source": "/how-it-works",
@@ -228,6 +251,31 @@
           {
             "key": "Cache-Control",
             "value": "no-store"
+          },
+          {
+            "key": "Referrer-Policy",
+            "value": "no-referrer"
+          }
+        ]
+      },
+      {
+        "regex": "^/(hashcade|arcade-preview)(\\.html)?/?$",
+        "headers": [
+          {
+            "key": "Content-Security-Policy",
+            "value": "default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; media-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; sandbox"
+          },
+          {
+            "key": "X-Frame-Options",
+            "value": "DENY"
+          },
+          {
+            "key": "Permissions-Policy",
+            "value": "geolocation=(), camera=(), microphone=(), payment=()"
+          },
+          {
+            "key": "Cache-Control",
+            "value": "no-cache, max-age=0, must-revalidate"
           },
           {
             "key": "Referrer-Policy",

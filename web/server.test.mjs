@@ -472,8 +472,8 @@ test("compliance pages, SEO files, healthz, security headers, and Kraken Pro liv
     const sharedMenu = await fetch(`${base}/site-menu.js`);
     assert.equal(sharedMenu.status, 200);
     const menu = await sharedMenu.text();
-    assert.match(menu, /View on Google Play/);
-    assert.match(menu, /play\.google\.com\/store\/apps\/details\?id=com\.aistudio\.lgdigital\.kxrmqp/);
+    assert.match(menu, /href="\/download">Get Android/);
+    assert.match(menu, /https:\/\/app\.lg-digital\.ca\/studio-v5\.html/);
     assert.doesNotMatch(homepage, /data-sim-mode="live_exchange"/);
     assert.match(homepage, /LG Digital Command Center/);
     const downloadPage = await (await fetch(`${base}/download`)).text();

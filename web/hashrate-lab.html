@@ -196,11 +196,11 @@
     }
     .hl-nh-logo {
       display: inline-flex; align-items: center; gap: 0.55rem;
-      padding: 0.38rem 0.78rem 0.38rem 0.45rem;
+      padding: 0.5rem 0.8rem; max-width: 100%;
       border-radius: 999px; border: 1.5px solid var(--teal);
       background: rgba(1, 9, 14, 0.96); text-decoration: none; color: inherit;
     }
-    .hl-nh-logo img { display: block; width: 132px; height: auto; }
+    .hl-nh-logo img { display: block; width: min(224px, 60vw); max-width: 100%; height: auto; object-fit: contain; }
     .hl-nh-mark { width: 28px; height: 28px; border-radius: 7px; }
     .hl-nh-btn {
       display: inline-flex; align-items: center; gap: 0.5rem;
@@ -361,7 +361,7 @@
   <link rel="stylesheet" href="/site-menu.css?v=d31dcb9e2cfdf47b">
   <link rel="stylesheet" href="/site-ticker.css?v=019fa62ef1a5e392">
 <script defer src="/site-ticker.js?v=25cd3ac5d3b8c816"></script>
-<script defer src="/site-menu.js?v=ccc590b107fbe69f"></script>
+<script defer src="/site-menu.js?v=35cc0d437d6285dd"></script>
 </head>
 <body class="legal-page">
   <header class="topbar">
@@ -400,7 +400,7 @@
               data-track-cat="hashrate_lab"
               aria-label="NiceHash — open marketplace to buy hashrate"
             >
-              <img src="/assets/nicehash-logo.svg" alt="NiceHash" width="132" height="29">
+              <img src="/assets/mining-partners/nicehash.svg" alt="NiceHash" width="180" height="30">
             </a>
             <span class="eyebrow nh-font" style="margin:0;color:var(--gold-bright)">ADAPTIVE MINER · NICEHASH-POWERED · CAD &amp; USD · PURCHASES OFF</span>
           </div>
@@ -439,6 +439,8 @@
           </div>
           <div class="tools-jump-row">
             <a href="#hl-strategy-lab" class="btn btn-gold btn-sm">Strategy Lab</a>
+            <a href="https://app.lg-digital.ca/studio-v5.html#mining" class="btn btn-ghost btn-sm">Open Adaptive Miner V5</a>
+            <a href="/hashcade" class="btn btn-ghost btn-sm">Hashcade Preview</a>
             <a href="#hl-virtual-studio" class="btn btn-ghost btn-sm">Virtual Mining Studio</a>
             <a href="#hl-movers" class="btn btn-ghost btn-sm">Top Pools &amp; Movers</a>
             <a href="#hl-top-pools" class="btn btn-ghost btn-sm">ViaBTC &amp; Biggest Pools</a>
@@ -1081,7 +1083,7 @@
               aria-label="NiceHash home"
               style="padding:0.25rem 0.55rem 0.25rem 0.3rem"
             >
-              <img src="/assets/nicehash-logo.svg" alt="NiceHash" width="110" height="24">
+              <img src="/assets/mining-partners/nicehash.svg" alt="NiceHash" width="180" height="30">
             </a>
             <a
               href="https://www.nicehash.com/marketplace"
