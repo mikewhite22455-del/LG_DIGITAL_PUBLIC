@@ -480,7 +480,8 @@ test("compliance pages, SEO files, healthz, security headers, and Kraken Pro liv
     assert.doesNotMatch(downloadPage, /releases\/download\/v2\.5\.20/);
     assert.match(downloadPage, /LIVE ON GOOGLE PLAY/);
     assert.match(downloadPage, /play\.google\.com\/store\/apps\/details\?id=com\.aistudio\.lgdigital\.kxrmqp/);
-    assert.ok(downloadPage.includes(`Android Command · v${affBody.appVersion}`));
+    assert.ok(downloadPage.includes("Android Command · Google Play"));
+    assert.doesNotMatch(downloadPage, /Android Command · v2\.5\.24/);
     const deskPage = await (await fetch(`${base}/trading-desk`)).text();
     assert.match(deskPage, /data-sim-mode="live" aria-pressed="true"/);
     assert.doesNotMatch(deskPage, /data-sim-mode="live_exchange"/);

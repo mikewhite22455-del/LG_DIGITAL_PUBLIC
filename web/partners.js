@@ -22,7 +22,7 @@ const FALLBACK_ECOSYSTEM = {
 
 function buildPartnerFactSheet() {
   return [
-    "LG DIGITAL — ECOSYSTEM & PARTNER FACT SHEET (V2.5.24 · LIVE ON GOOGLE PLAY)",
+    "LG DIGITAL — ECOSYSTEM & PARTNER FACT SHEET (ANDROID · LIVE ON GOOGLE PLAY)",
     "Google Play: https://play.google.com/store/apps/details?id=com.aistudio.lgdigital.kxrmqp",
     "Website: https://lg-digital.ca | Partner Hub: https://lg-digital.ca/partners",
     "Bio Funnel: https://lg-digital.ca/links | Enterprise: https://lg-digital.ca/enterprise",
@@ -32,12 +32,12 @@ function buildPartnerFactSheet() {
     "1. PRODUCT OVERVIEW",
     "LG Digital is a Canadian-built, 100% non-custodial Android application and",
     "companion web trading desk featuring:",
-    "  - Risk-free Paper Trading Sandbox with live spot quotes (USD & CAD)",
+    "  - Virtual Paper Trading Sandbox with live spot quotes (USD & CAD)",
     "  - Android exchange rollout: Kraken Pro, Coinbase Advanced and Ndax (features vary by venue)",
     "  - Built-in Risk Guards: Exit-Only Drawdown Lock, Per-Order Safety Caps,",
     "    Live Spread Guard, RSI(14) & 30-Day Volatility Heatmap",
     "  - 1-Tap CSV Trade Ledger Export (CRA & IRS tax-ready)",
-    "  - Verified ASIC Miner Store & Live kWh Profitability Calculator",
+    "  - ASIC Hardware Catalog & Mining Profitability Calculator",
     "    (Bitcoin SHA-256, Kaspa kHeavyHash, Scrypt LTC/DOGE)",
     "",
     "2. SECURITY & COMPLIANCE POSTURE",
@@ -76,7 +76,7 @@ function downloadFactSheet() {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = "LG-Digital-Partner-Fact-Sheet-v2.5.24-rc.txt";
+  a.download = "LG-Digital-Partner-Fact-Sheet.txt";
   document.body.appendChild(a);
   a.click();
   a.remove();

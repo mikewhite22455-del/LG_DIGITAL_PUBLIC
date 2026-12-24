@@ -151,4 +151,8 @@ $('coin-menu').addEventListener('change', e => {
 $('coin-menu').addEventListener('keydown', e => {
   if (e.key === 'Escape') { $('coin-menu').open = false; $('coin-menu').querySelector('summary').focus(); }
 });
+// Preserve links from the retired store catalog; this is only a display filter.
+const oldCategory = new URLSearchParams(location.search).get('cat');
+const mapped = ({sha256:'BTC',kheavyhash:'KAS',scrypt:'LTC'})[oldCategory];
+if (mapped) document.querySelector(`[data-coin="${mapped}"]`)?.click();
 render(); renderShortlist();

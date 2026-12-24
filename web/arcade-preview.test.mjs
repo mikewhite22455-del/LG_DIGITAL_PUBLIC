@@ -6,7 +6,7 @@ const read=p=>readFileSync(new URL(p,import.meta.url),'utf8');
 const html=read('./arcade-preview.html');
 const cfg=JSON.parse(read('../firebase.json')).hosting;
 test('Hashcade remains isolated as offline paper arcade with exact script hash and no outbound capability',()=>{
-  const policy=cfg.headers.find(r=>r.regex?.includes('(hashcade|arcade-preview)')).headers.find(h=>h.key==='Content-Security-Policy').value;
+  const policy=cfg.headers.find(r=>r.regex?.includes('/arcade-preview')).headers.find(h=>h.key==='Content-Security-Policy').value;
   const scripts=[...html.matchAll(/<script id="arcade-script">([\s\S]*?)<\/script>/g)];
   assert.equal(scripts.length,1);
   const script=scripts[0][1],hash=createHash('sha256').update(script).digest('base64');
@@ -17,7 +17,7 @@ test('Hashcade remains isolated as offline paper arcade with exact script hash a
   assert.doesNotMatch(script,/\b(?:fetch|XMLHttpRequest|WebSocket|localStorage|sessionStorage|indexedDB|sendBeacon|Worker|eval|innerHTML)\b/);
   assert.doesNotMatch(html,/<form\b|<iframe\b|<script\b[^>]*src=|href=["']https?:/i);
   assert.ok(cfg.ignore.includes('**/hashcade*') && cfg.ignore.includes('**/hashcade/**'));
-  assert.equal(cfg.rewrites.find(r=>r.source==='/hashcade').destination,'/arcade-preview.html');
+  assert.equal(cfg.rewrites.find(r=>r.source==='/hashcade').destination,'/arcade-v2.html');
   assert.ok(cfg.ignore.includes('**/*.test.mjs'));
 });
 test('Coming Soon and existing video remain, alongside the paper monitor and four playable activities',()=>{

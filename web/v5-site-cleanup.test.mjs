@@ -18,7 +18,7 @@ test("12-link shared menu retains essential public navigation, removes Arbitrage
 });
 test("Hashcade is an isolated no-cash paper demo; raw playable archives remain excluded",()=>{
  assert.ok(cfg.ignore.includes("**/hashcade*")&&cfg.ignore.includes("**/hashcade/**"));
- assert.deepEqual(cfg.rewrites.find(r=>r.source==="/hashcade"),{source:"/hashcade",destination:"/arcade-preview.html"});
+ assert.deepEqual(cfg.rewrites.find(r=>r.source==="/hashcade"),{source:"/hashcade",destination:"/arcade-v2.html"});
  const h=cfg.headers.find(h=>h.regex?.includes("arcade-preview")),policy=h.headers.find(h=>h.key==="Content-Security-Policy").value;
  assert.match(policy,/default-src 'none'/);assert.match(policy,/frame-ancestors 'none'/);assert.match(policy,/sandbox allow-scripts$/);assert.doesNotMatch(policy,/allow-same-origin|unsafe-eval/);assert.match(policy,/connect-src 'none'/);
  const markup=read("arcade-preview.html");assert.match(markup,/\$0 CASH VALUE/);assert.match(markup,/Recorded interface preview/);assert.doesNotMatch(markup,/<(?:form|input|iframe)\b|https?:\/\//i);

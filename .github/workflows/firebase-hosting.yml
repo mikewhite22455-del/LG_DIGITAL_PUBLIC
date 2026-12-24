@@ -17,7 +17,7 @@ permissions:
 
 jobs:
   deploy:
-    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main' || (github.ref == 'refs/heads/release/mining-first-ai-20261224' && github.event.head_commit.message == 'Publish membership preview and Official Links ticker')
+    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main' || (github.ref == 'refs/heads/release/mining-first-ai-20261224' && github.event.head_commit.message == 'Restore latest website and final launch cleanup')
     name: Deploy web/ to Firebase Hosting
     runs-on: ubuntu-latest
     steps:

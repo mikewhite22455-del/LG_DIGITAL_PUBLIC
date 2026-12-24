@@ -10,7 +10,7 @@ import { createQrSvgElement } from "./qr.mjs";
 const CANONICAL_SHARE_URL = "https://lg-digital.ca/share";
 const SHARE_TITLE = "LG DIGITAL — Trading Intelligence · Mining Insights";
 const SHARE_TEXT =
-  "Check out LG Digital — non-custodial crypto trading autopilot (Paper-first + Exit-Only risk guards) and live Adaptive Miner intelligence for Android & Web.";
+  "Check out LG Digital — free mining tools, market research, and trading simulations for Android & Web.";
 
 
 function isAndroidDevice() {

@@ -651,7 +651,7 @@ function renderPhonePreview() {
     const s21 = MINER_PRODUCTS[0];
     const est = estimateMinerDaily(s21, state.pricesMap, state.kwhRateUsd);
     const card = el("div", "mini-card");
-    card.append(el("div", "mini-label", "RESEARCH → MINER v2.5.24 · GOOGLE PLAY · CAD / USD"));
+    card.append(el("div", "mini-label", "RESEARCH → MINER · GOOGLE PLAY · CAD / USD"));
     card.append(el("div", "mini-big", "ViaBTC · Top Pools · NiceHash"));
     stage.append(card);
 
@@ -887,7 +887,11 @@ function renderConciergeSessions() {
 
     const actions = el("div", "concierge-actions");
     const directBookingUrl = conciergeBookingUrls[session.id];
-    if (directBookingUrl) {
+    if (location.hostname === "lg-digital.ca" || location.hostname === "www.lg-digital.ca") {
+      const inquiry=el("a",`btn btn-block ${session.highlighted ? "btn-gold" : "btn-teal"}`,"Request session by email");
+      inquiry.href=`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent("LG Digital setup inquiry: "+session.name)}&body=${encodeURIComponent("Please confirm session availability and final price.")}`;
+      actions.append(inquiry);
+    } else if (directBookingUrl) {
       const bookLink = el(
         "a",
         `btn btn-block ${session.highlighted ? "btn-gold" : "btn-teal"}`,
@@ -1289,6 +1293,8 @@ function renderCart() {
 }
 
 function openCartDrawer() {
+  // The public catalog accepts written quotes only. Never show the legacy payment drawer on Firebase.
+  if (location.hostname === "lg-digital.ca" || location.hostname === "www.lg-digital.ca") { location.assign("/store/"); return; }
   if ($("cart-backdrop")) $("cart-backdrop").hidden = false;
   if ($("cart-drawer")) $("cart-drawer").hidden = false;
 }
@@ -1299,6 +1305,7 @@ function closeCartDrawer() {
 }
 
 function openCheckoutModal({ defaultRail } = {}) {
+  if (location.hostname === "lg-digital.ca" || location.hostname === "www.lg-digital.ca") { location.assign("/store/"); return; }
   closeCartDrawer();
   if (!$("checkout-modal")) return;
   const totals = computeCartTotals(state.cart, state.shippingRegion);
@@ -1325,6 +1332,7 @@ function closeCheckoutModal() {
 
 function handleCheckoutSubmit(event) {
   event.preventDefault();
+  if (location.hostname === "lg-digital.ca" || location.hostname === "www.lg-digital.ca") { location.assign("/store/"); return; }
   const errorEl = $("checkout-error");
   errorEl.hidden = true;
 

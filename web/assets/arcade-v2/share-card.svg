@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#071E26"/>
+      <stop offset="55%" stop-color="#020A0D"/>
+      <stop offset="100%" stop-color="#01090E"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#FFDA7B"/>
+      <stop offset="55%" stop-color="#EDC56A"/>
+      <stop offset="100%" stop-color="#45F4EE"/>
+    </linearGradient>
+    <radialGradient id="glowCyan" cx="85%" cy="15%" r="48%">
+      <stop offset="0%" stop-color="#42D9D5" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#020A0D" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowGold" cx="15%" cy="85%" r="45%">
+      <stop offset="0%" stop-color="#EDC56A" stop-opacity="0.2"/>
+      <stop offset="100%" stop-color="#020A0D" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <rect width="1200" height="630" fill="url(#glowCyan)"/>
+  <rect width="1200" height="630" fill="url(#glowGold)"/>
+
+  <!-- Turquoise Circuit Traces -->
+  <g stroke="#42D9D5" stroke-opacity="0.22" stroke-width="2" fill="none">
+    <path d="M40 120 H220 L260 160 H420"/>
+    <path d="M780 90 H980 L1020 130 H1160"/>
+    <path d="M840 530 H1020 L1060 490 H1160"/>
+    <circle cx="420" cy="160" r="4" fill="#45F4EE"/>
+    <circle cx="780" cy="90" r="4" fill="#45F4EE"/>
+    <circle cx="840" cy="530" r="4" fill="#FFDA7B"/>
+  </g>
+
+  <rect x="34" y="34" width="1132" height="562" rx="28" fill="none" stroke="#42D9D5" stroke-opacity="0.55" stroke-width="3"/>
+
+  <!-- Emblem Tile -->
+  <rect x="84" y="84" width="88" height="88" rx="20" fill="#071E26" stroke="#42D9D5" stroke-width="3"/>
+  <text x="128" y="142" text-anchor="middle" fill="#FFDA7B" font-family="Orbitron, system-ui, sans-serif" font-weight="900" font-size="38">LG</text>
+
+  <text x="196" y="128" fill="url(#gold)" font-family="Orbitron, system-ui, sans-serif" font-weight="900" font-size="50" letter-spacing="5">LG DIGITAL · HASHCADE</text>
+  <text x="196" y="166" fill="#42D9D5" font-family="monospace" font-weight="700" font-size="20" letter-spacing="3">TURQUOISE CIRCUIT MINING ARCADE · SOLO BLOCK-HUNT TELEMETRY</text>
+
+  <!-- Feature Cards -->
+  <g font-family="system-ui, sans-serif">
+    <rect x="84" y="232" width="246" height="176" rx="18" fill="#020B10" stroke="#42D9D5" stroke-opacity="0.5" stroke-width="2"/>
+    <text x="108" y="280" fill="#FFDA7B" font-weight="800" font-size="24">ASIC Reels</text>
+    <text x="108" y="316" fill="#C7D5D3" font-size="18">3×3 · 5 Paylines</text>
+    <text x="108" y="348" fill="#45F4EE" font-family="monospace" font-weight="700" font-size="17">2× Wild · Streak Boost</text>
+
+    <rect x="348" y="232" width="246" height="176" rx="18" fill="#020B10" stroke="#42D9D5" stroke-opacity="0.5" stroke-width="2"/>
+    <text x="372" y="280" fill="#FFDA7B" font-weight="800" font-size="24">Block Wheel</text>
+    <text x="372" y="316" fill="#C7D5D3" font-size="18">12-Slice Solo Spin</text>
+    <text x="372" y="348" fill="#45F4EE" font-family="monospace" font-weight="700" font-size="17">Up to 50× Virtual HC</text>
+
+    <rect x="612" y="232" width="246" height="176" rx="18" fill="#020B10" stroke="#42D9D5" stroke-opacity="0.5" stroke-width="2"/>
+    <text x="636" y="280" fill="#FFDA7B" font-weight="800" font-size="24">Plinko &amp; Mines</text>
+    <text x="636" y="316" fill="#C7D5D3" font-size="18">8-Row Pegs · 5×5 Grid</text>
+    <text x="636" y="348" fill="#45F4EE" font-family="monospace" font-weight="700" font-size="17">30× Edge · Cashout</text>
+
+    <rect x="876" y="232" width="240" height="176" rx="18" fill="#020B10" stroke="#EDC56A" stroke-opacity="0.6" stroke-width="2"/>
+    <text x="900" y="280" fill="#FFDA7B" font-weight="800" font-size="24">Solo Tracker</text>
+    <text x="900" y="316" fill="#C7D5D3" font-size="18">Live NiceHash Odds</text>
+    <text x="900" y="348" fill="#45F4EE" font-family="monospace" font-weight="700" font-size="17">BTC · LTC · ZEC · KAS</text>
+  </g>
+
+  <!-- Compliance Pill -->
+  <rect x="84" y="468" width="1032" height="72" rx="36" fill="#071E26" stroke="#42D9D5" stroke-width="2"/>
+  <circle cx="126" cy="504" r="9" fill="#45F4EE"/>
+  <text x="154" y="512" fill="#F4DD9A" font-family="monospace" font-weight="700" font-size="23">100% Free Virtual Credits · $0 Cash Value · Non-Custodial Read-Only Telemetry</text>
+</svg>

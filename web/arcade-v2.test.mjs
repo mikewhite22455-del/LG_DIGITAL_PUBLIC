@@ -1,0 +1,21 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+const read=p=>readFileSync(new URL(p,import.meta.url),'utf8');
+test('new arcade uses exact authorized inline code and remains isolated from markets and wallets',()=>{
+ const h=read('./arcade-v2.html'),cfg=JSON.parse(read('../firebase.json')).hosting;
+ const script=h.match(/<script type="module">([\s\S]*?)<\/script>/)[1];
+ const hash=createHash('sha256').update(script).digest('base64');
+ const policy=cfg.headers.find(x=>x.regex?.includes('hashcade|arcade-v2')).headers.find(x=>x.key==='Content-Security-Policy').value;
+ assert.ok(policy.includes("script-src 'sha256-"+hash+"'"));
+ for(const key of ["connect-src 'none'","form-action 'none'","frame-ancestors 'none'","sandbox allow-scripts"])assert.ok(policy.includes(key));
+ assert.doesNotMatch(policy,/allow-same-origin|unsafe-eval/);
+ assert.doesNotMatch(h,/<form\b|<iframe\b|<script[^>]*src=|<a[^>]*href=["']https?:|signup\?refer=/i);
+ assert.doesNotMatch(script,/\b(?:fetch|XMLHttpRequest|WebSocket|sendBeacon)\s*\(/);
+ assert.match(h,/PAPER ONLY/);assert.match(h,/\$0 Cash Value/);
+ for(const id of ['slots','wheel','plinko','mines','pickem','tracker'])assert.match(h,new RegExp('data-hc-tab="'+id+'"'));
+ for(const src of ['nicehash-logo.svg','ecosystem-partners/ndax.png','mining-partners/viabtc.png','ecosystem-partners/kraken.png'])assert.ok(h.includes(src));
+ assert.equal(cfg.rewrites.find(x=>x.source==='/hashcade').destination,'/arcade-v2.html');
+ assert.ok(cfg.ignore.includes('**/hashcade*'));
+});
