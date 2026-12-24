@@ -90,6 +90,46 @@ function downloadFactSheet() {
   }
 }
 
+// Verified brand artwork is vendored locally so no visitor data is sent to logo hosts.
+const PARTNER_LOGOS = {
+  kraken: ["kraken.png", "dark", true],
+  coinbase: ["coinbase.png", "light", true],
+  ndax: ["ndax.png", "light"],
+  koinly: ["koinly.png", "light"],
+  cointracker: ["cointracker.png", "light", true],
+  awaken: ["awaken.png", "dark", true],
+  ledger: ["ledger.png", "light"],
+  trezor: ["trezor.png", "light"],
+  coldcard: ["coldcard.png", "light"],
+  tangem: ["tangem.png", "light"],
+  yubikey: ["yubikey.png", "dark"],
+  proton_vpn: ["proton.png", "dark", true],
+  bull_bitcoin: ["bull_bitcoin.png", "light"],
+  newton: ["newton.png", "dark"],
+  tradingview: ["tradingview.png", "light"],
+  f2pool: ["../mining-partners/f2pool.png", "dark"],
+  viabtc: ["../mining-partners/viabtc.png", "dark"],
+  braiins: ["../mining-partners/braiins.svg", "dark"],
+  luxor: ["../mining-partners/luxor.svg", "dark"],
+  nicehash: ["../mining-partners/nicehash.svg", "dark"],
+  hiveos: ["../mining-partners/hiveos.svg", "dark"],
+  compass_mining: ["../mining-partners/compass_mining.svg", "dark"],
+  simple_mining: ["../mining-partners/simple_mining.png", "light", true],
+  dcentral: ["../mining-partners/dcentral.png", "light", true],
+};
+const PARTNER_LABEL_IDS = {
+  "Kraken Pro": "kraken", "Coinbase Advanced": "coinbase", "Ndax": "ndax",
+  "NDAX Canada": "ndax", "NDAX (Canada)": "ndax", "Koinly": "koinly",
+  "CoinTracker": "cointracker", "Awaken Tax": "awaken", "Ledger": "ledger",
+  "Trezor": "trezor", "Coinkite Coldcard": "coldcard", "Tangem Wallet": "tangem",
+  "Yubico YubiKey": "yubikey", "Proton VPN": "proton_vpn", "Bull Bitcoin": "bull_bitcoin",
+  "Newton Crypto": "newton", "TradingView Pro": "tradingview", "F2Pool": "f2pool",
+  "ViaBTC": "viabtc", "Braiins Pool": "braiins", "Luxor Mining & LuxOS": "luxor",
+  "NiceHash Marketplace": "nicehash", "HiveOS Fleet Manager": "hiveos",
+  "Compass Mining": "compass_mining", "Simple Mining": "simple_mining",
+  "D-Central Technologies": "dcentral",
+};
+
 function renderChipBucket(containerId, items) {
   const container = document.getElementById(containerId);
   if (!container) return;
@@ -97,7 +137,29 @@ function renderChipBucket(containerId, items) {
   items.forEach(item => {
     const label = typeof item === "string" ? item : item.name;
     const isPartner = Boolean(typeof item === "object" && item.affiliateActive);
-    const chip = el("span", isPartner ? "eco-chip active-partner" : "eco-chip", isPartner ? `${label} · Partner` : label);
+    const id = typeof item === "string" ? PARTNER_LABEL_IDS[label] : (item.id || PARTNER_LABEL_IDS[label]);
+    const brand = PARTNER_LOGOS[id];
+    const chip = el("span", isPartner ? "eco-chip active-partner" : "eco-chip");
+    chip.title = label;
+    const plate = el("span", brand ? `eco-logo-plate ${brand[1]}` : "eco-logo-plate dark");
+    const caption = el("span", "eco-logo-caption", id === "dcentral" ? "D-Central" : label);
+    if (brand) {
+      const img = document.createElement("img");
+      img.className = brand[2] ? "eco-logo-image mark" : "eco-logo-image";
+      if (id === "kraken") img.classList.add("wide-mark");
+      img.src = `/assets/ecosystem-partners/${brand[0]}`;
+      img.alt = brand[2] && id !== "dcentral" ? "" : label;
+      if (id === "dcentral") caption.ariaHidden = "true";
+      img.loading = "lazy";
+      img.decoding = "async";
+      if (!brand[2]) caption.hidden = true;
+      img.addEventListener("error", () => { img.remove(); caption.hidden = false; caption.ariaHidden = "false"; caption.textContent = label; }, { once: true });
+      plate.appendChild(img);
+    }
+    if (brand?.[2]) plate.classList.add("with-caption");
+    plate.appendChild(caption);
+    chip.appendChild(plate);
+    if (isPartner) chip.appendChild(el("span", "eco-affiliate-tag", "Partner"));
     container.appendChild(chip);
   });
 }
