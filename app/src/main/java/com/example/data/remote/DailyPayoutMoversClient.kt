@@ -1,5 +1,6 @@
 package com.example.data.remote
 
+import com.example.core.ExchangeAffiliateCatalog
 import com.example.domain.engine.PoolProfitCompareEngine
 import com.example.domain.models.MarketTicker
 import kotlinx.coroutines.Dispatchers
@@ -211,7 +212,11 @@ class DailyPayoutMoversClient(
                             change24hPct = changePct.coerceIn(-95.0, 250.0),
                             prev24hDailyUsd = prev24hNetUsd,
                             activeRigsOrHashLabel = if (cur.rigs > 0) "${cur.rigs} rigs · ${cur.orders} orders" else "Live marketplace",
-                            poolUrl = if (slug.isNotBlank()) "https://www.nicehash.com/algorithm/$slug" else "https://www.nicehash.com/marketplace",
+                            poolUrl = ExchangeAffiliateCatalog.miningPoolPartners
+                                .firstOrNull { it.id == "nicehash" }
+                                ?.takeIf { it.isAffiliateActive }
+                                ?.targetUrl
+                                ?: if (slug.isNotBlank()) "https://www.nicehash.com/algorithm/$slug" else "https://www.nicehash.com/marketplace",
                             historyUsd = appendHistory(previousHistoryById[rowId], prev24hNetUsd, dailyNetUsd),
                             poolTier = 5,
                             globalSharePct = 6.8
@@ -259,7 +264,10 @@ class DailyPayoutMoversClient(
                             change24hPct = spot24hPct.coerceIn(-95.0, 250.0),
                             prev24hDailyUsd = viaPrevUsd,
                             activeRigsOrHashLabel = "PPS+ ${"%.1f".format(Locale.US, viaFeePct)}% fee · ${quote.hashUnit}",
-                            poolUrl = "https://www.viabtc.com/pool/state",
+                            poolUrl = ExchangeAffiliateCatalog.miningPoolPartners
+                                .firstOrNull { it.id == "viabtc" }
+                                ?.targetUrl
+                                ?: "https://www.viabtc.com/signup?refer=2383321",
                             historyUsd = appendHistory(previousHistoryById[viaId], viaPrevUsd, viaNetUsd),
                             poolTier = 3,
                             globalSharePct = 13.4

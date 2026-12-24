@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.core.ExchangeAffiliateCatalog
 import com.example.ui.theme.DmMonoFontFamily
 import com.example.ui.theme.NiceHashColors
 import com.example.ui.theme.NiceHashFontFamily
@@ -113,6 +114,18 @@ fun niceHashVirtualPackageBuyUrl(
         return normalizeNiceHashWebUrl(explicitUrl)
     }
     return NICEHASH_EASYMINING_URL
+}
+
+/**
+ * Returns the configured NiceHash affiliate URL from Secrets/BuildConfig when active,
+ * otherwise normalizes and returns the official NiceHash destination URL.
+ */
+fun resolvedNiceHashAffiliateUrl(fallbackUrl: String = NICEHASH_MARKETPLACE_BASE_URL): String {
+    val activeAffiliate = ExchangeAffiliateCatalog.miningPoolPartners
+        .firstOrNull { it.id == "nicehash" }
+        ?.takeIf { it.isAffiliateActive }
+        ?.targetUrl
+    return activeAffiliate ?: normalizeNiceHashWebUrl(fallbackUrl)
 }
 
 /** Crisp vector NiceHash yellow-on-charcoal emblem mark. */
@@ -202,7 +215,7 @@ fun NiceHashBrandedLinkButton(
 ) {
     val uriHandler = LocalUriHandler.current
     val safeUrl = remember(url) {
-        if (url.startsWith("https://www.nicehash.com/")) normalizeNiceHashWebUrl(url) else url
+        if (url.startsWith("https://www.nicehash.com/")) resolvedNiceHashAffiliateUrl(url) else url
     }
     val baseMod = if (testTagName != null) modifier.testTag(testTagName) else modifier
 

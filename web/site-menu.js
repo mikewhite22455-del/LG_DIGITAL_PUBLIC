@@ -8,6 +8,7 @@ const menuMarkup = `<div id="drawer" class="drawer" role="dialog" aria-modal="tr
 <a href="/memberships">Memberships</a>
 <a href="/concierge">1-on-1 Setup</a>
 <a href="/miner-store">Miner Store</a>
+<a href="/hashcade">HASHCADE Arcade</a>
 <a href="/enterprise">Enterprise &amp; Teams</a>
 <a href="/partners">Partners</a>
 <a href="/how-it-works">Quick Start</a>
@@ -20,6 +21,7 @@ const menuMarkup = `<div id="drawer" class="drawer" role="dialog" aria-modal="tr
 <a href="/share">Share LG Digital</a></nav>
 <nav aria-label="Shortcuts"><a href="/#mining">Mining Lab</a>
 <a href="/trading-desk#volatility-heatmap-panel">Market Analysis</a>
+<a href="/hashcade">HASHCADE Free-Play</a>
 <a href="https://play.google.com/store/apps/details?id=com.aistudio.lgdigital.kxrmqp" target="_blank" rel="noopener">View on Google Play</a>
 <a href="/hashrate-lab#hl-asics">Mining fleet ROI</a></nav></div></div></div>`;
 const triggers = [...document.querySelectorAll('[data-site-menu]')];

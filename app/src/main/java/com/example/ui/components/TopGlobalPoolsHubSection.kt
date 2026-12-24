@@ -46,6 +46,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.core.ExchangeAffiliateCatalog
 import com.example.data.remote.ViaBtcPublicClient
 import com.example.domain.engine.NiceHashProfitLabEngine
 import com.example.domain.engine.PoolProfitCompareEngine
@@ -71,17 +72,24 @@ private data class GlobalPoolRankItem(
     val hasLiveApi: Boolean = false
 )
 
-private val BIGGEST_GLOBAL_POOLS = listOf(
-    GlobalPoolRankItem(1, "Foundry USA", 30.4, "0–1% FPPS", "Institutional FPPS", "BTC", "https://foundrydigital.com/foundry-usa-pool/"),
-    GlobalPoolRankItem(2, "AntPool", 23.1, "2.5–4% FPPS", "FPPS / PPLNS", "BTC · LTC+DOGE · KAS · ETC · ZEC", "https://www.antpool.com/"),
-    GlobalPoolRankItem(3, "ViaBTC", 13.4, "2% PPLNS · 4% PPS+", "PPS+ · Hourly Auto-Convert", "BTC · LTC+DOGE · KAS · BCH · ETC · ZEC · CKB", "https://www.viabtc.com/pool/state", hasLiveApi = true),
-    GlobalPoolRankItem(4, "F2Pool", 11.2, "2.5–4% PPS+", "PPS+ Daily", "BTC · LTC+DOGE · KAS · ETC · CKB · ZEC", "https://www.f2pool.com/"),
-    GlobalPoolRankItem(5, "NiceHash", 6.8, "2% Seller · 3% Buyer", "Real-Time BTC Marketplace", "25+ Algos · Paid in BTC", "https://www.nicehash.com/marketplace", hasLiveApi = true),
-    GlobalPoolRankItem(6, "SpiderPool", 4.9, "2.0% FPPS", "FPPS", "BTC · BCH · LTC+DOGE", "https://www.spiderpool.com/"),
-    GlobalPoolRankItem(7, "Luxor Mining", 3.6, "2.5% FPPS", "FPPS + Hashprice", "BTC · LTC+DOGE · ZEC · DASH", "https://mining.luxor.tech/"),
-    GlobalPoolRankItem(8, "Braiins Pool", 2.8, "2.0% FPPS (0% BOS+)", "FPPS · Stratum V2", "BTC", "https://braiins.com/pool"),
-    GlobalPoolRankItem(9, "2Miners", 1.9, "1% PPLNS · 1.5% SOLO", "Altcoin PPLNS + BTC Payouts", "ZEC · KAS · ETC · RVN · ERG · FLUX · CKB", "https://2miners.com/", hasLiveApi = true)
-)
+private fun resolvedViaBtcPartnerUrl(): String =
+    ExchangeAffiliateCatalog.miningPoolPartners
+        .firstOrNull { it.id == "viabtc" }
+        ?.targetUrl
+        ?: "https://www.viabtc.com/signup?refer=2383321"
+
+private val BIGGEST_GLOBAL_POOLS: List<GlobalPoolRankItem>
+    get() = listOf(
+        GlobalPoolRankItem(1, "Foundry USA", 30.4, "0–1% FPPS", "Institutional FPPS", "BTC", "https://foundrydigital.com/foundry-usa-pool/"),
+        GlobalPoolRankItem(2, "AntPool", 23.1, "2.5–4% FPPS", "FPPS / PPLNS", "BTC · LTC+DOGE · KAS · ETC · ZEC", "https://www.antpool.com/"),
+        GlobalPoolRankItem(3, "ViaBTC", 13.4, "2% PPLNS · 4% PPS+", "PPS+ · Hourly Auto-Convert", "BTC · LTC+DOGE · KAS · BCH · ETC · ZEC · CKB", resolvedViaBtcPartnerUrl(), hasLiveApi = true),
+        GlobalPoolRankItem(4, "F2Pool", 11.2, "2.5–4% PPS+", "PPS+ Daily", "BTC · LTC+DOGE · KAS · ETC · CKB · ZEC", "https://www.f2pool.com/"),
+        GlobalPoolRankItem(5, "NiceHash", 6.8, "2% Seller · 3% Buyer", "Real-Time BTC Marketplace", "25+ Algos · Paid in BTC", resolvedNiceHashAffiliateUrl(NICEHASH_MARKETPLACE_BASE_URL), hasLiveApi = true),
+        GlobalPoolRankItem(6, "SpiderPool", 4.9, "2.0% FPPS", "FPPS", "BTC · BCH · LTC+DOGE", "https://www.spiderpool.com/"),
+        GlobalPoolRankItem(7, "Luxor Mining", 3.6, "2.5% FPPS", "FPPS + Hashprice", "BTC · LTC+DOGE · ZEC · DASH", "https://mining.luxor.tech/"),
+        GlobalPoolRankItem(8, "Braiins Pool", 2.8, "2.0% FPPS (0% BOS+)", "FPPS · Stratum V2", "BTC", "https://braiins.com/pool"),
+        GlobalPoolRankItem(9, "2Miners", 1.9, "1% PPLNS · 1.5% SOLO", "Altcoin PPLNS + BTC Payouts", "ZEC · KAS · ETC · RVN · ERG · FLUX · CKB", "https://2miners.com/", hasLiveApi = true)
+    )
 
 private data class ViaBtcCoinMeta(
     val coin: String,
@@ -92,16 +100,20 @@ private data class ViaBtcCoinMeta(
     val note: String
 )
 
-private val VIABTC_COINS_META = listOf(
-    ViaBtcCoinMeta("BTC", "Bitcoin", "SHA-256", "stratum+tcp://btc.viabtc.io:3333", "https://www.viabtc.com/pool/btc", "2% PPLNS · 4% PPS+"),
-    ViaBtcCoinMeta("LTC", "Litecoin + DOGE", "Scrypt Merged", "stratum+tcp://ltc.viabtc.io:3333", "https://www.viabtc.com/pool/ltc", "Free DOGE merged payout"),
-    ViaBtcCoinMeta("KAS", "Kaspa", "kHeavyHash", "stratum+tcp://kas.viabtc.io:3333", "https://www.viabtc.com/pool/kas", "2% PPLNS · 4% PPS+"),
-    ViaBtcCoinMeta("BCH", "Bitcoin Cash", "SHA-256", "stratum+tcp://bch.viabtc.io:3333", "https://www.viabtc.com/pool/bch", "2% PPLNS · 4% PPS+"),
-    ViaBtcCoinMeta("ETC", "Ethereum Classic", "Etchash", "stratum+tcp://etc.viabtc.io:3333", "https://www.viabtc.com/pool/etc", "2% PPLNS · 4% PPS+"),
-    ViaBtcCoinMeta("ZEC", "Zcash", "Equihash", "stratum+tcp://zec.viabtc.io:3333", "https://www.viabtc.com/pool/zec", "2% PPLNS · 4% PPS+"),
-    ViaBtcCoinMeta("CKB", "Nervos CKB", "Eaglesong", "stratum+tcp://ckb.viabtc.io:3333", "https://www.viabtc.com/pool/ckb", "2% PPLNS · 4% PPS+"),
-    ViaBtcCoinMeta("DASH", "Dash", "X11", "stratum+tcp://dash.viabtc.io:3333", "https://www.viabtc.com/pool/dash", "2% PPLNS · 4% PPS+")
-)
+private val VIABTC_COINS_META: List<ViaBtcCoinMeta>
+    get() {
+        val viaUrl = resolvedViaBtcPartnerUrl()
+        return listOf(
+            ViaBtcCoinMeta("BTC", "Bitcoin", "SHA-256", "stratum+tcp://btc.viabtc.io:3333", viaUrl, "2% PPLNS · 4% PPS+"),
+            ViaBtcCoinMeta("LTC", "Litecoin + DOGE", "Scrypt Merged", "stratum+tcp://ltc.viabtc.io:3333", viaUrl, "Free DOGE merged payout"),
+            ViaBtcCoinMeta("KAS", "Kaspa", "kHeavyHash", "stratum+tcp://kas.viabtc.io:3333", viaUrl, "2% PPLNS · 4% PPS+"),
+            ViaBtcCoinMeta("BCH", "Bitcoin Cash", "SHA-256", "stratum+tcp://bch.viabtc.io:3333", viaUrl, "2% PPLNS · 4% PPS+"),
+            ViaBtcCoinMeta("ETC", "Ethereum Classic", "Etchash", "stratum+tcp://etc.viabtc.io:3333", viaUrl, "2% PPLNS · 4% PPS+"),
+            ViaBtcCoinMeta("ZEC", "Zcash", "Equihash", "stratum+tcp://zec.viabtc.io:3333", viaUrl, "2% PPLNS · 4% PPS+"),
+            ViaBtcCoinMeta("CKB", "Nervos CKB", "Eaglesong", "stratum+tcp://ckb.viabtc.io:3333", viaUrl, "2% PPLNS · 4% PPS+"),
+            ViaBtcCoinMeta("DASH", "Dash", "X11", "stratum+tcp://dash.viabtc.io:3333", viaUrl, "2% PPLNS · 4% PPS+")
+        )
+    }
 
 /**
  * Top Global Pools Hub inside Research -> Miner:
@@ -334,13 +346,26 @@ fun TopGlobalPoolsHubSection(
                         color = NiceHashColors.InkSecondary
                     )
                 }
-                Text(
-                    text = if (viaQuotes.isNotEmpty()) "${viaQuotes.size} Live" else "Syncing",
-                    fontFamily = DmMonoFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 10.5.sp,
-                    color = if (viaQuotes.isNotEmpty()) ViaBtcTeal else NiceHashColors.Yellow
-                )
+                Button(
+                    onClick = { runCatching { uriHandler.openUri(resolvedViaBtcPartnerUrl()) } },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = ViaBtcTeal.copy(alpha = 0.16f),
+                        contentColor = ViaBtcTeal
+                    ),
+                    border = BorderStroke(1.dp, ViaBtcTeal.copy(alpha = 0.5f)),
+                    shape = RoundedCornerShape(10.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag("viabtc_join_referral_button")
+                ) {
+                    Text(
+                        text = if (viaQuotes.isNotEmpty()) "Join ViaBTC (${viaQuotes.size})" else "Join ViaBTC",
+                        fontFamily = NiceHashFontFamily,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 11.sp
+                    )
+                }
             }
 
             copiedNotice?.let { msg ->

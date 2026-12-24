@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' https://us-central1-gen-lang-client-0651956804.cloudfunctions.net https://firestore.googleapis.com https://lg-digital.ca;" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self' data:; frame-src 'self'; connect-src 'self' https://us-central1-gen-lang-client-0651956804.cloudfunctions.net https://firestore.googleapis.com https://lg-digital.ca;" />
   <title>LG Digital Desktop — Adaptive Miner &amp; Adaptive Agent</title>
   <link rel="stylesheet" href="./styles.css" />
 </head>
@@ -105,6 +105,15 @@
           <span class="nav-text">
             <strong>Stripe Pro / Elite</strong>
             <small>Server Verification</small>
+          </span>
+        </button>
+
+        <div class="nav-section-label">FREE-PLAY ARCADE</div>
+        <button type="button" class="nav-btn" data-view="hashcade">
+          <span class="nav-icon nav-icon-nh" aria-hidden="true">🎰</span>
+          <span class="nav-text">
+            <strong>HASHCADE</strong>
+            <small>$0 Arcade &amp; Solo Odds</small>
           </span>
         </button>
 
@@ -670,6 +679,32 @@
               </div>
             </form>
             <div id="membershipFeedback" class="feedback-line" aria-live="polite"></div>
+          </div>
+        </section>
+
+        <!-- VIEW 6: HASHCADE FREE-PLAY MINING ARCADE & SOLO ODDS -->
+        <section id="view-hashcade" class="view-panel" aria-label="HASHCADE Free-Play Mining Arcade">
+          <div class="panel-card hashcade-header-card">
+            <div class="panel-header">
+              <div>
+                <div class="eyebrow eyebrow-nh">STANDALONE FREE-TO-PLAY · $0 CASH VALUE · DESKTOP &amp; BROWSER ONLY</div>
+                <h2 class="hero-title-sm">HASHCADE — Crypto Mining Arcade &amp; EasyMining Solo Odds</h2>
+                <p class="hero-lead-sm">Virtual Hash Credits only (no deposits, no cash-out). Paired with live NiceHash EasyMining probability math, ViaBTC partner pool links, and public 2Miners worker checks.</p>
+              </div>
+              <div class="hero-cta-row">
+                <button type="button" id="reloadHashcadeBtn" class="btn btn-ghost">Reload Arcade</button>
+                <button type="button" id="openHashcadePopoutBtn" class="btn btn-gold">Pop Out Window ↗</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="hashcade-frame-wrap">
+            <iframe
+              id="hashcadeFrame"
+              class="hashcade-frame"
+              src="./hashcade.html"
+              title="HASHCADE Free-Play Mining Arcade and Solo Odds Simulator"
+            ></iframe>
           </div>
         </section>
       </main>

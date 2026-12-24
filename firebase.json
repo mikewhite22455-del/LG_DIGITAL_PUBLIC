@@ -13,9 +13,7 @@
       "**/node_modules/**",
       "**/*.test.mjs",
       "**/server.mjs",
-      "**/package*.json",
-      "**/hashcade*",
-      "**/hashcade/**"
+      "**/package*.json"
     ],
     "cleanUrls": true,
     "redirects": [
@@ -104,6 +102,18 @@
       {
         "source": "/hashrate-lab",
         "destination": "/hashrate-lab.html"
+      },
+      {
+        "source": "/hashcade",
+        "destination": "/hashcade.html"
+      },
+      {
+        "source": "/hashcade-terms",
+        "destination": "/hashcade-terms.html"
+      },
+      {
+        "source": "/hashcade-privacy",
+        "destination": "/hashcade-privacy.html"
       },
       {
         "source": "/how-it-works",

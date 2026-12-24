@@ -249,3 +249,19 @@ test("Any-Rig Mining Lab calculates ASIC, GPU, CPU, and custom rigs plus NiceHas
   assert.equal(activeRef.referralActive, true);
   assert.equal(activeRef.url.includes("LGDIGITAL15"), true);
 });
+
+test("HASHCADE free-play arcade is wired into Desktop renderer, main IPC, and carries ViaBTC referral", () => {
+  const desktopRoot = path.join(__dirname, "..");
+  const indexHtml = fs.readFileSync(path.join(desktopRoot, "src", "renderer", "index.html"), "utf8");
+  const mainCjs = fs.readFileSync(path.join(desktopRoot, "src", "main", "main.cjs"), "utf8");
+  const preloadCjs = fs.readFileSync(path.join(desktopRoot, "src", "main", "preload.cjs"), "utf8");
+  const hashcadeHtml = fs.readFileSync(path.join(desktopRoot, "src", "renderer", "hashcade.html"), "utf8");
+
+  assert.equal(indexHtml.includes('data-view="hashcade"'), true);
+  assert.equal(indexHtml.includes('id="view-hashcade"'), true);
+  assert.equal(indexHtml.includes('src="./hashcade.html"'), true);
+  assert.equal(mainCjs.includes('lg:openHashcadeWindow'), true);
+  assert.equal(mainCjs.includes('"www.viabtc.com"'), true);
+  assert.equal(preloadCjs.includes('openHashcadeWindow'), true);
+  assert.equal(hashcadeHtml.includes("https://www.viabtc.com/signup?refer=2383321"), true);
+});

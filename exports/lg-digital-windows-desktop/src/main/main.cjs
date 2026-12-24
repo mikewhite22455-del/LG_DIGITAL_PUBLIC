@@ -34,6 +34,16 @@ const ALLOWED_EXTERNAL_HOSTS = new Set([
   "www.kraken.com",
   "www.coinbase.com",
   "ndax.io",
+  "www.viabtc.com",
+  "viabtc.com",
+  "2miners.com",
+  "zec.2miners.com",
+  "kas.2miners.com",
+  "etc.2miners.com",
+  "rvn.2miners.com",
+  "erg.2miners.com",
+  "flux.2miners.com",
+  "ckb.2miners.com",
 ]);
 
 function assertSafeExternalUrl(rawUrl) {
@@ -249,6 +259,35 @@ function registerIpc() {
     const safeUrl = assertSafeExternalUrl(url);
     await shell.openExternal(safeUrl);
     return { opened: true, url: safeUrl };
+  });
+
+  ipcMain.handle("lg:openHashcadeWindow", () => {
+    const arcadeWin = new BrowserWindow({
+      width: 1280,
+      height: 860,
+      minWidth: 960,
+      minHeight: 680,
+      backgroundColor: "#020A0D",
+      title: "HASHCADE — Free-to-Play Mining Arcade & Solo Odds",
+      icon: path.join(__dirname, "..", "..", "build", "icon.png"),
+      webPreferences: {
+        contextIsolation: true,
+        nodeIntegration: false,
+        sandbox: true,
+        webSecurity: true,
+      },
+    });
+    arcadeWin.setMenuBarVisibility(false);
+    arcadeWin.webContents.setWindowOpenHandler(({ url }) => {
+      try {
+        shell.openExternal(assertSafeExternalUrl(url));
+      } catch {
+        // Blocked unapproved URL
+      }
+      return { action: "deny" };
+    });
+    arcadeWin.loadFile(path.join(__dirname, "..", "renderer", "hashcade.html"));
+    return { opened: true };
   });
 }
 

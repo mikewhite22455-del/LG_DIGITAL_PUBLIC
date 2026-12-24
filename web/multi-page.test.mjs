@@ -210,12 +210,13 @@ test("Full Site Menu has one link list and is included across public pages", asy
   assert.match(menu, /aria-label="Main pages">/);
   assert.match(menu, /aria-label="Shortcuts">/);
   assert.match(menu, /href="\/#mining">Mining Lab/);
-  assert.equal([...menu.matchAll(/<a href="/g)].length, 23);
+  assert.match(menu, /href="\/hashcade">HASHCADE Arcade/);
+  assert.equal([...menu.matchAll(/<a href="/g)].length, 25);
   const cssVersion = createHash("sha256").update(css).digest("hex").slice(0,16);
   const jsVersion = createHash("sha256").update(menu).digest("hex").slice(0,16);
   const files = ["index", "concierge", "delete-account", "download", "enterprise", "faq", "features",
-    "hashrate-lab", "how-it-works", "links", "memberships", "miner-store", "partners",
-    "privacy", "share", "terms", "tools", "trading-desk", "videos"];
+    "hashcade", "hashcade-privacy", "hashcade-terms", "hashrate-lab", "how-it-works", "links",
+    "memberships", "miner-store", "partners", "privacy", "share", "terms", "tools", "trading-desk", "videos"];
   for (const page of files) {
     const html = await read(page + ".html");
     assert.ok(html.includes(`/site-menu.css?v=${cssVersion}"`), page);
@@ -223,7 +224,7 @@ test("Full Site Menu has one link list and is included across public pages", asy
     assert.match(html, /<button[^>]+data-site-menu[^>]+aria-controls="drawer"/);
     assert.doesNotMatch(html, /id="(?:drawer|mobile-drawer)"/);
   }
-  for (const standalone of ["owner", "hashcade", "hashcade-terms", "hashcade-privacy"]) {
+  for (const standalone of ["owner"]) {
     assert.doesNotMatch(await read(standalone + ".html"), /site-menu\.js/);
   }
 });

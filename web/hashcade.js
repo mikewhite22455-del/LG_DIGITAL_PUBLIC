@@ -212,7 +212,7 @@ const partnerState = {
   referralCode: "",
   referralActive: false,
   ndaxUrl: "https://ndax.io/",
-  viabtcUrl: "https://www.viabtc.com/",
+  viabtcUrl: "https://www.viabtc.com/signup?refer=2383321",
   krakenUrl: "https://www.kraken.com/",
 };
 
@@ -1590,7 +1590,9 @@ async function loadPartnerConfig() {
     if (/^https:\/\//i.test(data?.registerUrl)) partnerState.registerUrl = data.registerUrl;
     if (/^https:\/\//i.test(data?.easyMiningUrl)) partnerState.easyMiningUrl = data.easyMiningUrl;
     if (/^https:\/\//i.test(data?.partners?.ndax?.url)) partnerState.ndaxUrl = data.partners.ndax.url;
-    if (/^https:\/\//i.test(data?.partners?.viabtc?.url)) partnerState.viabtcUrl = data.partners.viabtc.url;
+    if (data?.partners?.viabtc?.active && /^https:\/\//i.test(data?.partners?.viabtc?.url)) {
+      partnerState.viabtcUrl = data.partners.viabtc.url;
+    }
     if (/^https:\/\//i.test(data?.partners?.kraken?.url)) partnerState.krakenUrl = data.partners.kraken.url;
     partnerState.referralCode = typeof data?.referralCode === "string" ? data.referralCode : "";
     partnerState.referralActive = Boolean(data?.referralActive);

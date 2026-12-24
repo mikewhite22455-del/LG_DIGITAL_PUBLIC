@@ -20,4 +20,5 @@ contextBridge.exposeInMainWorld("lgDesktop", Object.freeze({
   resetStopAll: () => ipcRenderer.invoke("lg:resetStopAll"),
   calculateMiningRig: (rigInput) => ipcRenderer.invoke("lg:calculateMiningRig", rigInput),
   openApprovedExternalUrl: (url) => ipcRenderer.invoke("lg:openApprovedExternalUrl", url),
+  openHashcadeWindow: () => ipcRenderer.invoke("lg:openHashcadeWindow"),
 }));

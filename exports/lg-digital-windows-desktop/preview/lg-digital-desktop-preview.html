@@ -1414,6 +1414,34 @@ body {
   }
 }
 
+.hashcade-header-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.hashcade-frame-wrap {
+  width: 100%;
+  height: calc(100vh - 235px);
+  min-height: 620px;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  border: 1px solid rgba(30, 132, 153, 0.52);
+  background: #04131c;
+  box-shadow: 0 22px 48px rgba(0, 0, 0, 0.45);
+}
+
+.hashcade-frame {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+  background: #04131c;
+}
+
 </style>
 </head>
 <body data-theme="oceanic_gold">
@@ -1514,6 +1542,15 @@ body {
           <span class="nav-text">
             <strong>Stripe Pro / Elite</strong>
             <small>Server Verification</small>
+          </span>
+        </button>
+
+        <div class="nav-section-label">FREE-PLAY ARCADE</div>
+        <button type="button" class="nav-btn" data-view="hashcade">
+          <span class="nav-icon nav-icon-nh" aria-hidden="true">⚡</span>
+          <span class="nav-text">
+            <strong>HASHCADE</strong>
+            <small>Free-Play Mining Arcade</small>
           </span>
         </button>
 
@@ -2079,6 +2116,30 @@ body {
               </div>
             </form>
             <div id="membershipFeedback" class="feedback-line" aria-live="polite"></div>
+          </div>
+        </section>
+
+        <!-- VIEW 6: HASHCADE FREE-PLAY MINING ARCADE -->
+        <section id="view-hashcade" class="view-panel" aria-labelledby="hashcadeHeading">
+          <div class="panel-card hashcade-header-card">
+            <div>
+              <div class="eyebrow">FREE-PLAY ONLY · ZERO DEPOSITS · ZERO REAL-MONEY PAYOUTS</div>
+              <h2 id="hashcadeHeading" class="panel-title">HASHCADE — LG Digital Mining Arcade</h2>
+              <p class="panel-subtitle">Play ASIC Reels, Block Wheel, Plinko Drop, Block Mines, Daily Pick&apos;em &amp; Live Solo Radar with virtual Hash Chips — wired directly into LG Digital Desktop.</p>
+            </div>
+            <div class="hero-actions">
+              <button type="button" id="reloadHashcadeBtn" class="btn btn-ghost">Reload Arcade</button>
+              <button type="button" id="openHashcadePopoutBtn" class="btn btn-gold">Open Full Tab ↗</button>
+            </div>
+          </div>
+          <div class="hashcade-frame-wrap">
+            <iframe
+              id="hashcadeFrame"
+              class="hashcade-frame"
+              src="../../hashcade-standalone-repo/index.html"
+              title="HASHCADE Free-Play Mining Arcade"
+              loading="lazy"
+            ></iframe>
           </div>
         </section>
       </main>
@@ -3109,6 +3170,24 @@ body {
         fb.textContent = err.message;
       }
     });
+
+    const reloadHashcadeBtn = document.getElementById("reloadHashcadeBtn");
+    if (reloadHashcadeBtn) {
+      reloadHashcadeBtn.addEventListener("click", () => {
+        const frame = document.getElementById("hashcadeFrame");
+        if (frame) {
+          const current = frame.getAttribute("src") || "../../hashcade-standalone-repo/index.html";
+          frame.setAttribute("src", current);
+        }
+      });
+    }
+
+    const openHashcadePopoutBtn = document.getElementById("openHashcadePopoutBtn");
+    if (openHashcadePopoutBtn) {
+      openHashcadePopoutBtn.addEventListener("click", () => {
+        window.open("../../hashcade-standalone-repo/index.html", "_blank", "noopener,noreferrer");
+      });
+    }
   }
 
   init().catch((err) => console.error("Desktop init error:", err));

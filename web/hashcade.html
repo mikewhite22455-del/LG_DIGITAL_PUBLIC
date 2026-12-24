@@ -12,21 +12,42 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="/hashcade-share-card.svg">
   <title>LG DIGITAL · HASHCADE — Mining Arcade &amp; Solo Block-Hunt Tracker</title>
+  <link rel="canonical" href="https://lg-digital.ca/hashcade">
   <link rel="icon" type="image/png" href="/assets/android/lg_digital_emblem.png">
-  <link rel="stylesheet" href="/hashcade.css">
-  <script type="module" src="/hashcade.js"></script>
+  <link rel="stylesheet" href="/styles.css?v=20261213a">
+  <link rel="stylesheet" href="/hashcade.css?v=20261224-site">
+  <script type="module" src="/hashcade.js?v=20261224-site"></script>
+  <link rel="stylesheet" href="/site-menu.css?v=d31dcb9e2cfdf47b">
+  <link rel="stylesheet" href="/site-ticker.css?v=b124618101c52cf1">
+  <script defer src="/site-ticker.js?v=75e034a29b044aaa"></script>
+  <script defer src="/site-menu.js?v=5e046ec13453028d"></script>
 </head>
-<body>
-  <header class="hc-header">
-    <div class="hc-header-inner">
-      <a href="/hashcade" class="hc-brand" aria-label="LG Digital HASHCADE Home">
-        <img src="/assets/android/lg_digital_emblem.png" alt="LG Digital emblem" width="44" height="44" class="hc-brand-emblem">
-        <span class="hc-brand-title">
+<body class="legal-page hc-site-page">
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="/" class="brand" aria-label="LG Digital home">
+        <img src="/assets/android/lg_digital_emblem.png" alt="LG Digital emblem" width="40" height="40" class="brand-emblem">
+        <span class="brand-text">
           <strong>LG DIGITAL</strong>
-          <small>HASHCADE · MINING ARCADE</small>
+          <small>HASHCADE · WEB ARCADE</small>
         </span>
       </a>
+      <nav class="main-nav" aria-label="LG Digital HASHCADE navigation">
+        <a href="/">Home</a>
+        <a href="/hashrate-lab">Adaptive Miner</a>
+        <a href="/trading-desk">Trading Desk</a>
+        <a href="/miner-store">Miner Store</a>
+        <a href="/hashcade" class="active-nav">HASHCADE</a>
+      </nav>
+      <div class="nav-actions">
+        <button type="button" class="site-menu-button" data-site-menu aria-label="Full Site Menu" aria-haspopup="dialog" aria-expanded="false" aria-controls="drawer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+        <a href="/hashrate-lab" class="btn btn-teal btn-sm">Adaptive Miner</a>
+      </div>
+    </div>
+  </header>
 
+  <div class="hc-header hc-hud-strip" role="region" aria-label="HASHCADE Arcade controls">
+    <div class="hc-header-inner">
       <div class="hc-compliance-pill" role="note" aria-label="Non-gambling disclosure">
         <span class="hc-compliance-dot" aria-hidden="true"></span>
         <span>Free Virtual Credits · $0 Cash Value · Non-Custodial</span>
@@ -56,7 +77,7 @@
         </button>
       </div>
     </div>
-  </header>
+  </div>
 
   <!-- Live Market Pulse & Partner Quick-Strip -->
   <div class="hc-live-ribbon" aria-label="Live Bitcoin market pulse and partner links">
@@ -71,7 +92,7 @@
         <span class="hc-ribbon-label">PARTNERS:</span>
         <a id="hc-ribbon-nh" href="https://www.nicehash.com/my/register" target="_blank" rel="noopener noreferrer">NiceHash ↗</a>
         <a id="hc-ribbon-ndax" href="https://ndax.io/" target="_blank" rel="noopener noreferrer">NDAX Canada ↗</a>
-        <a id="hc-ribbon-viabtc" href="https://www.viabtc.com/" target="_blank" rel="noopener noreferrer">ViaBTC ↗</a>
+        <a id="hc-ribbon-viabtc" href="https://www.viabtc.com/signup?refer=2383321" target="_blank" rel="noopener noreferrer sponsored">ViaBTC ↗</a>
         <a id="hc-ribbon-kraken" href="https://www.kraken.com/" target="_blank" rel="noopener noreferrer">Kraken Pro ↗</a>
       </div>
     </div>
@@ -799,7 +820,7 @@
             <span class="hc-partner-tag">PARTNER MINING POOL · BTC/LTC/KAS</span>
             <h3>ViaBTC Pool</h3>
             <p>Top-5 global multi-coin mining pool supporting PPS+, PPLNS, and SOLO mining for ASIC rigs with automated payouts.</p>
-            <a id="hc-viabtc-partner-cta" class="hc-sec-btn hc-partner-btn" href="https://www.viabtc.com/" target="_blank" rel="noopener noreferrer">
+            <a id="hc-viabtc-partner-cta" class="hc-sec-btn hc-partner-btn" href="https://www.viabtc.com/signup?refer=2383321" target="_blank" rel="noopener noreferrer sponsored">
               ⛏ Join ViaBTC Pool ↗
             </a>
           </article>
@@ -857,7 +878,7 @@
             <p class="hc-eyebrow">OPTIONAL PUBLIC WORKER MONITOR · READ-ONLY · ZERO PRIVATE KEYS</p>
             <h2 class="hc-card-title">Check Live Public Rig Workers (2Miners Open Feed)</h2>
           </div>
-          <a id="hc-worker-viabtc-cta" href="https://www.viabtc.com/" target="_blank" rel="noopener noreferrer" class="hc-icon-btn">
+          <a id="hc-worker-viabtc-cta" href="https://www.viabtc.com/signup?refer=2383321" target="_blank" rel="noopener noreferrer sponsored" class="hc-icon-btn">
             ⛏ Mine on Partner Pool: ViaBTC ↗
           </a>
         </div>
@@ -1034,6 +1055,10 @@
       Real exchange accounts, deposits, mining pools, and hashpower orders occur exclusively on official third-party partner platforms (NiceHash, NDAX Canada, ViaBTC, Kraken Pro).
     </p>
     <p class="hc-footer-links">
+      <a href="/">LG Digital Home</a>
+      <a href="/hashrate-lab">Adaptive Miner</a>
+      <a href="/trading-desk">Trading Desk</a>
+      <a href="/miner-store">Miner Store</a>
       <a href="/hashcade-terms">HASHCADE Terms of Use</a>
       <a href="/hashcade-privacy">HASHCADE Privacy Policy</a>
       <span class="hc-kbd-hint">Shortcuts: <kbd>Space</kbd> Play · <kbd>Esc</kbd> Close Modal</span>

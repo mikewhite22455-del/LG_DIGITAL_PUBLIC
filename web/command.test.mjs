@@ -76,8 +76,14 @@ test("firebase.json exposes /command, /start, and /mobile live while keeping has
     );
   }
   const ignores = fb.hosting?.ignore || [];
-  assert.ok(ignores.includes("**/hashcade*"), "Expected **/hashcade* to stay ignored");
-  assert.ok(ignores.includes("**/hashcade/**"), "Expected **/hashcade/** to stay ignored");
+  assert.ok(!ignores.includes("**/hashcade*"), "Expected **/hashcade* to be unhidden on live site");
+  assert.ok(!ignores.includes("**/hashcade/**"), "Expected **/hashcade/** to be unhidden on live site");
+  for (const [src, dest] of [["/hashcade", "/hashcade.html"], ["/hashcade-terms", "/hashcade-terms.html"], ["/hashcade-privacy", "/hashcade-privacy.html"]]) {
+    assert.ok(
+      liveRewrites.some(r => r.source === src && r.destination === dest),
+      `Live firebase.json should route ${src} -> ${dest}`
+    );
+  }
   assert.ok(!ignores.includes("**/command*"), "Expected **/command* to be unhidden on live site");
 
   const indexHtml = await read("index.html");

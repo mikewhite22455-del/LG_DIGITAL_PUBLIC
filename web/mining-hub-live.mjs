@@ -8,10 +8,12 @@ import { NICEHASH_PUBLIC } from "./nicehash-public.mjs";
 import { VIABTC_POOL_STATE_URL } from "./pool-profit-compare.mjs";
 import { CAD_FX_RATE } from "./store.mjs";
 
+export const VIABTC_REFERRAL_URL = "https://www.viabtc.com/signup?refer=2383321";
+
 export const BIGGEST_POOLS_RANKING = [
   { id: "foundry-usa", rank: 1, name: "Foundry USA", sharePct: 30.4, tier: 1, feeLabel: "0–1% FPPS", coins: "BTC", payoutStyle: "FPPS Institutional", url: "https://foundrydigital.com/" },
   { id: "antpool", rank: 2, name: "AntPool", sharePct: 23.1, tier: 1, feeLabel: "2.5–4% FPPS", coins: "BTC · LTC/DOGE · KAS · ETC · ZEC", payoutStyle: "FPPS / PPLNS", url: "https://www.antpool.com/" },
-  { id: "viabtc", rank: 3, name: "ViaBTC", sharePct: 13.4, tier: 1, feeLabel: "2% PPLNS · 4% PPS+", coins: "BTC · LTC+DOGE · KAS · BCH · ETC · ZEC · CKB", payoutStyle: "PPS+ · PPLNS · Hourly Auto-Convert", url: "https://www.viabtc.com/", liveApi: true },
+  { id: "viabtc", rank: 3, name: "ViaBTC", sharePct: 13.4, tier: 1, feeLabel: "2% PPLNS · 4% PPS+", coins: "BTC · LTC+DOGE · KAS · BCH · ETC · ZEC · CKB", payoutStyle: "PPS+ · PPLNS · Hourly Auto-Convert", url: VIABTC_REFERRAL_URL, liveApi: true },
   { id: "f2pool", rank: 4, name: "F2Pool", sharePct: 11.2, tier: 1, feeLabel: "2.5–4% PPS+", coins: "BTC · LTC/DOGE · KAS · ETC · CKB · ZEC", payoutStyle: "PPS+ Daily", url: "https://www.f2pool.com/" },
   { id: "nicehash", rank: 5, name: "NiceHash", sharePct: 6.8, tier: 1, feeLabel: "2% Seller · 3% Buyer", coins: "25+ Algos · Paid in BTC", payoutStyle: "Real-Time Marketplace", url: "https://www.nicehash.com/marketplace", liveApi: true },
   { id: "spiderpool", rank: 6, name: "SpiderPool", sharePct: 4.9, tier: 2, feeLabel: "2% FPPS", coins: "BTC · BCH · LTC/DOGE", payoutStyle: "FPPS", url: "https://www.spiderpool.com/" },
@@ -34,14 +36,14 @@ export const POOL_TIER_PRIORITY = {
 };
 
 export const VIABTC_FALLBACK_COINS = [
-  { coin: "BTC", name: "Bitcoin", algorithm: "SHA256", hashUnit: "TH/s", stratum: "stratum+tcp://btc.viabtc.io:3333", feeText: "2% PPLNS / 4% PPS+", unitUsd: 0.0565, poolHashText: "102.4 EH/s", workers: 385000, url: "https://www.viabtc.com/pool/btc" },
-  { coin: "LTC", name: "Litecoin + DOGE Merged", algorithm: "Scrypt", hashUnit: "GH/s", stratum: "stratum+tcp://ltc.viabtc.io:3333", feeText: "2% PPLNS / 4% PPS+ (Free DOGE)", unitUsd: 1.54, poolHashText: "445.0 TH/s", workers: 142000, url: "https://www.viabtc.com/pool/ltc" },
-  { coin: "KAS", name: "Kaspa", algorithm: "kHeavyHash", hashUnit: "TH/s", stratum: "stratum+tcp://kas.viabtc.io:3333", feeText: "2% PPLNS / 4% PPS+", unitUsd: 0.36, poolHashText: "118.5 PH/s", workers: 49000, url: "https://www.viabtc.com/pool/kas" },
-  { coin: "BCH", name: "Bitcoin Cash", algorithm: "SHA256", hashUnit: "TH/s", stratum: "stratum+tcp://bch.viabtc.io:3333", feeText: "2% PPLNS / 4% PPS+", unitUsd: 0.057, poolHashText: "1.95 EH/s", workers: 24500, url: "https://www.viabtc.com/pool/bch" },
-  { coin: "ETC", name: "Ethereum Classic", algorithm: "Etchash", hashUnit: "GH/s", stratum: "stratum+tcp://etc.viabtc.io:3333", feeText: "2% PPLNS / 4% PPS+", unitUsd: 1.22, poolHashText: "48.2 TH/s", workers: 31200, url: "https://www.viabtc.com/pool/etc" },
-  { coin: "ZEC", name: "Zcash", algorithm: "Equihash", hashUnit: "kSol/s", stratum: "stratum+tcp://zec.viabtc.io:3333", feeText: "2% PPLNS / 4% PPS+", unitUsd: 0.0142, poolHashText: "3.15 GSol/s", workers: 18400, url: "https://www.viabtc.com/pool/zec" },
-  { coin: "CKB", name: "Nervos CKB", algorithm: "Eaglesong", hashUnit: "TH/s", stratum: "stratum+tcp://ckb.viabtc.io:3333", feeText: "2% PPLNS / 4% PPS+", unitUsd: 0.148, poolHashText: "92.4 PH/s", workers: 12100, url: "https://www.viabtc.com/pool/ckb" },
-  { coin: "DASH", name: "Dash", algorithm: "X11", hashUnit: "TH/s", stratum: "stratum+tcp://dash.viabtc.io:3333", feeText: "2% PPLNS / 4% PPS+", unitUsd: 1.95, poolHashText: "1.62 PH/s", workers: 7900, url: "https://www.viabtc.com/pool/dash" },
+  { coin: "BTC", name: "Bitcoin", algorithm: "SHA256", hashUnit: "TH/s", stratum: "stratum+tcp://btc.viabtc.io:3333", feeText: "2% PPLNS / 4% PPS+", unitUsd: 0.0565, poolHashText: "102.4 EH/s", workers: 385000, url: VIABTC_REFERRAL_URL },
+  { coin: "LTC", name: "Litecoin + DOGE Merged", algorithm: "Scrypt", hashUnit: "GH/s", stratum: "stratum+tcp://ltc.viabtc.io:3333", feeText: "2% PPLNS / 4% PPS+ (Free DOGE)", unitUsd: 1.54, poolHashText: "445.0 TH/s", workers: 142000, url: VIABTC_REFERRAL_URL },
+  { coin: "KAS", name: "Kaspa", algorithm: "kHeavyHash", hashUnit: "TH/s", stratum: "stratum+tcp://kas.viabtc.io:3333", feeText: "2% PPLNS / 4% PPS+", unitUsd: 0.36, poolHashText: "118.5 PH/s", workers: 49000, url: VIABTC_REFERRAL_URL },
+  { coin: "BCH", name: "Bitcoin Cash", algorithm: "SHA256", hashUnit: "TH/s", stratum: "stratum+tcp://bch.viabtc.io:3333", feeText: "2% PPLNS / 4% PPS+", unitUsd: 0.057, poolHashText: "1.95 EH/s", workers: 24500, url: VIABTC_REFERRAL_URL },
+  { coin: "ETC", name: "Ethereum Classic", algorithm: "Etchash", hashUnit: "GH/s", stratum: "stratum+tcp://etc.viabtc.io:3333", feeText: "2% PPLNS / 4% PPS+", unitUsd: 1.22, poolHashText: "48.2 TH/s", workers: 31200, url: VIABTC_REFERRAL_URL },
+  { coin: "ZEC", name: "Zcash", algorithm: "Equihash", hashUnit: "kSol/s", stratum: "stratum+tcp://zec.viabtc.io:3333", feeText: "2% PPLNS / 4% PPS+", unitUsd: 0.0142, poolHashText: "3.15 GSol/s", workers: 18400, url: VIABTC_REFERRAL_URL },
+  { coin: "CKB", name: "Nervos CKB", algorithm: "Eaglesong", hashUnit: "TH/s", stratum: "stratum+tcp://ckb.viabtc.io:3333", feeText: "2% PPLNS / 4% PPS+", unitUsd: 0.148, poolHashText: "92.4 PH/s", workers: 12100, url: VIABTC_REFERRAL_URL },
+  { coin: "DASH", name: "Dash", algorithm: "X11", hashUnit: "TH/s", stratum: "stratum+tcp://dash.viabtc.io:3333", feeText: "2% PPLNS / 4% PPS+", unitUsd: 1.95, poolHashText: "1.62 PH/s", workers: 7900, url: VIABTC_REFERRAL_URL },
 ];
 
 export const TWOMINERS_COINS = [

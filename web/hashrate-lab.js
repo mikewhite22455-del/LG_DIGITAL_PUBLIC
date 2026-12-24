@@ -33,6 +33,9 @@ import {
 const NH_BUY_URL = "https://www.nicehash.com/marketplace";
 const NH_ALGO_BASE = "https://www.nicehash.com/algorithm";
 const NH_EASYMINING_URL = "https://www.nicehash.com/easymining";
+const VIABTC_REFERRAL_URL = "https://www.viabtc.com/signup?refer=2383321";
+let resolvedViaBtcUrl = VIABTC_REFERRAL_URL;
+let resolvedNiceHashUrl = null;
 const NH_VERIFIED_ALGO_SLUGS = new Set([
   "scrypt", "sha256", "x11", "neoscrypt", "daggerhashimoto", "equihash",
   "sha256asicboost", "zhash", "randomxmonero", "eaglesong", "kawpow",
@@ -133,7 +136,12 @@ function nicehashAlgoSlug(algorithm) {
     .replace(/[^a-z0-9]+/g, "");
 }
 
+function nicehashTargetUrl(fallbackUrl = NH_BUY_URL) {
+  return resolvedNiceHashUrl || fallbackUrl;
+}
+
 function nicehashBuyUrl(algorithm) {
+  if (resolvedNiceHashUrl) return resolvedNiceHashUrl;
   const slug = nicehashAlgoSlug(algorithm);
   if (!slug || !NH_VERIFIED_ALGO_SLUGS.has(slug)) return NH_BUY_URL;
   return `${NH_ALGO_BASE}/${slug}`;
@@ -141,7 +149,8 @@ function nicehashBuyUrl(algorithm) {
 
 function buyLinkHtml(algorithm, label = "Buy on NiceHash") {
   const href = nicehashBuyUrl(algorithm);
-  return `<a class="hl-buy-link" href="${href}" target="_blank" rel="noopener noreferrer" data-track-cta="nicehash_buy_row" data-track-cat="hashrate_lab"><img src="/assets/nicehash-mark-yellow.svg" alt="" width="14" height="14">${label}</a>`;
+  const rel = resolvedNiceHashUrl ? "noopener noreferrer sponsored" : "noopener noreferrer";
+  return `<a class="hl-buy-link" href="${escHtml(href)}" target="_blank" rel="${rel}" data-track-cta="nicehash_buy_row" data-track-cat="hashrate_lab"><img src="/assets/nicehash-mark-yellow.svg" alt="" width="14" height="14">${label}</a>`;
 }
 
 function $(id) {
@@ -1150,7 +1159,11 @@ function renderMoversTable() {
       const tone = r.change24hPct > 0.2 ? "up" : r.change24hPct < -0.2 ? "down" : "flat";
       const sign = r.change24hPct > 0 ? "+" : "";
       const sym = r.ticker || inferTickerFromAlgo(r.algorithm);
-      const safeUrl = /^https:\/\//i.test(String(r.url || "")) ? r.url : NH_BUY_URL;
+      let safeUrl = /^https:\/\//i.test(String(r.url || "")) ? r.url : NH_BUY_URL;
+      if (r.pool === "ViaBTC") safeUrl = resolvedViaBtcUrl;
+      else if (r.pool === "NiceHash") safeUrl = nicehashTargetUrl(safeUrl);
+      const isSponsored = (r.pool === "ViaBTC") || (r.pool === "NiceHash" && Boolean(resolvedNiceHashUrl));
+      const rel = isSponsored ? "noopener noreferrer sponsored" : "noopener noreferrer";
       const tierTag = Number(r.poolTier) >= 1 && Number(r.poolTier) <= 9 ? `#${r.poolTier} ` : "";
       const shareSub = Number(r.sharePct) > 0 ? `${r.sharePct}% share · ` : "";
       const feeSub = r.feePct != null ? `${r.feePct}% fee` : "Live pool";
@@ -1171,7 +1184,7 @@ function renderMoversTable() {
         <td class="mono"><strong>${marketFiat(r.usdPerUnitDay, moversState.fx)}</strong> <span class="ink-dim">/${escHtml(r.unit)}/d</span></td>
         <td><span class="hl-delta-pill ${tone}">${sign}${Number(r.change24hPct).toFixed(2)}%</span></td>
         <td><span class="venue-pill">${r.pool === "2Miners" && r.live ? "POOL STATS · BENCHMARK PAYOUT" : r.live ? (moversState.snapshot ? "PROVIDER DATA" : "POOL FEED") : "BENCHMARK"}</span><div class="tool-note">${marketFxLabel(moversState.fx)}</div></td>
-        <td><a class="hl-buy-link" href="${escHtml(safeUrl)}" target="_blank" rel="noopener noreferrer">${r.pool === "NiceHash" ? "NiceHash →" : r.pool === "ViaBTC" ? "ViaBTC →" : "Pool →"}</a></td>
+        <td><a class="hl-buy-link" href="${escHtml(safeUrl)}" target="_blank" rel="${rel}">${r.pool === "NiceHash" ? "NiceHash →" : r.pool === "ViaBTC" ? "ViaBTC →" : "Pool →"}</a></td>
       </tr>`;
     })
     .join("");
@@ -1402,7 +1415,11 @@ function renderBiggestPoolsTable() {
   }
   body.innerHTML = viaBtcState.biggestPools
     .map((p) => {
-      const safeUrl = /^https:\/\//i.test(String(p.url || "")) ? p.url : "https://www.viabtc.com/";
+      let safeUrl = /^https:\/\//i.test(String(p.url || "")) ? p.url : resolvedViaBtcUrl;
+      if (p.id === "viabtc") safeUrl = resolvedViaBtcUrl;
+      else if (p.id === "nicehash") safeUrl = nicehashTargetUrl(safeUrl);
+      const isSponsored = (p.id === "viabtc") || (p.id === "nicehash" && Boolean(resolvedNiceHashUrl));
+      const rel = isSponsored ? "noopener noreferrer sponsored" : "noopener noreferrer";
       const badge = `<span class="venue-pill" style="margin-left:0.4rem;font-size:0.64rem">TIER ${Number(p.tier) || 1} · REFERENCE</span>`;
       return `<tr>
         <td>
@@ -1412,7 +1429,7 @@ function renderBiggestPoolsTable() {
         <td class="mono"><strong>${Number(p.sharePct).toFixed(1)}%</strong></td>
         <td>${escHtml(p.feeLabel)}</td>
         <td><span class="tool-note tool-note-tight" style="color:#C7D5D3">${escHtml(p.coins)}</span></td>
-        <td><a class="hl-buy-link" href="${escHtml(safeUrl)}" target="_blank" rel="noopener noreferrer">Open →</a></td>
+        <td><a class="hl-buy-link" href="${escHtml(safeUrl)}" target="_blank" rel="${rel}">Open →</a></td>
       </tr>`;
     })
     .join("");
@@ -1427,7 +1444,7 @@ function renderViaBtcGrid() {
   }
   grid.innerHTML = viaBtcState.coins
     .map((c) => {
-      const safeUrl = /^https:\/\//i.test(String(c.url || "")) ? c.url : "https://www.viabtc.com/pool/state";
+      const safeUrl = resolvedViaBtcUrl || (/^https:\/\//i.test(String(c.url || "")) ? c.url : VIABTC_REFERRAL_URL);
       const tone = c.change24hPct > 0.2 ? "up" : c.change24hPct < -0.2 ? "down" : "flat";
       const sign = c.change24hPct > 0 ? "+" : "";
       return `<article class="hl-2m-card ${c.status === "live" ? "live" : ""}">
@@ -1444,7 +1461,7 @@ function renderViaBtcGrid() {
         <div class="hl-stat-row"><span>Workers</span><strong>${Number(c.workers || 0).toLocaleString()}</strong></div>
         <div class="hl-stat-row"><span>Fees</span><strong style="font-size:0.74rem">${escHtml(c.feeText)}</strong></div>
         <div class="tool-note tool-note-tight mono" style="font-size:0.68rem;word-break:break-all">${escHtml(c.stratum)}</div>
-        <a href="${escHtml(safeUrl)}" target="_blank" rel="noopener noreferrer" class="hl-buy-link" style="margin-top:0.35rem;justify-content:center">Mine ${escHtml(c.coin)} on ViaBTC →</a>
+        <a href="${escHtml(safeUrl)}" target="_blank" rel="noopener noreferrer sponsored" class="hl-buy-link" style="margin-top:0.35rem;justify-content:center">Mine ${escHtml(c.coin)} on ViaBTC →</a>
       </article>`;
     })
     .join("");
@@ -1865,9 +1882,45 @@ function bindV254Features() {
   runPoolCompare();
 }
 
+async function syncPartnerAffiliates() {
+  try {
+    const res = await fetch("/api/affiliates", { cache: "no-store" });
+    if (!res.ok) return;
+    const data = await res.json();
+    const pools = Array.isArray(data?.miningPools) ? data.miningPools : [];
+    const via = pools.find((p) => p?.id === "viabtc");
+    const nh = pools.find((p) => p?.id === "nicehash");
+    let changed = false;
+    if (via?.affiliateActive && /^https:\/\//i.test(String(via.url || ""))) {
+      resolvedViaBtcUrl = via.url;
+      document.querySelectorAll("[data-viabtc-aff]").forEach((el) => {
+        el.setAttribute("href", resolvedViaBtcUrl);
+      });
+      changed = true;
+    }
+    if (nh?.affiliateActive && /^https:\/\//i.test(String(nh.url || ""))) {
+      resolvedNiceHashUrl = nh.url;
+      document.querySelectorAll('a[href^="https://www.nicehash.com/marketplace"], a[href="https://www.nicehash.com/"]').forEach((el) => {
+        el.setAttribute("href", resolvedNiceHashUrl);
+        el.setAttribute("rel", "noopener noreferrer sponsored");
+      });
+      changed = true;
+    }
+    if (changed) {
+      renderBiggestPoolsTable();
+      renderViaBtcGrid();
+      renderMoversTable();
+      renderBoard();
+    }
+  } catch {
+    // Keep built-in ViaBTC referral and official NiceHash URLs when offline/static.
+  }
+}
+
 function bind() {
   $("hl-strategy-form")?.addEventListener("input", renderMiningStrategy);
   $("hl-strategy-form")?.addEventListener("submit", (event) => event.preventDefault());
+  syncPartnerAffiliates();
 
   fillCoinSelects();
   renderAllViews();

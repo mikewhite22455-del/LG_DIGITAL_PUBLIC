@@ -1396,6 +1396,28 @@ body {
   display: none !important;
 }
 
+.hashcade-header-card {
+  padding: 16px 20px;
+}
+
+.hashcade-frame-wrap {
+  width: 100%;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 212, 71, 0.35);
+  background: #020a0d;
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.42);
+}
+
+.hashcade-frame {
+  display: block;
+  width: 100%;
+  height: calc(100vh - 280px);
+  min-height: 640px;
+  border: 0;
+  background: #020a0d;
+}
+
 @media (max-width: 1120px) {
   .workspace { grid-template-columns: 1fr; }
   .nav-rail { flex-direction: row; overflow-x: auto; border-right: none; border-bottom: 1px solid rgba(30, 132, 153, 0.4); }

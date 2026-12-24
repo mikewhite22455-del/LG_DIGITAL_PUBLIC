@@ -281,6 +281,10 @@
         window.open(url, "_blank", "noopener,noreferrer");
         return { opened: true };
       },
+      async openHashcadeWindow() {
+        window.open("./hashcade.html", "_blank", "noopener,noreferrer");
+        return { opened: true };
+      },
     };
   }
 
@@ -795,6 +799,25 @@
     document.querySelectorAll("[data-jump]").forEach((btn) => {
       btn.addEventListener("click", () => switchView(btn.dataset.jump));
     });
+
+    // HASHCADE pop-out window & iframe reload controls
+    const popoutHashcadeBtn = document.getElementById("openHashcadePopoutBtn");
+    if (popoutHashcadeBtn) {
+      popoutHashcadeBtn.addEventListener("click", async () => {
+        if (typeof bridge.openHashcadeWindow === "function") {
+          await bridge.openHashcadeWindow();
+        } else {
+          window.open("./hashcade.html", "_blank", "noopener,noreferrer");
+        }
+      });
+    }
+    const reloadHashcadeBtn = document.getElementById("reloadHashcadeBtn");
+    if (reloadHashcadeBtn) {
+      reloadHashcadeBtn.addEventListener("click", () => {
+        const frame = document.getElementById("hashcadeFrame");
+        if (frame) frame.src = "./hashcade.html";
+      });
+    }
 
     // Theme switcher
     document.getElementById("themeSelect").addEventListener("change", (e) => {
