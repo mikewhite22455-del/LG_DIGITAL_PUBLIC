@@ -82,6 +82,55 @@ test("mining page initializes without offers and its sample simulation remains u
   assert.equal(typeof start, "function");
   assert.doesNotThrow(() => start());
 
+  // The default sample P&L must never appear as a live payout in the floating HUD.
+  const text = id => page.byId.get(id).textContent;
+  const hud = page.byId.get("hl-hud");
+  function idle(currency) {
+    for (const id of ["hl-hud-profit", "hl-hud-spent", "hl-hud-payout", "hl-hud-create-fee"]) {
+      assert.equal(text(id), `$0.00 ${currency}`);
+    }
+    assert.match(text("hl-hud-source"), /No active calculation/);
+    assert.doesNotMatch(text("hl-hud-source"), /Live P&L/);
+  }
+  idle("CAD");
+  assert.match(text("hl-hud-ticker"), /no payout recorded/);
+  assert.equal(hud.hidden, false);
+  // Currency changes do not turn sample defaults into apparent live money.
+  page.byId.get("hl-curr-usd").dispatch("click");
+  idle("USD");
+  page.byId.get("hl-curr-cad").dispatch("click");
+  idle("CAD");
+  // Explicit calculator interaction activates only the relevant estimate.
+  page.byId.get("hl-units").value = "20";
+  page.byId.get("hl-units").dispatch("input");
+  assert.match(text("hl-hud-source"), /Estimated P&L · comparison sample/);
+  assert.match(text("hl-hud-ticker"), /not a verified payout/);
+  assert.notEqual(text("hl-hud-spent"), "$0.00 CAD");
+  page.byId.get("hl-curr-usd").dispatch("click");
+  assert.match(text("hl-hud-source"), /comparison sample.*USD/);
+  page.byId.get("hl-curr-cad").dispatch("click");
+  page.byId.get("hl-amount").value = "150";
+  page.byId.get("hl-amount").dispatch("input");
+  assert.match(text("hl-hud-source"), /Estimated P&L · order simulation/);
+  page.byId.get("hl-profit-payout").value = "300";
+  page.byId.get("hl-profit-payout").dispatch("input");
+  assert.match(text("hl-hud-source"), /Calculated P&L · manual inputs/);
+  assert.match(text("hl-hud-payout"), /\$300\.00 CAD/);
+  assert.match(text("hl-hud-ticker"), /not a verified payout/);
+  page.byId.get("hl-profit-spent").value = "";
+  page.byId.get("hl-profit-spent").dispatch("input");
+  idle("CAD");
+  assert.match(text("hl-hud-ticker"), /Enter valid amounts/);
+  page.byId.get("hl-hud-close").dispatch("click");
+  assert.equal(hud.hidden, true);
+  page.byId.get("hl-curr-usd").dispatch("click");
+  assert.equal(hud.hidden, true);
+  // A new explicit calculator edit can reopen the dismissed HUD.
+  page.byId.get("hl-units").dispatch("change");
+  assert.equal(hud.hidden, false);
+  assert.match(text("hl-hud-source"), /comparison sample.*USD/);
+  page.byId.get("hl-curr-cad").dispatch("click");
+
   const chart = page.byId.get("hl-vm-chart");
   assert.match(chart.innerHTML, /Sample rental revenue vs spend/);
   assert.doesNotMatch(chart.innerHTML, /Live Payout/);

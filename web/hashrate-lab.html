@@ -362,7 +362,7 @@
       #hl-pc-result { grid-template-columns: 1fr !important; }
     }
   </style>
-  <script type="module" src="/hashrate-lab.js?v=20261219-startup-fix"></script>
+  <script type="module" src="/hashrate-lab.js?v=20261224-pnl-idle-zero"></script>
   <script type="module" src="/walkthrough-player.js?v=20261215-public2"></script>
   <script type="module" src="/lead-funnel.js?v=20261224-launch-sweep"></script>
   <script type="module" src="/analytics.js"></script>
@@ -1317,14 +1317,14 @@
 
   <aside id="hl-hud" class="hl-hud" hidden>
     <div class="hl-hud-top">
-      <small id="hl-hud-source" class="eyebrow" style="color:var(--gold-bright)">Live P&amp;L</small>
-      <button type="button" id="hl-hud-close" class="btn btn-ghost btn-sm" aria-label="Hide live P&amp;L">Hide</button>
+      <small id="hl-hud-source" class="eyebrow" style="color:var(--gold-bright)">No active calculation · CAD</small>
+      <button type="button" id="hl-hud-close" class="btn btn-ghost btn-sm" aria-label="Hide calculator readout">Hide</button>
     </div>
-    <div class="tool-note tool-note-tight" id="hl-hud-ticker">—</div>
-    <strong id="hl-hud-profit" style="font-size:1.35rem">—</strong>
-    <div class="hl-stat-row"><span>Spent</span><strong id="hl-hud-spent">—</strong></div>
-    <div class="hl-stat-row"><span>Payout</span><strong id="hl-hud-payout">—</strong></div>
-    <div class="hl-stat-row"><span>Create fee</span><strong id="hl-hud-create-fee">—</strong></div>
+    <div class="tool-note tool-note-tight" id="hl-hud-ticker">No calculation entered · no payout recorded</div>
+    <strong id="hl-hud-profit" style="font-size:1.35rem" aria-live="polite">$0.00 CAD</strong>
+    <div class="hl-stat-row"><span>Spent</span><strong id="hl-hud-spent">$0.00 CAD</strong></div>
+    <div class="hl-stat-row"><span>Payout</span><strong id="hl-hud-payout">$0.00 CAD</strong></div>
+    <div class="hl-stat-row"><span>Create fee</span><strong id="hl-hud-create-fee">$0.00 CAD</strong></div>
   </aside>
 </body>
 </html>

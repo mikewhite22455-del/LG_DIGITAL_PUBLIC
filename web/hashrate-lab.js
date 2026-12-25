@@ -60,6 +60,8 @@ const state = {
   usdToCad: 1.38,
   marketFx: null,
   btcWasEdited: false,
+  hudSource: null,
+  hudDismissed: false,
 };
 
 function fiatMultiplier() {
@@ -387,8 +389,7 @@ function renderProfit() {
       band.className = "hl-band warn";
       band.textContent = "Enter a positive spend, a payout, and both fees. Enter 0 for a fee that does not apply.";
     }
-    const hud = $("hl-hud");
-    if (hud && $("hl-hud-source")?.textContent?.includes("P&L calc")) hud.hidden = true;
+    if (state.hudSource === "P&L calc") renderIdleHud("Enter valid amounts to calculate.");
     return;
   }
 
@@ -484,12 +485,35 @@ function updateHudFromCompare(coin, calc) {
   });
 }
 
-function updateHud(result, meta) {
+// The floating readout has no actual account or payout source. Defaults and
+// automatic FX refreshes must never promote sample inputs to displayed profit.
+function renderIdleHud(message = "No calculation entered · no payout recorded") {
   const wrap = $("hl-hud");
   if (!wrap) return;
+  wrap.hidden = state.hudDismissed;
+  setText("hl-hud-source", `No active calculation · ${state.currency}`);
+  setText("hl-hud-ticker", message);
+  for (const id of ["hl-hud-profit", "hl-hud-spent", "hl-hud-payout", "hl-hud-create-fee"]) {
+    setText(id, `$0.00 ${state.currency}`);
+  }
+  const p = $("hl-hud-profit");
+  if (p) p.className = "";
+}
+
+function selectHud(source) {
+  state.hudSource = source;
+  state.hudDismissed = false;
+}
+
+function updateHud(result, meta) {
+  const wrap = $("hl-hud");
+  if (!wrap || state.hudDismissed || state.hudSource !== meta.source) return;
   wrap.hidden = false;
-  setText("hl-hud-source", `Live P&L · ${meta.source} (${state.currency})`);
-  setText("hl-hud-ticker", meta.ticker);
+  const label = meta.source === "P&L calc" ? "Calculated P&L · manual inputs"
+    : meta.source === "compare" ? "Estimated P&L · comparison sample"
+      : "Estimated P&L · order simulation";
+  setText("hl-hud-source", `${label} (${state.currency})`);
+  setText("hl-hud-ticker", `${meta.ticker} · not a verified payout`);
   const p = $("hl-hud-profit");
   if (p) {
     p.textContent = fmtBtcAsFiat(result.profit, { signed: true });
@@ -687,6 +711,7 @@ function renderAllViews() {
   renderOrder();
   renderChart();
   renderProfit();
+  if (state.hudSource === null) renderIdleHud();
   renderOptimizerList();
   renderVirtualPackagesList();
   renderVirtualSession();
@@ -1837,8 +1862,9 @@ function bind() {
     "hl-left-coin",
     "hl-right-coin",
   ]) {
-    $(id)?.addEventListener("input", renderCompare);
-    $(id)?.addEventListener("change", renderCompare);
+    const refresh = () => { selectHud("compare"); renderCompare(); };
+    $(id)?.addEventListener("input", refresh);
+    $(id)?.addEventListener("change", refresh);
   }
   for (const id of [
     "hl-order-coin",
@@ -1846,8 +1872,9 @@ function bind() {
     "hl-limit",
     "hl-amount",
   ]) {
-    $(id)?.addEventListener("input", renderOrder);
-    $(id)?.addEventListener("change", renderOrder);
+    const refresh = () => { selectHud("order sim"); renderOrder(); };
+    $(id)?.addEventListener("input", refresh);
+    $(id)?.addEventListener("change", refresh);
   }
   for (const id of ["hl-book-coin", "hl-book-price-mul"]) {
     $(id)?.addEventListener("input", () => {
@@ -1871,6 +1898,7 @@ function bind() {
     "hl-profit-btc-usd",
   ]) {
     $(id)?.addEventListener("input", () => {
+      selectHud("P&L calc");
       if (id === "hl-profit-btc-usd") {
         const v = Number($("hl-profit-btc-usd").value);
         if (Number.isFinite(v) && v > 1000) {
@@ -1883,10 +1911,11 @@ function bind() {
       renderProfit();
     });
     $(id)?.addEventListener("input", renderOptimizerList);
-    $(id)?.addEventListener("change", () => { renderProfit(); renderOptimizerList(); });
+    $(id)?.addEventListener("change", () => { selectHud("P&L calc"); renderProfit(); renderOptimizerList(); });
   }
   $("hl-chart-coin")?.addEventListener("change", renderChart);
   $("hl-hud-close")?.addEventListener("click", () => {
+    state.hudDismissed = true;
     const hud = $("hl-hud");
     if (hud) hud.hidden = true;
   });
