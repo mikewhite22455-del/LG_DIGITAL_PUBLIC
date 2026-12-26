@@ -101,3 +101,10 @@ body.lg61-site-active .site-header nav.nav,body.lg61-site-active .site-header .s
  body.lg61-site-active{padding-bottom:calc(75px + env(safe-area-inset-bottom,0px))}
 }
 #hashlab-payouts{scroll-margin-top:9rem}
+
+@media(min-width:981px){
+ #lg61-site{grid-template-columns:minmax(0,1fr) minmax(0,max-content) max-content minmax(0,1fr)}
+ #lg61-site .lg61-site-track{grid-column:2;width:auto;max-width:100%;margin:0}
+ #lg61-site .lg61-site-rail{grid-column:3;margin:0;padding:5px 6px;justify-content:flex-start}
+ #lg61-site .lg61-site-subtrack{grid-column:1/-1}
+}

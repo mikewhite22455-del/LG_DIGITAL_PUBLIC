@@ -1,37 +1,25 @@
 (() => {
-  'use strict';
-  // The opaque sandbox can't read any real sessionStorage. This isolated in-memory cache is
-  // intentionally private to its document, solely to satisfy the official widget's cache interface.
-  try { void sessionStorage.length; } catch {
-    const memory = new Map();
-    Object.defineProperty(window, 'sessionStorage', {value: {
-      get length(){return memory.size;}, getItem:k=>memory.get(String(k))??null,
-      setItem:(k,v)=>memory.set(String(k),String(v)), removeItem:k=>memory.delete(String(k)),
-      clear:()=>memory.clear(), key:i=>Array.from(memory.keys())[i]??null
-    }});
-  }
-  const start=Date.now();
-  let prev='';
-  function report(){
-    let count=0;
-    document.querySelectorAll('.gecko-tile').forEach(tile=>{
-      const widget=tile.querySelector('gecko-coin-price-chart-widget');
-      const ready=!!(widget.shadowRoot||widget).querySelector('svg.highcharts-root path.highcharts-graph');
-      const waiting=tile.querySelector('.waiting');
-      if(ready){count++;waiting.hidden=true;}
-      else if(Date.now()-start>20_000){
-        waiting.hidden=false;
-        if(waiting.firstChild.nodeValue!=='Chart unavailable. ') waiting.firstChild.nodeValue='Chart unavailable. ';
-      }
-    });
-    const height=Math.ceil(document.body.getBoundingClientRect().height)+1;
-    const key=count+':'+height;
-    if(key!==prev){prev=key;parent.postMessage({type:'lg-market-widgets',count,height},'*');}
-  }
-  const observer=new ResizeObserver(report);
-  observer.observe(document.body);
-  const timer=setInterval(report,1000);
-  setTimeout(()=>{report();clearInterval(timer);},30000);
-  window.addEventListener('resize',report);
-  report();
+ 'use strict';
+ try{void sessionStorage.length;}catch{const memory=new Map();Object.defineProperty(window,'sessionStorage',{value:{get length(){return memory.size;},getItem:k=>memory.get(String(k))??null,setItem:(k,v)=>memory.set(String(k),String(v)),removeItem:k=>memory.delete(String(k)),clear:()=>memory.clear(),key:i=>Array.from(memory.keys())[i]??null}});}
+ const {FALLBACK,RANK_URL,normalizeRanked}=window.LGMarketCatalog;
+ const $=id=>document.getElementById(id);const picker=$('coin-picker'),search=$('coin-search'),list=$('coin-options'),slot=$('widget-slot'),waiting=$('chart-wait'),catalogStatus=$('catalog-info');
+ let coins=[...FALLBACK],selected=coins[0],started=Date.now(),prev='',timer=null,userSelected=false;
+ const requested=new URLSearchParams(location.search).get('coin'); if(requested&&coins.some(c=>c.id===requested))selected=coins.find(c=>c.id===requested);
+ function icon(c){if(c.image){const img=document.createElement('img');img.src=c.image;img.alt='';img.referrerPolicy='no-referrer';img.addEventListener('error',()=>{img.replaceWith(placeholder(c));},{once:true});return img;}return placeholder(c);}
+ function placeholder(c){const el=document.createElement('span');el.className='icon-placeholder';el.textContent=c.symbol.slice(0,2);el.setAttribute('aria-hidden','true');return el;}
+ function renderList(){const q=search.value.trim().toLowerCase();const visible=coins.filter(c=>!q||c.symbol.toLowerCase().includes(q)||c.name.toLowerCase().includes(q));list.replaceChildren();
+  visible.forEach(c=>{const option=document.createElement('button');option.type='button';option.className='option';option.dataset.coin=c.id;option.setAttribute('aria-current',String(c.id===selected.id));const label=document.createElement('span');label.textContent=c.symbol+' · '+c.name;option.append(icon(c),label);if(c.rank){const rank=document.createElement('small');rank.textContent='#'+c.rank;option.append(rank);}option.addEventListener('click',()=>{userSelected=true;selected=c;loadChart();picker.open=false;search.value='';renderList();picker.querySelector('summary').focus();});list.append(option);});
+  if(!visible.length){const empty=document.createElement('p');empty.textContent='No matching coins';list.append(empty);}
+ }
+ function renderSelection(){ $('selected-icon').replaceChildren(icon(selected));$('selected-market').textContent=selected.symbol+'/CAD · '+selected.name;$('market-link').href='https://www.coingecko.com/en/coins/'+encodeURIComponent(selected.id)+'/cad';}
+ function report(){const widget=slot.querySelector('gecko-coin-price-chart-widget');const ready=!!(widget&&(widget.shadowRoot||widget).querySelector('svg.highcharts-root path.highcharts-graph'));waiting.hidden=ready;
+  if(!ready&&Date.now()-started>20000)$('chart-status').textContent='Chart temporarily unavailable.';
+  const height=Math.ceil(document.body.getBoundingClientRect().height)+1;const key=Number(ready)+':'+height+':'+selected.id;
+  if(key!==prev){prev=key;parent.postMessage({type:'lg-market-widgets',count:Number(ready),height,coin:selected.id},'*');}}
+ function loadChart(){started=Date.now();prev='';renderSelection();waiting.hidden=false;$('chart-status').textContent='Loading selected CAD chart…';const widget=document.createElement('gecko-coin-price-chart-widget');widget.setAttribute('coin-id',selected.id);widget.setAttribute('initial-currency','cad');widget.setAttribute('dark-mode','true');widget.setAttribute('outlined','true');widget.setAttribute('locale','en');widget.setAttribute('height','150');slot.replaceChildren(widget);report();clearInterval(timer);timer=setInterval(report,1000);setTimeout(()=>{if(Date.now()-started>=30000){report();clearInterval(timer);}},31000);}
+ search.addEventListener('input',renderList);picker.addEventListener('toggle',()=>{if(picker.open){renderList();search.focus();}});picker.addEventListener('keydown',e=>{if(e.key==='Escape'){picker.open=false;picker.querySelector('summary').focus();}});
+ catalogStatus.textContent='50 popular coins · ranking unavailable';renderList();loadChart();
+ const observer=new ResizeObserver(report);observer.observe(document.body);window.addEventListener('resize',report);
+ const controller=new AbortController(), deadline=setTimeout(()=>controller.abort(),12000);
+ fetch(RANK_URL,{method:'GET',credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:controller.signal}).then(r=>{if(!r.ok)throw Error('ranking unavailable');return r.json();}).then(payload=>{const ranked=normalizeRanked(payload);if(ranked.length<40)throw Error('incomplete ranking');coins=ranked;const chosen=coins.find(c=>c.id===(userSelected?selected.id:(requested||selected.id)));if(chosen){const changed=chosen.id!==selected.id;selected=chosen;changed?loadChart():renderSelection();}else{coins=[selected,...coins].slice(0,51);}catalogStatus.textContent=ranked.length+' market-cap leaders';renderList();}).catch(()=>{catalogStatus.textContent='50 popular coins · ranking unavailable';}).finally(()=>clearTimeout(deadline));
 })();
