@@ -1,0 +1,19 @@
+.home-mining-mini{max-width:1160px;margin:10px auto 14px;padding:12px;color:#eef7fa;border:1px solid #31515d;border-radius:12px;background:linear-gradient(125deg,#122c33,#06141b)}
+.home-mining-mini *{box-sizing:border-box}
+.home-mining-mini__head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.home-mining-mini__head h2{font-size:15px;line-height:1.2;letter-spacing:.045em;margin:0;display:flex;align-items:center;gap:7px}
+.home-mining-mini__head img{width:22px;height:22px;object-fit:contain}
+.home-mining-mini__actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.home-mining-mini__actions a,.home-mining-mini__actions button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:5px 9px;border:1px solid #395361;border-radius:8px;background:#0c2028;color:#d6f2f2;font-size:12px;font-weight:700;cursor:pointer;text-decoration:none}
+.home-mining-mini__actions button:disabled{opacity:.65;cursor:wait}
+.home-mining-mini__status{font-size:11px;color:#a7b8bd;margin:0 0 7px;display:block}
+.home-mining-mini[data-freshness=recent] .home-mining-mini__status{color:#72e8b2}
+.home-mining-mini[data-freshness=delayed] .home-mining-mini__status{color:#f6d071}
+.home-mining-mini__stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.home-mining-mini__card{min-width:0;padding:9px 8px;border:1px solid #294651;border-radius:8px;background:#081a22;display:grid;gap:5px}
+.home-mining-mini__card b{font-size:10px;letter-spacing:.035em;color:#98d9db;white-space:nowrap}
+.home-mining-mini__card strong{font-size:clamp(12px,2vw,21px);font-variant-numeric:tabular-nums;color:#fff;white-space:nowrap;letter-spacing:-.025em}
+.home-mining-mini__card small{display:block;color:#a8bdc5;font-size:10px;line-height:1.25;font-weight:500}
+.home-mining-mini__foot{margin:6px 0 0;color:#a8bdc5;font-size:10px;line-height:1.5}
+.home-mining-mini__foot a{color:#b9e4ed}
+@media(max-width:480px){.home-mining-mini{padding:8px}.home-mining-mini__head h2{font-size:13px}.home-mining-mini__actions a,.home-mining-mini__actions button{font-size:11px;padding:4px 6px}.home-mining-mini__card{padding:7px 5px}.home-mining-mini__card strong{font-size:15px}.home-mining-mini__card b,.home-mining-mini__card small{font-size:9px}}

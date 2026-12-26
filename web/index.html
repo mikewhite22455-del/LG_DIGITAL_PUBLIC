@@ -39,6 +39,8 @@
   <link rel="stylesheet" href="/site-palette.css?v=88d70e4cedb12321">
 <link rel="stylesheet" href="/lg61-current-nav.css?v=20261226-unified-review1">
 <script defer src="/lg61-current-nav.js?v=20261226-unified-review1"></script>
+<link rel="stylesheet" href="/home-mining-ticker.css?v=3935724769dd824f">
+<script type="module" src="/home-mining-ticker.mjs?v=d4a9d597147c1c74"></script>
 </head><body id="home"><h1 class="home-title" id="home-directory-heading">LG Digital Command Center · Free ASIC profitability and mining research tools</h1>
 <section class="ticker-bar" aria-label="Live spot prices in US dollars">
  <div class="ticker-inner" tabindex="0" aria-label="Scrollable spot prices in USD">
@@ -176,6 +178,20 @@
   <div class="sim-body"><div class="sim-controls"><label>Exchange (Sim)<select id="ex"><option>NDAX (CAD)</option><option>Kraken (CAD)</option><option>Coinbase (CAD)</option></select></label><label>Pair<select id="pair"><option value="BTC">BTC/CAD</option><option value="ETH">ETH/CAD</option><option value="ZEC">ZEC/CAD</option></select></label><label>Timeframe<select id="tf"><option value="15">15 min</option><option value="60">1 hour</option><option value="240">4 hours</option></select></label><button class="run" id="run">▶ Run Simulation</button><button id="reset">↻ Reset</button></div>
   <div class="charts"><div class="chart-toolbar"><span class="sandbox-pair"><img class="sandbox-pair-icon" id="sandbox-pair-icon" src="/assets/coins/coin_btc.png" alt="" width="18" height="18"><strong id="pair-label">BTC/CAD</strong></span><span class="sim-badge">SIMULATED</span><span id="fake-price">—</span></div><canvas id="chart" class="chart-canvas" role="img" aria-label="Synthetic candlestick and RSI chart"></canvas><div class="chart-foot"><span id="sim-status">Synthetic candles — no orders</span><span id="rsi-readout">RSI(14): —</span></div></div></div></article></section>
 <p class="notice"><strong>PAPER SIMULATION.</strong> The simulator uses synthetic candles and cannot connect to exchange accounts or place orders. Real public price quotes may be delayed or unavailable.</p></section></div>
+
+<section class="home-mining-mini" data-home-mining-ticker data-freshness="unavailable" aria-labelledby="home-mining-mini-title">
+  <div class="home-mining-mini__head">
+    <h2 id="home-mining-mini-title"><img src="/assets/nicehash-mark-yellow.svg" alt="">HASHLAB · MINING MARKET</h2>
+    <div class="home-mining-mini__actions"><button type="button" data-mini-refresh aria-label="Refresh mining market">↻</button><a href="/hashrate-lab">Open HashLab →</a></div>
+  </div>
+  <span class="home-mining-mini__status" data-mini-status role="status">Loading public snapshot…</span>
+  <div class="home-mining-mini__stats">
+    <article class="home-mining-mini__card" data-mini-algo="SHA256"><b>SHA-256</b><div><strong data-mini-rigs>—</strong><small>Reported rigs</small></div><div><strong data-mini-orders>—</strong><small>Orders</small></div></article>
+    <article class="home-mining-mini__card" data-mini-algo="SCRYPT"><b>SCRYPT</b><div><strong data-mini-rigs>—</strong><small>Reported rigs</small></div><div><strong data-mini-orders>—</strong><small>Orders</small></div></article>
+    <article class="home-mining-mini__card" data-mini-algo="EQUIHASH"><b>EQUIHASH</b><div><strong data-mini-rigs>—</strong><small>Reported rigs</small></div><div><strong data-mini-orders>—</strong><small>Orders</small></div></article>
+  </div>
+  <p class="home-mining-mini__foot"><a href="https://www.nicehash.com/software-developers" target="_blank" rel="noopener noreferrer">NiceHash public data</a> · Marketplace activity, not your miners or payouts.</p>
+</section>
 
 <footer class="site-footer home-desktop-footer">
     <div class="container">
