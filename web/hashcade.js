@@ -46,9 +46,11 @@ import { browserPublicGet, readMiningFeed, readMiningFx } from "./mining-feed-cl
 import { withMiningSnapshots } from "./mining-snapshot-client.mjs";
 import { scanVirtualPackages } from "./virtual-package-scanner.mjs";
 import { fetchTwoMinersWallet } from "./mining-hub-live.mjs";
+import { initHashcadeLiveMonitor } from "./hashcade-live-monitor.js";
 
 const STORAGE_KEY = "hashcade_state_v1";
 const SYMBOL_MAP = Object.fromEntries(SLOT_SYMBOLS.map((s) => [s.id, s]));
+let liveMonitor = null;
 
 /* ── Bespoke SVG Icons for Each Mining Slot Symbol ── */
 const SYMBOL_SVGS = {
@@ -454,9 +456,9 @@ function renderHistory() {
 
 /* ── Tabs ── */
 function setActiveTab(tabName) {
-  const valid = ["slots", "wheel", "plinko", "mines", "pickem", "tracker"].includes(tabName) ? tabName : "slots";
+  const valid = ["slots", "wheel", "plinko", "mines", "pickem", "tracker", "livepool"].includes(tabName) ? tabName : "slots";
   account.activeTab = valid;
-  if (valid === "tracker") {
+  if (valid === "tracker" || valid === "livepool") {
     account = recordSoloTrackerCheck(account);
   }
   saveAccount();
@@ -467,7 +469,7 @@ function setActiveTab(tabName) {
     btn.setAttribute("aria-selected", String(active));
   });
 
-  ["slots", "wheel", "plinko", "mines", "pickem", "tracker"].forEach((name) => {
+  ["slots", "wheel", "plinko", "mines", "pickem", "tracker", "livepool"].forEach((name) => {
     const panel = el(`hc-panel-${name}`);
     if (panel) panel.hidden = valid !== name;
   });
@@ -481,8 +483,9 @@ function setActiveTab(tabName) {
   } else if (valid === "pickem") {
     renderPickemBoard();
     if (!trackerState.fxLoaded && !trackerState.loading) loadSoloTrackerData();
-  } else if (valid === "tracker") {
+  } else if (valid === "tracker" || valid === "livepool") {
     if (!trackerState.loadedOnce) loadSoloTrackerData();
+    if (valid === "livepool") liveMonitor?.onTabActivated();
     renderSoloCalculator();
     renderAccountChrome(false);
   }
@@ -1600,6 +1603,7 @@ async function loadPartnerConfig() {
       el("hc-nh-disclosure").textContent = data.disclosure;
     }
     applyPartnerConfig();
+    liveMonitor?.updatePartnerOverrides(data);
   } catch {
     // Keep official partner fallback URLs on network failure
   }
@@ -1910,6 +1914,19 @@ function boot() {
   renderMinesGrid();
   renderPickemBoard();
   applySoloPreset("btc");
+  liveMonitor = initHashcadeLiveMonitor({
+    getFxState: () => ({
+      currency: trackerState.currency,
+      btcUsd: trackerState.btcUsd,
+      usdToCad: trackerState.usdToCad,
+    }),
+    playAlertTone: (kind) => {
+      if (kind === "record") sfx.jackpot();
+      else if (kind === "warn") sfx.miss();
+      else sfx.win();
+    },
+    showToast,
+  });
   renderAccountChrome(false);
   setActiveTab(account.activeTab);
   loadPartnerConfig();
@@ -2083,6 +2100,7 @@ function boot() {
     renderTrackerPackages();
     renderSelectedRadar();
     renderSoloCalculator();
+    liveMonitor?.refreshCurrency();
   });
 
   // Reset Session

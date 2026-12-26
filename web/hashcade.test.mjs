@@ -460,3 +460,232 @@ test("/api/hashcade/partner applies NiceHash referral code or affiliate URL and 
     await new Promise((resolve) => urlServer.close(resolve));
   }
 });
+
+test("hashcade-pool-engine builds dual-port Stratum configs, validates RFC1918 LAN IPs, parses rigs/pools, and calculates CAD power", async () => {
+  const poolEngine = await import("./hashcade-pool-engine.mjs");
+
+  // Dual-port Stratum config for own Canadian pool (:3333 standard + :4444 NiceHash)
+  const ownCfg = poolEngine.buildDualPortStratumConfig({
+    poolId: "hashcade_ca_solo",
+    walletAddress: "bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh",
+    workerName: "bitaxe-gamma-1",
+    customHost: "ca-solo.lg-digital.ca",
+  });
+  assert.equal(ownCfg.poolId, "hashcade_ca_solo");
+  assert.equal(ownCfg.standard.stratumUrl, "stratum+tcp://ca-solo.lg-digital.ca:3333");
+  assert.equal(ownCfg.nicehash.stratumUrl, "stratum+tcp://ca-solo.lg-digital.ca:4444");
+  assert.equal(ownCfg.nicehash.port, 4444);
+  assert.equal(ownCfg.nicehash.extranonce2Bytes >= 4, true);
+  assert.equal(ownCfg.standard.username, "bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh.bitaxe-gamma-1");
+
+  // 2Miners SOLO LTC dual-port preset
+  const twoMinersLtc = poolEngine.buildDualPortStratumConfig({
+    poolId: "twominers_solo",
+    coin: "ltc",
+    walletAddress: "ltc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh",
+    workerName: "l7-garage",
+  });
+  assert.equal(twoMinersLtc.coin, "ltc");
+  assert.equal(twoMinersLtc.standard.port, 9090);
+  assert.equal(twoMinersLtc.nicehash.port, 19090);
+
+  // Strict RFC1918 IPv4 & /24 subnet validation (SSRF defense)
+  assert.equal(poolEngine.validatePrivateLanIp("192.168.1.42").valid, true);
+  assert.equal(poolEngine.validatePrivateLanIp("10.0.0.15").valid, true);
+  assert.equal(poolEngine.validatePrivateLanIp("172.16.5.20").valid, true);
+  assert.equal(poolEngine.validatePrivateLanIp("127.0.0.1").valid, false);
+  assert.equal(poolEngine.validatePrivateLanIp("169.254.169.254").valid, false);
+  assert.equal(poolEngine.validatePrivateLanIp("8.8.8.8").valid, false);
+  assert.equal(poolEngine.parsePrivateLanRange("192.168.1.0/24").ips.length, 254);
+  assert.equal(poolEngine.parsePrivateLanRange("192.168.1.0/16").valid, false);
+  assert.equal(poolEngine.parsePrivateLanRange("192.168.1.10-15").ips.length, 6);
+
+  // Bitaxe / AxeOS parser & overheat detection
+  const bitaxe = poolEngine.parseBitaxeSystemInfo("192.168.1.42", {
+    ASICModel: "BM1370",
+    hostname: "bitaxe-gamma",
+    hashRate: 1245.5,
+    temp: 78.2,
+    bestDiff: "4.82G",
+    bestSessionDiff: "812M",
+    sharesAccepted: 420,
+    sharesRejected: 2,
+    power: 18.4,
+    fanrpm: 5100,
+    uptimeSeconds: 93600,
+    stratumURL: "ca-solo.lg-digital.ca",
+    stratumPort: 3333,
+    stratumUser: "bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh.gamma1",
+  });
+  assert.equal(bitaxe.protocol, "axeos_http");
+  assert.equal(bitaxe.model, "BM1370");
+  assert.equal(bitaxe.status, "overheat");
+  assert.equal(bitaxe.hashrateText, "1.25 TH/s");
+  assert.ok(bitaxe.bestDiff > 4.8e9);
+
+  // CGMiner / Antminer / Braiins OS+ parser
+  const cg = poolEngine.parseCgminerResponses(
+    "192.168.1.50",
+    {
+      SUMMARY: [{ "GHS 5s": 140500, "Best Share": 95000000000, Accepted: 1200, Rejected: 5, Elapsed: 7200, Power: 3010 }],
+      STATUS: [{ Description: "Braiins OS+ S19k Pro" }],
+    },
+    { DEVS: [{ Temperature: 64.5, "Fan Speed In": 4800 }] },
+    { POOLS: [{ URL: "stratum+tcp://ca-solo.lg-digital.ca:3333", User: "bc1qtest.s19k" }] }
+  );
+  assert.equal(cg.protocol, "cgminer_tcp");
+  assert.equal(cg.status, "online");
+  assert.equal(cg.tempC, 64.5);
+  assert.equal(cg.hashrateGhs, 140500);
+
+  // Pool stats parsers (CKPool, Own Phase 1/2 Pool, Public Pool)
+  const ck = poolEngine.parseCkpoolStats("bc1qtest", {
+    hashrate1m: "1.25T",
+    hashrate5m: "1.20T",
+    workers: 2,
+    shares: 5000,
+    bestshare: 1200000000,
+    bestever: 4500000000,
+    worker: [{ workername: "bc1qtest.gamma1", hashrate1m: "1.25T", bestshare: 1200000000 }],
+  });
+  assert.equal(ck.workersOnline, 2);
+  assert.ok(ck.hashrateGhs >= 1200);
+  assert.equal(ck.poolMode, "solo");
+
+  const ownPool = poolEngine.parseHashcadeOwnPoolStats("bc1qtest", {
+    poolMode: "pplns",
+    poolFeePct: 1.0,
+    hashrate1mGhs: 145000,
+    workersCount: 3,
+    bestEverDiff: 98000000000,
+    pendingPayoutBtc: 0.0042,
+    payoutCurrency: "CAD",
+  });
+  assert.equal(ownPool.poolMode, "pplns");
+  assert.equal(ownPool.pendingPayoutBtc, 0.0042);
+  assert.equal(ownPool.payoutCurrency, "CAD");
+
+  // Block-Shot Meter & CAD power cost
+  const progress = poolEngine.calculateBestDiffProgress(11_000_000_000, 110_000_000_000_000);
+  assert.ok(progress.logMeterPct > 0 && progress.logMeterPct < 100);
+  assert.ok(progress.linearPct < 100);
+  const blockHit = poolEngine.calculateBestDiffProgress(115_000_000_000_000, 110_000_000_000_000);
+  assert.equal(blockHit.linearPct, 100);
+  assert.equal(blockHit.logMeterPct, 100);
+
+  const powerCad = poolEngine.calculateRigPowerCost({ powerW: 1000, kwhRateCad: 0.10, currency: "CAD", usdToCad: 1.4 });
+  assert.equal(powerCad.kwhPerDay, 24);
+  assert.equal(powerCad.dailyCad, 2.4);
+
+  // 6-partner affiliate resolver
+  const links = poolEngine.resolvePartnerLinks({
+    dcentral: { url: "https://d-central.tech/?ref=hashcade", affiliateActive: true },
+    miningrigrentals: { url: "https://www.miningrigrentals.com/register?ref=12345", affiliateActive: true },
+  });
+  assert.ok(links.length >= 7);
+  assert.equal(links.find((p) => p.id === "dcentral").url, "https://d-central.tech/?ref=hashcade");
+  assert.equal(links.find((p) => p.id === "miningrigrentals").affiliateActive, true);
+});
+
+test("/api/hashcade/partner returns all 6 solo-mining partners + pool config, and /api/hashcade/solo-pool enforces SSRF protections", async () => {
+  const mockedCkpool = {
+    hashrate1m: "2.5T",
+    hashrate5m: "2.4T",
+    workers: 2,
+    shares: 10420,
+    bestshare: 4200000000,
+    bestever: 9900000000,
+    worker: [{ workername: "bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh.rig1", hashrate1m: "2.5T", bestshare: 4200000000 }],
+  };
+
+  const server = createApp({
+    env: {
+      HASHCADE_POOL_HOST: "ca-solo.lg-digital.ca",
+      HASHCADE_POOL_FEE_PCT: "1.0",
+      DCENTRAL_AFFILIATE_URL: "https://d-central.tech/?ref=lgdigital",
+      SOLO_SATOSHI_AFFILIATE_URL: "https://www.solosatoshi.com/?ref=lgdigital",
+      MINING_RIG_RENTALS_AFFILIATE_URL: "https://www.miningrigrentals.com/register?ref=998877",
+      BRAIINS_AFFILIATE_URL: "https://braiins.com/?ref=lgdigital",
+      LEDGER_AFFILIATE_URL: "https://shop.ledger.com/?r=lgdigital",
+      TREZOR_AFFILIATE_URL: "https://affil.trezor.io/aff_c?offer_id=133&aff_id=999",
+    },
+    fetchNiceHash: async (url) => {
+      if (url.startsWith("https://solo.ckpool.org/users/")) {
+        return { ok: true, status: 200, json: async () => mockedCkpool };
+      }
+      return { ok: false, status: 404, json: async () => ({}) };
+    },
+  });
+
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const { port } = server.address();
+  const base = `http://127.0.0.1:${port}`;
+
+  try {
+    // 1. Partner config includes all 6 new partners + pool settings
+    const pRes = await fetch(`${base}/api/hashcade/partner`);
+    assert.equal(pRes.status, 200);
+    const pData = await pRes.json();
+    assert.equal(pData.hashcadePool.host, "ca-solo.lg-digital.ca");
+    assert.equal(pData.hashcadePool.standardPort, 3333);
+    assert.equal(pData.hashcadePool.nicehashPort, 4444);
+    assert.equal(pData.partners.dcentral.affiliateActive, true);
+    assert.equal(pData.partners.solosatoshi.affiliateActive, true);
+    assert.equal(pData.partners.miningrigrentals.affiliateActive, true);
+    assert.equal(pData.partners.braiins.affiliateActive, true);
+    assert.equal(pData.partners.ledger.affiliateActive, true);
+    assert.equal(pData.partners.trezor.affiliateActive, true);
+
+    // 2. Rejects invalid wallet addresses
+    const badWallet = await fetch(`${base}/api/hashcade/solo-pool?pool=ckpool_solo&address=../../etc/passwd`);
+    assert.equal(badWallet.status, 400);
+
+    // 3. Returns configured: false cleanly when HASHCADE_POOL_STATS_URL is not set
+    const unconfiguredOwn = await fetch(
+      `${base}/api/hashcade/solo-pool?pool=hashcade_ca_solo&address=bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh`
+    );
+    assert.equal(unconfiguredOwn.status, 200);
+    const ownJson = await unconfiguredOwn.json();
+    assert.equal(ownJson.configured, false);
+
+    // 4. Normalizes CKPool live response cleanly
+    const ckRes = await fetch(
+      `${base}/api/hashcade/solo-pool?pool=ckpool_solo&address=bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh`
+    );
+    assert.equal(ckRes.status, 200);
+    const ckJson = await ckRes.json();
+    assert.equal(ckJson.configured, true);
+    assert.equal(ckJson.workersOnline, 2);
+    assert.equal(ckJson.bestDiff, 9900000000);
+
+    // 5. Web serves new Live Pool & Rigs assets cleanly
+    for (const asset of ["/hashcade-pool-engine.mjs", "/hashcade-live-monitor.js"]) {
+      const r = await fetch(`${base}${asset}`);
+      assert.equal(r.status, 200, `Expected 200 for ${asset}`);
+    }
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+
+  // 6. SSRF Guard: private/loopback HASHCADE_POOL_STATS_URL is explicitly rejected (400, never fetched)
+  let fetchCalled = false;
+  const ssrfServer = createApp({
+    env: { HASHCADE_POOL_STATS_URL: "https://127.0.0.1:8088" },
+    fetchNiceHash: async () => {
+      fetchCalled = true;
+      return { ok: true, status: 200, json: async () => ({}) };
+    },
+  });
+  await new Promise((resolve) => ssrfServer.listen(0, "127.0.0.1", resolve));
+  try {
+    const { port: sPort } = ssrfServer.address();
+    const res = await fetch(
+      `http://127.0.0.1:${sPort}/api/hashcade/solo-pool?pool=hashcade_ca_solo&address=bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh`
+    );
+    assert.equal(res.status, 400);
+    assert.equal(fetchCalled, false, "SSRF guard must block loopback HASHCADE_POOL_STATS_URL before fetch");
+  } finally {
+    await new Promise((resolve) => ssrfServer.close(resolve));
+  }
+});
+

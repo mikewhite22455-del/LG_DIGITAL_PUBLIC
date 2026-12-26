@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self' data:; frame-src 'self'; connect-src 'self' https://us-central1-gen-lang-client-0651956804.cloudfunctions.net https://firestore.googleapis.com https://lg-digital.ca;" />
-  <title>LG Digital Desktop — Adaptive Miner &amp; Adaptive Agent</title>
+  <title>LG Digital Desktop — 4-Exchange USD/CAD Autopilot &amp; Adaptive Miner</title>
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body data-theme="oceanic_gold">
@@ -22,10 +22,10 @@
         <div class="brand-copy">
           <div class="brand-title-row">
             <span class="brand-name">LG DIGITAL</span>
-            <span class="badge badge-gold">WINDOWS DESKTOP RC1</span>
+            <span id="buildProfileBadge" class="badge badge-gold">WINDOWS DESKTOP</span>
             <span id="runtimeModeBadge" class="badge badge-turquoise">PAPER MODE</span>
           </div>
-          <div class="brand-sub">ADAPTIVE MINER &nbsp;|&nbsp; ADAPTIVE AGENT &nbsp;·&nbsp; NON-CUSTODIAL QUANT SUITE</div>
+          <div class="brand-sub">4-EXCHANGE USD &amp; CAD AUTOPILOT &nbsp;|&nbsp; ADAPTIVE MINER &nbsp;·&nbsp; NON-CUSTODIAL</div>
         </div>
       </div>
 
@@ -42,10 +42,10 @@
 
         <div id="membershipPill" class="status-pill status-pill-muted">
           <span class="dot"></span>
-          <span id="membershipPillText">TIER: FREE (SERVER CHECK)</span>
+          <span id="membershipPillText">TIER: FREE</span>
         </div>
 
-        <button id="stopAllBtn" type="button" class="btn-stop-all" title="Immediately halt all sessions and return to Paper Mode">
+        <button id="stopAllBtn" type="button" class="btn-stop-all" title="Immediately halt autopilot, cancel open live orders, and force Paper Mode">
           <span class="stop-dot"></span>
           <span>STOP ALL</span>
         </button>
@@ -53,15 +53,16 @@
     </header>
 
     <!-- LIVE TELEMETRY TICKER RIBBON -->
-    <section class="ticker-strip" aria-label="Sample market prices">
-      <div class="ticker-tag">SAMPLE DESK FEED</div>
+    <section class="ticker-strip" aria-label="Market prices">
+      <div id="tickerSourceTag" class="ticker-tag">SPOT FEED</div>
+      <div id="fxRateBadge" class="ticker-tag">USD/CAD 1.3850</div>
       <div id="tickerItems" class="ticker-items"></div>
     </section>
 
     <!-- STOP ALL ALERT BANNER (HIDDEN UNLESS TRIPPED) -->
     <div id="stopAllBanner" class="stop-banner hidden" role="alert">
       <div class="stop-banner-copy">
-        <strong>STOP ALL ACTIVE</strong> — All live opt-ins cleared and execution forced back to Paper Mode. Verify any open exchange orders directly on your exchange before resetting.
+        <strong>STOP ALL ACTIVE</strong> — Autopilot halted, open-order cancellation attempted across configured exchanges, and execution forced back to Paper Mode. Verify exchange status before resetting.
       </div>
       <button id="resetStopAllBtn" type="button" class="btn btn-outline-crimson">Reset Kill Switch</button>
     </div>
@@ -77,18 +78,18 @@
             <small>Guided Setup &amp; Safety</small>
           </span>
         </button>
+        <button type="button" class="nav-btn" data-view="agent">
+          <span class="nav-icon" aria-hidden="true">◈</span>
+          <span class="nav-text">
+            <strong>Adaptive Agent</strong>
+            <small>4-Exchange USD/CAD</small>
+          </span>
+        </button>
         <button type="button" class="nav-btn" data-view="miner">
           <span class="nav-icon nav-icon-nh" aria-hidden="true">⛏</span>
           <span class="nav-text">
             <strong>Adaptive Miner</strong>
             <small>Any-Rig Mining Lab</small>
-          </span>
-        </button>
-        <button type="button" class="nav-btn" data-view="agent">
-          <span class="nav-icon" aria-hidden="true">◈</span>
-          <span class="nav-text">
-            <strong>Adaptive Agent</strong>
-            <small>Paper Spot Desk</small>
           </span>
         </button>
 
@@ -97,7 +98,7 @@
           <span class="nav-icon" aria-hidden="true">⛨</span>
           <span class="nav-text">
             <strong>Vault &amp; Live Gate</strong>
-            <small>3-Exchange Checks</small>
+            <small>4-Exchange Live Keys</small>
           </span>
         </button>
         <button type="button" class="nav-btn" data-view="membership">
@@ -122,7 +123,7 @@
             <span>LIVE ORDERS</span>
             <span id="railLockBadge" class="badge badge-crimson">LOCKED</span>
           </div>
-          <p id="railLockHint" class="rail-footer-text">Paper Mode is active by default. Live order dispatch stays locked until all gates pass.</p>
+          <p id="railLockHint" class="rail-footer-text">Paper Mode is active by default. Complete 4-exchange verification, save trade-only keys, and type START LIVE to unlock live orders.</p>
         </div>
       </aside>
 
@@ -131,15 +132,15 @@
         <section id="view-start" class="view-panel active" aria-labelledby="startHeading">
           <div class="hero-card hero-card-split">
             <div class="hero-copy">
-              <div class="eyebrow">MINER-FIRST UTILITY · DESKTOP COMMAND CENTER</div>
-              <h1 id="startHeading" class="hero-title">Run Real Rig &amp; Power Math First — Then Practice Paper Mode</h1>
+              <div class="eyebrow">PRIVATE DESKTOP COMMAND CENTER · USD &amp; CAD SPOT</div>
+              <h1 id="startHeading" class="hero-title">4-Exchange USD &amp; CAD Autopilot + Any-Rig Mining Lab</h1>
               <p class="hero-lead">
-                Model <strong>any ASIC, Bitaxe, GPU, or CPU rig</strong> against real Ontario, Hydro, or custom kWh power rates and compare Direct Pool vs. NiceHash right away. Starts in <strong>Paper Mode</strong> every launch so you can practice disciplined spot trading, encrypt trade-only exchange keys locally with <strong>Withdrawals OFF</strong>, and verify Stripe Pro/Elite access server-side.
+                Connect <strong>Kraken Pro, Coinbase Advanced, NDAX Canada, and Gemini ActiveTrader</strong> using locally encrypted trade-only API keys (<strong>Withdrawals OFF</strong>). Trade both <strong>CAD and USD</strong> spot markets with <strong>no order, position, or daily-loss caps</strong>, optional stop-loss / trailing-stop / take-profit exits, and instant <strong>STOP ALL</strong> protection.
               </p>
               <div class="hero-cta-row">
-                <button type="button" class="btn btn-gold" data-jump="miner">Open Any-Rig Mining Lab</button>
-                <button type="button" class="btn btn-primary" data-jump="agent">Launch Paper Spot Desk</button>
-                <button type="button" class="btn btn-ghost" data-jump="livegate">Run 3-Exchange Checks</button>
+                <button type="button" class="btn btn-primary" data-jump="agent">Open 4-Exchange Autopilot</button>
+                <button type="button" class="btn btn-gold" data-jump="livegate">Connect 4 Exchanges &amp; Live Gate</button>
+                <button type="button" class="btn btn-ghost" data-jump="miner">Open Any-Rig Mining Lab</button>
               </div>
             </div>
             <div class="hero-ring-panel">
@@ -162,14 +163,14 @@
 
           <div class="kpi-grid">
             <div class="kpi-card">
-              <span class="kpi-label">MINING LAB ENGINE</span>
-              <strong class="kpi-value text-nh">ANY RIG READY</strong>
-              <span class="kpi-sub">10 presets + Custom rig · NiceHash comparison</span>
+              <span class="kpi-label">4-EXCHANGE COVERAGE</span>
+              <strong class="kpi-value text-turquoise">USD &amp; CAD SPOT</strong>
+              <span class="kpi-sub">Kraken · Coinbase · NDAX · Gemini</span>
             </div>
             <div class="kpi-card">
               <span class="kpi-label">DEFAULT MODE</span>
-              <strong class="kpi-value text-turquoise">PAPER SIMULATION</strong>
-              <span class="kpi-sub">$10,000 CAD virtual equity · Zero real funds</span>
+              <strong class="kpi-value text-gold">PAPER SAFE START</strong>
+              <span class="kpi-sub">$10k CAD + $10k USD virtual equity</span>
             </div>
             <div class="kpi-card">
               <span class="kpi-label">ON-DEVICE KEY VAULT</span>
@@ -177,9 +178,9 @@
               <span class="kpi-sub">Windows DPAPI / AES-256-GCM · Withdrawals OFF</span>
             </div>
             <div class="kpi-card">
-              <span class="kpi-label">3-EXCHANGE CHECKS</span>
+              <span class="kpi-label">4-EXCHANGE CHECKS</span>
               <strong id="kpiCertStatus" class="kpi-value">PENDING RUN</strong>
-              <span class="kpi-sub">Kraken Pro · Coinbase Advanced · NDAX Canada</span>
+              <span class="kpi-sub">Order · Fill · Cancel · Recovery · No W/D</span>
             </div>
           </div>
 
@@ -187,7 +188,7 @@
             <div class="panel-header">
               <div>
                 <h2 class="panel-title">Start Here Walkthrough</h2>
-                <p class="panel-subtitle">Start with real rig &amp; power math, then complete each Paper Mode and safety milestone before considering live spot trading.</p>
+                <p class="panel-subtitle">Complete each safety step before enabling live trading on your private desktop build.</p>
               </div>
               <span class="badge badge-turquoise">STEP-BY-STEP</span>
             </div>
@@ -195,67 +196,162 @@
           </div>
         </section>
 
-        <!-- VIEW 2: ADAPTIVE AGENT (PAPER SPOT DESK) -->
+        <!-- VIEW 2: ADAPTIVE AGENT (4-EXCHANGE USD/CAD AUTOPILOT & SPOT DESK) -->
         <section id="view-agent" class="view-panel" aria-labelledby="agentHeading">
+          <!-- AUTOPILOT CONTROL DECK -->
+          <div class="panel-card autopilot-deck">
+            <div class="panel-header">
+              <div>
+                <div class="pair-header-row">
+                  <h2 id="agentHeading" class="panel-title">4-Exchange USD &amp; CAD Adaptive Autopilot</h2>
+                  <span id="autopilotStatusBadge" class="badge badge-gold">AUTOPILOT STOPPED</span>
+                  <span class="badge badge-turquoise">NO CAPS</span>
+                </div>
+                <p class="panel-subtitle">Uncapped EMA(9/21) + RSI(14) + Momentum consensus engine across Kraken, Coinbase, NDAX, and Gemini with optional stop-loss, trailing stop, and take-profit exits.</p>
+              </div>
+              <div class="hero-cta-row">
+                <button type="button" id="refreshLiveMarketBtn" class="btn btn-ghost">Refresh Live Feed</button>
+                <button type="button" id="runCycleNowBtn" class="btn btn-ghost">Run Scan Now</button>
+                <button type="button" id="startPaperAutopilotBtn" class="btn btn-primary">Start Paper Autopilot</button>
+                <button type="button" id="startLiveAutopilotBtn" class="btn btn-gold">Start LIVE Autopilot</button>
+                <button type="button" id="stopAutopilotBtn" class="btn btn-outline-crimson">Stop Autopilot</button>
+              </div>
+            </div>
+
+            <form id="autopilotConfigForm" class="autopilot-config-grid">
+              <div class="config-group">
+                <span class="kpi-label">ACTIVE EXCHANGES (4 CRYPTO VENUES)</span>
+                <div class="toggle-chip-row">
+                  <label class="toggle-chip"><input type="checkbox" name="apExchange" value="kraken" checked /><span>Kraken Pro</span></label>
+                  <label class="toggle-chip"><input type="checkbox" name="apExchange" value="coinbase" checked /><span>Coinbase Adv</span></label>
+                  <label class="toggle-chip"><input type="checkbox" name="apExchange" value="ndax" checked /><span>NDAX Canada</span></label>
+                  <label class="toggle-chip"><input type="checkbox" name="apExchange" value="gemini" checked /><span>Gemini</span></label>
+                </div>
+              </div>
+
+              <div class="config-group">
+                <span class="kpi-label">QUOTE FUNDS (USD &amp; CANADIAN CAD)</span>
+                <div class="toggle-chip-row">
+                  <label class="toggle-chip"><input type="checkbox" name="apQuote" value="CAD" checked /><span>CAD ($)</span></label>
+                  <label class="toggle-chip"><input type="checkbox" name="apQuote" value="USD" checked /><span>USD ($)</span></label>
+                </div>
+              </div>
+
+              <div class="config-group config-span-2">
+                <span class="kpi-label">COINS TO SCAN</span>
+                <div class="toggle-chip-row">
+                  <label class="toggle-chip"><input type="checkbox" name="apBase" value="BTC" checked /><span>BTC</span></label>
+                  <label class="toggle-chip"><input type="checkbox" name="apBase" value="ETH" checked /><span>ETH</span></label>
+                  <label class="toggle-chip"><input type="checkbox" name="apBase" value="SOL" checked /><span>SOL</span></label>
+                  <label class="toggle-chip"><input type="checkbox" name="apBase" value="XRP" checked /><span>XRP</span></label>
+                  <label class="toggle-chip"><input type="checkbox" name="apBase" value="LTC" /><span>LTC</span></label>
+                  <label class="toggle-chip"><input type="checkbox" name="apBase" value="DOGE" /><span>DOGE</span></label>
+                </div>
+              </div>
+
+              <label class="field">
+                <span>TRADE SIZE (CAD/USD · 0 = FULL BALANCE)</span>
+                <input id="apOrderNotionalInput" type="number" class="input mono-input" value="0" min="0" step="any" placeholder="0 = Full Available Balance" />
+              </label>
+              <label class="field">
+                <span>HARD STOP-LOSS % (0 = OFF)</span>
+                <input id="apStopLossInput" type="number" class="input mono-input" value="2.5" min="0" step="0.5" />
+              </label>
+              <label class="field">
+                <span>TRAILING STOP % (0 = OFF)</span>
+                <input id="apTrailingStopInput" type="number" class="input mono-input" value="2.0" min="0" step="0.5" />
+              </label>
+              <label class="field">
+                <span>TAKE-PROFIT % (0 = OFF)</span>
+                <input id="apTakeProfitInput" type="number" class="input mono-input" value="5.0" min="0" step="0.5" />
+              </label>
+              <label class="field">
+                <span>COOLDOWN SEC (0 = NONE)</span>
+                <input id="apCooldownSecInput" type="number" class="input mono-input" value="60" min="0" step="5" />
+              </label>
+              <label class="field">
+                <span>SCAN INTERVAL (SEC)</span>
+                <input id="apPollSecInput" type="number" class="input mono-input" value="30" min="5" step="5" />
+              </label>
+              <div class="field config-actions-cell">
+                <label class="checkbox-row">
+                  <input id="apExitOnlyCheck" type="checkbox" />
+                  <span><strong>Exit-Only Mode</strong> (no new buys)</span>
+                </label>
+                <button type="submit" class="btn btn-ghost">Apply Autopilot Settings</button>
+              </div>
+            </form>
+            <div id="autopilotFeedback" class="feedback-line" aria-live="polite"></div>
+
+            <!-- LIVE BALANCES SUMMARY ACROSS 4 EXCHANGES -->
+            <div id="liveBalancesBar" class="balances-grid"></div>
+          </div>
+
+          <!-- CHART + MANUAL SPOT ORDER TICKET -->
           <div class="desk-top-grid">
             <div class="panel-card chart-panel">
               <div class="panel-header">
                 <div>
                   <div class="pair-header-row">
-                    <h2 id="agentHeading" class="panel-title">Adaptive Agent — Paper Spot Desk</h2>
-                    <span class="badge badge-turquoise">PAPER MODE DEFAULT</span>
+                    <h3 class="panel-title">Live Spot Chart &amp; Dual-Currency Equity</h3>
+                    <span id="deskFeedBadge" class="badge badge-turquoise">LIVE / PAPER</span>
                   </div>
                   <div class="pair-price-row">
                     <select id="paperPairSelect" class="select-compact" aria-label="Select spot pair">
-                      <option value="BTC/CAD">BTC/CAD (NDAX / Kraken)</option>
-                      <option value="ETH/CAD">ETH/CAD (NDAX / Kraken)</option>
-                      <option value="SOL/CAD">SOL/CAD (NDAX / Kraken)</option>
-                      <option value="XRP/CAD">XRP/CAD (NDAX / Kraken)</option>
-                      <option value="BTC/USD">BTC/USD (Coinbase / Kraken)</option>
-                      <option value="ETH/USD">ETH/USD (Coinbase / Kraken)</option>
+                      <option value="BTC/CAD">BTC/CAD (Canadian Dollars)</option>
+                      <option value="ETH/CAD">ETH/CAD (Canadian Dollars)</option>
+                      <option value="SOL/CAD">SOL/CAD (Canadian Dollars)</option>
+                      <option value="XRP/CAD">XRP/CAD (Canadian Dollars)</option>
+                      <option value="LTC/CAD">LTC/CAD (Canadian Dollars)</option>
+                      <option value="DOGE/CAD">DOGE/CAD (Canadian Dollars)</option>
+                      <option value="BTC/USD">BTC/USD (US Dollars)</option>
+                      <option value="ETH/USD">ETH/USD (US Dollars)</option>
+                      <option value="SOL/USD">SOL/USD (US Dollars)</option>
+                      <option value="XRP/USD">XRP/USD (US Dollars)</option>
+                      <option value="LTC/USD">LTC/USD (US Dollars)</option>
+                      <option value="DOGE/USD">DOGE/USD (US Dollars)</option>
                     </select>
                     <span id="activePairPrice" class="price-big mono-kpi">$132,450.00</span>
                     <span id="activePairDelta" class="delta-pill delta-up">+2.14%</span>
                   </div>
                 </div>
                 <div class="tf-group" role="group" aria-label="Chart timeframe">
-                  <button type="button" class="tf-btn active" data-tf="1H">1H</button>
-                  <button type="button" class="tf-btn" data-tf="4H">4H</button>
-                  <button type="button" class="tf-btn" data-tf="1D">1D</button>
-                  <button type="button" class="tf-btn" data-tf="7D">7D</button>
+                  <button type="button" class="tf-btn active" data-tf="60">1H</button>
+                  <button type="button" class="tf-btn" data-tf="240">4H</button>
+                  <button type="button" class="tf-btn" data-tf="1440">1D</button>
                 </div>
               </div>
 
               <div class="canvas-stage">
-                <canvas id="agentChartCanvas" class="chart-canvas" width="840" height="320" aria-label="Interactive spot price and paper fill chart"></canvas>
+                <canvas id="agentChartCanvas" class="chart-canvas" width="840" height="300" aria-label="Interactive spot price and fill chart"></canvas>
               </div>
 
               <div class="equity-strip">
                 <div class="equity-stat">
-                  <span>PAPER CASH</span>
-                  <strong id="paperCashValue" class="mono-kpi">$10,000.00</strong>
+                  <span>PAPER CAD CASH</span>
+                  <strong id="paperCadCashValue" class="mono-kpi">$10,000.00</strong>
                 </div>
                 <div class="equity-stat">
-                  <span>OPEN POSITIONS VALUE</span>
-                  <strong id="paperPositionValue" class="mono-kpi">$0.00</strong>
+                  <span>PAPER USD CASH</span>
+                  <strong id="paperUsdCashValue" class="mono-kpi">$10,000.00</strong>
                 </div>
                 <div class="equity-stat">
-                  <span>TOTAL VIRTUAL EQUITY</span>
-                  <strong id="paperTotalEquity" class="mono-kpi text-turquoise">$10,000.00</strong>
+                  <span>OPEN POSITIONS</span>
+                  <strong id="openPositionsCount" class="mono-kpi text-turquoise">0 ACTIVE</strong>
                 </div>
                 <div class="equity-stat">
-                  <span>UNREALIZED / REALIZED P&amp;L</span>
-                  <strong id="paperPnlValue" class="mono-kpi">$0.00 (0.00%)</strong>
+                  <span>DAILY REALIZED P&amp;L</span>
+                  <strong id="dailyPnlValue" class="mono-kpi">$0.00 CAD / $0.00 USD</strong>
                 </div>
               </div>
             </div>
 
-            <!-- PAPER ORDER TICKET -->
+            <!-- SPOT ORDER TICKET (PAPER OR LIVE) -->
             <div class="panel-card ticket-panel">
               <div class="panel-header">
                 <div>
-                  <h3 class="panel-title">Paper Order Ticket</h3>
-                  <p class="panel-subtitle">Simulated spot execution · Zero real exchange calls</p>
+                  <h3 class="panel-title">Spot Order Ticket</h3>
+                  <p class="panel-subtitle">Routes to Paper Desk or Live Exchange (when Live Gate is unlocked)</p>
                 </div>
               </div>
 
@@ -266,76 +362,112 @@
 
               <form id="paperOrderForm" class="stack-form">
                 <label class="field">
-                  <span>ORDER TYPE</span>
-                  <select id="orderTypeSelect" class="input">
-                    <option value="MARKET">Market (Instant Paper Fill)</option>
-                    <option value="LIMIT">Limit (Resting Paper Order)</option>
+                  <span>TARGET EXCHANGE</span>
+                  <select id="orderExchangeSelect" class="input">
+                    <option value="kraken">Kraken Pro (CAD &amp; USD)</option>
+                    <option value="coinbase">Coinbase Advanced (USD &amp; CAD)</option>
+                    <option value="ndax">NDAX Canada (CAD &amp; USD/USDC)</option>
+                    <option value="gemini">Gemini ActiveTrader (USD &amp; CAD)</option>
                   </select>
                 </label>
 
                 <label class="field">
-                  <span>AMOUNT (QUOTE CAD/USD)</span>
-                  <input id="orderNotionalInput" type="number" class="input mono-input" value="500" min="10" step="10" required />
+                  <span>EXECUTION MODE</span>
+                  <select id="orderModeSelect" class="input">
+                    <option value="PAPER">Paper Simulation (Safe Default)</option>
+                    <option value="LIVE">LIVE REAL FUNDS (Requires Live Gate Unlock)</option>
+                  </select>
+                </label>
+
+                <label class="field">
+                  <span>ORDER TYPE</span>
+                  <select id="orderTypeSelect" class="input">
+                    <option value="MARKET">Market (IOC Spot Fill)</option>
+                    <option value="LIMIT">Limit (Resting GTC Order)</option>
+                  </select>
+                </label>
+
+                <label class="field">
+                  <span>AMOUNT (QUOTE CAD/USD · UNCAPPED)</span>
+                  <input id="orderNotionalInput" type="number" class="input mono-input" value="100" min="0.01" step="any" required />
                 </label>
 
                 <label id="limitPriceField" class="field hidden">
                   <span>LIMIT PRICE</span>
-                  <input id="orderLimitPriceInput" type="number" class="input mono-input" step="0.01" />
+                  <input id="orderLimitPriceInput" type="number" class="input mono-input" step="any" />
                 </label>
 
-                <div class="risk-row">
-                  <label class="field">
-                    <span>STOP-LOSS (%)</span>
-                    <input id="orderStopLossInput" type="number" class="input mono-input" value="3.0" min="0.5" max="25" step="0.5" />
-                  </label>
-                  <label class="field">
-                    <span>TAKE-PROFIT (%)</span>
-                    <input id="orderTakeProfitInput" type="number" class="input mono-input" value="6.5" min="1" max="50" step="0.5" />
-                  </label>
-                </div>
-
                 <div class="preset-chips">
-                  <button type="button" class="chip-btn" data-notional="250">$250</button>
+                  <button type="button" class="chip-btn" data-notional="100">$100</button>
                   <button type="button" class="chip-btn" data-notional="500">$500</button>
-                  <button type="button" class="chip-btn" data-notional="1000">$1,000</button>
                   <button type="button" class="chip-btn" data-notional="2500">$2,500</button>
+                  <button type="button" class="chip-btn" id="orderMaxBalanceBtn">100% MAX</button>
                 </div>
 
-                <button type="submit" id="submitPaperOrderBtn" class="btn btn-primary btn-block">Execute Paper Order</button>
-                <button type="button" id="resetPaperDeskBtn" class="btn btn-ghost btn-block">Reset $10,000 Paper Desk</button>
+                <button type="submit" id="submitPaperOrderBtn" class="btn btn-primary btn-block">Execute Spot Order</button>
+                <button type="button" id="resetPaperDeskBtn" class="btn btn-ghost btn-block">Reset Paper Balances ($10k CAD / $10k USD)</button>
+                <div id="orderTicketFeedback" class="feedback-line" aria-live="polite"></div>
               </form>
+            </div>
+          </div>
 
-              <div class="depth-mini">
-                <div class="depth-mini-head">
-                  <span>SIMULATED ORDER BOOK DEPTH</span>
-                  <span class="mono-dim">SPREAD 0.06%</span>
+          <!-- SIGNALS + ACTIVITY + ORDER JOURNAL -->
+          <div class="gate-grid">
+            <div class="panel-card">
+              <div class="panel-header">
+                <div>
+                  <h3 class="panel-title">Live Indicator Signals (USD &amp; CAD)</h3>
+                  <p class="panel-subtitle">EMA(9/21), RSI(14), and 6-bar momentum consensus</p>
                 </div>
-                <div id="orderBookBars" class="depth-bars"></div>
               </div>
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>PAIR</th>
+                      <th>PRICE</th>
+                      <th>RSI(14)</th>
+                      <th>SIGNAL</th>
+                      <th>REASON</th>
+                    </tr>
+                  </thead>
+                  <tbody id="signalsTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="panel-card">
+              <div class="panel-header">
+                <div>
+                  <h3 class="panel-title">Autopilot Activity Log</h3>
+                  <p class="panel-subtitle">Real-time connection tests, scans, risk triggers, and fills</p>
+                </div>
+              </div>
+              <div id="autopilotActivityList" class="activity-log"></div>
             </div>
           </div>
 
           <div class="panel-card">
             <div class="panel-header">
               <div>
-                <h3 class="panel-title">Paper Open Orders &amp; Trade Journal</h3>
-                <p class="panel-subtitle">Every simulated order, fill, and cancellation is logged locally for discipline tracking.</p>
+                <h3 class="panel-title">Open Positions &amp; Order Journal (Paper + Live)</h3>
+                <p class="panel-subtitle">Persisted locally with idempotent clientOrderId crash protection.</p>
               </div>
-              <button type="button" id="simulateTickBtn" class="btn btn-ghost">Simulate Market Tick</button>
             </div>
             <div class="table-wrap">
               <table class="data-table">
                 <thead>
                   <tr>
                     <th>TIME</th>
+                    <th>MODE</th>
+                    <th>EXCHANGE</th>
                     <th>PAIR</th>
                     <th>SIDE</th>
-                    <th>TYPE</th>
                     <th>QTY</th>
                     <th>PRICE</th>
-                    <th>SL / TP</th>
+                    <th>NOTIONAL</th>
                     <th>STATUS</th>
-                    <th>ACTION</th>
+                    <th>REASON</th>
                   </tr>
                 </thead>
                 <tbody id="paperJournalBody"></tbody>
@@ -504,17 +636,28 @@
           </div>
         </section>
 
-        <!-- VIEW 4: VAULT & LIVE GATE (3-EXCHANGE CERTIFICATION) -->
+        <!-- VIEW 4: VAULT & LIVE GATE (4-EXCHANGE CERTIFICATION + LIVE CONNECTION PREFLIGHT) -->
         <section id="view-livegate" class="view-panel" aria-labelledby="liveGateHeading">
+          <div id="privateOwnerBanner" class="panel-card private-owner-banner hidden">
+            <div class="panel-header">
+              <div>
+                <div class="eyebrow">PRIVATE OWNER LIVE BUILD ACTIVE</div>
+                <h3 class="panel-title">Real Live Trading Unlockable on This Desktop</h3>
+                <p class="panel-subtitle">Complete the 4 safety gates below (4-Exchange Check → Encrypted Keys with Withdrawals OFF → Live Connection Preflight → Type <strong>START LIVE</strong>) to enable live USD &amp; CAD spot trading.</p>
+              </div>
+              <button type="button" id="syncAllBalancesBtn" class="btn btn-gold">Sync All Live USD/CAD Balances</button>
+            </div>
+          </div>
+
           <div class="gate-grid">
-            <!-- LEFT: 3-EXCHANGE ZERO-FUNDS VERIFICATION -->
+            <!-- LEFT: 4-EXCHANGE ZERO-FUNDS VERIFICATION -->
             <div class="panel-card">
               <div class="panel-header">
                 <div>
-                  <h2 id="liveGateHeading" class="panel-title">3-Exchange Zero-Funds Certification</h2>
-                  <p class="panel-subtitle">Live orders remain locked until Kraken Pro, Coinbase Advanced, and NDAX pass order, fill, cancel, recovery, and withdrawal-block checks without real funds.</p>
+                  <h2 id="liveGateHeading" class="panel-title">4-Exchange USD &amp; CAD Certification</h2>
+                  <p class="panel-subtitle">Certifies Kraken Pro, Coinbase Advanced, NDAX Canada, and Gemini ActiveTrader across signed CAD &amp; USD orders, fills, cancels, disconnect recovery, and withdrawal hard-blocks.</p>
                 </div>
-                <button type="button" id="runCertBtn" class="btn btn-primary">Run Zero-Funds Verification</button>
+                <button type="button" id="runCertBtn" class="btn btn-primary">Run 4-Exchange Checks</button>
               </div>
 
               <div id="certMatrix" class="cert-matrix"></div>
@@ -524,7 +667,7 @@
             <div class="panel-card">
               <div class="panel-header">
                 <div>
-                  <h3 class="panel-title">Encrypted On-Device Exchange Vault</h3>
+                  <h3 class="panel-title">Encrypted On-Device Exchange Vault (4 Venues)</h3>
                   <p class="panel-subtitle">Keys stay encrypted locally on this PC (Windows DPAPI / AES-256-GCM). Never uploaded to servers. Withdrawals OFF required.</p>
                 </div>
               </div>
@@ -535,9 +678,10 @@
                 <label class="field">
                   <span>EXCHANGE</span>
                   <select id="vaultExchangeSelect" class="input">
-                    <option value="kraken">Kraken Pro (CAD &amp; USD Spot)</option>
-                    <option value="coinbase">Coinbase Advanced (USD &amp; CAD Spot)</option>
-                    <option value="ndax">NDAX Canada (FINTRAC CAD Spot)</option>
+                    <option value="kraken">Kraken Pro (CAD &amp; USD Spot · HMAC-SHA512)</option>
+                    <option value="coinbase">Coinbase Advanced (USD &amp; CAD · CDP PEM JWT or HMAC)</option>
+                    <option value="ndax">NDAX Canada (CAD &amp; USD/USDC · AlphaPoint WS)</option>
+                    <option value="gemini">Gemini ActiveTrader (USD &amp; CAD · HMAC-SHA384)</option>
                   </select>
                 </label>
 
@@ -547,13 +691,13 @@
                 </label>
 
                 <label class="field">
-                  <span>TRADE-ONLY API KEY</span>
-                  <input id="vaultApiKeyInput" type="password" class="input mono-input" placeholder="Paste trade-only API key" autocomplete="off" />
+                  <span id="vaultApiKeyLabel">TRADE-ONLY API KEY</span>
+                  <input id="vaultApiKeyInput" type="password" class="input mono-input" placeholder="Paste trade-only API key (or Coinbase CDP key name)" autocomplete="off" />
                 </label>
 
                 <label class="field">
-                  <span>API SECRET (ENCRYPTED LOCALLY)</span>
-                  <input id="vaultApiSecretInput" type="password" class="input mono-input" placeholder="Paste API secret" autocomplete="off" />
+                  <span id="vaultApiSecretLabel">API SECRET / PRIVATE KEY (ENCRYPTED LOCALLY)</span>
+                  <textarea id="vaultApiSecretInput" rows="3" class="input mono-input" placeholder="Paste API secret (or full Coinbase -----BEGIN EC PRIVATE KEY----- PEM block)" autocomplete="off"></textarea>
                 </label>
 
                 <label class="checkbox-row">
@@ -571,8 +715,8 @@
           <div class="panel-card live-optin-card">
             <div class="panel-header">
               <div>
-                <h3 class="panel-title">Explicit Live-Mode Opt-In &amp; Release Locks</h3>
-                <p class="panel-subtitle">Every gate below must clear simultaneously before live orders can ever be dispatched.</p>
+                <h3 class="panel-title">Explicit Live-Mode Opt-In &amp; Safety Gate</h3>
+                <p class="panel-subtitle">Every gate below must clear simultaneously before live orders can be dispatched.</p>
               </div>
               <span id="liveGateStatusBadge" class="badge badge-crimson">LIVE ORDERS LOCKED</span>
             </div>
@@ -586,17 +730,17 @@
               <form id="liveOptInForm" class="stack-form">
                 <label class="checkbox-row">
                   <input id="optInPreflightCheck" type="checkbox" />
-                  <span>Preflight balance &amp; exchange connectivity check confirmed fresh.</span>
+                  <span>Preflight live balance &amp; exchange connection test confirmed fresh.</span>
                 </label>
                 <label class="checkbox-row">
                   <input id="optInRiskCheck" type="checkbox" />
-                  <span>I understand software stop-losses can be interrupted by network or PC shutdown, and stopping the app does not cancel open exchange orders.</span>
+                  <span>I understand real funds are at risk, software stop-losses require the PC to stay online, and closing the app does not cancel resting limit orders on exchanges.</span>
                 </label>
                 <label class="field">
                   <span>TYPE <strong>START LIVE</strong> TO OPT IN</span>
                   <input id="optInPhraseInput" type="text" class="input mono-input" placeholder="START LIVE" autocomplete="off" />
                 </label>
-                <button type="submit" class="btn btn-outline-crimson btn-block">Validate Live-Mode Opt-In</button>
+                <button type="submit" class="btn btn-outline-crimson btn-block">Unlock Live-Mode Gate</button>
                 <div id="optInFeedback" class="feedback-line" aria-live="polite"></div>
               </form>
             </div>
@@ -622,8 +766,8 @@
                 </div>
                 <ul class="tier-list">
                   <li>Any-Rig Mining Lab (ASIC, Bitaxe, GPU, CPU) + NiceHash comparison</li>
-                  <li>Full Paper Spot Desk ($10,000 simulated equity)</li>
-                  <li>Start Here walkthrough &amp; 3-exchange zero-funds checks</li>
+                  <li>Full Paper Spot Desk ($10k CAD + $10k USD virtual equity)</li>
+                  <li>Start Here walkthrough &amp; 4-exchange zero-funds checks</li>
                 </ul>
                 <div class="tier-status">Active by default</div>
               </article>
@@ -634,8 +778,8 @@
                   <h3>Live Spot Suite</h3>
                 </div>
                 <ul class="tier-list">
-                  <li>Unlocks non-custodial Desktop Live Spot eligibility (after release flip)</li>
-                  <li>Kraken Pro, Coinbase Advanced &amp; NDAX local encrypted vault</li>
+                  <li>Unlocks non-custodial 4-exchange USD &amp; CAD Live Spot trading</li>
+                  <li>Kraken Pro, Coinbase Advanced, NDAX &amp; Gemini encrypted local vault</li>
                   <li>Server-verified entitlement synced to your LG Digital account</li>
                 </ul>
                 <button type="button" id="checkoutProBtn" class="btn btn-gold btn-block">Manage / Checkout Pro via Stripe ↗</button>
@@ -648,7 +792,7 @@
                 </div>
                 <ul class="tier-list">
                   <li>Everything in Desktop Pro + multi-rig fleet strategy exports</li>
-                  <li>Priority Strategy Lab &amp; Adaptive Agent analytics</li>
+                  <li>4-Exchange Adaptive Autopilot &amp; trailing-stop analytics</li>
                   <li>Self-service Stripe Billing Portal for instant upgrades/cancels</li>
                 </ul>
                 <button type="button" id="checkoutEliteBtn" class="btn btn-primary btn-block">Manage / Checkout Elite via Stripe ↗</button>

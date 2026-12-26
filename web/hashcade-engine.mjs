@@ -297,7 +297,7 @@ export function sanitizeAccount(raw, nowMs = Date.now()) {
     const n = Number(v);
     return Number.isFinite(n) && n >= min ? Math.floor(n) : fallback;
   };
-  const validTab = ["slots", "wheel", "plinko", "mines", "pickem", "tracker"].includes(raw.activeTab)
+  const validTab = ["slots", "wheel", "plinko", "mines", "pickem", "tracker", "livepool"].includes(raw.activeTab)
     ? raw.activeTab
     : base.activeTab;
   const history = Array.isArray(raw.history)

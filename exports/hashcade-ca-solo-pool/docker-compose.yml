@@ -1,0 +1,86 @@
+services:
+  bitcoind:
+    image: ruimarinho/bitcoin-core:27
+    container_name: hashcade-bitcoind
+    restart: unless-stopped
+    command:
+      - -server=1
+      - -txindex=0
+      - -prune=25000
+      - -dbcache=1024
+      - -maxconnections=40
+      - -rpcbind=0.0.0.0
+      - -rpcallowip=172.16.0.0/12
+      - -rpcallowip=10.0.0.0/8
+      - -rpcuser=${BTC_RPC_USER}
+      - -rpcpassword=${BTC_RPC_PASSWORD}
+      - -zmqpubhashblock=tcp://0.0.0.0:28332
+    volumes:
+      - bitcoind_data:/home/bitcoin/.bitcoin
+    networks:
+      - pool_net
+
+  # Port 3333 — Standard Solo Rigs (Bitaxe, NerdQAxe, Apollo, Antminer, WhatsMiner, Braiins OS+)
+  ckpool-standard:
+    image: ghcr.io/golden-guy/ckpool-solo:latest
+    container_name: hashcade-stratum-standard
+    restart: unless-stopped
+    depends_on:
+      - bitcoind
+    ports:
+      - "3333:3333"
+    volumes:
+      - ./config/ckpool-standard.conf:/etc/ckpool/ckpool.conf:ro
+      - stratum_standard_logs:/var/log/ckpool
+    command: ["-B", "-c", "/etc/ckpool/ckpool.conf", "-L", "/var/log/ckpool"]
+    networks:
+      - pool_net
+
+  # Port 4444 — NiceHash & MiningRigRentals High-Diff Port (extranonce2 >= 4, SHA256ASICBOOST)
+  ckpool-nicehash:
+    image: ghcr.io/golden-guy/ckpool-solo:latest
+    container_name: hashcade-stratum-nicehash
+    restart: unless-stopped
+    depends_on:
+      - bitcoind
+    ports:
+      - "4444:4444"
+    volumes:
+      - ./config/ckpool-nicehash.conf:/etc/ckpool/ckpool.conf:ro
+      - stratum_nicehash_logs:/var/log/ckpool
+    command: ["-B", "-c", "/etc/ckpool/ckpool.conf", "-L", "/var/log/ckpool"]
+    networks:
+      - pool_net
+
+  # Read-Only Unified HASHCADE Pool Stats API (reverse-proxy behind Caddy/Nginx with HTTPS)
+  hashcade-pool-api:
+    image: node:22-alpine
+    container_name: hashcade-pool-api
+    restart: unless-stopped
+    working_dir: /app
+    command: ["node", "server.mjs"]
+    environment:
+      PORT: "8088"
+      POOL_PUBLIC_HOST: "${POOL_PUBLIC_HOST:-ca-solo.lg-digital.ca}"
+      POOL_FEE_PCT: "${POOL_FEE_PCT:-1.0}"
+      POOL_MODE: "${POOL_MODE:-solo}"
+      STANDARD_LOG_DIR: "/logs/standard"
+      NICEHASH_LOG_DIR: "/logs/nicehash"
+      STATS_CORS_ORIGIN: "${STATS_CORS_ORIGIN:-https://lg-digital.ca}"
+    ports:
+      - "127.0.0.1:8088:8088"
+    volumes:
+      - ./stats-api/server.mjs:/app/server.mjs:ro
+      - stratum_standard_logs:/logs/standard:ro
+      - stratum_nicehash_logs:/logs/nicehash:ro
+    networks:
+      - pool_net
+
+volumes:
+  bitcoind_data:
+  stratum_standard_logs:
+  stratum_nicehash_logs:
+
+networks:
+  pool_net:
+    driver: bridge

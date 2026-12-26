@@ -171,11 +171,15 @@ test("Server-side Stripe verification fails closed and accepts only active verif
   assert.throws(() => assertSafeStripeUrl("https://evil.example.com/phish"), /Blocked non-Stripe/i);
 });
 
-test("Kraken Pro, Coinbase Advanced, and NDAX pass zero-funds order, fill, cancel, recovery, and withdrawal-block checks", async () => {
+test("Kraken Pro, Coinbase Advanced, NDAX, and Gemini pass zero-funds USD+CAD order, fill, cancel, recovery, and withdrawal-block checks", async () => {
   const report = await runAllExchangeVerifications();
   assert.equal(report.mode, "ZERO_REAL_FUNDS_SIMULATION");
   assert.equal(report.allPassed, true);
-  assert.equal(report.exchanges.length, 3);
+  assert.equal(report.exchanges.length, 4);
+  assert.deepEqual(
+    report.exchanges.map((e) => e.exchangeId),
+    ["kraken", "coinbase", "ndax", "gemini"]
+  );
   for (const ex of report.exchanges) {
     assert.equal(ex.passed, true, `${ex.displayName} failed verification`);
     assert.equal(ex.checks.order.passed, true);
@@ -186,7 +190,7 @@ test("Kraken Pro, Coinbase Advanced, and NDAX pass zero-funds order, fill, cance
   }
 });
 
-test("Live Trading Gate enforces STOP ALL, opt-in, verification, Stripe, vault, and RC1 build lock", async () => {
+test("Live Trading Gate enforces STOP ALL, opt-in, 4-exchange verification, Stripe, vault, RC1 lock, and Private Owner unlock", async () => {
   assert.equal(LIVE_NETWORK_DISPATCH_LOCKED, true);
   const report = await runAllExchangeVerifications();
 
@@ -211,6 +215,17 @@ test("Live Trading Gate enforces STOP ALL, opt-in, verification, Stripe, vault, 
   });
   assert.equal(unlockedWhenReleaseFlipEnabled.unlocked, true);
 
+  const unlockedInPrivateOwnerBuild = evaluateLiveTradingGate({
+    verificationReport: report,
+    entitlement: { active: false, verifiedServerSide: false, tier: "free" },
+    vaultSummaries: [{ exchangeId: "gemini", configured: true, withdrawalsOffConfirmed: true }],
+    liveOptIn: { riskAccepted: true, typedPhrase: "START LIVE", preflightFresh: true },
+    stopAllTripped: false,
+    privateOwnerBuild: true,
+  });
+  assert.equal(unlockedInPrivateOwnerBuild.unlocked, true);
+  assert.equal(unlockedInPrivateOwnerBuild.privateOwnerBuild, true);
+
   const haltedByStopAll = evaluateLiveTradingGate({
     verificationReport: report,
     entitlement: { active: true, verifiedServerSide: true, tier: "pro" },
@@ -218,6 +233,7 @@ test("Live Trading Gate enforces STOP ALL, opt-in, verification, Stripe, vault, 
     liveOptIn: { riskAccepted: true, typedPhrase: "START LIVE", preflightFresh: true },
     stopAllTripped: true,
     liveNetworkDispatchLocked: false,
+    privateOwnerBuild: true,
   });
   assert.equal(haltedByStopAll.unlocked, false);
   assert.match(haltedByStopAll.blockers[0], /STOP ALL/);

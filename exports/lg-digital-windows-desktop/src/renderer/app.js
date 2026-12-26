@@ -3,19 +3,32 @@
 /* ============================================================================
  * LG Digital Windows Desktop Renderer
  * - Uses window.lgDesktop IPC bridge inside Electron.
- * - Falls back cleanly to a clearly labeled Browser Preview shim when opened
- *   as a standalone HTML review artifact (never dispatches real orders).
- * - Strictly uses safe DOM creation (textContent / createElement — no innerHTML).
+ * - Falls back cleanly to a Browser Preview shim when opened as a standalone
+ *   review HTML file (never dispatches real orders in browser preview).
+ * - Strictly uses safe DOM creation (textContent / createElement — zero innerHTML).
  * ============================================================================ */
 
 (function () {
-  const SAMPLE_MARKETS = {
+  const EXCHANGE_LABELS = {
+    kraken: "Kraken Pro",
+    coinbase: "Coinbase Advanced",
+    ndax: "NDAX Canada",
+    gemini: "Gemini ActiveTrader",
+  };
+
+  const FALLBACK_MARKETS = {
     "BTC/CAD": { price: 132450.0, delta: 2.14, series: [128900, 129450, 130120, 129780, 130950, 131600, 131240, 131980, 132210, 132450] },
     "ETH/CAD": { price: 4920.5, delta: 1.48, series: [4780, 4815, 4802, 4845, 4870, 4862, 4895, 4912, 4904, 4920.5] },
     "SOL/CAD": { price: 274.2, delta: 4.32, series: [256, 259, 261, 260, 264, 268, 267, 271, 273, 274.2] },
     "XRP/CAD": { price: 3.18, delta: -0.65, series: [3.24, 3.22, 3.25, 3.21, 3.19, 3.2, 3.17, 3.16, 3.19, 3.18] },
+    "LTC/CAD": { price: 142.5, delta: 1.12, series: [138, 139.2, 139.8, 140.1, 140.6, 141.2, 141.9, 142.5] },
+    "DOGE/CAD": { price: 0.442, delta: 3.15, series: [0.415, 0.42, 0.425, 0.422, 0.431, 0.435, 0.439, 0.442] },
     "BTC/USD": { price: 95420.0, delta: 2.08, series: [93100, 93500, 93900, 93720, 94300, 94750, 94610, 95020, 95280, 95420] },
     "ETH/USD": { price: 3542.0, delta: 1.35, series: [3455, 3470, 3464, 3495, 3510, 3504, 3521, 3530, 3528, 3542] },
+    "SOL/USD": { price: 198.1, delta: 4.18, series: [185, 188, 190, 189, 192, 194, 195, 197, 198.1] },
+    "XRP/USD": { price: 2.29, delta: -0.58, series: [2.33, 2.32, 2.34, 2.31, 2.3, 2.29, 2.28, 2.29] },
+    "LTC/USD": { price: 102.9, delta: 1.05, series: [99.8, 100.4, 101.1, 101.5, 102.1, 102.5, 102.9] },
+    "DOGE/USD": { price: 0.319, delta: 3.04, series: [0.301, 0.305, 0.309, 0.307, 0.312, 0.315, 0.319] },
   };
 
   const WALKTHROUGH_STEPS = [
@@ -28,31 +41,31 @@
     },
     {
       id: "paper_trade",
-      title: "2. Practice in Paper Mode (Default)",
-      desc: "Run a simulated spot order on the $10,000 Paper Desk with stop-loss and take-profit rules.",
+      title: "2. Test USD & CAD Paper Mode First",
+      desc: "Run a simulated CAD or USD spot trade on the Adaptive Agent Desk ($10k CAD + $10k USD virtual balances).",
       targetView: "agent",
-      cta: "Open Paper Desk",
+      cta: "Open Autopilot Desk",
     },
     {
       id: "withdrawals_off",
       title: "3. Encrypt Trade-Only Keys (Withdrawals OFF)",
-      desc: "Store exchange API credentials locally on this PC with withdrawals disabled. Keys never leave your device.",
+      desc: "Save Kraken Pro, Coinbase Advanced, NDAX Canada, or Gemini ActiveTrader keys encrypted locally on this PC.",
       targetView: "livegate",
       cta: "Open Key Vault",
     },
     {
       id: "verify_exchanges",
-      title: "4. Pass 3-Exchange Zero-Funds Checks",
-      desc: "Certify Kraken Pro, Coinbase Advanced, and NDAX across order, fill, cancel, and disconnect recovery without real funds.",
+      title: "4. Pass 4-Exchange USD & CAD Certification",
+      desc: "Verify Kraken, Coinbase, NDAX, and Gemini across CAD & USD orders, fills, cancels, disconnect recovery, and withdrawal blocks.",
       targetView: "livegate",
-      cta: "Run Checks",
+      cta: "Run 4-Exchange Checks",
     },
     {
       id: "stripe_membership",
-      title: "5. Verify Stripe Pro / Elite Server-Side",
-      desc: "Confirm your active Stripe membership through LG Digital's server-written Firestore entitlement bridge.",
-      targetView: "membership",
-      cta: "Check Stripe Tier",
+      title: "5. Verify Access & Complete Live Opt-In",
+      desc: "In Private Owner Desktop mode, test live exchange connections and type START LIVE to unlock live trading.",
+      targetView: "livegate",
+      cta: "Open Live Gate",
     },
   ];
 
@@ -83,8 +96,40 @@
     ];
 
     const previewVault = new Map();
+    const autopilotState = {
+      running: false,
+      mode: "PAPER",
+      config: {
+        enabledExchanges: ["kraken", "coinbase", "ndax", "gemini"],
+        quoteCurrencies: ["CAD", "USD"],
+        baseAssets: ["BTC", "ETH", "SOL", "XRP"],
+        orderNotional: 0,
+        stopLossPct: 2.5,
+        trailingStopPct: 2.0,
+        takeProfitPct: 5.0,
+        cooldownSec: 60,
+        pollIntervalSec: 30,
+        exitOnly: false,
+      },
+      dailyRealizedPnl: { CAD: 0, USD: 0 },
+      paperCash: { CAD: 10000, USD: 10000 },
+      liveBalances: {},
+      connectionStatus: {},
+      marketSnapshot: { usdToCad: 1.385, fetchedAt: new Date().toISOString(), markets: FALLBACK_MARKETS },
+      latestSignals: [
+        { pair: "BTC/CAD", price: 132450, delta: 2.14, rsi: 44.2, action: "BUY", reason: "EMA9>EMA21 uptrend · Momentum +1.24%" },
+        { pair: "BTC/USD", price: 95420, delta: 2.08, rsi: 44.5, action: "BUY", reason: "EMA9>EMA21 uptrend · Momentum +1.18%" },
+        { pair: "ETH/CAD", price: 4920.5, delta: 1.48, rsi: 51.3, action: "HOLD", reason: "Neutral consolidation" },
+        { pair: "SOL/USD", price: 198.1, delta: 4.18, rsi: 68.4, action: "SELL", reason: "RSI 68.4 overbought" },
+      ],
+      positions: [],
+      journal: [],
+      activityLog: [{ at: new Date().toISOString(), level: "INFO", message: "Browser Preview mode — install/run the Windows Desktop app for live exchange execution." }],
+    };
+
     const state = {
-      appVersion: "1.0.0-rc1 (Browser Preview)",
+      appVersion: "1.1.0-private (Browser Preview)",
+      privateOwnerBuild: false,
       executionMode: "PAPER",
       stopAllTripped: false,
       stopAllLog: [],
@@ -92,11 +137,8 @@
       entitlement: {
         tier: "free",
         active: false,
-        source: null,
-        expiresAtMs: 0,
-        cancelAtPeriodEnd: false,
         verifiedServerSide: false,
-        reason: "Browser review preview — live Stripe verification runs inside the installed Windows app.",
+        reason: "Browser preview — live trading executes inside the Windows Desktop Electron app.",
       },
       walkthrough: {
         paper_trade: false,
@@ -109,11 +151,9 @@
     };
 
     function getSummaries() {
-      return ["kraken", "coinbase", "ndax"].map((id) => {
+      return ["kraken", "coinbase", "ndax", "gemini"].map((id) => {
         const entry = previewVault.get(id);
-        return entry
-          ? entry
-          : { exchangeId: id, configured: false, maskedKey: "", withdrawalsOffConfirmed: false, encryptionMode: "preview-memory-only", updatedAt: null };
+        return entry || { exchangeId: id, configured: false, maskedKey: "", authType: "", withdrawalsOffConfirmed: false, encryptionMode: "preview-memory-only", updatedAt: null };
       });
     }
 
@@ -121,26 +161,18 @@
       const vaultSummaries = getSummaries();
       const blockers = [];
       if (state.stopAllTripped) blockers.push("STOP ALL emergency kill switch is active.");
-      if (!state.verificationReport?.allPassed) {
-        blockers.push("Kraken Pro, Coinbase Advanced, and NDAX must all pass zero-funds order, fill, cancel, and recovery checks.");
-      }
-      if (!state.entitlement.active) blockers.push("Server-verified Stripe Pro or Elite membership is required for Live Spot Trading.");
-      if (!vaultSummaries.some((v) => v.configured && v.withdrawalsOffConfirmed)) {
-        blockers.push("At least one on-device encrypted exchange key with Withdrawals OFF is required.");
-      }
+      if (!state.verificationReport?.allPassed) blockers.push("All 4 exchanges (Kraken, Coinbase, NDAX, Gemini) must pass zero-funds checks.");
+      if (!vaultSummaries.some((v) => v.configured && v.withdrawalsOffConfirmed)) blockers.push("Save at least one Withdrawals-OFF exchange key.");
       if (!state.liveOptIn.riskAccepted || state.liveOptIn.typedPhrase !== "START LIVE" || !state.liveOptIn.preflightFresh) {
-        blockers.push("Explicit Live-Mode opt-in (fresh preflight + risk checkbox + typing START LIVE) is required.");
+        blockers.push("Complete Live-Mode opt-in (preflight + risk checkbox + START LIVE).");
       }
-      blockers.push("RC1 Build Safety Lock: Live network order dispatch remains hard-locked pending clean Windows PC review and owner release flip.");
-
+      blockers.push("Browser Preview Mode: launch the Windows Desktop Electron app (START-PRIVATE-LIVE.bat) for real live trading.");
       return {
         ...state,
         vaultSummaries,
-        liveGate: { unlocked: false, liveNetworkDispatchLocked: true, blockers },
-        miningCatalog: {
-          rigPresets: PRESETS,
-          nicehashReferral: { url: "https://www.nicehash.com/", referralActive: false },
-        },
+        autopilot: autopilotState,
+        liveGate: { unlocked: false, liveNetworkDispatchLocked: true, privateOwnerBuild: false, blockers },
+        miningCatalog: { rigPresets: PRESETS, nicehashReferral: { url: "https://www.nicehash.com/", referralActive: false } },
       };
     }
 
@@ -158,15 +190,14 @@
         if (payload.exchangeId === "ndax" && !/^\d{1,12}$/.test(String(payload.userId || "").trim())) {
           throw new Error("NDAX requires your numeric NDAX User ID.");
         }
-        if (payload.withdrawalsOffConfirmed !== true) {
-          throw new Error("Confirm Withdrawals & Transfers are DISABLED before saving.");
-        }
+        if (payload.withdrawalsOffConfirmed !== true) throw new Error("Confirm Withdrawals & Transfers are DISABLED.");
         previewVault.set(payload.exchangeId, {
           exchangeId: payload.exchangeId,
           configured: true,
           maskedKey: `******${key.slice(-4)}`,
+          authType: payload.exchangeId === "gemini" ? "HMAC-SHA384" : payload.exchangeId === "kraken" ? "HMAC-SHA512" : "HMAC-SHA256",
           withdrawalsOffConfirmed: true,
-          encryptionMode: "preview-memory-only (DPAPI on Windows)",
+          encryptionMode: "preview-memory-only",
           updatedAt: new Date().toISOString(),
         });
         state.walkthrough.withdrawals_off = true;
@@ -181,16 +212,12 @@
           mode: "ZERO_REAL_FUNDS_SIMULATION",
           verifiedAt: new Date().toISOString(),
           allPassed: true,
-          exchanges: [
-            { id: "kraken", name: "Kraken Pro" },
-            { id: "coinbase", name: "Coinbase Advanced" },
-            { id: "ndax", name: "NDAX Canada" },
-          ].map((ex) => ({
-            exchangeId: ex.id,
-            displayName: ex.name,
+          exchanges: ["kraken", "coinbase", "ndax", "gemini"].map((id) => ({
+            exchangeId: id,
+            displayName: EXCHANGE_LABELS[id],
             passed: true,
             checks: {
-              order: { passed: true, detail: "Signed limit order accepted in zero-funds simulator." },
+              order: { passed: true, detail: "Signed CAD & USD orders accepted in zero-funds simulator." },
               fill: { passed: true, detail: "Partial→Full fill reconciled with fee math." },
               cancel: { passed: true, detail: "Open cancel + idempotent retry passed." },
               recovery: { passed: true, detail: "Recovered mid-flight timeout with zero duplicate orders." },
@@ -201,29 +228,74 @@
         state.walkthrough.verify_exchanges = true;
         return computeState();
       },
-      async verifyStripeMembership() {
-        state.entitlement.reason = "Preview mode fails closed to FREE. Server verification runs in the Windows build once Stripe secrets are deployed.";
-        return computeState();
-      },
-      async startStripeCheckout() {
-        throw new Error("Browser Preview: Stripe Checkout launches in the installed Windows app after Stripe secrets are deployed.");
-      },
-      async openStripePortal() {
-        throw new Error("Browser Preview: Stripe Billing Portal launches in the installed Windows app after Stripe secrets are deployed.");
-      },
-      async submitLiveOptIn(p) {
-        state.liveOptIn = {
-          riskAccepted: p.riskAccepted === true,
-          typedPhrase: String(p.typedPhrase || "").trim().toUpperCase(),
-          preflightFresh: p.preflightFresh === true,
+      async testExchangeConnection(id) {
+        return {
+          result: { ok: false, exchangeId: id, error: "Run inside the Windows Desktop app (START-PRIVATE-LIVE.bat) to hit live exchange APIs." },
+          state: computeState(),
         };
+      },
+      async fetchAllBalances() { return { results: {}, state: computeState() }; },
+      async refreshMarketFeed() { return computeState(); },
+      async fetchPairCandles(pair) {
+        const series = FALLBACK_MARKETS[pair]?.series || [100, 101, 102];
+        return { pair, candles: series.map((close, idx) => ({ time: Date.now() - (series.length - idx) * 3600000, close })) };
+      },
+      async updateAutopilotConfig(patch) {
+        Object.assign(autopilotState.config, patch);
         return computeState();
       },
-      async triggerStopAll(reason) {
+      async startAutopilot(mode) {
+        if (mode === "LIVE") throw new Error("Live autopilot runs inside the Windows Desktop app (START-PRIVATE-LIVE.bat).");
+        autopilotState.running = true;
+        autopilotState.mode = "PAPER";
+        return computeState();
+      },
+      async stopAutopilot() {
+        autopilotState.running = false;
+        return computeState();
+      },
+      async runAutopilotCycleNow() { return computeState(); },
+      async placeSpotOrder(order) {
+        if (order.mode === "LIVE") throw new Error("Live orders execute inside the Windows Desktop app.");
+        const [base, quote] = order.pair.split("/");
+        const px = FALLBACK_MARKETS[order.pair]?.price || 100;
+        const notional = Number(order.notional) || 50;
+        if (order.side === "BUY") autopilotState.paperCash[quote] = Math.max(0, autopilotState.paperCash[quote] - notional);
+        else autopilotState.paperCash[quote] += notional;
+        const receipt = {
+          at: new Date().toISOString(),
+          mode: "PAPER",
+          exchangeId: order.exchangeId,
+          exchangeName: EXCHANGE_LABELS[order.exchangeId] || order.exchangeId,
+          pair: order.pair,
+          quote,
+          side: order.side,
+          quantity: Number((notional / px).toFixed(6)),
+          price: px,
+          notional,
+          status: "FILLED",
+          reason: `Manual ${base}/${quote} Paper Order`,
+        };
+        autopilotState.journal.unshift(receipt);
+        state.walkthrough.paper_trade = true;
+        return { receipt, state: computeState() };
+      },
+      async resetPaperDesk() {
+        autopilotState.paperCash = { CAD: 10000, USD: 10000 };
+        autopilotState.journal = [];
+        return computeState();
+      },
+      async verifyStripeMembership() { return computeState(); },
+      async startStripeCheckout() { throw new Error("Stripe Checkout launches in the Windows Desktop app."); },
+      async openStripePortal() { throw new Error("Stripe Portal launches in the Windows Desktop app."); },
+      async submitLiveOptIn(p) {
+        state.liveOptIn = { riskAccepted: p.riskAccepted === true, typedPhrase: String(p.typedPhrase || "").trim().toUpperCase(), preflightFresh: p.preflightFresh === true };
+        return computeState();
+      },
+      async triggerStopAll() {
         state.stopAllTripped = true;
         state.executionMode = "PAPER";
-        state.liveOptIn = { riskAccepted: false, typedPhrase: "", preflightFresh: false };
-        state.stopAllLog.unshift({ at: new Date().toISOString(), reason });
+        autopilotState.running = false;
         return computeState();
       },
       async resetStopAll() {
@@ -285,27 +357,25 @@
         window.open("./hashcade.html", "_blank", "noopener,noreferrer");
         return { opened: true };
       },
+      onStateUpdated() { return () => {}; },
     };
   }
 
   const bridge = window.lgDesktop || createPreviewBridge();
   let desktopState = null;
 
-  // Paper Desk Local State (Default $10,000 CAD)
-  const paperDesk = {
+  const uiState = {
     pair: "BTC/CAD",
     side: "BUY",
-    timeframe: "1H",
-    cash: 10000,
-    positions: {}, // pair -> { qty, avgCost }
-    realizedPnl: 0,
-    journal: [],
+    intervalMinutes: 60,
+    candles: [],
   };
 
   function fmtMoney(v) {
     const n = Number(v) || 0;
     const sign = n < 0 ? "-" : "";
-    return `${sign}$${Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    const decimals = Math.abs(n) > 0 && Math.abs(n) < 10 ? 4 : 2;
+    return `${sign}$${Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}`;
   }
 
   function clearEl(el) {
@@ -319,6 +389,11 @@
     return node;
   }
 
+  function getActiveMarkets() {
+    const live = desktopState?.autopilot?.marketSnapshot?.markets;
+    return live && Object.keys(live).length > 0 ? live : FALLBACK_MARKETS;
+  }
+
   function switchView(viewId) {
     document.querySelectorAll(".view-panel").forEach((panel) => {
       panel.classList.toggle("active", panel.id === `view-${viewId}`);
@@ -326,18 +401,30 @@
     document.querySelectorAll(".nav-btn").forEach((btn) => {
       btn.classList.toggle("active", btn.dataset.view === viewId);
     });
-    if (viewId === "agent") drawAgentChart();
+    if (viewId === "agent") {
+      loadCandlesForActivePair();
+    }
     if (viewId === "miner") updateMiningLab();
   }
 
   function renderTicker() {
     const host = document.getElementById("tickerItems");
     clearEl(host);
-    for (const [pair, m] of Object.entries(SAMPLE_MARKETS)) {
+    const markets = getActiveMarkets();
+    const fx = desktopState?.autopilot?.marketSnapshot?.usdToCad || 1.385;
+    const isLive = Boolean(desktopState?.autopilot?.marketSnapshot?.fetchedAt && Object.values(markets).some((m) => m.live));
+
+    document.getElementById("tickerSourceTag").textContent = isLive ? "LIVE SPOT FEED" : "FALLBACK FEED";
+    document.getElementById("fxRateBadge").textContent = `USD/CAD ${Number(fx).toFixed(4)}`;
+
+    const showPairs = ["BTC/CAD", "BTC/USD", "ETH/CAD", "ETH/USD", "SOL/CAD", "SOL/USD", "XRP/CAD", "XRP/USD"];
+    for (const pair of showPairs) {
+      const m = markets[pair];
+      if (!m) continue;
       const chip = makeEl("div", "ticker-chip");
       chip.appendChild(makeEl("strong", "", pair));
       chip.appendChild(makeEl("span", "", fmtMoney(m.price)));
-      const d = makeEl("span", m.delta >= 0 ? "text-turquoise" : "text-crimson", `${m.delta >= 0 ? "+" : ""}${m.delta.toFixed(2)}%`);
+      const d = makeEl("span", m.delta >= 0 ? "text-turquoise" : "text-crimson", `${m.delta >= 0 ? "+" : ""}${Number(m.delta || 0).toFixed(2)}%`);
       chip.appendChild(d);
       host.appendChild(chip);
     }
@@ -346,26 +433,40 @@
   function renderGlobalState() {
     if (!desktopState) return;
 
+    const buildBadge = document.getElementById("buildProfileBadge");
+    if (desktopState.privateOwnerBuild) {
+      buildBadge.textContent = "PRIVATE LIVE BUILD";
+      buildBadge.className = "badge badge-turquoise";
+    } else {
+      buildBadge.textContent = "WINDOWS DESKTOP RC1";
+      buildBadge.className = "badge badge-gold";
+    }
+
     const modeBadge = document.getElementById("runtimeModeBadge");
-    modeBadge.textContent = desktopState.executionMode === "LIVE" ? "LIVE SPOT" : "PAPER MODE";
+    const isLive = desktopState.executionMode === "LIVE" && Boolean(desktopState.liveGate?.unlocked);
+    modeBadge.textContent = isLive ? "LIVE REAL FUNDS" : "PAPER MODE";
+    modeBadge.className = isLive ? "badge badge-crimson" : "badge badge-turquoise";
 
-    const stopBanner = document.getElementById("stopAllBanner");
-    stopBanner.classList.toggle("hidden", !desktopState.stopAllTripped);
+    document.getElementById("stopAllBanner").classList.toggle("hidden", !desktopState.stopAllTripped);
+    document.getElementById("privateOwnerBanner").classList.toggle("hidden", !desktopState.privateOwnerBuild);
 
+    const unlocked = Boolean(desktopState.liveGate?.unlocked);
     const railLockBadge = document.getElementById("railLockBadge");
     const liveGateBadge = document.getElementById("liveGateStatusBadge");
-    const unlocked = Boolean(desktopState.liveGate?.unlocked);
-    railLockBadge.textContent = unlocked ? "UNLOCKED" : "LOCKED";
+    railLockBadge.textContent = unlocked ? "LIVE READY" : "LOCKED";
     railLockBadge.className = unlocked ? "badge badge-turquoise" : "badge badge-crimson";
-    liveGateBadge.textContent = unlocked ? "LIVE READY" : "LIVE ORDERS LOCKED";
+    liveGateBadge.textContent = unlocked ? "LIVE ORDERS UNLOCKED" : "LIVE ORDERS LOCKED";
     liveGateBadge.className = unlocked ? "badge badge-turquoise" : "badge badge-crimson";
 
     // Membership pill
     const pill = document.getElementById("membershipPill");
     const pillText = document.getElementById("membershipPillText");
-    if (desktopState.entitlement?.active) {
+    if (desktopState.privateOwnerBuild) {
       pill.classList.add("status-pill-active");
-      pillText.textContent = `TIER: ${desktopState.entitlement.tier.toUpperCase()} (SERVER VERIFIED)`;
+      pillText.textContent = "OWNER PRIVATE BUILD";
+    } else if (desktopState.entitlement?.active) {
+      pill.classList.add("status-pill-active");
+      pillText.textContent = `TIER: ${desktopState.entitlement.tier.toUpperCase()} (VERIFIED)`;
     } else {
       pill.classList.remove("status-pill-active");
       pillText.textContent = "TIER: FREE (PAPER + MINING LAB)";
@@ -374,16 +475,18 @@
     // KPI summaries
     const certPassed = Boolean(desktopState.verificationReport?.allPassed);
     const certEl = document.getElementById("kpiCertStatus");
-    certEl.textContent = certPassed ? "3/3 PASSED (ZERO FUNDS)" : "READY TO RUN";
+    certEl.textContent = certPassed ? "4/4 PASSED (USD+CAD)" : "READY TO RUN";
     certEl.className = certPassed ? "kpi-value text-turquoise" : "kpi-value text-gold";
 
     const vaultMode = desktopState.vaultSummaries?.[0]?.encryptionMode || "OS ENCRYPTED";
     document.getElementById("kpiVaultMode").textContent = vaultMode.toUpperCase();
 
+    renderTicker();
     renderWalkthrough();
     renderCertMatrix();
     renderVaultSummaries();
     renderLiveBlockers();
+    renderAutopilotState();
   }
 
   function renderWalkthrough() {
@@ -425,10 +528,11 @@
       { exchangeId: "kraken", displayName: "Kraken Pro", passed: false, checks: null },
       { exchangeId: "coinbase", displayName: "Coinbase Advanced", passed: false, checks: null },
       { exchangeId: "ndax", displayName: "NDAX Canada", passed: false, checks: null },
+      { exchangeId: "gemini", displayName: "Gemini ActiveTrader", passed: false, checks: null },
     ];
 
     const gateLabels = [
-      ["order", "ORDER"],
+      ["order", "USD+CAD"],
       ["fill", "FILL"],
       ["cancel", "CANCEL"],
       ["recovery", "RECOVERY"],
@@ -440,7 +544,7 @@
       const head = makeEl("div", "cert-card-head");
       head.appendChild(makeEl("strong", "", ex.displayName));
       head.appendChild(
-        makeEl("span", ex.passed ? "badge badge-turquoise" : "badge badge-gold", ex.passed ? "VERIFIED (ZERO FUNDS)" : "PENDING")
+        makeEl("span", ex.passed ? "badge badge-turquoise" : "badge badge-gold", ex.passed ? "VERIFIED (USD+CAD)" : "PENDING")
       );
       card.appendChild(head);
 
@@ -459,28 +563,59 @@
   function renderVaultSummaries() {
     const host = document.getElementById("vaultSummaryList");
     clearEl(host);
-    const names = { kraken: "Kraken Pro", coinbase: "Coinbase Advanced", ndax: "NDAX Canada" };
+    const connMap = desktopState.autopilot?.connectionStatus || {};
+
     for (const item of desktopState.vaultSummaries || []) {
       const row = makeEl("div", "vault-row");
-      const left = makeEl("div");
-      left.appendChild(makeEl("strong", "", names[item.exchangeId] || item.exchangeId));
+      const left = makeEl("div", "vault-row-meta");
+      const titleLine = makeEl("div");
+      titleLine.appendChild(makeEl("strong", "", EXCHANGE_LABELS[item.exchangeId] || item.exchangeId));
       const detail = item.configured
-        ? ` · ${item.maskedKey} · Withdrawals OFF`
-        : " · Not configured (Paper Mode only)";
-      left.appendChild(makeEl("span", "mono-dim", detail));
+        ? ` · ${item.maskedKey}${item.authType ? ` (${item.authType})` : ""} · Withdrawals OFF`
+        : " · Not configured";
+      titleLine.appendChild(makeEl("span", "mono-dim", detail));
+      left.appendChild(titleLine);
+
+      const conn = connMap[item.exchangeId];
+      if (conn) {
+        left.appendChild(makeEl("div", conn.ok ? "mono-dim text-turquoise" : "mono-dim text-crimson", conn.message));
+      }
       row.appendChild(left);
 
+      const actions = makeEl("div", "vault-row-actions");
       if (item.configured) {
-        const delBtn = makeEl("button", "btn btn-outline-crimson", "Remove");
+        const testBtn = makeEl("button", "chip-btn", "Test Live");
+        testBtn.type = "button";
+        testBtn.addEventListener("click", async () => {
+          const fb = document.getElementById("vaultFeedback");
+          fb.textContent = `Testing live connection & USD/CAD balances for ${EXCHANGE_LABELS[item.exchangeId]}...`;
+          try {
+            const res = await bridge.testExchangeConnection(item.exchangeId);
+            desktopState = res.state || desktopState;
+            fb.textContent = res.result?.ok
+              ? `${EXCHANGE_LABELS[item.exchangeId]}: ${res.result.status?.message}`
+              : `${EXCHANGE_LABELS[item.exchangeId]} error: ${res.result?.error || "Failed"}`;
+            if (res.result?.ok) {
+              document.getElementById("optInPreflightCheck").checked = true;
+            }
+            renderGlobalState();
+          } catch (err) {
+            fb.textContent = err.message || "Connection test failed.";
+          }
+        });
+        actions.appendChild(testBtn);
+
+        const delBtn = makeEl("button", "chip-btn text-crimson", "Remove");
         delBtn.type = "button";
         delBtn.addEventListener("click", async () => {
           desktopState = await bridge.deleteExchangeKey(item.exchangeId);
           renderGlobalState();
         });
-        row.appendChild(delBtn);
+        actions.appendChild(delBtn);
       } else {
-        row.appendChild(makeEl("span", "badge badge-gold", "LOCAL ONLY"));
+        actions.appendChild(makeEl("span", "badge badge-gold", "LOCAL ONLY"));
       }
+      row.appendChild(actions);
       host.appendChild(row);
     }
   }
@@ -490,7 +625,7 @@
     clearEl(list);
     const blockers = desktopState.liveGate?.blockers || [];
     if (!blockers.length) {
-      list.appendChild(makeEl("li", "text-turquoise", "All live-mode safety gates cleared."));
+      list.appendChild(makeEl("li", "text-turquoise", "All live-mode safety gates cleared — 4-Exchange USD & CAD Live Trading is ready."));
       return;
     }
     for (const b of blockers) {
@@ -498,7 +633,173 @@
     }
   }
 
-  /* ================= PAPER DESK CHART & EXECUTION ================= */
+  /* ================= AUTOPILOT & SPOT DESK RENDER ================= */
+  function syncAutopilotConfigInputs(cfg) {
+    if (!cfg) return;
+    document.querySelectorAll('input[name="apExchange"]').forEach((cb) => {
+      cb.checked = (cfg.enabledExchanges || []).includes(cb.value);
+    });
+    document.querySelectorAll('input[name="apQuote"]').forEach((cb) => {
+      cb.checked = (cfg.quoteCurrencies || []).includes(cb.value);
+    });
+    document.querySelectorAll('input[name="apBase"]').forEach((cb) => {
+      cb.checked = (cfg.baseAssets || []).includes(cb.value);
+    });
+    document.getElementById("apOrderNotionalInput").value = cfg.orderNotional ?? 0;
+    document.getElementById("apStopLossInput").value = cfg.stopLossPct ?? 2.5;
+    document.getElementById("apTrailingStopInput").value = cfg.trailingStopPct ?? 2.0;
+    document.getElementById("apTakeProfitInput").value = cfg.takeProfitPct ?? 5.0;
+    document.getElementById("apCooldownSecInput").value = cfg.cooldownSec ?? 60;
+    document.getElementById("apPollSecInput").value = cfg.pollIntervalSec ?? 30;
+    document.getElementById("apExitOnlyCheck").checked = Boolean(cfg.exitOnly);
+  }
+
+  function renderAutopilotState() {
+    const ap = desktopState?.autopilot;
+    if (!ap) return;
+
+    const statusBadge = document.getElementById("autopilotStatusBadge");
+    if (ap.running) {
+      statusBadge.textContent = ap.mode === "LIVE" ? "LIVE AUTOPILOT RUNNING" : "PAPER AUTOPILOT RUNNING";
+      statusBadge.className = ap.mode === "LIVE" ? "badge badge-crimson" : "badge badge-turquoise";
+    } else {
+      statusBadge.textContent = "AUTOPILOT STOPPED";
+      statusBadge.className = "badge badge-gold";
+    }
+
+    // Live Balances bar across all 4 exchanges
+    const balHost = document.getElementById("liveBalancesBar");
+    clearEl(balHost);
+    for (const id of ["kraken", "coinbase", "ndax", "gemini"]) {
+      const card = makeEl("div", "balance-mini-card");
+      const bal = ap.liveBalances?.[id];
+      const conn = ap.connectionStatus?.[id];
+      const summary = (desktopState.vaultSummaries || []).find((v) => v.exchangeId === id);
+
+      const top = makeEl("div", "balance-mini-head");
+      top.appendChild(makeEl("strong", "", EXCHANGE_LABELS[id]));
+      top.appendChild(
+        makeEl(
+          "span",
+          conn?.ok ? "badge badge-turquoise" : summary?.configured ? "badge badge-gold" : "badge badge-crimson",
+          conn?.ok ? "CONNECTED" : summary?.configured ? "KEY SAVED" : "NOT SET"
+        )
+      );
+      card.appendChild(top);
+
+      if (bal) {
+        card.appendChild(makeEl("div", "mono-kpi", `CAD ${fmtMoney(bal.cadAvailable)} · USD ${fmtMoney(bal.usdAvailable)}`));
+        if (bal.stableAvailable > 0) {
+          card.appendChild(makeEl("small", "mono-dim", `Stablecoins (USDC/USDT): ${fmtMoney(bal.stableAvailable)}`));
+        }
+      } else {
+        card.appendChild(makeEl("div", "mono-dim", summary?.configured ? "Click 'Test Live' in Vault to sync CAD/USD" : "Add trade-only key in Vault"));
+      }
+      balHost.appendChild(card);
+    }
+
+    // Active pair price & paper cash
+    const markets = getActiveMarkets();
+    const m = markets[uiState.pair] || FALLBACK_MARKETS["BTC/CAD"];
+    document.getElementById("activePairPrice").textContent = fmtMoney(m.price);
+    const deltaEl = document.getElementById("activePairDelta");
+    deltaEl.textContent = `${m.delta >= 0 ? "+" : ""}${Number(m.delta || 0).toFixed(2)}%`;
+    deltaEl.className = `delta-pill ${m.delta >= 0 ? "delta-up" : "delta-down"}`;
+    document.getElementById("deskFeedBadge").textContent = m.live ? "LIVE SPOT FEED" : "FALLBACK FEED";
+
+    document.getElementById("paperCadCashValue").textContent = `${fmtMoney(ap.paperCash?.CAD ?? 10000)} CAD`;
+    document.getElementById("paperUsdCashValue").textContent = `${fmtMoney(ap.paperCash?.USD ?? 10000)} USD`;
+    document.getElementById("openPositionsCount").textContent = `${(ap.positions || []).length} ACTIVE`;
+    const pnlCad = ap.dailyRealizedPnl?.CAD || 0;
+    const pnlUsd = ap.dailyRealizedPnl?.USD || 0;
+    document.getElementById("dailyPnlValue").textContent = `${fmtMoney(pnlCad)} CAD / ${fmtMoney(pnlUsd)} USD`;
+
+    // Signals Table
+    const sigBody = document.getElementById("signalsTableBody");
+    clearEl(sigBody);
+    const signals = ap.latestSignals || [];
+    if (!signals.length) {
+      const tr = document.createElement("tr");
+      const td = makeEl("td", "mono-dim", "Press 'Run Scan Now' or start Autopilot to evaluate live USD & CAD indicator signals.");
+      td.colSpan = 5;
+      tr.appendChild(td);
+      sigBody.appendChild(tr);
+    } else {
+      for (const s of signals) {
+        const tr = document.createElement("tr");
+        tr.appendChild(makeEl("td", "", s.pair));
+        tr.appendChild(makeEl("td", "", fmtMoney(s.price)));
+        tr.appendChild(makeEl("td", "", Number(s.rsi || 50).toFixed(1)));
+        tr.appendChild(
+          makeEl("td", s.action === "BUY" ? "text-turquoise" : s.action === "SELL" ? "text-crimson" : "text-gold", s.action)
+        );
+        tr.appendChild(makeEl("td", "mono-dim", s.reason || "—"));
+        sigBody.appendChild(tr);
+      }
+    }
+
+    // Activity Log
+    const actHost = document.getElementById("autopilotActivityList");
+    clearEl(actHost);
+    const logs = ap.activityLog || [];
+    if (!logs.length) {
+      actHost.appendChild(makeEl("div", "mono-dim", "No activity yet."));
+    } else {
+      for (const item of logs.slice(0, 18)) {
+        const row = makeEl("div", "activity-item");
+        const timeStr = new Date(item.at).toLocaleTimeString();
+        const lvlClass = item.level === "LIVE" || item.level === "SUCCESS" ? "text-turquoise" : item.level === "ERROR" || item.level === "WARN" ? "text-crimson" : "text-gold";
+        row.appendChild(makeEl("span", "mono-dim", timeStr));
+        row.appendChild(makeEl("strong", lvlClass, `[${item.level}]`));
+        row.appendChild(makeEl("span", "", item.message));
+        actHost.appendChild(row);
+      }
+    }
+
+    // Order Journal Table
+    const jBody = document.getElementById("paperJournalBody");
+    clearEl(jBody);
+    const journal = ap.journal || [];
+    if (!journal.length) {
+      const tr = document.createElement("tr");
+      const td = makeEl("td", "mono-dim", "No spot orders yet. Run a Paper order or start Autopilot above.");
+      td.colSpan = 10;
+      tr.appendChild(td);
+      jBody.appendChild(tr);
+    } else {
+      for (const entry of journal) {
+        const tr = document.createElement("tr");
+        tr.appendChild(makeEl("td", "", new Date(entry.at).toLocaleTimeString()));
+        tr.appendChild(makeEl("td", entry.mode === "LIVE" ? "text-crimson" : "text-turquoise", entry.mode));
+        tr.appendChild(makeEl("td", "", entry.exchangeName || entry.exchangeId));
+        tr.appendChild(makeEl("td", "", entry.pair));
+        tr.appendChild(makeEl("td", entry.side === "BUY" ? "text-turquoise" : "text-crimson", entry.side));
+        tr.appendChild(makeEl("td", "", Number(entry.quantity || 0).toFixed(6)));
+        tr.appendChild(makeEl("td", "", fmtMoney(entry.price)));
+        tr.appendChild(makeEl("td", "", `${fmtMoney(entry.notional)} ${entry.quote || ""}`));
+        tr.appendChild(makeEl("td", entry.status === "FILLED" ? "text-turquoise" : "text-gold", entry.status));
+        tr.appendChild(makeEl("td", "mono-dim", entry.reason || "—"));
+        jBody.appendChild(tr);
+      }
+    }
+
+    drawAgentChart();
+  }
+
+  async function loadCandlesForActivePair() {
+    try {
+      const res = await bridge.fetchPairCandles(uiState.pair, uiState.intervalMinutes);
+      if (Array.isArray(res?.candles) && res.candles.length > 3) {
+        uiState.candles = res.candles;
+      } else {
+        uiState.candles = [];
+      }
+    } catch {
+      uiState.candles = [];
+    }
+    drawAgentChart();
+  }
+
   function drawAgentChart() {
     const canvas = document.getElementById("agentChartCanvas");
     if (!canvas) return;
@@ -507,18 +808,25 @@
     const h = canvas.height;
     ctx.clearRect(0, 0, w, h);
 
-    const market = SAMPLE_MARKETS[paperDesk.pair];
-    const pts = market.series;
-    const min = Math.min(...pts) * 0.996;
-    const max = Math.max(...pts) * 1.004;
+    const markets = getActiveMarkets();
+    const fallbackSeries = FALLBACK_MARKETS[uiState.pair]?.series || [100, 101, 102];
+    const pts = uiState.candles.length > 3
+      ? uiState.candles.map((c) => Number(c.close)).filter((n) => Number.isFinite(n) && n > 0)
+      : fallbackSeries;
+
+    if (pts.length < 2) return;
+    const livePrice = markets[uiState.pair]?.price;
+    const plotPts = livePrice && uiState.candles.length <= 3 ? [...pts.slice(0, -1), livePrice] : pts;
+
+    const min = Math.min(...plotPts) * 0.996;
+    const max = Math.max(...plotPts) * 1.004;
     const padL = 18;
-    const padR = 76;
-    const padT = 22;
-    const padB = 28;
+    const padR = 82;
+    const padT = 20;
+    const padB = 26;
     const plotW = w - padL - padR;
     const plotH = h - padT - padB;
 
-    // Grid lines
     ctx.strokeStyle = "rgba(30, 132, 153, 0.22)";
     ctx.lineWidth = 1;
     for (let i = 0; i <= 4; i++) {
@@ -531,17 +839,16 @@
       const priceLabel = max - ((max - min) / 4) * i;
       ctx.fillStyle = "#78AAB8";
       ctx.font = "11px 'DM Mono', monospace";
-      ctx.fillText(fmtMoney(priceLabel), w - padR + 8, y + 4);
+      ctx.fillText(fmtMoney(priceLabel), w - padR + 6, y + 4);
     }
 
-    // Spline path
-    const coords = pts.map((v, idx) => ({
-      x: padL + (plotW / (pts.length - 1)) * idx,
-      y: padT + ((max - v) / (max - min)) * plotH,
+    const coords = plotPts.map((v, idx) => ({
+      x: padL + (plotW / (plotPts.length - 1)) * idx,
+      y: padT + ((max - v) / Math.max(1e-9, max - min)) * plotH,
     }));
 
     const areaGrad = ctx.createLinearGradient(0, padT, 0, h - padB);
-    areaGrad.addColorStop(0, "rgba(0, 255, 240, 0.34)");
+    areaGrad.addColorStop(0, "rgba(0, 255, 240, 0.32)");
     areaGrad.addColorStop(0.65, "rgba(255, 212, 71, 0.08)");
     areaGrad.addColorStop(1, "rgba(3, 20, 27, 0.0)");
 
@@ -553,123 +860,24 @@
     ctx.fillStyle = areaGrad;
     ctx.fill();
 
-    // Glowing line
     const lineGrad = ctx.createLinearGradient(padL, 0, w - padR, 0);
     lineGrad.addColorStop(0, "#00FFF0");
     lineGrad.addColorStop(1, "#FFD447");
     ctx.strokeStyle = lineGrad;
-    ctx.lineWidth = 3;
+    ctx.lineWidth = 2.6;
     ctx.beginPath();
     coords.forEach((c, idx) => (idx === 0 ? ctx.moveTo(c.x, c.y) : ctx.lineTo(c.x, c.y)));
     ctx.stroke();
 
-    // Plot paper fills for current pair
-    const fills = paperDesk.journal.filter((j) => j.pair === paperDesk.pair && j.status === "FILLED").slice(0, 6);
-    fills.forEach((f, idx) => {
-      const anchor = coords[Math.max(1, coords.length - 1 - idx)];
-      ctx.beginPath();
-      ctx.arc(anchor.x, anchor.y, 6, 0, Math.PI * 2);
-      ctx.fillStyle = f.side === "BUY" ? "#00FFF0" : "#FF6B81";
-      ctx.fill();
-      ctx.strokeStyle = "#03141B";
-      ctx.lineWidth = 2;
-      ctx.stroke();
-    });
-
-    // Latest point beacon
     const last = coords[coords.length - 1];
     ctx.beginPath();
-    ctx.arc(last.x, last.y, 8, 0, Math.PI * 2);
+    ctx.arc(last.x, last.y, 7, 0, Math.PI * 2);
     ctx.fillStyle = "rgba(0, 255, 240, 0.25)";
     ctx.fill();
     ctx.beginPath();
-    ctx.arc(last.x, last.y, 4, 0, Math.PI * 2);
+    ctx.arc(last.x, last.y, 3.8, 0, Math.PI * 2);
     ctx.fillStyle = "#FFD447";
     ctx.fill();
-  }
-
-  function renderOrderBook() {
-    const host = document.getElementById("orderBookBars");
-    clearEl(host);
-    const px = SAMPLE_MARKETS[paperDesk.pair].price;
-    const rows = [
-      { side: "ask", price: px * 1.0018, size: "0.42", pct: 74 },
-      { side: "ask", price: px * 1.0009, size: "0.29", pct: 52 },
-      { side: "bid", price: px * 0.9992, size: "0.51", pct: 86 },
-      { side: "bid", price: px * 0.9981, size: "0.36", pct: 61 },
-    ];
-    for (const r of rows) {
-      const row = makeEl("div", "depth-row");
-      const fill = makeEl("div", `depth-fill ${r.side === "bid" ? "depth-fill-bid" : "depth-fill-ask"}`);
-      fill.style.width = `${r.pct}%`;
-      row.appendChild(fill);
-      row.appendChild(makeEl("span", r.side === "bid" ? "text-turquoise" : "text-crimson", fmtMoney(r.price)));
-      row.appendChild(makeEl("span", "", r.size));
-      host.appendChild(row);
-    }
-  }
-
-  function renderPaperDesk() {
-    const m = SAMPLE_MARKETS[paperDesk.pair];
-    document.getElementById("activePairPrice").textContent = fmtMoney(m.price);
-    const deltaEl = document.getElementById("activePairDelta");
-    deltaEl.textContent = `${m.delta >= 0 ? "+" : ""}${m.delta.toFixed(2)}%`;
-    deltaEl.className = `delta-pill ${m.delta >= 0 ? "delta-up" : "delta-down"}`;
-
-    let positionVal = 0;
-    for (const [pair, pos] of Object.entries(paperDesk.positions)) {
-      positionVal += pos.qty * (SAMPLE_MARKETS[pair]?.price || pos.avgCost);
-    }
-    const totalEquity = paperDesk.cash + positionVal;
-    const totalPnl = totalEquity - 10000;
-    const pnlPct = (totalPnl / 10000) * 100;
-
-    document.getElementById("paperCashValue").textContent = fmtMoney(paperDesk.cash);
-    document.getElementById("paperPositionValue").textContent = fmtMoney(positionVal);
-    document.getElementById("paperTotalEquity").textContent = fmtMoney(totalEquity);
-    const pnlEl = document.getElementById("paperPnlValue");
-    pnlEl.textContent = `${fmtMoney(totalPnl)} (${pnlPct >= 0 ? "+" : ""}${pnlPct.toFixed(2)}%)`;
-    pnlEl.className = `mono-kpi ${totalPnl >= 0 ? "text-turquoise" : "text-crimson"}`;
-
-    const tbody = document.getElementById("paperJournalBody");
-    clearEl(tbody);
-    if (!paperDesk.journal.length) {
-      const tr = document.createElement("tr");
-      const td = makeEl("td", "mono-dim", "No paper orders yet. Place a simulated BUY or SELL order above.");
-      td.colSpan = 9;
-      tr.appendChild(td);
-      tbody.appendChild(tr);
-    } else {
-      for (const entry of paperDesk.journal) {
-        const tr = document.createElement("tr");
-        tr.appendChild(makeEl("td", "", entry.time));
-        tr.appendChild(makeEl("td", "", entry.pair));
-        tr.appendChild(makeEl("td", entry.side === "BUY" ? "text-turquoise" : "text-crimson", entry.side));
-        tr.appendChild(makeEl("td", "", entry.type));
-        tr.appendChild(makeEl("td", "", entry.qty.toFixed(5)));
-        tr.appendChild(makeEl("td", "", fmtMoney(entry.price)));
-        tr.appendChild(makeEl("td", "", `${entry.slPct}% / ${entry.tpPct}%`));
-        tr.appendChild(makeEl("td", entry.status === "FILLED" ? "text-turquoise" : "text-gold", entry.status));
-
-        const actionTd = document.createElement("td");
-        if (entry.status === "OPEN") {
-          const cancelBtn = makeEl("button", "chip-btn", "Cancel");
-          cancelBtn.type = "button";
-          cancelBtn.addEventListener("click", () => {
-            entry.status = "CANCELED";
-            renderPaperDesk();
-          });
-          actionTd.appendChild(cancelBtn);
-        } else {
-          actionTd.textContent = "—";
-        }
-        tr.appendChild(actionTd);
-        tbody.appendChild(tr);
-      }
-    }
-
-    renderOrderBook();
-    drawAgentChart();
   }
 
   /* ================= ANY-RIG MINING LAB ================= */
@@ -731,15 +939,12 @@
       const x = padX + i * colW + 18;
       const barW = colW - 36;
       const y = baseY - barH;
-
       ctx.fillStyle = bar.color;
       ctx.fillRect(x, y, barW, barH);
-
       ctx.fillStyle = "#F5F7F8";
       ctx.font = "12px 'DM Mono', monospace";
       ctx.textAlign = "center";
       ctx.fillText(fmtMoney(bar.value), x + barW / 2, y - 8);
-
       ctx.fillStyle = "#8E97A3";
       ctx.font = "10.5px 'DM Mono', monospace";
       ctx.fillText(bar.label, x + barW / 2, baseY + 18);
@@ -779,20 +984,25 @@
     const badge = document.getElementById("minerProfitBadge");
     badge.textContent = res.profitable ? "PROFITABLE" : "POWER EXCEEDS REV";
     badge.className = res.profitable ? "badge badge-turquoise" : "badge badge-crimson";
-
     drawMiningChart(res);
   }
 
   /* ================= WIRE EVENTS & INIT ================= */
   async function init() {
     desktopState = await bridge.getInitialState();
-    renderTicker();
+    syncAutopilotConfigInputs(desktopState.autopilot?.config);
     renderGlobalState();
     renderRigPresets();
-    renderPaperDesk();
     await updateMiningLab();
 
-    // Navigation buttons & hero jump CTAs
+    if (typeof bridge.onStateUpdated === "function") {
+      bridge.onStateUpdated((nextState) => {
+        desktopState = nextState;
+        renderGlobalState();
+      });
+    }
+
+    // Navigation & Jump buttons
     document.querySelectorAll(".nav-btn").forEach((btn) => {
       btn.addEventListener("click", () => switchView(btn.dataset.view));
     });
@@ -800,15 +1010,11 @@
       btn.addEventListener("click", () => switchView(btn.dataset.jump));
     });
 
-    // HASHCADE pop-out window & iframe reload controls
+    // HASHCADE controls
     const popoutHashcadeBtn = document.getElementById("openHashcadePopoutBtn");
     if (popoutHashcadeBtn) {
       popoutHashcadeBtn.addEventListener("click", async () => {
-        if (typeof bridge.openHashcadeWindow === "function") {
-          await bridge.openHashcadeWindow();
-        } else {
-          window.open("./hashcade.html", "_blank", "noopener,noreferrer");
-        }
+        await bridge.openHashcadeWindow();
       });
     }
     const reloadHashcadeBtn = document.getElementById("reloadHashcadeBtn");
@@ -819,6 +1025,36 @@
       });
     }
 
+    // Secure postMessage bridge for embedded HASHCADE iframe -> Electron native LAN scanner & pool IPC
+    window.addEventListener("message", async (event) => {
+      const frame = document.getElementById("hashcadeFrame");
+      if (!frame || event.source !== frame.contentWindow) return;
+      const msg = event.data;
+      if (!msg || msg.ns !== "hashcade_desktop_rpc" || typeof msg.id !== "string") return;
+      const reply = (ok, result, error) => {
+        try {
+          frame.contentWindow.postMessage({ ns: "hashcade_desktop_rpc_res", id: msg.id, ok, result, error }, "*");
+        } catch { /* ignore detached iframe */ }
+      };
+      try {
+        if (msg.method === "ping") {
+          reply(true, { desktopAvailable: Boolean(window.lgDesktop?.hashcadeProbeRig), proUnlocked: Boolean(desktopState?.entitlement?.active) });
+        } else if (msg.method === "probeRig" && window.lgDesktop?.hashcadeProbeRig) {
+          reply(true, await window.lgDesktop.hashcadeProbeRig(msg.payload?.ip));
+        } else if (msg.method === "scanLan" && window.lgDesktop?.hashcadeScanLan) {
+          reply(true, await window.lgDesktop.hashcadeScanLan(msg.payload?.rangeInput));
+        } else if (msg.method === "fetchSoloPool" && window.lgDesktop?.hashcadeFetchSoloPool) {
+          reply(true, await window.lgDesktop.hashcadeFetchSoloPool(msg.payload || {}));
+        } else if (msg.method === "fetchNiceHashOrders" && window.lgDesktop?.hashcadeFetchNiceHashOrders) {
+          reply(true, await window.lgDesktop.hashcadeFetchNiceHashOrders(msg.payload || {}));
+        } else {
+          reply(false, null, "Desktop native bridge unavailable in browser preview mode.");
+        }
+      } catch (err) {
+        reply(false, null, err?.message || "Desktop IPC error.");
+      }
+    });
+
     // Theme switcher
     document.getElementById("themeSelect").addEventListener("change", (e) => {
       document.body.setAttribute("data-theme", e.target.value);
@@ -828,12 +1064,7 @@
     // STOP ALL kill switch
     document.getElementById("stopAllBtn").addEventListener("click", async () => {
       desktopState = await bridge.triggerStopAll("User pressed top-bar STOP ALL emergency button.");
-      // Also cancel any OPEN simulated paper orders
-      paperDesk.journal.forEach((j) => {
-        if (j.status === "OPEN") j.status = "CANCELED";
-      });
       renderGlobalState();
-      renderPaperDesk();
     });
 
     document.getElementById("resetStopAllBtn").addEventListener("click", async () => {
@@ -841,30 +1072,120 @@
       renderGlobalState();
     });
 
-    // Paper Desk controls
+    // Autopilot controls
+    function collectAutopilotConfig() {
+      const enabledExchanges = [...document.querySelectorAll('input[name="apExchange"]:checked')].map((el) => el.value);
+      const quoteCurrencies = [...document.querySelectorAll('input[name="apQuote"]:checked')].map((el) => el.value);
+      const baseAssets = [...document.querySelectorAll('input[name="apBase"]:checked')].map((el) => el.value);
+      return {
+        enabledExchanges,
+        quoteCurrencies,
+        baseAssets,
+        orderNotional: Number(document.getElementById("apOrderNotionalInput").value),
+        stopLossPct: Number(document.getElementById("apStopLossInput").value),
+        trailingStopPct: Number(document.getElementById("apTrailingStopInput").value),
+        takeProfitPct: Number(document.getElementById("apTakeProfitInput").value),
+        cooldownSec: Number(document.getElementById("apCooldownSecInput").value),
+        pollIntervalSec: Number(document.getElementById("apPollSecInput").value),
+        exitOnly: document.getElementById("apExitOnlyCheck").checked,
+      };
+    }
+
+    document.getElementById("autopilotConfigForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const fb = document.getElementById("autopilotFeedback");
+      try {
+        desktopState = await bridge.updateAutopilotConfig(collectAutopilotConfig());
+        fb.textContent = "Autopilot settings applied across selected exchanges & currencies.";
+        renderGlobalState();
+      } catch (err) {
+        fb.textContent = err.message || "Could not update autopilot config.";
+      }
+    });
+
+    document.getElementById("refreshLiveMarketBtn").addEventListener("click", async () => {
+      const fb = document.getElementById("autopilotFeedback");
+      fb.textContent = "Fetching live USD & CAD spot tickers...";
+      try {
+        desktopState = await bridge.refreshMarketFeed();
+        await loadCandlesForActivePair();
+        renderGlobalState();
+        fb.textContent = `Live feed refreshed (USD/CAD ${desktopState.autopilot?.marketSnapshot?.usdToCad || 1.385}).`;
+      } catch (err) {
+        fb.textContent = err.message || "Live feed refresh failed.";
+      }
+    });
+
+    document.getElementById("runCycleNowBtn").addEventListener("click", async () => {
+      const fb = document.getElementById("autopilotFeedback");
+      fb.textContent = "Scanning live USD & CAD candles across selected coins...";
+      try {
+        await bridge.updateAutopilotConfig(collectAutopilotConfig());
+        desktopState = await bridge.runAutopilotCycleNow();
+        renderGlobalState();
+        fb.textContent = "Indicator scan completed.";
+      } catch (err) {
+        fb.textContent = err.message || "Scan error.";
+      }
+    });
+
+    document.getElementById("startPaperAutopilotBtn").addEventListener("click", async () => {
+      const fb = document.getElementById("autopilotFeedback");
+      try {
+        await bridge.updateAutopilotConfig(collectAutopilotConfig());
+        desktopState = await bridge.startAutopilot("PAPER");
+        renderGlobalState();
+        fb.textContent = "Paper Autopilot started (zero real funds).";
+      } catch (err) {
+        fb.textContent = err.message || "Could not start Paper Autopilot.";
+      }
+    });
+
+    document.getElementById("startLiveAutopilotBtn").addEventListener("click", async () => {
+      const fb = document.getElementById("autopilotFeedback");
+      try {
+        await bridge.updateAutopilotConfig(collectAutopilotConfig());
+        desktopState = await bridge.startAutopilot("LIVE");
+        renderGlobalState();
+        fb.textContent = "LIVE Autopilot started — monitoring selected USD & CAD markets.";
+      } catch (err) {
+        fb.textContent = err.message || "Live Autopilot blocked by safety gate.";
+      }
+    });
+
+    document.getElementById("stopAutopilotBtn").addEventListener("click", async () => {
+      desktopState = await bridge.stopAutopilot("User clicked Stop Autopilot.");
+      renderGlobalState();
+      document.getElementById("autopilotFeedback").textContent = "Autopilot stopped.";
+    });
+
+    // Chart pair & timeframe
     document.getElementById("paperPairSelect").addEventListener("change", (e) => {
-      paperDesk.pair = e.target.value;
-      document.getElementById("orderLimitPriceInput").value = SAMPLE_MARKETS[paperDesk.pair].price;
-      renderPaperDesk();
+      uiState.pair = e.target.value;
+      const m = getActiveMarkets()[uiState.pair];
+      if (m) document.getElementById("orderLimitPriceInput").value = m.price;
+      loadCandlesForActivePair();
+      renderAutopilotState();
     });
 
     document.querySelectorAll(".tf-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         document.querySelectorAll(".tf-btn").forEach((b) => b.classList.remove("active"));
         btn.classList.add("active");
-        paperDesk.timeframe = btn.dataset.tf;
-        drawAgentChart();
+        uiState.intervalMinutes = Number(btn.dataset.tf) || 60;
+        loadCandlesForActivePair();
       });
     });
 
+    // Spot Order Ticket
     document.getElementById("sideBuyBtn").addEventListener("click", () => {
-      paperDesk.side = "BUY";
+      uiState.side = "BUY";
       document.getElementById("sideBuyBtn").classList.add("active");
       document.getElementById("sideSellBtn").classList.remove("active");
     });
 
     document.getElementById("sideSellBtn").addEventListener("click", () => {
-      paperDesk.side = "SELL";
+      uiState.side = "SELL";
       document.getElementById("sideSellBtn").classList.add("active");
       document.getElementById("sideBuyBtn").classList.remove("active");
     });
@@ -872,9 +1193,8 @@
     document.getElementById("orderTypeSelect").addEventListener("change", (e) => {
       const isLimit = e.target.value === "LIMIT";
       document.getElementById("limitPriceField").classList.toggle("hidden", !isLimit);
-      if (isLimit) {
-        document.getElementById("orderLimitPriceInput").value = SAMPLE_MARKETS[paperDesk.pair].price;
-      }
+      const m = getActiveMarkets()[uiState.pair];
+      if (isLimit && m) document.getElementById("orderLimitPriceInput").value = m.price;
     });
 
     document.querySelectorAll("[data-notional]").forEach((btn) => {
@@ -883,71 +1203,54 @@
       });
     });
 
+    const maxBtn = document.getElementById("orderMaxBalanceBtn");
+    if (maxBtn) {
+      maxBtn.addEventListener("click", () => {
+        const [, quote] = uiState.pair.split("/");
+        const mode = document.getElementById("orderModeSelect").value;
+        const exId = document.getElementById("orderExchangeSelect").value;
+        const ap = desktopState?.autopilot;
+        let avail = 0;
+        if (mode === "LIVE") {
+          const bal = ap?.liveBalances?.[exId];
+          if (bal) {
+            const raw = quote === "CAD" ? bal.cadAvailable : bal.usdAvailable + bal.stableAvailable;
+            avail = Number((raw * 0.995).toFixed(2));
+          }
+        } else {
+          avail = Number((ap?.paperCash?.[quote] ?? 10000).toFixed(2));
+        }
+        document.getElementById("orderNotionalInput").value = avail > 0 ? avail : "";
+      });
+    }
+
     document.getElementById("paperOrderForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      const notional = Math.max(10, Number(document.getElementById("orderNotionalInput").value) || 0);
-      const type = document.getElementById("orderTypeSelect").value;
-      const m = SAMPLE_MARKETS[paperDesk.pair];
-      const execPrice = type === "LIMIT" ? Number(document.getElementById("orderLimitPriceInput").value) || m.price : m.price;
-      const qty = notional / execPrice;
-      const slPct = Number(document.getElementById("orderStopLossInput").value) || 3;
-      const tpPct = Number(document.getElementById("orderTakeProfitInput").value) || 6.5;
-
-      let status = type === "MARKET" ? "FILLED" : "OPEN";
-      if (status === "FILLED") {
-        if (paperDesk.side === "BUY") {
-          if (notional > paperDesk.cash) return;
-          paperDesk.cash -= notional;
-          const prev = paperDesk.positions[paperDesk.pair] || { qty: 0, avgCost: 0 };
-          const nextQty = prev.qty + qty;
-          paperDesk.positions[paperDesk.pair] = {
-            qty: nextQty,
-            avgCost: (prev.qty * prev.avgCost + notional) / nextQty,
-          };
-        } else {
-          const prev = paperDesk.positions[paperDesk.pair];
-          if (!prev || prev.qty <= 0) return;
-          const sellQty = Math.min(prev.qty, qty);
-          paperDesk.cash += sellQty * execPrice;
-          prev.qty -= sellQty;
-          if (prev.qty <= 1e-8) delete paperDesk.positions[paperDesk.pair];
-        }
+      const fb = document.getElementById("orderTicketFeedback");
+      fb.textContent = "Submitting spot order...";
+      try {
+        const type = document.getElementById("orderTypeSelect").value;
+        const res = await bridge.placeSpotOrder({
+          exchangeId: document.getElementById("orderExchangeSelect").value,
+          mode: document.getElementById("orderModeSelect").value,
+          pair: uiState.pair,
+          side: uiState.side,
+          type,
+          notional: Number(document.getElementById("orderNotionalInput").value),
+          limitPrice: type === "LIMIT" ? Number(document.getElementById("orderLimitPriceInput").value) : null,
+          reason: "Manual Desk Ticket",
+        });
+        desktopState = res.state || desktopState;
+        fb.textContent = `${res.receipt.mode} ${res.receipt.side} ${res.receipt.pair} on ${res.receipt.exchangeName} · ${res.receipt.status}`;
+        renderGlobalState();
+      } catch (err) {
+        fb.textContent = err.message || "Order rejected.";
       }
+    });
 
-      paperDesk.journal.unshift({
-        time: new Date().toLocaleTimeString(),
-        pair: paperDesk.pair,
-        side: paperDesk.side,
-        type,
-        qty,
-        price: execPrice,
-        slPct,
-        tpPct,
-        status,
-      });
-
-      desktopState = await bridge.saveWalkthroughStep("paper_trade", true);
+    document.getElementById("resetPaperDeskBtn").addEventListener("click", async () => {
+      desktopState = await bridge.resetPaperDesk();
       renderGlobalState();
-      renderPaperDesk();
-    });
-
-    document.getElementById("resetPaperDeskBtn").addEventListener("click", () => {
-      paperDesk.cash = 10000;
-      paperDesk.positions = {};
-      paperDesk.journal = [];
-      renderPaperDesk();
-    });
-
-    document.getElementById("simulateTickBtn").addEventListener("click", () => {
-      for (const m of Object.values(SAMPLE_MARKETS)) {
-        const pct = (Math.random() - 0.48) * 0.008;
-        m.price = Number((m.price * (1 + pct)).toFixed(m.price > 100 ? 2 : 4));
-        m.delta = Number((m.delta + pct * 100).toFixed(2));
-        m.series.push(m.price);
-        if (m.series.length > 14) m.series.shift();
-      }
-      renderTicker();
-      renderPaperDesk();
     });
 
     // Mining Lab inputs
@@ -963,7 +1266,26 @@
 
     // Vault & Live Gate
     document.getElementById("vaultExchangeSelect").addEventListener("change", (e) => {
-      document.getElementById("ndaxUserIdField").classList.toggle("hidden", e.target.value !== "ndax");
+      const ex = e.target.value;
+      document.getElementById("ndaxUserIdField").classList.toggle("hidden", ex !== "ndax");
+      document.getElementById("vaultApiKeyLabel").textContent =
+        ex === "coinbase" ? "COINBASE API KEY / CDP KEY NAME (organizations/.../apiKeys/...)" : "TRADE-ONLY API KEY";
+      document.getElementById("vaultApiSecretLabel").textContent =
+        ex === "coinbase" ? "COINBASE CDP EC PRIVATE KEY PEM (OR LEGACY HMAC SECRET)" : "API SECRET (ENCRYPTED LOCALLY)";
+    });
+
+    document.getElementById("syncAllBalancesBtn").addEventListener("click", async () => {
+      const fb = document.getElementById("vaultFeedback");
+      fb.textContent = "Syncing live USD & CAD balances across all configured exchanges...";
+      try {
+        const res = await bridge.fetchAllBalances();
+        desktopState = res.state || desktopState;
+        const count = Object.keys(res.results || {}).length;
+        fb.textContent = count > 0 ? `Synced live balances for ${count} configured exchange(s).` : "Save at least one exchange key first.";
+        renderGlobalState();
+      } catch (err) {
+        fb.textContent = err.message || "Balance sync failed.";
+      }
     });
 
     document.getElementById("vaultForm").addEventListener("submit", async (e) => {
@@ -981,7 +1303,7 @@
         desktopState = res.state || res;
         document.getElementById("vaultApiKeyInput").value = "";
         document.getElementById("vaultApiSecretInput").value = "";
-        fb.textContent = "Encrypted and saved strictly on this device (Withdrawals OFF confirmed).";
+        fb.textContent = "Encrypted and saved strictly on this device (Withdrawals OFF confirmed). Click 'Test Live' to verify balances.";
         renderGlobalState();
       } catch (err) {
         fb.textContent = err.message || "Could not save credentials.";
@@ -1002,7 +1324,7 @@
       });
       renderGlobalState();
       document.getElementById("optInFeedback").textContent = desktopState.liveGate.unlocked
-        ? "Live Mode unlocked."
+        ? "LIVE MODE UNLOCKED! You can now start Live Autopilot or submit Live Spot orders."
         : "Opt-in recorded. Live orders remain locked until all remaining blockers above are cleared.";
     });
 

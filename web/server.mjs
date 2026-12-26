@@ -24,6 +24,16 @@ import {
   executeMiningOrderQuote,
   LIVE_PURCHASES_ENABLED,
 } from "./adaptive-miner-lab.mjs";
+import {
+  TWOMINERS_SOLO_COIN_PORTS,
+  isPrivateRfc1918Ipv4,
+  parseCkpoolStats,
+  parseHashcadeOwnPoolStats,
+  parsePublicPoolStats,
+  parseTwoMinersSoloStats,
+  sanitizeStratumHost,
+  validateSoloPoolAddress,
+} from "./hashcade-pool-engine.mjs";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
 const files = {
@@ -113,6 +123,8 @@ const files = {
   "/qr.mjs": ["qr.mjs", "text/javascript; charset=utf-8"],
   "/hashcade.js": ["hashcade.js", "text/javascript; charset=utf-8"],
   "/hashcade-engine.mjs": ["hashcade-engine.mjs", "text/javascript; charset=utf-8"],
+  "/hashcade-pool-engine.mjs": ["hashcade-pool-engine.mjs", "text/javascript; charset=utf-8"],
+  "/hashcade-live-monitor.js": ["hashcade-live-monitor.js", "text/javascript; charset=utf-8"],
   "/command.js": ["command.js", "text/javascript; charset=utf-8"],
   "/site-menu.js": ["site-menu.js", "text/javascript; charset=utf-8"],
   "/site-menu.css": ["site-menu.css", "text/css; charset=utf-8"],
@@ -375,6 +387,19 @@ function getHashcadeNiceHashPartner(env = {}) {
   const ndax = safeAffiliate("NDAX_AFFILIATE_URL", "https://ndax.io/");
   const viabtc = safeAffiliate("VIABTC_AFFILIATE_URL", "https://www.viabtc.com/");
   const kraken = safeAffiliate("KRAKEN_AFFILIATE_URL", "https://www.kraken.com/");
+  const dcentral = safeAffiliate("DCENTRAL_AFFILIATE_URL", "https://d-central.tech/");
+  const solosatoshi = safeAffiliate("SOLO_SATOSHI_AFFILIATE_URL", "https://www.solosatoshi.com/");
+  const miningrigrentals = safeAffiliate("MINING_RIG_RENTALS_AFFILIATE_URL", "https://www.miningrigrentals.com/");
+  const braiins = safeAffiliate("BRAIINS_AFFILIATE_URL", "https://braiins.com/os-firmware");
+  const ledger = safeAffiliate("LEDGER_AFFILIATE_URL", "https://www.ledger.com/");
+  const trezor = safeAffiliate("TREZOR_AFFILIATE_URL", "https://trezor.io/");
+
+  const poolHost = sanitizeStratumHost(env.HASHCADE_POOL_HOST, "ca-solo.lg-digital.ca");
+  const rawPoolStatsUrl = String(env.HASHCADE_POOL_STATS_URL || "").trim();
+  const poolStatsConfigured = /^https:\/\//i.test(rawPoolStatsUrl) && !/placeholder/i.test(rawPoolStatsUrl);
+  const poolFeePct = Number.isFinite(Number(env.HASHCADE_POOL_FEE_PCT)) && Number(env.HASHCADE_POOL_FEE_PCT) >= 0 && Number(env.HASHCADE_POOL_FEE_PCT) <= 5
+    ? Number(env.HASHCADE_POOL_FEE_PCT)
+    : 1.0;
 
   return {
     partner: "NiceHash",
@@ -382,6 +407,15 @@ function getHashcadeNiceHashPartner(env = {}) {
     easyMiningUrl,
     referralCode,
     referralActive: Boolean(validUrl || referralCode),
+    hashcadePool: {
+      host: poolHost,
+      standardPort: 3333,
+      nicehashPort: 4444,
+      feePct: poolFeePct,
+      poolMode: "solo",
+      statsConfigured: poolStatsConfigured,
+      phase2Roadmap: "Canadian Pooled Mining (PPLNS -> FPPS + Stratum V2 + CAD Off-Ramp)",
+    },
     partners: {
       nicehash: {
         name: "NiceHash",
@@ -408,8 +442,44 @@ function getHashcadeNiceHashPartner(env = {}) {
         affiliateActive: kraken.affiliateActive,
         region: "Global · Spot Liquidity & CAD/USD",
       },
+      dcentral: {
+        name: "D-Central Technologies",
+        url: dcentral.url,
+        affiliateActive: dcentral.affiliateActive,
+        region: "Canada · Montreal Bitaxe & ASIC Hardware",
+      },
+      solosatoshi: {
+        name: "Solo Satoshi",
+        url: solosatoshi.url,
+        affiliateActive: solosatoshi.affiliateActive,
+        region: "Global · Open-Source Bitaxe Gamma",
+      },
+      miningrigrentals: {
+        name: "MiningRigRentals",
+        url: miningrigrentals.url,
+        affiliateActive: miningrigrentals.affiliateActive,
+        region: "Global · P2P Hashpower Rental Substitute",
+      },
+      braiins: {
+        name: "Braiins OS+",
+        url: braiins.url,
+        affiliateActive: braiins.affiliateActive,
+        region: "Global · ASIC Firmware & Stratum V2",
+      },
+      ledger: {
+        name: "Ledger",
+        url: ledger.url,
+        affiliateActive: ledger.affiliateActive,
+        region: "Global · Cold Storage BTC Payouts",
+      },
+      trezor: {
+        name: "Trezor",
+        url: trezor.url,
+        affiliateActive: trezor.affiliateActive,
+        region: "Global · Open-Source Cold Storage",
+      },
     },
-    disclosure: "Independent companion tool. Outbound links may carry NiceHash, NDAX, ViaBTC, or Kraken referral tags at no extra cost to you. Account signup, KYC, deposits, and real hashpower orders happen exclusively on those partner platforms.",
+    disclosure: "Independent companion tool. Outbound links may carry NiceHash, MiningRigRentals, D-Central Canada, Solo Satoshi, Braiins, Ledger, Trezor, NDAX, ViaBTC, or Kraken referral tags at no extra cost to you. Account signup, KYC, hardware purchases, and real hashpower orders happen exclusively on those partner platforms.",
   };
 }
 
@@ -841,6 +911,100 @@ export function createApp({
     if (path === "/api/hashcade/partner") {
       res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
       res.end(JSON.stringify(getHashcadeNiceHashPartner(env)));
+      return;
+    }
+    if (path === "/api/hashcade/solo-pool") {
+      try {
+        const pool = String(urlObj.searchParams.get("pool") || "ckpool_solo").toLowerCase();
+        const coin = String(urlObj.searchParams.get("coin") || "btc").toLowerCase();
+        const address = String(urlObj.searchParams.get("address") || "").trim();
+        const check = validateSoloPoolAddress(pool === "twominers_solo" ? coin : "btc", address);
+        if (!check.valid) {
+          res.writeHead(400, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+          res.end(JSON.stringify({ error: check.error }));
+          return;
+        }
+
+        const safeAddr = encodeURIComponent(check.address);
+        let upstreamUrl = "";
+        let parser = null;
+
+        if (pool === "ckpool_solo") {
+          upstreamUrl = `https://solo.ckpool.org/users/${safeAddr}`;
+          parser = (raw) => parseCkpoolStats(check.address, raw, "ckpool_solo");
+        } else if (pool === "ckpool_eu_solo") {
+          upstreamUrl = `https://eusolo.ckpool.org/users/${safeAddr}`;
+          parser = (raw) => parseCkpoolStats(check.address, raw, "ckpool_eu_solo");
+        } else if (pool === "public_pool") {
+          upstreamUrl = `https://web.public-pool.io:40557/api/client/${safeAddr}`;
+          parser = (raw) => parsePublicPoolStats(check.address, raw);
+        } else if (pool === "twominers_solo") {
+          const entry = TWOMINERS_SOLO_COIN_PORTS[coin];
+          if (!entry) {
+            res.writeHead(400, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+            res.end(JSON.stringify({ error: "Unsupported 2Miners SOLO coin." }));
+            return;
+          }
+          upstreamUrl = `https://${entry.host}/api/accounts/${safeAddr}`;
+          parser = (raw) => parseTwoMinersSoloStats(coin, check.address, raw);
+        } else if (pool === "hashcade_ca_solo") {
+          const configuredBase = String(env.HASHCADE_POOL_STATS_URL || "").trim().replace(/\/+$/, "");
+          if (!configuredBase || !/^https:\/\//i.test(configuredBase)) {
+            res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+            res.end(JSON.stringify({
+              configured: false,
+              poolId: "hashcade_ca_solo",
+              poolMode: "solo",
+              message: "Deploy the HASHCADE Canadian Solo Pool Docker Kit on your VPS and set HASHCADE_POOL_STATS_URL to stream live own-pool stats—or monitor CKPool Solo, Public Pool, or 2Miners SOLO live right now.",
+            }));
+            return;
+          }
+          // Strict SSRF guard: never allow private, loopback, or metadata hosts from cloud server
+          const parsedBase = new URL(configuredBase);
+          const h = parsedBase.hostname.toLowerCase();
+          if (
+            h === "localhost" ||
+            h.endsWith(".local") ||
+            h.endsWith(".internal") ||
+            h.startsWith("127.") ||
+            h.startsWith("169.254.") ||
+            isPrivateRfc1918Ipv4(h)
+          ) {
+            res.writeHead(400, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+            res.end(JSON.stringify({ error: "HASHCADE_POOL_STATS_URL must be a public HTTPS hostname." }));
+            return;
+          }
+          upstreamUrl = `${parsedBase.origin}${parsedBase.pathname.replace(/\/+$/, "")}/api/miners/${safeAddr}`;
+          parser = (raw) => parseHashcadeOwnPoolStats(check.address, raw);
+        } else {
+          res.writeHead(400, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+          res.end(JSON.stringify({ error: "Unsupported solo pool id." }));
+          return;
+        }
+
+        const upstream = await fetchNiceHash(upstreamUrl, {
+          method: "GET",
+          redirect: "error",
+          headers: { Accept: "application/json", "User-Agent": "LGDigital-HASHCADE/2.6" },
+          signal: AbortSignal.timeout(7000),
+        });
+        if (!upstream.ok) {
+          res.writeHead(upstream.status === 404 ? 404 : 502, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+          res.end(JSON.stringify({
+            error: upstream.status === 404
+              ? "No active shares found for that wallet address on this pool yet."
+              : `Solo pool API returned HTTP ${upstream.status}.`,
+          }));
+          return;
+        }
+        const raw = await upstream.json();
+        const normalized = parser(raw);
+        res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+        res.end(JSON.stringify({ configured: true, ...normalized }));
+      } catch (error) {
+        res.writeHead(502, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+        res.end(JSON.stringify({ error: "Could not reach live solo pool stats right now. Verify pool & wallet address." }));
+      }
       return;
     }
     if (path === "/api/live/status") {

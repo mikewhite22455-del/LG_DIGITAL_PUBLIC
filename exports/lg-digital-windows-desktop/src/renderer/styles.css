@@ -1418,11 +1418,128 @@ body {
   background: #020a0d;
 }
 
+/* 4-EXCHANGE USD & CAD AUTOPILOT CONTROLS */
+.private-owner-banner {
+  border-color: rgba(0, 255, 240, 0.7);
+  background: linear-gradient(135deg, rgba(0, 255, 240, 0.12), rgba(255, 212, 71, 0.1), rgba(7, 35, 46, 0.94));
+}
+
+.autopilot-config-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.config-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.config-span-2 {
+  grid-column: span 2;
+}
+
+.config-actions-cell {
+  justify-content: space-between;
+}
+
+.toggle-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.toggle-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: rgba(3, 20, 27, 0.72);
+  border: 1px solid rgba(30, 132, 153, 0.5);
+  font-family: "DM Mono", monospace;
+  font-size: 11px;
+  color: var(--ink-primary);
+  cursor: pointer;
+}
+
+.toggle-chip input {
+  accent-color: var(--primary);
+}
+
+.balances-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.balance-mini-card {
+  padding: 12px;
+  border-radius: 12px;
+  background: rgba(3, 20, 27, 0.72);
+  border: 1px solid rgba(30, 132, 153, 0.42);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.balance-mini-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 12.5px;
+}
+
+.vault-row-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.vault-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.activity-log {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  max-height: 290px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.activity-item {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 9px;
+  background: rgba(3, 20, 27, 0.65);
+  border: 1px solid rgba(30, 132, 153, 0.28);
+  font-family: "DM Mono", monospace;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+textarea.input {
+  min-height: 76px;
+  resize: vertical;
+}
+
 @media (max-width: 1120px) {
   .workspace { grid-template-columns: 1fr; }
   .nav-rail { flex-direction: row; overflow-x: auto; border-right: none; border-bottom: 1px solid rgba(30, 132, 153, 0.4); }
   .rail-footer-card, .nav-section-label { display: none; }
-  .kpi-grid, .equity-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kpi-grid, .equity-strip, .balances-grid, .autopilot-config-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .config-span-2 { grid-column: span 2; }
   .desk-top-grid, .miner-grid, .miner-banner, .gate-grid, .optin-grid, .tier-grid, .verify-grid, .hero-card-split {
     grid-template-columns: 1fr;
   }

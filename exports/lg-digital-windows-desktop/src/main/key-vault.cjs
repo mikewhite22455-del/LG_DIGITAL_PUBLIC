@@ -4,7 +4,7 @@ const crypto = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
 
-const SUPPORTED_EXCHANGES = Object.freeze(["kraken", "coinbase", "ndax"]);
+const SUPPORTED_EXCHANGES = Object.freeze(["kraken", "coinbase", "ndax", "gemini"]);
 const FORBIDDEN_SCOPE_RE = /\b(withdraw|withdrawal|withdrawals|transfer|transfers|send_funds|payout)\b/i;
 
 function maskSecret(value) {
@@ -31,8 +31,18 @@ function resolveConfinedPath(baseDir, relativeName) {
   return resolvedTarget;
 }
 
+function normalizeSecretInput(exchangeId, rawSecret) {
+  const trimmed = String(rawSecret || "").trim();
+  if (exchangeId === "coinbase" && (trimmed.includes("BEGIN EC PRIVATE KEY") || trimmed.includes("BEGIN PRIVATE KEY"))) {
+    return trimmed.replace(/\\n/g, "\n");
+  }
+  return trimmed;
+}
+
 /**
  * On-device encrypted exchange key vault (main process only).
+ * Supports Kraken Pro, Coinbase Advanced (CDP PEM JWT & legacy HMAC),
+ * NDAX Canada (numeric User ID + API Key/Secret), and Gemini ActiveTrader.
  * Uses Electron safeStorage (Windows DPAPI / macOS Keychain / Linux libsecret)
  * when available, with an authenticated AES-256-GCM envelope fallback for
  * automated headless verification environments.
@@ -129,7 +139,7 @@ class DeviceKeyVault {
   }) {
     const id = assertExchangeId(exchangeId);
     const cleanKey = String(apiKey || "").trim();
-    const cleanSecret = String(apiSecret || "").trim();
+    const cleanSecret = normalizeSecretInput(id, apiSecret);
     const cleanUserId = String(userId || "").trim();
     const cleanScope = String(keyPermissionsLabel || "").trim();
 
@@ -149,11 +159,21 @@ class DeviceKeyVault {
       throw new Error("Withdrawal or fund-transfer permissions are prohibited. Use trade-only spot keys.");
     }
 
+    const authType =
+      id === "coinbase" && (cleanSecret.includes("BEGIN EC PRIVATE KEY") || cleanSecret.includes("BEGIN PRIVATE KEY"))
+        ? "CDP-ES256-JWT"
+        : id === "kraken"
+        ? "HMAC-SHA512"
+        : id === "gemini"
+        ? "HMAC-SHA384"
+        : "HMAC-SHA256";
+
     const payload = JSON.stringify({
       exchangeId: id,
       apiKey: cleanKey,
       apiSecret: cleanSecret,
       userId: cleanUserId,
+      authType,
       withdrawalsOffConfirmed: true,
     });
 
@@ -163,6 +183,7 @@ class DeviceKeyVault {
       exchangeId: id,
       maskedKey: maskSecret(cleanKey),
       hasUserId: Boolean(cleanUserId),
+      authType,
       withdrawalsOffConfirmed: true,
       encryptionMode: this.getEncryptionMode(),
       updatedAt: nowIso,
@@ -206,6 +227,7 @@ class DeviceKeyVault {
         exchangeId: id,
         configured: false,
         maskedKey: "",
+        authType: "",
         withdrawalsOffConfirmed: false,
         encryptionMode: this.getEncryptionMode(),
         updatedAt: null,
@@ -215,6 +237,7 @@ class DeviceKeyVault {
       exchangeId: id,
       configured: true,
       maskedKey: record.maskedKey,
+      authType: record.authType || "",
       withdrawalsOffConfirmed: record.withdrawalsOffConfirmed === true,
       encryptionMode: record.encryptionMode,
       updatedAt: record.updatedAt,

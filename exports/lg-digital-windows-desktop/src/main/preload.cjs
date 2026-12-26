@@ -12,6 +12,17 @@ contextBridge.exposeInMainWorld("lgDesktop", Object.freeze({
   saveExchangeKey: (payload) => ipcRenderer.invoke("lg:saveExchangeKey", payload),
   deleteExchangeKey: (exchangeId) => ipcRenderer.invoke("lg:deleteExchangeKey", exchangeId),
   runExchangeVerification: () => ipcRenderer.invoke("lg:runExchangeVerification"),
+  testExchangeConnection: (exchangeId) => ipcRenderer.invoke("lg:testExchangeConnection", exchangeId),
+  fetchAllBalances: () => ipcRenderer.invoke("lg:fetchAllBalances"),
+  refreshMarketFeed: () => ipcRenderer.invoke("lg:refreshMarketFeed"),
+  fetchPairCandles: (pair, intervalMinutes) => ipcRenderer.invoke("lg:fetchPairCandles", { pair, intervalMinutes }),
+  updateAutopilotConfig: (configPatch) => ipcRenderer.invoke("lg:updateAutopilotConfig", configPatch),
+  startAutopilot: (mode) => ipcRenderer.invoke("lg:startAutopilot", { mode }),
+  stopAutopilot: (reason) => ipcRenderer.invoke("lg:stopAutopilot", { reason }),
+  runAutopilotCycleNow: () => ipcRenderer.invoke("lg:runAutopilotCycleNow"),
+  placeSpotOrder: (orderPayload) => ipcRenderer.invoke("lg:placeSpotOrder", orderPayload),
+  cancelLiveOrder: (payload) => ipcRenderer.invoke("lg:cancelLiveOrder", payload),
+  resetPaperDesk: () => ipcRenderer.invoke("lg:resetPaperDesk"),
   verifyStripeMembership: (authPayload) => ipcRenderer.invoke("lg:verifyStripeMembership", authPayload),
   startStripeCheckout: (payload) => ipcRenderer.invoke("lg:startStripeCheckout", payload),
   openStripePortal: (payload) => ipcRenderer.invoke("lg:openStripePortal", payload),
@@ -21,4 +32,14 @@ contextBridge.exposeInMainWorld("lgDesktop", Object.freeze({
   calculateMiningRig: (rigInput) => ipcRenderer.invoke("lg:calculateMiningRig", rigInput),
   openApprovedExternalUrl: (url) => ipcRenderer.invoke("lg:openApprovedExternalUrl", url),
   openHashcadeWindow: () => ipcRenderer.invoke("lg:openHashcadeWindow"),
+  hashcadeProbeRig: (ip) => ipcRenderer.invoke("lg:hashcadeProbeRig", { ip }),
+  hashcadeScanLan: (rangeInput) => ipcRenderer.invoke("lg:hashcadeScanLan", { rangeInput }),
+  hashcadeFetchSoloPool: (payload) => ipcRenderer.invoke("lg:hashcadeFetchSoloPool", payload),
+  hashcadeFetchNiceHashOrders: (payload) => ipcRenderer.invoke("lg:hashcadeFetchNiceHashOrders", payload),
+  onStateUpdated: (handler) => {
+    if (typeof handler !== "function") return () => {};
+    const listener = (_event, state) => handler(state);
+    ipcRenderer.on("lg:stateUpdated", listener);
+    return () => ipcRenderer.removeListener("lg:stateUpdated", listener);
+  },
 }));

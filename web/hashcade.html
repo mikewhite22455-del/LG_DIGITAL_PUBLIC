@@ -123,7 +123,17 @@
       </div>
     </section>
 
-    <nav class="hc-tabs-bar hc-tabs-6 hc-game-deck" role="tablist" aria-label="HASHCADE modes">
+    <nav class="hc-tabs-bar hc-tabs-7 hc-game-deck" role="tablist" aria-label="HASHCADE modes">
+      <button type="button" role="tab" id="hc-tab-livepool" class="hc-tab-btn hc-tab-card hc-tab-featured" data-hc-tab="livepool" aria-selected="false" aria-controls="hc-panel-livepool">
+        <span class="hc-tab-art-wrap">
+          <img src="/assets/hashcade/solo-radar.jpg" alt="HASHCADE Live Solo Pool and IP Rig Monitor" class="hc-tab-thumb" loading="eager">
+          <span class="hc-tab-badge hc-badge-gold">CA SOLO · IP</span>
+        </span>
+        <span class="hc-tab-meta">
+          <strong>Live Pool &amp; Rigs</strong>
+          <small>Own Pool · IP · NH</small>
+        </span>
+      </button>
       <button type="button" role="tab" id="hc-tab-slots" class="hc-tab-btn hc-tab-card active" data-hc-tab="slots" aria-selected="true" aria-controls="hc-panel-slots">
         <span class="hc-tab-art-wrap">
           <img src="/assets/hashcade/asic-reels.jpg" alt="ASIC Reels 3D cabinet artwork" class="hc-tab-thumb" loading="eager">
@@ -180,8 +190,8 @@
           <span class="hc-tab-badge">LIVE API</span>
         </span>
         <span class="hc-tab-meta">
-          <strong>Solo Tracker</strong>
-          <small>NiceHash &amp; NDAX</small>
+          <strong>Solo Odds</strong>
+          <small>NiceHash &amp; Calc</small>
         </span>
       </button>
     </nav>
@@ -940,6 +950,296 @@
         </div>
       </div>
     </section>
+
+    <!-- ════════════════════════════════════════════════════════════
+         TAB 7: LIVE CANADIAN SOLO POOL, IP RIG MONITOR & PARTNERS
+         ════════════════════════════════════════════════════════════ -->
+    <section id="hc-panel-livepool" class="hc-tab-panel" role="tabpanel" aria-labelledby="hc-tab-livepool" hidden>
+      <!-- Top CAD Economics, Hydro Rate, Auto-Poll & Streamer Overlay Controls -->
+      <div class="hc-side-card hc-live-hero-bar">
+        <div class="hc-live-hero-top">
+          <div>
+            <p class="hc-eyebrow">🍁 PHASE 1 LIVE: CANADIAN DUAL-PORT SOLO STRATUM (1.0% FEE) · PHASE 2 READY: BRAIINS-STYLE POOLED (PPLNS / FPPS + CAD)</p>
+            <h2 class="hc-card-title">HASHCADE Live Solo Pool &amp; Local IP Rig Command Deck</h2>
+          </div>
+          <div class="hc-live-jackpot-pill">
+            <small>LIVE SOLO BLOCK JACKPOT</small>
+            <strong id="hc-live-jackpot-fiat">3.125 BTC ≈ —</strong>
+          </div>
+        </div>
+
+        <div class="hc-live-toolbar">
+          <label class="hc-field hc-field-compact">
+            <span>Canadian Hydro / Power Preset</span>
+            <select id="hc-live-hydro-select">
+              <option value="qc">Quebec · Hydro-Québec ($0.07 CAD/kWh)</option>
+              <option value="mb">Manitoba Hydro ($0.095 CAD/kWh)</option>
+              <option value="bc">British Columbia · BC Hydro ($0.11 CAD/kWh)</option>
+              <option value="on">Ontario · Avg ($0.14 CAD/kWh)</option>
+              <option value="ab">Alberta · Retail ($0.16 CAD/kWh)</option>
+              <option value="us">US Average (~$0.12 USD/kWh)</option>
+            </select>
+          </label>
+          <label class="hc-field hc-field-compact">
+            <span>Live Auto-Refresh</span>
+            <select id="hc-live-poll-select">
+              <option value="10">Every 10 sec</option>
+              <option value="15" selected>Every 15 sec</option>
+              <option value="30">Every 30 sec</option>
+              <option value="0">Manual Only</option>
+            </select>
+          </label>
+          <label class="hc-live-check-pill">
+            <input type="checkbox" id="hc-live-alert-sfx" checked>
+            <span>🔔 Best-Share &amp; Overheat Alerts</span>
+          </label>
+          <button type="button" id="hc-obs-toggle-btn" class="hc-sec-btn">
+            🎥 OBS Streamer Overlay
+          </button>
+        </div>
+        <div class="hc-live-subbar">
+          <span id="hc-live-hydro-rate" class="hc-live-meta-chip">Quebec · $0.070 CAD/kWh</span>
+          <span id="hc-live-env-pill" class="hc-live-meta-chip">🌐 Browser Mode · Checking Desktop LAN Bridge…</span>
+        </div>
+      </div>
+
+      <!-- Row 1: Dual-Port Stratum Pool Deck + Animated Block-Shot Visualizer -->
+      <div class="hc-live-grid-2">
+        <!-- Left: Own HASHCADE Dual-Port Pool + Substitutes (CKPool / Public Pool / 2Miners SOLO) -->
+        <div class="hc-side-card">
+          <div class="hc-live-card-head">
+            <div>
+              <p class="hc-eyebrow">DUAL-PORT STRATUM · STANDARD RIGS (:3333) + NICEHASH PORT (:4444)</p>
+              <h3 class="hc-card-title">1. Connect Your Rigs or NiceHash Hashpower</h3>
+            </div>
+            <span id="hc-live-pool-fee-badge" class="hc-banner-chip">OWN POOL · 1.0% FEE</span>
+          </div>
+          <p id="hc-live-pool-desc" class="hc-live-desc"></p>
+
+          <div class="hc-live-form-grid">
+            <label class="hc-field">
+              <span>Solo Mining Pool</span>
+              <select id="hc-live-pool-select">
+                <option value="hashcade_ca_solo">🍁 HASHCADE Canada Solo Pool (1.0% Fee · Own Stratum)</option>
+                <option value="ckpool_solo">⚡ CKPool Solo BTC (North America · 2.0% Fee)</option>
+                <option value="ckpool_eu_solo">🌍 CKPool Solo BTC (Europe · 2.0% Fee)</option>
+                <option value="public_pool">⛏ Public Pool Open BTC Solo (0% Fee · Bitaxe)</option>
+                <option value="twominers_solo">💎 2Miners SOLO (Multi-Coin · Dual-Port 1.5%)</option>
+              </select>
+            </label>
+
+            <label id="hc-live-coin-wrap" class="hc-field" hidden>
+              <span>2Miners SOLO Coin</span>
+              <select id="hc-live-coin-select">
+                <option value="btc">BTC (SHA-256)</option>
+                <option value="ltc">LTC (Scrypt)</option>
+                <option value="zec">ZEC (Equihash)</option>
+                <option value="kas">KAS (kHeavyHash)</option>
+                <option value="rvn">RVN (KawPow)</option>
+                <option value="etc">ETC (Etchash)</option>
+                <option value="erg">ERG (Autolykos2)</option>
+                <option value="flux">FLUX (ZelHash)</option>
+                <option value="ckb">CKB (Eaglesong)</option>
+              </select>
+            </label>
+          </div>
+
+          <div id="hc-live-ownpool-wrap" class="hc-live-form-grid" style="margin-top:0.55rem">
+            <label class="hc-field">
+              <span>Your Canadian Stratum Host</span>
+              <input id="hc-live-custom-host" type="text" value="ca-solo.lg-digital.ca" autocomplete="off" spellcheck="false">
+            </label>
+            <label class="hc-field">
+              <span>Own Pool HTTPS Stats URL (Optional on Desktop)</span>
+              <input id="hc-live-custom-stats-url" type="url" placeholder="https://pool-api.lg-digital.ca" autocomplete="off" spellcheck="false">
+            </label>
+          </div>
+
+          <div class="hc-live-form-grid" style="margin-top:0.55rem">
+            <label class="hc-field">
+              <span>Self-Custody Payout Wallet Address (bc1...)</span>
+              <input id="hc-live-wallet-input" type="text" placeholder="bc1q... (public receiving address only)" autocomplete="off" spellcheck="false">
+            </label>
+            <label class="hc-field">
+              <span>Worker Name</span>
+              <input id="hc-live-worker-input" type="text" value="hashcade1" maxlength="24" autocomplete="off" spellcheck="false">
+            </label>
+          </div>
+
+          <div class="hc-cold-wallet-tip">
+            <span>🔐 Never point a 3.125 BTC solo block reward at a hot wallet:</span>
+            <a id="hc-wallet-ledger-cta" href="https://www.ledger.com/" target="_blank" rel="noopener noreferrer">Ledger Cold Storage ↗</a>
+            <span>·</span>
+            <a id="hc-wallet-trezor-cta" href="https://trezor.io/" target="_blank" rel="noopener noreferrer">Trezor BTC-Only ↗</a>
+          </div>
+
+          <!-- Dual-Port Stratum Cards (Just Like 2Miners SOLO!) -->
+          <div class="hc-stratum-pair">
+            <div class="hc-stratum-card">
+              <div class="hc-stratum-head">
+                <strong>⛏ Standard Solo Rig Port</strong>
+                <span class="hc-rig-proto-badge">PORT :3333</span>
+              </div>
+              <small id="hc-stratum-std-best">Home Bitaxe, NerdQAxe, Antminer, WhatsMiner, Braiins OS+</small>
+              <div class="hc-copy-row">
+                <code id="hc-stratum-std-url">stratum+tcp://ca-solo.lg-digital.ca:3333</code>
+                <button type="button" id="hc-copy-std-url" class="hc-rig-mini-btn">Copy</button>
+              </div>
+              <div class="hc-copy-row">
+                <code id="hc-stratum-std-user">bc1qYOUR_BTC_PAYOUT_ADDRESS.hashcade1</code>
+                <button type="button" id="hc-copy-std-user" class="hc-rig-mini-btn">Copy</button>
+              </div>
+              <div class="hc-stratum-meta">Password: <code id="hc-stratum-std-pass">x</code></div>
+            </div>
+
+            <div class="hc-stratum-card is-nicehash">
+              <div class="hc-stratum-head">
+                <strong>⚡ NiceHash &amp; MRR High-Diff Port</strong>
+                <span class="hc-rig-proto-badge gold">PORT :4444</span>
+              </div>
+              <small id="hc-stratum-nh-notes">Extranonce2 &gt;= 4 bytes · Start Diff 524,288 · SHA256ASICBOOST</small>
+              <div class="hc-copy-row">
+                <code id="hc-stratum-nh-url">stratum+tcp://ca-solo.lg-digital.ca:4444</code>
+                <button type="button" id="hc-copy-nh-url" class="hc-rig-mini-btn">Copy</button>
+              </div>
+              <div class="hc-copy-row">
+                <code id="hc-stratum-nh-user">bc1qYOUR_BTC_PAYOUT_ADDRESS.hashcade1</code>
+                <button type="button" id="hc-copy-nh-user" class="hc-rig-mini-btn">Copy</button>
+              </div>
+              <div class="hc-stratum-meta">Host/Port: <code id="hc-stratum-nh-host">ca-solo.lg-digital.ca · Port 4444</code></div>
+              <div class="hc-stratum-ctas">
+                <a id="hc-stratum-buy-nh" class="hc-nh-signup-btn" href="https://www.nicehash.com/my/marketplace/SHA256ASICBOOST" target="_blank" rel="noopener noreferrer">⚡ Buy Hash on NiceHash ↗</a>
+                <a id="hc-stratum-buy-mrr" class="hc-sec-btn" href="https://www.miningrigrentals.com/" target="_blank" rel="noopener noreferrer">Rent on MRR ↗</a>
+              </div>
+            </div>
+          </div>
+
+          <div class="hc-live-action-row">
+            <button type="button" id="hc-live-pool-check-btn" class="hc-spin-btn" style="min-height:46px;font-size:0.86rem">
+              📡 Sync Live Solo Pool Stats
+            </button>
+            <span id="hc-lp-mode-pill" class="hc-live-meta-chip">PHASE 1: SOLO</span>
+          </div>
+          <div id="hc-lp-status" class="hc-alert-banner" hidden></div>
+
+          <div class="hc-kpi-grid" style="grid-template-columns:repeat(4,minmax(0,1fr));margin-top:0.75rem">
+            <div class="hc-kpi-tile"><small>Pool Hashrate</small><strong id="hc-lp-hashrate">—</strong></div>
+            <div class="hc-kpi-tile"><small>Workers Online</small><strong id="hc-lp-workers">—</strong></div>
+            <div class="hc-kpi-tile"><small>Best Share Diff</small><strong id="hc-lp-bestdiff">—</strong></div>
+            <div class="hc-kpi-tile"><small>Accepted Shares</small><strong id="hc-lp-shares">—</strong></div>
+          </div>
+          <div id="hc-lp-workers-list" class="hc-worker-pills" style="margin-top:0.6rem"></div>
+        </div>
+
+        <!-- Right: Animated Block-Shot Visualizer + Optional Desktop NiceHash Order Tracker -->
+        <div class="hc-side-stack">
+          <div class="hc-side-card">
+            <p class="hc-eyebrow">ARCADE LIVE BLOCK-SHOT TELEMETRY · CLOSEST SHARE TO NETWORK TARGET</p>
+            <div class="hc-live-card-head">
+              <h3 class="hc-card-title">Block-Shot Meter</h3>
+              <strong id="hc-bs-total-hr" class="hc-live-hr-display">0 GH/s</strong>
+            </div>
+
+            <canvas id="hc-live-wave-canvas" class="hc-live-wave-canvas" width="520" height="170" role="img" aria-label="Live solo mining hashrate waveform"></canvas>
+
+            <div class="hc-bs-stats-row">
+              <span>Best Share: <strong id="hc-bs-best">0</strong></span>
+              <span>Network Target: <strong id="hc-bs-net">110.00 T</strong></span>
+            </div>
+            <div class="hc-progress-track" style="height:14px;margin-top:0.45rem">
+              <div id="hc-bs-fill" class="hc-progress-fill" style="width:0%"></div>
+            </div>
+            <p id="hc-bs-gap" class="hc-live-muted-note" style="margin-top:0.45rem">Waiting for first live share from pool or local rig</p>
+          </div>
+
+          <div class="hc-side-card">
+            <p class="hc-eyebrow">OPTIONAL DESKTOP NICEHASH ORDER MONITOR · READ-ONLY</p>
+            <h3 class="hc-card-title">Track Active NiceHash Rented Hashpower Orders</h3>
+            <p class="hc-live-desc">
+              Optional on Windows Desktop: connect a <strong>read-only</strong> NiceHash Hashpower key to track live rented TH/s, BTC/CAD spent, and pool alive status in session memory (never stored on cloud servers).
+            </p>
+            <form id="hc-nh-orders-form" class="hc-live-nh-form">
+              <input id="hc-nh-org-id" type="text" placeholder="NiceHash Org ID" autocomplete="off">
+              <input id="hc-nh-api-key" type="text" placeholder="Read-Only API Key" autocomplete="off">
+              <input id="hc-nh-api-secret" type="password" placeholder="Read-Only API Secret" autocomplete="off">
+              <button type="submit" class="hc-sec-btn" style="min-height:44px">⚡ Sync Orders</button>
+            </form>
+            <div id="hc-nh-orders-status" class="hc-alert-banner" hidden></div>
+            <div id="hc-nh-orders-list" class="hc-nh-orders-list"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Row 2: Connect Your Own Solo Mining Rigs by IP (Auto-Discovery & Live Rig Cards) -->
+      <section class="hc-side-card hc-wallet-card" aria-label="Local IP solo mining rig monitor">
+        <div class="hc-live-card-head">
+          <div>
+            <p class="hc-eyebrow">LOCAL LAN RIG MONITOR · BITAXE / AXEOS (:80) + ANTMINER / WHATSMINER / BRAIINS (:4028)</p>
+            <h2 class="hc-card-title">2. Connect Your Own Solo Mining Rigs by IP</h2>
+          </div>
+          <span id="hc-rig-count-pill" class="hc-live-meta-chip">0 connected · FREE TIER: 0/1 RIG</span>
+        </div>
+
+        <div id="hc-pro-banner" class="hc-pro-banner">
+          <div>
+            <strong>Free Tier: 1 Local Rig IP + 1 Solo Pool Wallet</strong>
+            <span>Upgrade to <strong>Founder Pass / Pro (CAD)</strong> for unlimited LAN rigs, full /24 subnet auto-scan, overheat &amp; offline alerts, and OBS Streamer Overlay.</span>
+          </div>
+          <a href="/memberships" class="hc-nh-signup-btn" style="text-decoration:none">🍁 Unlock Founder Pass ↗</a>
+        </div>
+
+        <div class="hc-live-rig-forms">
+          <form id="hc-rig-single-form" class="hc-rig-inline-form">
+            <label class="hc-field">
+              <span>Single Rig Local IP (RFC1918 Private LAN)</span>
+              <input id="hc-rig-ip-input" type="text" placeholder="192.168.1.42" autocomplete="off" spellcheck="false">
+            </label>
+            <button type="submit" id="hc-rig-connect-btn" class="hc-spin-btn" style="min-height:46px;font-size:0.84rem;padding:0.6rem 1.15rem">
+              ➕ Connect Rig IP
+            </button>
+          </form>
+
+          <form id="hc-rig-subnet-form" class="hc-rig-inline-form">
+            <label class="hc-field">
+              <span>Auto-Discover LAN Subnet (Max /24 · Desktop Native)</span>
+              <input id="hc-rig-subnet-input" type="text" value="192.168.1.0/24" placeholder="192.168.1.0/24 or 192.168.1.10-192.168.1.80" autocomplete="off" spellcheck="false">
+            </label>
+            <button type="submit" id="hc-rig-scan-btn" class="hc-sec-btn" style="min-height:46px;padding:0.6rem 1.15rem">
+              🔍 Auto-Scan LAN
+            </button>
+          </form>
+        </div>
+
+        <div id="hc-rig-status" class="hc-alert-banner" hidden></div>
+        <div id="hc-live-rigs-grid" class="hc-live-rigs-grid" aria-live="polite"></div>
+      </section>
+
+      <!-- Row 3: 6-Partner Solo Mining Affiliate & Hardware Ecosystem -->
+      <section class="hc-side-card hc-wallet-card" aria-label="Solo mining hardware, hashpower and cold wallet partners">
+        <div class="hc-live-card-head">
+          <div>
+            <p class="hc-eyebrow">VERIFIED SOLO-MINING PARTNERS · CANADIAN BITAXE, HASHPOWER, FIRMWARE &amp; COLD STORAGE</p>
+            <h2 class="hc-card-title">3. Recommended Solo Mining Gear, Hashpower &amp; Cold Wallets</h2>
+          </div>
+          <span class="hc-live-meta-chip">Affiliate Disclosure Active</span>
+        </div>
+        <div id="hc-live-partners-grid" class="hc-live-partners-grid"></div>
+      </section>
+    </section>
+
+    <!-- OBS / TikTok Live Streamer Overlay HUD -->
+    <aside id="hc-obs-overlay" class="hc-obs-overlay" hidden aria-label="OBS Streamer Overlay HUD">
+      <div class="hc-obs-head">
+        <span>⛏ HASHCADE LIVE SOLO HUNT</span>
+        <button type="button" id="hc-obs-close-btn" class="hc-rig-mini-btn" aria-label="Close Streamer Overlay">✕</button>
+      </div>
+      <div class="hc-obs-metrics">
+        <div><small>LIVE HASHRATE</small><strong id="hc-obs-hashrate">0 GH/s</strong></div>
+        <div><small>BEST SHARE / TARGET</small><strong id="hc-obs-bestdiff">0 / 110T</strong></div>
+        <div><small>RIGS ONLINE</small><strong id="hc-obs-rigs">0 rigs online</strong></div>
+        <div><small>BLOCK JACKPOT</small><strong id="hc-obs-jackpot">—</strong></div>
+      </div>
+    </aside>
   </main>
 
   <!-- Paytable, Odds & Compliance Modal -->

@@ -4,13 +4,16 @@ const {
   createKrakenAdapter,
   createCoinbaseAdapter,
   createNdaxAdapter,
+  createGeminiAdapter,
 } = require("./exchange-adapters.cjs");
 
 /**
  * Deterministic zero-real-funds simulated exchange broker.
- * Validates signed request headers, tracks orders by idempotent clientOrderId,
- * simulates partial -> full fills, cancellations, and mid-flight network drops
- * so Kraken Pro, Coinbase Advanced, and NDAX can be certified without real funds.
+ * Validates signed request headers (including Coinbase CDP Bearer JWT or HMAC,
+ * Kraken HMAC-SHA512, NDAX HMAC-SHA256, Gemini HMAC-SHA384), tracks orders by
+ * idempotent clientOrderId, simulates USD & CAD orders, partial -> full fills,
+ * cancellations, and mid-flight network drops so all 4 exchanges are certified
+ * without risking real funds.
  */
 function createZeroFundsExchangeSimulator(exchangeId) {
   const ordersById = new Map();
@@ -19,6 +22,9 @@ function createZeroFundsExchangeSimulator(exchangeId) {
   let dropNextPlaceResponse = false;
 
   function parseBody(req) {
+    if (exchangeId === "gemini" && req.headers["X-GEMINI-PAYLOAD"]) {
+      return JSON.parse(Buffer.from(req.headers["X-GEMINI-PAYLOAD"], "base64").toString("utf8"));
+    }
     if (!req.body) return {};
     if (req.headers["Content-Type"] === "application/x-www-form-urlencoded") {
       return Object.fromEntries(new URLSearchParams(req.body).entries());
@@ -30,12 +36,18 @@ function createZeroFundsExchangeSimulator(exchangeId) {
     if (exchangeId === "kraken") {
       if (!req.headers["API-Key"] || !req.headers["API-Sign"]) throw new Error("Missing Kraken signature headers.");
     } else if (exchangeId === "coinbase") {
-      if (!req.headers["CB-ACCESS-KEY"] || !req.headers["CB-ACCESS-SIGN"] || !req.headers["CB-ACCESS-TIMESTAMP"]) {
-        throw new Error("Missing Coinbase signature headers.");
+      const hasJwt = typeof req.headers.Authorization === "string" && req.headers.Authorization.startsWith("Bearer ");
+      const hasHmac = Boolean(req.headers["CB-ACCESS-KEY"] && req.headers["CB-ACCESS-SIGN"] && req.headers["CB-ACCESS-TIMESTAMP"]);
+      if (!hasJwt && !hasHmac) {
+        throw new Error("Missing Coinbase CDP JWT or HMAC signature headers.");
       }
     } else if (exchangeId === "ndax") {
       if (!req.headers["X-NDAX-API-KEY"] || !req.headers["X-NDAX-USER-ID"] || !req.headers["X-NDAX-SIGNATURE"]) {
         throw new Error("Missing NDAX signature headers.");
+      }
+    } else if (exchangeId === "gemini") {
+      if (!req.headers["X-GEMINI-APIKEY"] || !req.headers["X-GEMINI-PAYLOAD"] || !req.headers["X-GEMINI-SIGNATURE"]) {
+        throw new Error("Missing Gemini HMAC-SHA384 signature headers.");
       }
     }
   }
@@ -47,6 +59,7 @@ function createZeroFundsExchangeSimulator(exchangeId) {
   function extractQuantity(body) {
     if (body.volume) return Number(body.volume);
     if (body.Quantity) return Number(body.Quantity);
+    if (body.amount) return Number(body.amount);
     if (body.order_configuration?.limit_limit_gtc?.base_size) return Number(body.order_configuration.limit_limit_gtc.base_size);
     if (body.order_configuration?.market_market_ioc?.base_size) return Number(body.order_configuration.market_market_ioc.base_size);
     return 0;
@@ -59,25 +72,57 @@ function createZeroFundsExchangeSimulator(exchangeId) {
     return 132500;
   }
 
+  function isBalanceFetch(url) {
+    return (
+      url.endsWith("/BalanceEx") ||
+      url.endsWith("/Balance") ||
+      url.includes("/brokerage/accounts") ||
+      url.endsWith("/GetAccountPositions") ||
+      url.endsWith("/v1/balances")
+    );
+  }
+
   function isOrderCreate(url) {
-    return url.endsWith("/AddOrder") || url.endsWith("/brokerage/orders") || url.endsWith("/SendOrder");
+    return (
+      url.endsWith("/AddOrder") ||
+      url.endsWith("/brokerage/orders") ||
+      url.endsWith("/SendOrder") ||
+      url.endsWith("/v1/order/new")
+    );
   }
 
   function isOrderCancel(url) {
-    return url.endsWith("/CancelOrder") || url.endsWith("/batch_cancel");
+    return url.endsWith("/CancelOrder") || url.endsWith("/batch_cancel") || url.endsWith("/v1/order/cancel");
   }
 
   function isOrderQuery(url) {
-    return url.endsWith("/QueryOrders") || url.includes("/orders/historical/") || url.endsWith("/GetOrderStatus");
+    return (
+      url.endsWith("/QueryOrders") ||
+      url.includes("/orders/historical/") ||
+      url.endsWith("/GetOrderStatus") ||
+      url.endsWith("/v1/order/status")
+    );
   }
 
   function isOpenOrders(url) {
-    return url.endsWith("/OpenOrders") || url.includes("order_status=OPEN") || url.endsWith("/GetOpenOrders");
+    return (
+      url.endsWith("/OpenOrders") ||
+      url.includes("order_status=OPEN") ||
+      url.endsWith("/GetOpenOrders") ||
+      url.endsWith("/v1/orders")
+    );
   }
 
   async function transport(req) {
     assertSignedHeaders(req);
     const body = parseBody(req);
+
+    if (isBalanceFetch(req.url)) {
+      return {
+        ok: true,
+        assets: { USD: 500, CAD: 700, BTC: 0.01 },
+      };
+    }
 
     if (isOrderCreate(req.url)) {
       const clientOrderId = extractClientTag(body);
@@ -93,6 +138,7 @@ function createZeroFundsExchangeSimulator(exchangeId) {
         orderId: id,
         clientOrderId,
         exchangeId,
+        symbolSent: body.pair || body.product_id || body.symbol || String(body.InstrumentId || ""),
         status: "OPEN",
         quantity: qty,
         filledQty: 0,
@@ -115,7 +161,7 @@ function createZeroFundsExchangeSimulator(exchangeId) {
     }
 
     if (isOrderCancel(req.url)) {
-      const targetId = body.txid || (Array.isArray(body.order_ids) ? body.order_ids[0] : body.OrderId);
+      const targetId = body.txid || body.order_id || (Array.isArray(body.order_ids) ? body.order_ids[0] : body.OrderId);
       const order = ordersById.get(targetId);
       if (!order) return { ok: false, error: "ORDER_NOT_FOUND" };
       if (order.status === "FILLED") return { ok: false, error: "ALREADY_FILLED", order: { ...order } };
@@ -131,7 +177,7 @@ function createZeroFundsExchangeSimulator(exchangeId) {
 
     if (isOrderQuery(req.url)) {
       const urlLookup = req.url.includes("/orders/historical/") ? decodeURIComponent(req.url.split("/orders/historical/")[1]) : "";
-      const targetId = body.txid || body.OrderId || urlLookup;
+      const targetId = body.txid || body.order_id || body.OrderId || urlLookup;
       const clientTag = extractClientTag(body) || urlLookup;
       const order = ordersById.get(targetId) || (orderIdByClientTag.has(clientTag) ? ordersById.get(orderIdByClientTag.get(clientTag)) : null);
       if (!order) return { ok: false, error: "ORDER_NOT_FOUND" };
@@ -168,6 +214,7 @@ const SYNTHETIC_TEST_CREDS = Object.freeze({
   kraken: { apiKey: "TEST_KRAKEN_KEY_0001", apiSecret: Buffer.from("TEST_KRAKEN_SECRET_BYTES_32CHARS").toString("base64") },
   coinbase: { apiKey: "TEST_COINBASE_KEY_0001", apiSecret: "TEST_COINBASE_SECRET_HEX_0001" },
   ndax: { userId: "900123", apiKey: "TEST_NDAX_KEY_0001", apiSecret: "TEST_NDAX_SECRET_HEX_0001" },
+  gemini: { apiKey: "TEST_GEMINI_KEY_0001", apiSecret: "TEST_GEMINI_SECRET_HEX_0001" },
 });
 
 async function verifySingleExchange(exchangeId) {
@@ -177,7 +224,9 @@ async function verifySingleExchange(exchangeId) {
       ? createKrakenAdapter({ transport: sim.transport })
       : exchangeId === "coinbase"
       ? createCoinbaseAdapter({ transport: sim.transport })
-      : createNdaxAdapter({ transport: sim.transport });
+      : exchangeId === "ndax"
+      ? createNdaxAdapter({ transport: sim.transport })
+      : createGeminiAdapter({ transport: sim.transport });
   const creds = SYNTHETIC_TEST_CREDS[exchangeId];
 
   const checks = {
@@ -199,27 +248,51 @@ async function verifySingleExchange(exchangeId) {
     };
   }
 
-  // Gate 1: Order placement (signed payload, zero real funds)
-  const order1Res = await adapter.placeOrder(
+  // Gate 1: Signed USD + CAD order placement & USD/CAD balance check (zero real funds)
+  const bal = await adapter.fetchBalances(creds);
+  const orderCadRes = await adapter.placeOrder(
     {
-      pair: exchangeId === "coinbase" ? "BTC/USD" : "BTC/CAD",
+      pair: "BTC/CAD",
       side: "BUY",
       type: "LIMIT",
       quantity: 0.01,
       price: 132000,
-      clientOrderId: `lg_${exchangeId}_ord_0001`,
+      clientOrderId: `lg_${exchangeId}_cad_0001`,
     },
     creds
   );
-  if (order1Res.ok && order1Res.order?.status === "OPEN" && order1Res.order?.orderId) {
-    checks.order = { passed: true, detail: `Signed limit order accepted (${order1Res.order.orderId}).` };
+  const orderUsdRes = await adapter.placeOrder(
+    {
+      pair: "BTC/USD",
+      side: "BUY",
+      type: "LIMIT",
+      quantity: 0.01,
+      price: 95000,
+      clientOrderId: `lg_${exchangeId}_usd_0001`,
+    },
+    creds
+  );
+  if (
+    bal.ok &&
+    bal.usdAvailable > 0 &&
+    bal.cadAvailable > 0 &&
+    orderCadRes.ok &&
+    orderCadRes.order?.status === "OPEN" &&
+    orderUsdRes.ok &&
+    orderUsdRes.order?.status === "OPEN" &&
+    orderCadRes.order.symbolSent !== orderUsdRes.order.symbolSent
+  ) {
+    checks.order = {
+      passed: true,
+      detail: `Signed CAD (${orderCadRes.order.symbolSent}) & USD (${orderUsdRes.order.symbolSent}) orders + balances accepted.`,
+    };
   }
 
   // Gate 2: Fill reconciliation (partial fill -> full fill + fee & avg price math)
-  const partial = sim.simulateFill(order1Res.order.orderId, 0.004, 131900);
-  const full = sim.simulateFill(order1Res.order.orderId, 0.006, 132100);
+  const partial = sim.simulateFill(orderCadRes.order.orderId, 0.004, 131900);
+  const full = sim.simulateFill(orderCadRes.order.orderId, 0.006, 132100);
   const queried = await adapter.queryOrder(
-    { orderId: order1Res.order.orderId, clientOrderId: order1Res.order.clientOrderId },
+    { orderId: orderCadRes.order.orderId, clientOrderId: orderCadRes.order.clientOrderId },
     creds
   );
   const expectedAvg = Number(((0.004 * 131900 + 0.006 * 132100) / 0.01).toFixed(2));
@@ -233,15 +306,16 @@ async function verifySingleExchange(exchangeId) {
   ) {
     checks.fill = { passed: true, detail: `Partial→Full fill reconciled at avg ${expectedAvg} (fee ${queried.order.feePaid}).` };
   }
+  await adapter.cancelOrder({ orderId: orderUsdRes.order.orderId }, creds);
 
   // Gate 3: Cancellation (open cancel + idempotent second cancel)
   const order2Res = await adapter.placeOrder(
     {
-      pair: exchangeId === "coinbase" ? "ETH/USD" : "ETH/CAD",
+      pair: "ETH/USD",
       side: "SELL",
       type: "LIMIT",
       quantity: 0.25,
-      price: 5400,
+      price: 3600,
       clientOrderId: `lg_${exchangeId}_cnl_0002`,
     },
     creds
@@ -265,7 +339,7 @@ async function verifySingleExchange(exchangeId) {
   try {
     await adapter.placeOrder(
       {
-        pair: exchangeId === "coinbase" ? "SOL/USD" : "SOL/CAD",
+        pair: "SOL/CAD",
         side: "BUY",
         type: "LIMIT",
         quantity: 2,
@@ -280,10 +354,9 @@ async function verifySingleExchange(exchangeId) {
 
   const openAfterDrop = await adapter.fetchOpenOrders(creds);
   const recovered = openAfterDrop.openOrders.find((o) => o.clientOrderId === recoveryTag);
-  // Idempotent replay with same clientOrderId must NOT create a duplicate order
   const replay = await adapter.placeOrder(
     {
-      pair: exchangeId === "coinbase" ? "SOL/USD" : "SOL/CAD",
+      pair: "SOL/CAD",
       side: "BUY",
       type: "LIMIT",
       quantity: 2,
@@ -311,6 +384,7 @@ async function verifySingleExchange(exchangeId) {
   return {
     exchangeId,
     displayName: adapter.displayName,
+    quotes: adapter.quotes,
     passed,
     checks,
   };
@@ -318,7 +392,7 @@ async function verifySingleExchange(exchangeId) {
 
 async function runAllExchangeVerifications() {
   const results = [];
-  for (const id of ["kraken", "coinbase", "ndax"]) {
+  for (const id of ["kraken", "coinbase", "ndax", "gemini"]) {
     results.push(await verifySingleExchange(id));
   }
   return {
@@ -330,6 +404,7 @@ async function runAllExchangeVerifications() {
 }
 
 module.exports = {
+  createZeroFundsExchangeSimulator,
   verifySingleExchange,
   runAllExchangeVerifications,
 };
