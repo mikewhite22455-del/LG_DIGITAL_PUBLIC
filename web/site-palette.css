@@ -1,0 +1,52 @@
+/* Adaptive Miner palette — subdued, texture-free public site background.
+ * Keep the approved live ticker, content, link destinations and interaction states intact. */
+body, body.legal-page, body#home, body.mining-store, body.app-info-page {
+  background-color: #020A0D;
+  background-image: radial-gradient(ellipse at 50% 0, #071E26 0, transparent 54%), linear-gradient(160deg, #041016 0%, #01090E 45%, #020A0D 100%);
+  background-position: center top;
+  background-size: cover;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}
+.circuit-bg { display: none; }
+
+html { background-color: #020A0D; }
+
+/* Second row: Adaptive Miner's dark header, consistent frame and restrained rule. */
+.topbar, #home .home-desktop-topbar, #home .mobile-head,
+.mining-store .site-header, .site-menu-standalone {
+  background: #01090E;
+  border-bottom: 2px solid rgba(66,217,213,.55);
+  box-shadow: 0 2px 12px rgba(0,0,0,.28);
+}
+#home .home-desktop-topbar { padding-bottom: 0; }
+#home .home-desktop-topbar::after { display: none; }
+#home .home-desktop-links { font-size: 13px; }
+.site-menu-standalone { width: 100%; margin: 0; min-height: 72px; padding: 12px 24px; align-items: center; }
+#home .home-desktop-actions .menu-toggle, #home .mobile-menu,
+.topbar .site-menu-button, .site-menu-standalone .site-menu-button,
+.mining-store .site-header .site-menu-button {
+  background: #01090E;
+  border-color: rgba(66,217,213,.55);
+  color: #F4DD9A;
+  box-shadow: none;
+}
+@media (max-width: 800px) {
+  #home .mobile-head { margin-inline: calc(-1 * clamp(12px,4.6vw,64px)); margin-top: -16px; }
+}
+@media (max-width: 600px) {
+  body, body.legal-page, body#home, body.mining-store, body.app-info-page { background-attachment: scroll; background-size: 100% 100%; }
+  #home .mobile-head { margin-inline: -10px; margin-top: -8px; }
+  .site-menu-standalone { min-height: 64px; padding-inline: 12px; }
+}
+
+/* Provider wordmarks occupy 80% of their plate; preserve aspect ratios and captions. */
+#home .mining-provider-strip a { padding: 0; }
+#home .mining-provider-strip img { width: 80%; height: 80%; max-width: 80%; max-height: 80%; object-fit: contain; }
+.hlp-logo-plate, .eco-logo-plate { padding: 0; }
+.hlp-logo-plate img, .eco-logo-plate .eco-logo-image:not(.mark):not(.wide-mark) {
+  width: 80%; height: 80%; max-width: 80%; max-height: 80%; object-fit: contain;
+}
+.eco-logo-plate.with-caption { gap: 5px; padding-inline: 5px; }
+.eco-logo-plate .eco-logo-image.mark { width: 40%; max-width: 48px; height: 80%; max-height: 80%; object-fit: contain; }
+.eco-logo-plate .eco-logo-image.wide-mark { width: 80%; height: 80%; max-height: 80%; max-width: 80%; object-fit: contain; }

@@ -16,6 +16,8 @@
   <link rel="canonical" href="https://lg-digital.ca/hashcade">
   <link rel="icon" type="image/png" href="/assets/android/lg_digital_emblem.png">
   <link rel="stylesheet" href="/styles.css?v=20261213a">
+  <link rel="stylesheet" href="/site-ticker.css?v=a5a707fb944c5c0d">
+  <script defer src="/site-ticker.js?v=20261225-arcade-isolated-1"></script>
   
   
   
@@ -91,25 +93,16 @@ html, body {
 }
 
 body {
-  background-image:
-    linear-gradient(180deg, rgba(1, 8, 12, 0.26), rgba(1, 8, 12, 0.48)),
-    url("/assets/lg-turquoise-circuit-background-v1.webp");
-  background-position: center top;
-  background-size: cover;
-  background-attachment: fixed;
+  background-color:#020A0D;
+  background-image:linear-gradient(160deg,#071E26 0%,#01090E 45%,#020A0D 100%);
+  background-position:center top;
+  background-size:cover;
+  background-repeat:no-repeat;
+  background-attachment:fixed;
 }
+@media(max-width:600px){body{background-image:linear-gradient(160deg,#071E26 0%,#01090E 45%,#020A0D 100%);background-size:cover;background-repeat:no-repeat;background-attachment:scroll}}
+.hc-site-page .topbar{background:#01090e;border-bottom:1px solid rgba(66,217,213,.55);box-shadow:none;backdrop-filter:none}
 
-@media (max-width: 600px) {
-  body {
-    background-image:
-      linear-gradient(180deg, rgba(1, 8, 12, 0.26), rgba(1, 8, 12, 0.48)),
-      url("/assets/lg-turquoise-circuit-background-mobile-v1.webp");
-    background-size: 100% 100%, 100% auto;
-    background-repeat: no-repeat, repeat-y;
-    background-position: center top;
-    background-attachment: scroll;
-  }
-}
 
 .hc-shell {
   max-width: 1200px;
@@ -132,9 +125,9 @@ body {
   position: relative;
   top: auto;
   z-index: 10;
-  background: rgba(2, 10, 13, 0.84);
-  border-bottom: 1px solid rgba(66, 217, 213, 0.35);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+  background: #01090e;
+  border-bottom: 1px solid rgba(66, 217, 213, 0.55);
+  box-shadow: none;
 }
 
 .hc-header-inner {
@@ -2335,8 +2328,46 @@ body {
 .hc-u-jackpot{margin:8px 0;border:2px solid #ffd76c;background:linear-gradient(120deg,#4b3007,#141d1f);box-shadow:0 0 20px #fbd15f44;border-radius:12px;padding:9px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;color:#fff}.hc-u-jackpot[hidden]{display:none!important}.hc-u-jackpot strong{display:block;color:#ffd876;font-size:18px;letter-spacing:.08em}.hc-u-jackpot span,.hc-u-jackpot small{display:block;font-size:12px;line-height:1.3}.hc-u-dismiss{color:#ffd76c;background:#241c0f;border:1px solid #ffd76c;border-radius:6px;padding:6px 8px;cursor:pointer;font-size:12px}.hc-pool-block-hit .hc-u-jackpot,.hc-pool-block-hit .hc-tab-card.active,.hc-pool-block-hit .hc-tab-panel:not([hidden]){animation:hc-pool-celebration 1.3s ease-out 3}@keyframes hc-pool-celebration{0%,100%{box-shadow:0 0 3px #edc56a55}40%{box-shadow:0 0 24px #ffd45b99,inset 0 0 18px #edc56a33}}@media(prefers-reduced-motion:reduce){.hc-pool-block-hit .hc-u-jackpot,.hc-pool-block-hit .hc-tab-card.active,.hc-pool-block-hit .hc-tab-panel:not([hidden]){animation:none}}
 
 .hc-provider-mark.hc-provider-light{background:#f9faf9}.hc-provider-small{display:inline-flex!important;flex-direction:row!important;align-items:center;justify-content:center;gap:6px;max-width:170px!important;white-space:normal}.hc-provider-small .hc-provider-logo{width:30px!important;height:30px!important;max-width:30px!important;object-fit:contain}.hc-provider-small small{font-size:10px;color:#e8f7f6;line-height:1.1;font-weight:700}.hc-u-select-wrap{display:block;position:relative;min-width:0}.hc-u-select-wrap select{width:100%}.hc-u-select-wrap.has-mark select{padding-left:34px}.hc-u-select-mark{position:absolute;left:8px;top:50%;transform:translateY(-50%);width:18px;height:18px;object-fit:contain;pointer-events:none;z-index:1}.hc-u-select-mark[hidden]{display:none!important}.hc-provider-mark.hc-provider-light img{background:transparent}
+
+/* Provider directory ribbon: matching, uncropped official marks and clearly labeled cards.
+   The isolated arcade links only to the on-site read-only directory, never external checkout. */
+.hc-live-ribbon-inner>.hc-ribbon-partners{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;width:100%;min-width:0}
+.hc-ribbon-partners>.hc-ribbon-label{grid-column:1/-1}
+.hc-ribbon-partners>.hc-provider-mark{display:grid;grid-template-rows:88px minmax(14px,auto);place-items:center;gap:2px;width:100%;max-width:none;min-height:106px;padding:3px 7px;box-sizing:border-box;background:#08141b;border:1px solid rgba(237,197,106,.65);border-radius:10px;color:#e8f7f6;line-height:1.2;text-align:center;text-decoration:none;min-width:0}
+.hc-ribbon-partners .hc-ribbon-logo-plate{display:flex;align-items:center;justify-content:center;width:100%;height:88px;min-width:0;box-sizing:border-box;border-radius:5px;padding:0 2px;background:#08141b}
+.hc-ribbon-partners .hc-ribbon-logo-plate.is-light{background:#f9faf9}
+.hc-ribbon-partners>.hc-provider-mark .hc-ribbon-logo-plate>.hc-provider-logo{display:block;width:100%;height:100%;max-width:none;max-height:100%;object-fit:contain;object-position:center;aspect-ratio:auto}
+.hc-ribbon-partners .hc-provider-name{font-size:11px;font-weight:800;color:#e8f7f6;overflow-wrap:anywhere;max-width:100%}
+.hc-ribbon-partners>a.hc-provider-mark:hover,.hc-ribbon-partners>a.hc-provider-mark:focus-visible{border-color:#edc56a;outline:2px solid #75e5d9;outline-offset:2px;background:#112831}
+.hc-ribbon-partners>.hc-provider-planned{border-style:dashed}
+@media(max-width:1050px){.hc-live-ribbon-inner>.hc-ribbon-partners{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:600px){.hc-live-ribbon-inner>.hc-ribbon-partners{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.hc-ribbon-partners>.hc-provider-mark{padding:3px 8px}}
+
+
+/* Step one collects optional read-only mining details; step two reuses the same
+   session HUD. No external navigation, account persistence or game-credit coupling. */
+body[data-hc-step="setup"] .hc-hud-strip,body[data-hc-step="setup"] .hc-live-ribbon,body[data-hc-step="setup"] .hc-rank-strip,body[data-hc-step="setup"] .hc-tabs-bar,body[data-hc-step="setup"] .hc-tab-panel{display:none!important}
+body[data-hc-step="setup"] .hc-universal{position:relative;top:auto;max-width:1030px;margin:16px auto 22px;padding:22px 24px}
+body[data-hc-step="setup"] .hc-universal summary{cursor:default;pointer-events:none}
+body[data-hc-step="setup"] .hc-u-stat-grid,body[data-hc-step="setup"] [data-edit-setup]{display:none!important}
+.hc-wizard-heading{margin:4px 0 14px}.hc-wizard-heading h1{font-size:clamp(1.5rem,3vw,2.25rem);color:#edc56a;line-height:1.2;margin:2px 0 6px}
+.hc-wizard-heading p,.hc-wizard-note{font-size:.9rem;color:#c4d4da;line-height:1.5}
+.hc-wizard-step{color:#75e5d9;font-size:.76rem;font-weight:800;letter-spacing:.14em}
+.hc-wizard-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:14px}
+.hc-wizard-actions button,[data-edit-setup]{color:#07131a;background:#edc56a;border:1px solid #edc56a;border-radius:8px;padding:9px 14px;font-size:13px;font-weight:800;cursor:pointer}
+.hc-wizard-actions button.secondary,[data-edit-setup]{color:#75e5d9;background:#08141b;border-color:#528f8d}
+.hc-wizard-actions button:disabled{opacity:.5;cursor:not-allowed}
+body[data-hc-step="arcade"] .hc-wizard-heading,body[data-hc-step="arcade"] .hc-wizard-actions{display:none!important}
+body[data-hc-step="setup"] .hc-wizard-setup-hint{margin:3px 0;color:#75e5d9;font-size:.76rem}
+body[data-hc-step="arcade"] .hc-wizard-setup-hint{display:none}
+@media(max-width:600px){body[data-hc-step="setup"] .hc-universal{padding:14px 12px}.hc-wizard-actions button{width:100%}}
+
+
+/* Icon-only marks receive substantially more usable height; transparent-safe scaling never crops the actual marks. */
+.hc-ribbon-partners img[alt="Public Pool"],.hc-ribbon-partners img[alt="Kryptex"]{transform:scale(1.13)}
+
 </style></head>
-<body class="legal-page hc-site-page">
+<body class="legal-page hc-site-page" data-hc-step="setup" data-lg-ticker-isolated>
   <header class="topbar">
     <div class="container topbar-inner">
       <a href="/" class="brand" aria-label="LG Digital home">
@@ -2352,7 +2383,7 @@ body {
         
         <a href="/store/">Miner Store</a>
         <a href="/hashcade" class="active-nav">HASHCADE</a>
-        <a href="/solo-monitor.html">LIVE POOL &amp; RIGS</a>
+        <a href="#mining-setup" data-top-setup>LIVE POOL &amp; RIGS</a>
       </nav>
       <div class="nav-actions">
         
@@ -2405,10 +2436,13 @@ body {
       </div>
       <div class="hc-ribbon-partners">
         <span class="hc-ribbon-label">PROVIDER REFERENCES (not endorsements):</span>
-        <span class="hc-provider-mark hc-provider-nicehash"><img src="/assets/mining-partners/nicehash.svg" alt="NiceHash" class="hc-provider-logo" width="180" height="30" decoding="async"></span>
-        <span class="hc-provider-mark hc-provider-light"><img src="/assets/mining-partners/2miners.svg" alt="2Miners" class="hc-provider-logo" decoding="async"></span>
-        <span class="hc-provider-mark hc-provider-small"><img src="/assets/mining-partners/ckpool.svg" alt="CKPool" class="hc-provider-logo" decoding="async"><small>CKPool</small></span>
-        <span class="hc-provider-mark hc-provider-small"><img src="/assets/mining-partners/publicpool.png" alt="Public Pool" class="hc-provider-logo" decoding="async"><small>Public Pool</small></span><span class="hc-provider-mark hc-provider-small"><img src="/assets/mining-partners/mrr.png" alt="MiningRigRentals" class="hc-provider-logo" decoding="async"><small>MiningRigRentals</small></span><span class="hc-provider-mark hc-provider-small"><img src="/assets/mining-partners/kryptex.png" alt="Kryptex" class="hc-provider-logo" decoding="async"><small>Kryptex</small></span><span class="hc-provider-mark hc-provider-small"><img src="/assets/android/lg_digital_emblem.png" alt="LG Pool" class="hc-provider-logo" decoding="async"><small>LG Pool · planned</small></span>
+        <a href="/solo-monitor.html#provider-nicehash" aria-label="NiceHash — read-only provider directory" class="hc-provider-mark"><span class="hc-ribbon-logo-plate"><img src="/assets/mining-partners/nicehash.svg" alt="NiceHash" class="hc-provider-logo" decoding="async"></span><strong class="hc-provider-name">NiceHash</strong></a>
+        <a href="/solo-monitor.html#provider-2miners" aria-label="2Miners — read-only provider directory" class="hc-provider-mark"><span class="hc-ribbon-logo-plate is-light"><img src="/assets/mining-partners/2miners.svg" alt="2Miners" class="hc-provider-logo" decoding="async"></span><strong class="hc-provider-name">2Miners</strong></a>
+        <a href="/solo-monitor.html#provider-ckpool" aria-label="CKPool — read-only provider directory" class="hc-provider-mark"><span class="hc-ribbon-logo-plate"><img src="/assets/mining-partners/ckpool.svg" alt="CKPool" class="hc-provider-logo" decoding="async"></span><strong class="hc-provider-name">CKPool</strong></a>
+        <a href="/solo-monitor.html#provider-publicpool" aria-label="Public Pool — read-only provider directory" class="hc-provider-mark"><span class="hc-ribbon-logo-plate"><img src="/assets/mining-partners/publicpool.png" alt="Public Pool" class="hc-provider-logo" decoding="async"></span><strong class="hc-provider-name">Public Pool</strong></a>
+        <a href="/solo-monitor.html#provider-mrr" aria-label="MiningRigRentals — read-only provider directory" class="hc-provider-mark"><span class="hc-ribbon-logo-plate is-light"><img src="/assets/mining-partners/mrr.png" alt="MiningRigRentals" class="hc-provider-logo" decoding="async"></span><strong class="hc-provider-name">MiningRigRentals</strong></a>
+        <a href="/solo-monitor.html#provider-kryptex" aria-label="Kryptex — read-only provider directory" class="hc-provider-mark"><span class="hc-ribbon-logo-plate"><img src="/assets/mining-partners/kryptex.png" alt="Kryptex" class="hc-provider-logo" decoding="async"></span><strong class="hc-provider-name">Kryptex</strong></a>
+        <span class="hc-provider-mark hc-provider-planned"><span class="hc-ribbon-logo-plate"><img src="/assets/android/lg_digital_emblem.png" alt="LG Pool" class="hc-provider-logo" decoding="async"></span><strong class="hc-provider-name">LG Pool · planned</strong></span>
       </div>
     </div>
   </div>
@@ -2436,20 +2470,21 @@ body {
       </div>
     </section>
 
-    <section class="hc-universal" data-hc-universal aria-label="Read-only solo monitoring">
-<div class="hc-u-title"><strong>LIVE SOLO MONITOR</strong><span data-selected>No pool selected</span><small>Read-only · separate from virtual credits</small></div>
+    <section id="mining-setup" class="hc-universal" data-hc-universal aria-label="Read-only solo monitoring">
+<div class="hc-wizard-heading"><span class="hc-wizard-step">01 / 02 · MINING SETUP</span><h1>Connect your solo mining setup</h1><p>Choose your owned rig or externally rented hashpower, then algorithm, coin and solo pool. Where supported, enter your public payout address to monitor your own hashrate and pool-reported blocks. Continue to the virtual arcade to watch available stats while playing.</p><p>Read-only monitoring. No mining orders, deposits, paid game credits, wallet keys or firmware changes.</p></div>
+<div class="hc-u-title"><strong>LIVE SOLO MONITOR</strong><span data-selected>No pool selected</span><small>Read-only · separate from virtual credits</small><button type="button" data-edit-setup>Edit mining setup</button></div>
 <div class="hc-u-stat-grid">
 <div><small>Pool hashrate</small><strong data-pool-rate>—</strong></div><div><small>Network difficulty</small><strong data-network-diff>—</strong></div>
 <div><small>Your hashrate</small><strong data-rig-rate>—</strong></div><div><small>Workers online</small><strong data-workers>—</strong></div>
 <div><small>Blocks found</small><strong data-blocks>—</strong></div><div><small>Pool accumulated</small><strong data-earned>—</strong></div></div>
 <div data-block-alert class="hc-u-jackpot" role="alert" hidden><div><strong>★ REAL BLOCK HIT! ★</strong><span data-block-message></span><small>Mining celebration only · virtual game credits and cash value unchanged.</small></div><button type="button" class="hc-u-dismiss" aria-label="Dismiss real block notification">Dismiss</button></div>
 <p class="hc-u-status" data-network-state role="status">Choose a mining setup.</p><p class="hc-u-status" data-account-state role="status">No account connected.</p>
-<details><summary>START HERE · OWN RIGS OR RENTED HASHPOWER</summary>
+<details open><summary>START HERE · OWN RIGS OR RENTED HASHPOWER</summary>
 <div class="hc-u-setup" data-setup-fields></div>
 <label class="hc-u-model">Optional model or custom label <input autocomplete="off" maxlength="80" placeholder="ASIC / GPU / CPU model (local only)"></label>
 <div class="hc-u-connect"><input data-address autocomplete="off" spellcheck="false" aria-label="Public payout address" placeholder="Choose a supported account adapter" disabled><button data-connect type="button" disabled>Connect read-only</button><button data-disconnect type="button">Disconnect</button></div>
 <p class="hc-u-note">Choose a machine or externally rented hashpower, algorithm, coin and solo pool. Use the official provider setup guide to point your rigs or NiceHash rental to the selected pool. LG Pool Stratum and tracked NiceHash referral are coming soon, not active. Verified network feeds connect for supported combinations; other options are setup only. No wallet seeds, private keys, purchases, automatic rig settings, or local network scans. Solo mining can earn nothing for long periods. Games use virtual credits only.</p>
-<a href="/solo-monitor.html" class="hc-u-guide">Pool setup guide ↗</a></details></section>
+<a href="/solo-monitor.html#solo-providers" class="hc-u-guide" target="_self">Official provider directory ↗</a><p class="hc-wizard-setup-hint" role="status" data-wizard-state>Choose your mining setup to continue.</p></details><div class="hc-wizard-actions"><button type="button" data-next-stage disabled>Continue to virtual arcade →</button><button type="button" data-demo-stage class="secondary">Open free demo without monitoring</button></div><noscript><p>JavaScript is required for the setup and virtual arcade.</p></noscript></section>
     <nav class="hc-tabs-bar hc-tabs-6 hc-game-deck" role="tablist" aria-label="HASHCADE modes">
       <button type="button" role="tab" id="hc-tab-slots" class="hc-tab-btn hc-tab-card active" data-hc-tab="slots" aria-selected="true" aria-controls="hc-panel-slots">
         <span class="hc-tab-art-wrap">
@@ -6359,12 +6394,22 @@ function chosen(){const ready=Boolean(source.value&&(["rented","nicehash","mrr"]
 async function read(host,path,signal){const r=await fetch("https://"+host+path,{method:"GET",credentials:"omit",cache:"no-store",redirect:"error",referrerPolicy:"no-referrer",headers:{Accept:"application/json"},signal:AbortSignal.any([signal,AbortSignal.timeout(10000)])});if(!r.ok)throw Error("Pool API unavailable");const t=await r.text();if(t.length>2000000)throw Error("Oversized response");return JSON.parse(t)}
 function clearData(){for(const s of ["[data-pool-rate]","[data-network-diff]","[data-rig-rate]","[data-workers]","[data-blocks]","[data-earned]"])put(s,"—")}
 function clearAccount(){celebratedBlocks=0;$("[data-block-alert]").hidden=true;document.documentElement.classList.remove("hc-pool-block-hit");for(const s of ["[data-rig-rate]","[data-workers]","[data-blocks]","[data-earned]"])put(s,"—");connection=null;seen=null;lastBlocks=null;accAbort?.abort();accBusy=false;put("[data-account-state]","No account connected.")}
-function update(){generation++;netAbort?.abort();netBusy=false;clearAccount();clearData();$("[data-address]").value="";const s=chosen(),complete=Boolean(source.value&&(["rented","nicehash","mrr"].includes(source.value)||hardware.value)&&algo.value&&coin.value&&pool.value);const display=complete?s.provider?.[1]+" · "+s.coin+" · "+(["rented","nicehash","mrr"].includes(source.value)?"External hashpower":"Own/custom rigs"):"No pool selected";put("[data-selected]",display);put("[data-network-state]",s.net?"Connecting to public network…":complete?(pool.value==="lgpool"?"LG Pool · Coming soon. Stratum server not active.":"Setup only · live network adapter not verified for this combination."):"Choose mining source, hardware (if owned), algorithm, coin and pool.");$("[data-address]").disabled=!s.account;$("[data-connect]").disabled=!s.account;$("[data-address]").placeholder=s.account?(s.coin==="ZEC"?"Public transparent ZEC address (t1… or t3…)":"Public EVM payout address (0x…)"):"Select a supported account adapter";put("[data-account-state]",s.account?(s.coin==="ZEC"?"Read-only ZEC account and payout ledger available.":"Read-only rig stats available; payout ledger not yet integrated."):complete?"Account adapter pending for this selection.":"Choose a setup to check availability.");const help=$("[data-provider-link]");if(help){help.hidden=!s.provider?.[2];if(s.provider?.[2]){help.href=s.net?"https://solo-"+s.net[0]+".2miners.com/help":s.provider[2];}else help.removeAttribute("href")}if(s.net)pollNetwork();}
+function update(){generation++;netAbort?.abort();netBusy=false;clearAccount();clearData();$("[data-address]").value="";const s=chosen(),complete=Boolean(source.value&&(["rented","nicehash","mrr"].includes(source.value)||hardware.value)&&algo.value&&coin.value&&pool.value);const display=complete?s.provider?.[1]+" · "+s.coin+" · "+(["rented","nicehash","mrr"].includes(source.value)?"External hashpower":"Own/custom rigs"):"No pool selected";put("[data-selected]",display);put("[data-network-state]",s.net?"Connecting to public network…":complete?(pool.value==="lgpool"?"LG Pool · Coming soon. Stratum server not active.":"Setup only · live network adapter not verified for this combination."):"Choose mining source, hardware (if owned), algorithm, coin and pool.");$("[data-address]").disabled=!s.account;$("[data-connect]").disabled=!s.account;$("[data-address]").placeholder=s.account?(s.coin==="ZEC"?"Public transparent ZEC address (t1… or t3…)":"Public EVM payout address (0x…)"):"Select a supported account adapter";put("[data-account-state]",s.account?(s.coin==="ZEC"?"Read-only ZEC account and payout ledger available.":"Read-only rig stats available; payout ledger not yet integrated."):complete?"Account adapter pending for this selection.":"Choose a setup to check availability.");const help=$("[data-provider-link]");if(help){help.hidden=!s.provider?.[2];if(s.provider?.[2]){help.href=s.net?"https://solo-"+s.net[0]+".2miners.com/help":s.provider[2];}else help.removeAttribute("href")}syncStage();if(s.net)pollNetwork();}
 async function pollNetwork(){const s=chosen();if(!s.net||netBusy||document.hidden)return;const id=generation;netBusy=true;netAbort=new AbortController();try{const result=await read("solo-"+s.net[0]+".2miners.com","/api/stats",netAbort.signal);if(id!==generation)return;if(!result?.stats||!Array.isArray(result.nodes)||!result.nodes.length||number(result.hashrate)===null)throw Error("Invalid stats");put("[data-pool-rate]",rate(result.hashrate,s.coin));put("[data-network-diff]",fmt(result.nodes[0].difficulty));put("[data-network-state]","LIVE · "+s.provider[1]+" "+s.coin+" · "+new Date().toLocaleTimeString());}catch{if(id===generation)put("[data-network-state]","Network feed unavailable; any shown values may be stale.")}finally{if(id===generation)netBusy=false}}
 async function pollAccount(){const s=chosen();if(!s.account||!connection||accBusy||document.hidden)return;const id=generation,addr=connection;accBusy=true;accAbort=new AbortController();try{const raw=await read("solo-"+s.net[0]+".2miners.com","/api/accounts/"+encodeURIComponent(addr),accAbort.signal);if(!raw?.stats||typeof raw.stats!=="object")throw Error("Invalid pool account");const ledger=s.coin==="ZEC"?projectPayout(raw):null;if(id!==generation||addr!==connection)return;put("[data-rig-rate]",rate(raw.currentHashrate,s.coin));put("[data-workers]",fmt(raw.workersOnline));const count=number(raw.stats?.blocksFound);put("[data-blocks]",fmt(count));const newBlocks=count!==null&&lastBlocks!==null&&count>lastBlocks?count-lastBlocks:0;lastBlocks=count;put("[data-earned]",ledger?zec(ledger.accumulated):"—");put("[data-account-state]","LIVE · "+s.coin+" pool account · "+new Date().toLocaleTimeString());if(newBlocks>0){celebratedBlocks+=newBlocks;put("[data-account-state]","Pool reported "+newBlocks+" additional block(s) · "+new Date().toLocaleTimeString());put("[data-block-message]","Pool reported "+newBlocks+" new block(s) on "+s.coin+" · "+celebratedBlocks+" detected this session. Final confirmation and payout may follow.");$("[data-block-alert]").hidden=false;document.documentElement.classList.remove("hc-pool-block-hit");void root.offsetWidth;document.documentElement.classList.add("hc-pool-block-hit");}if(ledger){const alerts=recordAlerts(ledger,seen);seen=alerts.ids;if(alerts.newPayments.length)put("[data-account-state]","New pool-reported payment · "+zec(alerts.newPayments.reduce((n,p)=>n+p.amount,0)));}}catch{if(id===generation&&addr===connection)put("[data-account-state]","Pool account unavailable. Confirm the address, coin and SOLO pool.");}finally{if(id===generation&&addr===connection)accBusy=false}}
 for(const s of [source,hardware,algo,coin,pool])s.addEventListener("change",update);
 $("[data-address]").addEventListener("input",()=>{if(connection)clearAccount()});
-$("[data-connect]").addEventListener("click",async()=>{const s=chosen();if(!s.account)return;const addr=$("[data-address]").value.trim(),id=generation;clearAccount();try{const valid=s.coin==="ZEC"?await validZecAddress(addr):/^0x[0-9a-fA-F]{40}$/.test(addr);if(!valid){if(id===generation)put("[data-account-state]","Enter a valid public "+s.coin+" receiving address. Never paste a private key.");return}if(id!==generation||addr!==$("[data-address]").value.trim())return;connection=addr;put("[data-account-state]","Connecting read-only…");pollAccount()}catch{if(id===generation)put("[data-account-state]","Address validation unavailable in this browser.");}});
+async function connectAccount(){const s=chosen();if(!s.account)return false;const addr=$("[data-address]").value.trim(),id=generation;if(connection===addr&&addr)return true;clearAccount();try{const valid=s.coin==="ZEC"?await validZecAddress(addr):/^0x[0-9a-fA-F]{40}$/.test(addr);if(!valid){if(id===generation)put("[data-account-state]","Enter a valid public "+s.coin+" receiving address. Never paste a private key.");return false}if(id!==generation||addr!==$("[data-address]").value.trim())return false;connection=addr;put("[data-account-state]","Connecting read-only…");pollAccount();return true}catch{if(id===generation)put("[data-account-state]","Address validation unavailable in this browser.");return false;}}
+$("[data-connect]").addEventListener("click",connectAccount);
+const completeSetup=()=>Boolean(source.value&&(["rented","nicehash","mrr"].includes(source.value)||hardware.value)&&algo.value&&coin.value&&pool.value);
+function syncStage(){const s=chosen(),ready=completeSetup();$("[data-next-stage]").disabled=!ready;put("[data-wizard-state]",!ready?"Choose the source, hardware (if owned), algorithm, coin and pool.":s.account?"A supported read-only account adapter is available. Enter your public address for personal rig stats, or leave it empty for network data.":s.net?"This combination has public network data only; personal rig monitoring is not integrated.":"This combination is setup-only; no verified live monitoring adapter.")}
+function openArcade(){document.body.dataset.hcStep="arcade";$("details").open=false;document.getElementById("mining-setup").scrollIntoView({block:"start"});$("[data-edit-setup]").focus();}
+$("[data-next-stage]").addEventListener("click",async()=>{if(!completeSetup())return;const s=chosen();$("[data-next-stage]").disabled=true;try{if(s.account&&$("[data-address]").value.trim()&&!(await connectAccount()))return;openArcade();}finally{syncStage()}});
+$("[data-demo-stage]").addEventListener("click",()=>{for(const sel of [source,hardware,algo,coin,pool]){sel.value="";sel.dispatchEvent(new Event("change"))}$("[data-address]").value="";$(".hc-u-model input").value="";openArcade()});
+function editSetup(){const panel=$("details");panel.open=true;document.getElementById("mining-setup").scrollIntoView({block:"start"});source.focus();}
+$("[data-edit-setup]").addEventListener("click",editSetup);
+document.querySelector("[data-top-setup]").addEventListener("click",e=>{e.preventDefault();editSetup();});
+window.addEventListener("keydown",e=>{const tag=(e.target?.tagName||"").toUpperCase();if(document.body.dataset.hcStep==="setup"&&e.code==="Space"&&!["INPUT","SELECT","TEXTAREA","BUTTON","A"].includes(tag))e.stopImmediatePropagation();},true);
 $("[data-disconnect]").addEventListener("click",()=>{clearAccount();$("[data-address]").value="";});
 $(".hc-u-dismiss").addEventListener("click",()=>{$("[data-block-alert]").hidden=true;document.documentElement.classList.remove("hc-pool-block-hit")});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){pollNetwork();pollAccount()}});

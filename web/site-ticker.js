@@ -1,13 +1,16 @@
 (() => {
   'use strict';
   if (document.querySelector('[data-lg-shared-ticker]')) return;
+  // Hashcade retains an opaque sandbox and frame-src 'none'. Its explicit mode
+  // shares the same rendering but reads only the fixed public quote endpoint.
+  const isolated=document.body.hasAttribute('data-lg-ticker-isolated');
   const bar = document.querySelector('.ticker-bar') || document.createElement('section');
   if (!bar.isConnected) document.body.prepend(bar);
   bar.classList.add('ticker-bar','lg-shared-market-ticker');
   bar.dataset.lgSharedTicker='1'; bar.removeAttribute('data-live');
   const inner = document.createElement('div'); inner.className='ticker-inner lg-shared-ticker-inner';
-  const source = document.createElement('a'); source.className='ticker-pill lg-ticker-source';
-  source.href='https://www.coingecko.com/en/widgets'; source.target='_blank'; source.rel='noopener noreferrer';
+  const source = document.createElement(isolated?'span':'a'); source.className='ticker-pill lg-ticker-source';
+  if(!isolated){source.href='https://www.coingecko.com/en/widgets'; source.target='_blank'; source.rel='noopener noreferrer';}
   const dot=document.createElement('span'); dot.className='lg-ticker-dot'; dot.setAttribute('aria-hidden','true');
   const label=document.createElement('span'); label.className='lg-ticker-currency'; source.append(dot,label);
   const frame=document.createElement('iframe'); frame.title='CoinGecko coin prices and 24-hour price changes';
@@ -21,7 +24,7 @@
   viewport.append(track,visibleNote,ageBadge);
   const pause=document.createElement('button'); pause.type='button'; pause.className='lg-ticker-pause';
   const status=document.createElement('span'); status.className='lg-ticker-status'; status.setAttribute('role','status');
-  inner.append(source,viewport,pause,status,frame); bar.replaceChildren(inner);
+  inner.append(source,viewport,pause,status);if(!isolated)inner.append(frame);bar.replaceChildren(inner);
 
   const validCurrency=v=>v==='cad'||v==='usd';
   // Ticker currency is a display preference, not a catalog price or mining calculation.
@@ -30,12 +33,13 @@
   function currencyFromPage(){
     const query=new URLSearchParams(location.search).get('displayCurrency')?.toLowerCase();
     if(validCurrency(query))return query;
-    try{const saved=sessionStorage.getItem(preferenceKey);if(validCurrency(saved))return saved;}catch{}
+    if(!isolated){try{const saved=sessionStorage.getItem(preferenceKey);if(validCurrency(saved))return saved;}catch{}}
     return 'usd';
   }
   let currency=currencyFromPage(),paused=matchMedia('(prefers-reduced-motion:reduce)').matches,reported=false,tries=0,watchdog;
   const names=new Set(['BTC','ETH','SOL','KAS','LTC','DOGE','ADA','XRP']);
   const cacheKey=c=>'lg-public-market-ticker-v2:'+c;
+  const isolatedCache=new Map();
   // Only sanitized public snapshot fields enter a namespaced session cache. No auth, wallet, or trading data crosses the frame.
   function sanitizeSnapshot(s){
     if(!s||!Number.isFinite(s.at)||Date.now()-s.at< -120000||Date.now()-s.at>=1800000||!Array.isArray(s.coins)||s.coins.length<1||s.coins.length>8)return null;
@@ -48,8 +52,8 @@
     }
     return {at:s.at,coins};
   }
-  function getCache(c){try{return sanitizeSnapshot(JSON.parse(sessionStorage.getItem(cacheKey(c))||'null'));}catch{return null;}}
-  function saveCache(c,s){const safe=sanitizeSnapshot(s);if(!safe)return;try{sessionStorage.setItem(cacheKey(c),JSON.stringify(safe));}catch{}}
+  function getCache(c){if(isolated)return sanitizeSnapshot(isolatedCache.get(c));try{return sanitizeSnapshot(JSON.parse(sessionStorage.getItem(cacheKey(c))||'null'));}catch{return null;}}
+  function saveCache(c,s){const safe=sanitizeSnapshot(s);if(!safe)return;if(isolated){isolatedCache.set(c,safe);return;}try{sessionStorage.setItem(cacheKey(c),JSON.stringify(safe));}catch{}}
   const icons={BTC:'coin_btc.png',ETH:'coin_eth.png',SOL:'coin_sol.png',KAS:'coin_kas.svg',LTC:'coin_ltc.png',DOGE:'coin_doge.png',ADA:'coin_ada.png',XRP:'coin_xrp.png'};
   const num=(v,d)=>v.toLocaleString('en-CA',{minimumFractionDigits:d,maximumFractionDigits:d});
   function note(message){track.replaceChildren();track.dataset.signature='';visibleNote.textContent=message;visibleNote.hidden=false;ageBadge.hidden=true;}
@@ -71,18 +75,60 @@
       track.style.animation='none';void track.offsetWidth;track.style.removeProperty('animation');track.style.setProperty('--duration',Math.max(28,track.scrollWidth/2/43)+'s');
     }visibleNote.hidden=true;ageBadge.hidden=!stale;
   }
-  function post(){frame.contentWindow?.postMessage({type:'lg-shared-ticker-settings',currency,paused,snapshot:getCache(currency)},'*');}
+  function post(){if(isolated)return;frame.contentWindow?.postMessage({type:'lg-shared-ticker-settings',currency,paused,snapshot:getCache(currency)},'*');}
   function updateLabel(){label.textContent=currency.toUpperCase()+' · 24H'; source.setAttribute('aria-label','CoinGecko '+currency.toUpperCase()+' 24-hour market snapshots');bar.setAttribute('aria-label','CoinGecko public spot prices in '+currency.toUpperCase()+', 24-hour price changes');}
   function motion(){bar.dataset.paused=String(paused);pause.textContent='';pause.setAttribute('aria-pressed',String(paused));pause.setAttribute('aria-label',paused?'Resume ticker movement':'Pause ticker movement');post();}
-  function choose(v){v=String(v).toLowerCase();if(!validCurrency(v))return;try{sessionStorage.setItem(preferenceKey,v);}catch{}if(v===currency)return;currency=v;updateLabel();source.dataset.status='loading';status.textContent='Loading '+currency.toUpperCase()+' CoinGecko market snapshots';note(status.textContent);post();}
+  function choose(v){v=String(v).toLowerCase();if(!validCurrency(v))return;if(!isolated){try{sessionStorage.setItem(preferenceKey,v);}catch{}}if(v===currency)return;currency=v;updateLabel();source.dataset.status='loading';status.textContent='Loading '+currency.toUpperCase()+' CoinGecko market snapshots';note(status.textContent);if(isolated)refreshIsolated();else post();}
   function loadFrame(){reported=false;source.dataset.status='loading';status.textContent='Connecting CoinGecko market snapshots';note(status.textContent);frame.src='/site-ticker-widget?currency='+currency+'&paused='+paused+'&v=20261224-dark-1&attempt='+tries;clearTimeout(watchdog);watchdog=setTimeout(()=>{if(reported)return;if(tries++<1){loadFrame();return;}source.dataset.status='error';status.textContent='Ticker could not connect; reload to retry';note(status.textContent);},22000);}
-  frame.addEventListener('load',post);
+
+  // Same eight CoinGecko spot markets as the hidden widget, but no frame,
+  // external script, storage, account data or arbitrary URL in isolated arcade.
+  const directIds=[['bitcoin','BTC'],['ethereum','ETH'],['solana','SOL'],['kaspa','KAS'],['litecoin','LTC'],['dogecoin','DOGE'],['cardano','ADA'],['ripple','XRP']];
+  let directTimer,directAbort,directSequence=0;
+  function renderIsolated(snapshot,stale){
+    const safe=sanitizeSnapshot(snapshot);if(!safe)return false;
+    render(safe,stale);source.dataset.status=stale?'stale':'ready';
+    status.textContent=safe.coins.length+'/8 CoinGecko market snapshots'+(stale?' (stale)':' loaded');
+    return true;
+  }
+  async function refreshIsolated(){
+    clearTimeout(directTimer);
+    if(document.hidden){directTimer=setTimeout(refreshIsolated,60000);return;}
+    directAbort?.abort();directAbort=new AbortController();const controller=directAbort,request=++directSequence,current=currency;
+    const timeout=setTimeout(()=>controller.abort(),12000);let delay=300000;
+    try{
+      const params=new URLSearchParams({vs_currency:current,ids:directIds.map(c=>c[0]).join(','),per_page:'8',sparkline:'false',price_change_percentage:'24h'});
+      const response=await fetch('https://api.coingecko.com/api/v3/coins/markets?'+params,{method:'GET',credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:controller.signal});
+      if(!response.ok)throw Error('feed');const text=await response.text();if(text.length>200000)throw Error('oversized feed');const rows=JSON.parse(text);
+      if(request!==directSequence||current!==currency)return;if(!Array.isArray(rows)||rows.length>16)throw Error('data');
+      const coins=directIds.flatMap(([id,symbol])=>{
+        const r=rows.find(item=>item?.id===id&&typeof item.symbol==='string'&&item.symbol.toUpperCase()===symbol);
+        if(!r||!Number.isFinite(r.current_price)||r.current_price<=0||r.current_price>1e12)return [];
+        const ts=Date.parse(r.last_updated);if(!Number.isFinite(ts)||Date.now()-ts< -120000||Date.now()-ts>=1800000)return [];
+        const v=r.price_change_percentage_24h,change=Number.isFinite(v)&&v>=-100&&v<1e8?v:null;
+        return [{symbol,price:r.current_price,change,image:'',ts}];
+      });
+      const safe=sanitizeSnapshot({at:Date.now(),coins});if(!safe)throw Error('data');
+      saveCache(current,safe);renderIsolated(safe,Math.max(...safe.coins.map(c=>Date.now()-c.ts))>420000);
+      if(coins.length<8)delay=60000;
+    }catch{
+      if(request!==directSequence||current!==currency)return;delay=60000;
+      if(!renderIsolated(getCache(current),true)){source.dataset.status='error';status.textContent='Market feed temporarily unavailable; retrying';note(status.textContent);}
+    }finally{clearTimeout(timeout);if(request===directSequence&&current===currency)directTimer=setTimeout(refreshIsolated,delay);}
+  }
+  function startIsolated(){
+    source.dataset.status='loading';status.textContent='Connecting CoinGecko market snapshots';note(status.textContent);
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden){const cached=getCache(currency);if(!cached||Date.now()-cached.at>=300000)refreshIsolated();}});
+    refreshIsolated();
+  }
+
+  if(!isolated)frame.addEventListener('load',post);
   pause.addEventListener('click',()=>{paused=!paused;motion();});
   document.addEventListener('click',e=>{const b=e.target.closest?.('[data-home-currency],.curr-btn[data-currency],[data-hl-currency]');if(b)choose(b.dataset.homeCurrency||b.dataset.currency||b.dataset.hlCurrency);},true);
   window.addEventListener('lg-ticker-currency',e=>choose(e.detail));
   // Only explicit display choices update the shared preference. A page's initial
   // CAD calculator state or an asynchronous redraw must not silently switch it.
-  window.addEventListener('message',e=>{
+  if(!isolated)window.addEventListener('message',e=>{
     if(e.source!==frame.contentWindow||e.origin!=='null'||!e.data)return;
     if(e.data.type==='lg-shared-ticker-init'){post();return;}
     if(e.data.type!=='lg-shared-ticker-status'||e.data.currency!==currency)return;
@@ -97,5 +143,5 @@
     }else{source.dataset.status='error';status.textContent='Market feed temporarily unavailable; retrying';note(status.textContent);}
 
   });
-  updateLabel();motion();loadFrame();
+  updateLabel();motion();if(isolated)startIsolated();else loadFrame();
 })();
