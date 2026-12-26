@@ -63,7 +63,7 @@ export const MEMBERSHIP_TIERS = [
     id: "pro",
     name: "Pro Trader",
     badge: "MOST POPULAR",
-    tagline: "Full scanning, live TradingView backtesting, arbitrage, and AI Copilot.",
+    tagline: "Full-market scanning, TradingView backtesting, and AI-assisted research.",
     monthlyUsd: 29.99,
     annualUsd: 287.90,
     highlighted: true,
@@ -71,8 +71,6 @@ export const MEMBERSHIP_TIERS = [
     features: [
       "Full Adaptive USD/CAD Whole-Exchange Profit Scanner",
       "Unlimited Live TradingView Charts & Indicator Backtester",
-      "Cross-Exchange Arbitrage Depth Scanner & Alerts",
-      "Official Sports League Edge, De-Vig & Kelly Calculators",
       "AI Quant Copilot Trading Advisor",
     ],
   },
