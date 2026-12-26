@@ -3,13 +3,19 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 const read=p=>readFileSync(new URL(p,import.meta.url),'utf8');
-test('new arcade uses exact authorized inline code and remains isolated from markets and wallets',()=>{
+test('arcade game engine remains isolated; separate solo telemetry is narrowly authorized',()=>{
  const h=read('./arcade-v2.html'),cfg=JSON.parse(read('../firebase.json')).hosting;
  const script=h.match(/<script type="module">([\s\S]*?)<\/script>/)[1];
  const hash=createHash('sha256').update(script).digest('base64');
  const policy=cfg.headers.find(x=>x.regex?.includes('hashcade|arcade-v2')).headers.find(x=>x.key==='Content-Security-Policy').value;
  assert.ok(policy.includes("script-src 'sha256-"+hash+"'"));
- for(const key of ["connect-src 'none'","form-action 'none'","frame-ancestors 'none'","sandbox allow-scripts"])assert.ok(policy.includes(key));
+ const monitor=h.match(/<script type="module" id="hc-monitor-script">([\s\S]*?)<\/script>/)[1];
+ assert.ok(policy.includes("'sha256-"+createHash('sha256').update(monitor).digest('base64')+"'"));
+ const allowed=["https://solo-ethw.2miners.com/api/stats","https://solo-etc.2miners.com/api/stats","https://solo-kas.2miners.com/api/stats","https://solo-erg.2miners.com/api/stats","https://solo-nexa.2miners.com/api/stats","https://solo-zec.2miners.com/api/stats","https://solo-rvn.2miners.com/api/stats","https://solo-zeph.2miners.com/api/stats","https://solo-xna.2miners.com/api/stats","https://solo-mwc.2miners.com/api/stats","https://solo-grin.2miners.com/api/stats","https://solo-ae.2miners.com/api/stats","https://solo-ckb.2miners.com/api/stats","https://solo-bch.2miners.com/api/stats","https://solo-beam.2miners.com/api/stats","https://solo-prl.2miners.com/api/stats","https://solo-zec.2miners.com/api/accounts/","https://solo-etc.2miners.com/api/accounts/","https://solo-ethw.2miners.com/api/accounts/"];
+ assert.deepEqual(policy.match(/connect-src ([^;]+)/)[1].split(' '),allowed);
+ assert.match(monitor,/credentials:"omit"/);assert.match(monitor,/redirect:"error"/);assert.match(monitor,/method:"GET"/);assert.doesNotMatch(monitor,/localStorage|sessionStorage|apiSecret|postMessage|WebSocket|sendBeacon/);
+ assert.match(h,/LIVE SOLO MONITOR/);assert.match(h,/REAL BLOCK HIT/);assert.match(monitor,/lastBlocks!==null&&count>lastBlocks/);assert.doesNotMatch(monitor,/hc-credits-value|creditLedger|awardCredits|spinWheel|placeBet/);assert.match(h,/separate from virtual credits/);
+ for(const key of ["form-action 'none'","frame-ancestors 'none'","sandbox allow-scripts"])assert.ok(policy.includes(key));
  assert.doesNotMatch(policy,/allow-same-origin|unsafe-eval/);
  assert.doesNotMatch(h,/<form\b|<iframe\b|<script[^>]*src=|<a[^>]*href=["']https?:|signup\?refer=/i);
  assert.doesNotMatch(script,/\b(?:fetch|XMLHttpRequest|WebSocket|sendBeacon)\s*\(/);
