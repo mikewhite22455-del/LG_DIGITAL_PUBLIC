@@ -45,13 +45,13 @@ export const VIABTC_FALLBACK_COINS = [
 ];
 
 export const TWOMINERS_COINS = [
-  { id: "zec", ticker: "ZEC", name: "Zcash", algorithm: "Equihash", unit: "kSol/s", unitDivisor: 1e3, host: "zec.2miners.com", poolUrl: "https://zec.2miners.com/", blockReward: 1.25, coinPriceUsd: 42.0 },
-  { id: "kas", ticker: "KAS", name: "Kaspa", algorithm: "kHeavyHash", unit: "TH/s", unitDivisor: 1e12, host: "kas.2miners.com", poolUrl: "https://kas.2miners.com/", blockReward: 78.0, coinPriceUsd: 0.145 },
-  { id: "etc", ticker: "ETC", name: "Ethereum Classic", algorithm: "Etchash", unit: "GH/s", unitDivisor: 1e9, host: "etc.2miners.com", poolUrl: "https://etc.2miners.com/", blockReward: 2.048, coinPriceUsd: 26.0 },
-  { id: "rvn", ticker: "RVN", name: "Ravencoin", algorithm: "KawPow", unit: "MH/s", unitDivisor: 1e6, host: "rvn.2miners.com", poolUrl: "https://rvn.2miners.com/", blockReward: 2500, coinPriceUsd: 0.022 },
-  { id: "erg", ticker: "ERG", name: "Ergo", algorithm: "Autolykos2", unit: "GH/s", unitDivisor: 1e9, host: "erg.2miners.com", poolUrl: "https://erg.2miners.com/", blockReward: 21.0, coinPriceUsd: 1.45 },
-  { id: "flux", ticker: "FLUX", name: "Flux", algorithm: "ZelHash", unit: "Sol/s", unitDivisor: 1, host: "flux.2miners.com", poolUrl: "https://flux.2miners.com/", blockReward: 37.5, coinPriceUsd: 0.58 },
-  { id: "ckb", ticker: "CKB", name: "Nervos CKB", algorithm: "Eaglesong", unit: "TH/s", unitDivisor: 1e12, host: "ckb.2miners.com", poolUrl: "https://ckb.2miners.com/", blockReward: 740, coinPriceUsd: 0.011 },
+  { id: "zec", ticker: "ZEC", name: "Zcash", algorithm: "Equihash", unit: "kSol/s", unitDivisor: 1e3, host: "zec.2miners.com", poolUrl: "https://zec.2miners.com/", blockReward: 1.25 },
+  { id: "kas", ticker: "KAS", name: "Kaspa", algorithm: "kHeavyHash", unit: "TH/s", unitDivisor: 1e12, host: "kas.2miners.com", poolUrl: "https://kas.2miners.com/", blockReward: 78.0 },
+  { id: "etc", ticker: "ETC", name: "Ethereum Classic", algorithm: "Etchash", unit: "GH/s", unitDivisor: 1e9, host: "etc.2miners.com", poolUrl: "https://etc.2miners.com/", blockReward: 2.048 },
+  { id: "rvn", ticker: "RVN", name: "Ravencoin", algorithm: "KawPow", unit: "MH/s", unitDivisor: 1e6, host: "rvn.2miners.com", poolUrl: "https://rvn.2miners.com/", blockReward: 2500 },
+  { id: "erg", ticker: "ERG", name: "Ergo", algorithm: "Autolykos2", unit: "GH/s", unitDivisor: 1e9, host: "erg.2miners.com", poolUrl: "https://erg.2miners.com/", blockReward: 21.0 },
+  { id: "flux", ticker: "FLUX", name: "Flux", algorithm: "ZelHash", unit: "Sol/s", unitDivisor: 1, host: "flux.2miners.com", poolUrl: "https://flux.2miners.com/", blockReward: 37.5 },
+  { id: "ckb", ticker: "CKB", name: "Nervos CKB", algorithm: "Eaglesong", unit: "TH/s", unitDivisor: 1e12, host: "ckb.2miners.com", poolUrl: "https://ckb.2miners.com/", blockReward: 740 },
 ];
 
 export const ASIC_CATALOG = [
@@ -284,7 +284,71 @@ export function sanitizeWalletAddress(raw) {
   return trimmed;
 }
 
-export async function fetchTwoMinersWallet(coinId, walletAddress, { fetchImpl = fetch, usdToCad = CAD_FX_RATE } = {}) {
+// Wallet conversions use direct CAD/USD CoinGecko prices, never pool/rig reference estimates or FX.
+const TWOMINERS_MARKET_IDS = Object.freeze({
+  zec: "zcash", kas: "kaspa", etc: "ethereum-classic", rvn: "ravencoin",
+  erg: "ergo", flux: "flux", ckb: "nervos-network",
+});
+const twoMinersMarketId = coinId => {
+  const id = String(coinId || "").toLowerCase();
+  return Object.hasOwn(TWOMINERS_MARKET_IDS, id) ? TWOMINERS_MARKET_IDS[id] : null;
+};
+const WALLET_QUOTE_MAX_AGE_MS = 15 * 60_000;
+const WALLET_QUOTE_FUTURE_TOLERANCE_MS = 2 * 60_000;
+
+export function twoMinersMarketQuoteUsable(quote, coinId, now = Date.now()) {
+  const id = twoMinersMarketId(coinId);
+  if (!id || quote?.source !== "CoinGecko" || quote.marketId !== id) return false;
+  if (![quote.usd, quote.cad, quote.lastUpdatedAt].every(v => Number.isFinite(v) && v > 0)) return false;
+  const age = now - quote.lastUpdatedAt;
+  return age >= -WALLET_QUOTE_FUTURE_TOLERANCE_MS && age <= WALLET_QUOTE_MAX_AGE_MS;
+}
+
+export async function fetchTwoMinersMarketQuote(coinId, { fetchImpl = fetch, now = Date.now } = {}) {
+  const marketId = twoMinersMarketId(coinId);
+  if (!marketId) return null;
+  try {
+    // Only a fixed, allowlisted public market identifier is sent; never the wallet address.
+    const url = `https://api.coingecko.com/api/v3/simple/price?ids=${encodeURIComponent(marketId)}&vs_currencies=cad,usd&include_last_updated_at=true`;
+    const response = await fetchImpl(url, {
+      method: "GET", credentials: "omit", cache: "no-store", redirect: "error",
+      referrerPolicy: "no-referrer", headers: { Accept: "application/json" },
+      signal: AbortSignal.timeout(6500),
+    });
+    if (!response.ok) return null;
+    const raw = (await response.json())?.[marketId];
+    if (!Number.isFinite(raw?.last_updated_at)) return null;
+    const quote = { source: "CoinGecko", marketId, cad: raw.cad, usd: raw.usd, lastUpdatedAt: raw.last_updated_at * 1000 };
+    return twoMinersMarketQuoteUsable(quote, coinId, now()) ? quote : null;
+  } catch {
+    return null; // Raw pool wallet stats remain useful if the price provider is unavailable.
+  }
+}
+
+export function twoMinersWalletMarketValue(wallet, field, currency, now = Date.now()) {
+  if (!["unpaidCoin", "reward24hCoin"].includes(field) || !["CAD", "USD"].includes(currency)) return null;
+  if (!twoMinersMarketQuoteUsable(wallet?.marketQuote, wallet?.coin, now)) return null;
+  const amount = wallet[field];
+  if (!Number.isFinite(amount) || amount < 0) return null;
+  const value = amount * wallet.marketQuote[currency.toLowerCase()];
+  return Number.isFinite(value) ? value : null;
+}
+
+export function withTwoMinersWalletQuote(wallet, marketQuote, now = Date.now()) {
+  // Overwrite the old server's reference-price values, including when the market is unavailable.
+  const d = { ...wallet, marketQuote: twoMinersMarketQuoteUsable(marketQuote, wallet?.coin, now) ? marketQuote : null };
+  const rounded = (field, currency) => {
+    const value = twoMinersWalletMarketValue(d, field, currency, now);
+    return value == null ? null : Number(value.toFixed(2));
+  };
+  return {
+    ...d,
+    unpaidUsd: rounded("unpaidCoin", "USD"), unpaidCad: rounded("unpaidCoin", "CAD"),
+    reward24hUsd: rounded("reward24hCoin", "USD"), reward24hCad: rounded("reward24hCoin", "CAD"),
+  };
+}
+
+export async function fetchTwoMinersWallet(coinId, walletAddress, { fetchImpl = fetch, marketFetchImpl = fetchImpl, now = Date.now } = {}) {
   const coin = TWOMINERS_COINS.find((c) => c.id === String(coinId || "").toLowerCase());
   if (!coin) {
     const err = new Error("Unsupported 2Miners coin. Choose ZEC, KAS, ETC, RVN, ERG, FLUX, or CKB.");
@@ -297,20 +361,23 @@ export async function fetchTwoMinersWallet(coinId, walletAddress, { fetchImpl = 
     err.statusCode = 400;
     throw err;
   }
-  const data = await safeJson(
-    `https://${coin.host}/api/accounts/${encodeURIComponent(cleanWallet)}`,
-    fetchImpl,
-    7500,
-  );
+  const [data, marketQuote] = await Promise.all([
+    safeJson(`https://${coin.host}/api/accounts/${encodeURIComponent(cleanWallet)}`, fetchImpl, 7500),
+    fetchTwoMinersMarketQuote(coin.id, { fetchImpl: marketFetchImpl, now }),
+  ]);
   const stats = data?.stats || {};
   const divisor = coin.id === "etc" || coin.id === "erg" ? 1e9 : 1e8;
-  const unpaidCoin = (Number(stats.balance) || 0) / divisor;
-  const paidCoin = (Number(stats.paid) || 0) / divisor;
-  const reward24hCoin = (Number(data?.["24hreward"]) || 0) / divisor;
-  const reward24hUsd = reward24hCoin * coin.coinPriceUsd;
-  const unpaidUsd = unpaidCoin * coin.coinPriceUsd;
+  const rawCoinAmount = value => {
+    if (typeof value !== "number" && (typeof value !== "string" || !value.trim())) return null;
+    const atomic = Number(value);
+    return Number.isSafeInteger(atomic) && atomic >= 0 ? atomic / divisor : null;
+  };
+  const unpaidCoin = rawCoinAmount(stats.balance);
+  const paidCoin = rawCoinAmount(stats.paid);
+  const reward24hCoin = rawCoinAmount(data?.["24hreward"]);
   const minPayoutCoin = Number(data?.config?.minPayout) ? Number(data.config.minPayout) / divisor : 0.1;
-  const payoutProgressPct = minPayoutCoin > 0 ? Math.min(100, Math.round((unpaidCoin / minPayoutCoin) * 100)) : 0;
+  const payoutProgressPct = minPayoutCoin > 0 && unpaidCoin !== null
+    ? Math.min(100, Math.round((unpaidCoin / minPayoutCoin) * 100)) : null;
 
   const workersMap = data?.workers || {};
   const workers = Object.entries(workersMap).map(([name, w]) => ({
@@ -323,7 +390,7 @@ export async function fetchTwoMinersWallet(coinId, walletAddress, { fetchImpl = 
     lastBeat: Number(w?.lastBeat) || null,
   }));
 
-  return {
+  return withTwoMinersWalletQuote({
     coin: coin.id,
     ticker: coin.ticker,
     name: coin.name,
@@ -336,17 +403,13 @@ export async function fetchTwoMinersWallet(coinId, walletAddress, { fetchImpl = 
     hashrate24hText: formatHashrateDisplay(Number(data?.hashrate) || 0, coin.unit.includes("Sol") ? coin.unit : null),
     workersOnline: Number(data?.workersOnline) || workers.filter((w) => w.online).length,
     workersOffline: Number(data?.workersOffline) || workers.filter((w) => !w.online).length,
-    unpaidCoin: Number(unpaidCoin.toFixed(6)),
-    unpaidUsd: Number(unpaidUsd.toFixed(2)),
-    unpaidCad: Number((unpaidUsd * usdToCad).toFixed(2)),
-    paidCoin: Number(paidCoin.toFixed(6)),
-    reward24hCoin: Number(reward24hCoin.toFixed(6)),
-    reward24hUsd: Number(reward24hUsd.toFixed(2)),
-    reward24hCad: Number((reward24hUsd * usdToCad).toFixed(2)),
+    unpaidCoin,
+    paidCoin,
+    reward24hCoin,
     payoutProgressPct,
     workers,
-    fetchedAt: Date.now(),
-  };
+    fetchedAt: now(),
+  }, marketQuote, now());
 }
 
 export async function fetchDailyPayoutMovers({

@@ -15,3 +15,20 @@
 .hlp-select-icon-wrap{position:relative;display:block;min-width:0;width:100%}.hlp-select-icon-wrap select{width:100%;min-width:0}.hlp-select-icon-wrap.has-mark select{padding-left:38px}.hlp-select-mark{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:20px;height:20px;object-fit:contain;pointer-events:none;z-index:1}.hlp-select-mark[hidden]{display:none}.hlp-pool-card:has(img[src$="/ocean.svg"]) .hlp-logo-plate{background:#f9faf9}
 
 .hlp-market-chooser{display:flex;flex-wrap:wrap;align-items:end;gap:12px;margin:10px 0}.hlp-market-chooser label{flex:1 1 220px;display:flex;flex-direction:column;gap:6px;font-size:12px;color:#eac46f}.hlp-market-chooser select{box-sizing:border-box;width:100%;padding:10px;background:#071923;color:#fff;border:1px solid #529495;border-radius:8px}.hlp-market-chooser .has-mark select{padding-left:38px}.hlp-btc-benchmark{display:inline-flex;align-items:center;gap:8px;border:1px solid #b99753;border-radius:9px;padding:10px;color:#fff;font-size:12px}.hlp-btc-benchmark img{width:23px;height:23px;object-fit:contain}.hlp-btc-note{display:block;font-size:11px;color:#b3c6ce;margin-top:5px}
+
+/* Actual pool telemetry: single dashboard, separate from the global market ticker. */
+.hlp-live-panel{margin:14px 0;border:1px solid #39636b;border-radius:12px;padding:13px;background:#07151a}
+.hlp-live-head,.hlp-chart-heading{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+.hlp-live-head h3{margin:0;font-size:18px;color:#f1d091;letter-spacing:1px}.hlp-live-head a{color:#f1d091;border:1px solid #8e794f;padding:7px 10px;border-radius:6px;text-decoration:none}
+.hlp-live-ticker{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}
+.hlp-live-ticker .hlp-tile{background:#0a191f;min-width:0}.hlp-live-ticker .hlp-tile strong{color:#fff;font-size:clamp(13px,2vw,21px)}
+.hlp-live-chart{background:#020a0d;border:1px solid #29464d;border-radius:8px;padding:12px}
+.hlp-chart-heading b{color:#f1d091}.hlp-chart-heading span{color:#a8e5d1;font-size:11px;font-weight:700}
+.hlp-live-chart svg{display:block;width:100%;height:auto;max-height:220px}
+.hlp-live-worker{display:grid;grid-template-columns:1.3fr .8fr 1fr 1fr;gap:8px;align-items:center;border-bottom:1px solid #29464d;padding:10px 4px;font-size:12px;overflow-wrap:anywhere}
+.hlp-on{color:#5ee59e}.hlp-off{color:#ff8493}
+#hashlab-pool-connect{scroll-margin-top:90px}
+@media(max-width:700px){.hlp-live-ticker{grid-template-columns:repeat(2,minmax(0,1fr))}.hlp-live-worker{grid-template-columns:1fr 1fr}}
+
+.lg-currency-flag{display:inline-block;width:25px;height:14px;vertical-align:-2px;margin-right:3px;border-radius:2px;box-shadow:0 0 0 1px #77949b40;flex:none}
+.hlp [data-cur]{white-space:nowrap}.hl-curr-btn{white-space:nowrap}

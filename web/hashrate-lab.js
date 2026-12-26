@@ -27,8 +27,9 @@ import { scanVirtualPackages } from "./virtual-package-scanner.mjs";
 import { scanPoolProfitCompare } from "./pool-profit-compare.mjs";
 import {
   fetchDailyPayoutMovers, fetchViaBtcOverview, fetchTwoMinersOverview,
-  fetchTwoMinersWallet, rankAsicCatalog,
-} from "./mining-hub-live.mjs";
+  fetchTwoMinersWallet, fetchTwoMinersMarketQuote, twoMinersMarketQuoteUsable,
+  twoMinersWalletMarketValue, withTwoMinersWalletQuote, rankAsicCatalog,
+} from "./mining-hub-live.mjs?v=20261225-wallet-market1";
 
 const NH_BUY_URL = "https://www.nicehash.com/marketplace";
 const NH_ALGO_BASE = "https://www.nicehash.com/algorithm";
@@ -1501,6 +1502,17 @@ function renderTwoMinersWallet() {
     return;
   }
   box.hidden = false;
+  const quoteAvailable = twoMinersMarketQuoteUsable(d.marketQuote, d.coin);
+  const marketValue = field => {
+    const value = twoMinersWalletMarketValue(d, field, state.currency);
+    return value == null ? "Market value unavailable" : fmtFiat(value);
+  };
+  const quoteNote = quoteAvailable
+    ? `Current market equivalents · CoinGecko ${new Date(d.marketQuote.lastUpdatedAt).toISOString()} · pool-reported amounts, not verified transfers.`
+    : "Market value unavailable or stale · raw pool-reported amounts and worker data remain visible.";
+  const rawAmount = value => Number.isFinite(value) ? String(value) : "Unavailable";
+  const payoutProgress = Number.isFinite(d.payoutProgressPct) ? `${d.payoutProgressPct}% to payout` : "payout progress unavailable";
+  const progressWidth = Number.isFinite(d.payoutProgressPct) ? Math.max(0, Math.min(100, d.payoutProgressPct)) : 0;
   const workerRows = (d.workers || [])
     .slice(0, 10)
     .map(
@@ -1522,10 +1534,11 @@ function renderTwoMinersWallet() {
     <div class="hl-kpi-row">
       <div class="hl-kpi"><small>Current / 24h Speed</small><strong>${escHtml(d.currentHashrateText)}</strong><small>24h avg ${escHtml(d.hashrate24hText)}</small></div>
       <div class="hl-kpi"><small>Workers Status</small><strong class="${d.workersOffline > 0 ? "profit-neg" : "profit-pos"}">${d.workersOnline} Online</strong><small>${d.workersOffline} Offline</small></div>
-      <div class="hl-kpi"><small>24h Earnings</small><strong class="profit-pos">${fmtUsdAsFiat(d.reward24hUsd)}</strong><small>${d.reward24hCoin} ${escHtml(d.ticker)}</small></div>
-      <div class="hl-kpi"><small>Unpaid Balance</small><strong>${fmtUsdAsFiat(d.unpaidUsd)}</strong><small>${d.unpaidCoin} ${escHtml(d.ticker)} (${d.payoutProgressPct}% to payout)</small></div>
+      <div class="hl-kpi"><small>24h Earnings</small><strong${quoteAvailable ? ' class="profit-pos"' : ''}>${marketValue("reward24hCoin")}</strong><small>${rawAmount(d.reward24hCoin)} ${escHtml(d.ticker)}</small></div>
+      <div class="hl-kpi"><small>Unpaid Balance</small><strong>${marketValue("unpaidCoin")}</strong><small>${rawAmount(d.unpaidCoin)} ${escHtml(d.ticker)} (${payoutProgress})</small></div>
     </div>
-    <div class="hl-progress-bar"><div class="hl-progress-fill" style="width:${d.payoutProgressPct}%"></div></div>
+    <p class="tool-note" data-wallet-market-status>${escHtml(quoteNote)}</p>
+    <div class="hl-progress-bar"><div class="hl-progress-fill" style="width:${progressWidth}%"></div></div>
     ${workerRows ? `<div class="hl-fleet-list">${workerRows}</div>` : `<p class="tool-note" style="margin-top:0.65rem">No individual active workers reported for this address yet.</p>`}
   </div>`;
 }
@@ -1578,7 +1591,13 @@ async function trackTwoMinersWallet(coin, wallet) {
       }
     }
     if (!body) {
-      body = await fetchTwoMinersWallet(coin, clean, { fetchImpl: browserPublicGet, usdToCad: state.usdToCad });
+      body = await fetchTwoMinersWallet(coin, clean, { fetchImpl: browserPublicGet, marketFetchImpl: fetch });
+    } else {
+      // Older server versions may still return fiat derived from fixed reference prices.
+      if (body.coin !== String(coin).toLowerCase()) throw new Error("Wallet lookup returned a different coin.");
+      const quote = twoMinersMarketQuoteUsable(body.marketQuote, body.coin)
+        ? body.marketQuote : await fetchTwoMinersMarketQuote(body.coin);
+      body = withTwoMinersWalletQuote(body, quote);
     }
     twoMinersState.walletData = body;
   } catch (err) {
@@ -1815,6 +1834,11 @@ function bindV254Features() {
   $("hl-2m-wallet-form")?.addEventListener("submit", (e) => {
     e.preventDefault();
     trackTwoMinersWallet($("hl-2m-coin")?.value || "zec", $("hl-2m-wallet-input")?.value || "");
+  });
+  // Re-render existing wallet status on expiry; this does not submit another wallet lookup.
+  window.setInterval(() => { if (twoMinersState.walletData) renderTwoMinersWallet(); }, 30_000);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && twoMinersState.walletData) renderTwoMinersWallet();
   });
   // NiceHash vs ViaBTC Pool Compare
   $("hl-pc-run")?.addEventListener("click", runPoolCompare);

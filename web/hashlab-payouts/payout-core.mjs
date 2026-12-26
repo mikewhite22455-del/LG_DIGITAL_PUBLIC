@@ -12,6 +12,15 @@ export async function validZecAddress(s){
 }
 export const payoutProviders=Object.freeze([{id:"2miners-zec",label:"2Miners ZEC",modes:["pplns","solo"],asset:"ZEC",status:"supported"},{id:"nicehash",label:"NiceHash",status:"requires_readonly_connection"},{id:"viabtc",label:"ViaBTC",status:"planned"},{id:"lg-pool",label:"LG Pool",status:"planned"}]);
 function integer(v){return Number.isSafeInteger(v)&&v>=0?v:null}
+// Pool-reported rates are in solutions per second for this ZEC adapter.
+// Missing data is unavailable, never silently substituted with a zero.
+function rate(v){return typeof v==="number"&&Number.isFinite(v)&&v>=0&&v<=1e18?v:null}
+export function projectHashrate(data){
+ const workers=Object.entries(data?.workers&&typeof data.workers==="object"&&!Array.isArray(data.workers)?data.workers:{}).slice(0,200).map(([name,w])=>({
+   name:name.slice(0,120),current:rate(w?.hr),average:rate(w?.hr2),online:typeof w?.offline==="boolean"?!w.offline:null
+ }));
+ return {current:rate(data?.currentHashrate),average:rate(data?.hashrate),online:integer(data?.workersOnline),offline:integer(data?.workersOffline),workers};
+}
 export function projectPayout(data,asOf=Math.floor(Date.now()/1000)){
  if(!data?.stats||typeof data.stats!=="object")throw Error("Pool account not found or ledger unavailable");
  const s=data.stats,total=integer(data.paymentsTotal),unpaid=atomic(s.balance),unconfirmed=atomic(s.immature);
@@ -30,7 +39,7 @@ export function projectPayout(data,asOf=Math.floor(Date.now()/1000)){
  const delta=paid24h!==null&&previous24h!==null?paid24h-previous24h:null;
  const day=Math.floor(asOf/86400)*86400;
  const days=Array.from({length:7},(_,i)=>{const start=day+(i-6)*86400;return {date:new Date(start*1000).toISOString().slice(0,10),amount:covers(start)?sum(start,Math.min(start+86400,asOf+1)):null}});
- return {asset:"ZEC",asOf,unpaid,unconfirmed,paid,accumulated:unpaid+unconfirmed+paid,earned24h:atomic(data["24hreward"]),paid24h,previous24h,delta,changePercent:delta!==null&&previous24h>0?100*delta/previous24h:null,days,events:events.slice(0,100),historyComplete:complete,threshold:atomic(data.config?.minPayout)};
+ return {asset:"ZEC",asOf,telemetry:projectHashrate(data),unpaid,unconfirmed,paid,accumulated:unpaid+unconfirmed+paid,earned24h:atomic(data["24hreward"]),paid24h,previous24h,delta,changePercent:delta!==null&&previous24h>0?100*delta/previous24h:null,days,events:events.slice(0,100),historyComplete:complete,threshold:atomic(data.config?.minPayout)};
 }
 export async function fetchZecPool({mode,address,fetchImpl=fetch,signal}){
  if(!Object.hasOwn(HOSTS,mode)||await validZecAddress(address)!==true)throw Error("Enter a valid transparent ZEC public payout address and select Pool or Solo");
