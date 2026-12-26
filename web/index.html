@@ -25,7 +25,7 @@
   <script type="application/ld+json">
   {"@context": "https://schema.org", "@type": "WebSite", "name": "LG Digital", "url": "https://lg-digital.ca/"}
   </script>
-<link rel="stylesheet" href="/home-center.css?v=gold-5131709672b73666">
+<link rel="stylesheet" href="/home-center.css?v=gold-577ed25300f81b66">
 <script defer src="/home-center.js?v=gold-2aa48f82724363b2"></script>
 <script defer src="/home-market-widgets.js?v=46f62eb4911fb4a4"></script>
 <script defer src="/home-mining.js"></script>
@@ -128,6 +128,28 @@
         <a class="lg-trader-primary" href="https://app.lg-digital.ca/studio-v5.html#trader">Open Trader <span aria-hidden="true">→</span></a>
       </div>
     </article>
+    <section class="home-mining-mini" data-home-mining-ticker data-freshness="unavailable" aria-labelledby="home-mining-mini-title">
+  <div class="home-mining-mini__head">
+    <h2 id="home-mining-mini-title"><img src="/assets/mining-partners/nicehash.svg" alt="NiceHash"> HASHLAB · MINING DASHBOARD</h2>
+    <div class="home-mining-mini__actions"><button type="button" data-mini-refresh aria-label="Refresh mining market">↻</button><a href="/hashrate-lab">Open HashLab →</a></div>
+  </div>
+  <span class="home-mining-mini__status" data-mini-status role="status">Loading public snapshot…</span>
+  <div class="home-mining-mini__stats">
+    <article class="home-mining-mini__card" data-mini-algo="SHA256"><b>SHA-256</b><div><strong data-mini-rigs>—</strong><small>Reported rigs</small></div><div><strong data-mini-orders>—</strong><small>Orders</small></div></article>
+    <article class="home-mining-mini__card" data-mini-algo="SCRYPT"><b>SCRYPT</b><div><strong data-mini-rigs>—</strong><small>Reported rigs</small></div><div><strong data-mini-orders>—</strong><small>Orders</small></div></article>
+    <article class="home-mining-mini__card" data-mini-algo="EQUIHASH"><b>EQUIHASH</b><div><strong data-mini-rigs>—</strong><small>Reported rigs</small></div><div><strong data-mini-orders>—</strong><small>Orders</small></div></article>
+  </div>
+  <p class="home-mining-mini__foot"><a href="https://www.nicehash.com/software-developers" target="_blank" rel="noopener noreferrer">NiceHash public data</a> · Marketplace activity, not your miners or payouts.</p>
+</section>
+    <article class="panel market-overview-panel home-market-compact" data-gecko-market-widgets><div class="panel-header"><div><h2>▥ Live Market Overview</h2><p class="subtitle">BTC/CAD · ETH/CAD · ZEC/CAD · 24-hour charts, public snapshots</p></div><button class="refresh" id="refresh" type="button" title="Reload CoinGecko market charts">↻ Refresh</button></div>
+  <div class="market-chart-frame"><iframe id="market-widget-frame" data-src="/home-market-widgets.html" title="CoinGecko live market overview: Bitcoin, Ethereum and Zcash in CAD" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer" loading="lazy"></iframe></div>
+  <div class="market-footer"><span id="market-status" role="status">Market charts load when visible.</span><span>Powered by <a href="https://www.coingecko.com/en/widgets" target="_blank" rel="noopener" id="market-source" data-slot="15">CoinGecko</a> · Not trade quotes</span></div>
+  <div class="market-direct-links" aria-label="Open market directly on CoinGecko">
+    <a data-coin="bitcoin" href="https://www.coingecko.com/en/coins/bitcoin/cad" target="_blank" rel="noopener"><img class="coin-icon" src="/assets/coins/coin_btc.png" alt="" decoding="async">BTC/CAD</a>
+    <a data-coin="ethereum" href="https://www.coingecko.com/en/coins/ethereum/cad" target="_blank" rel="noopener"><img class="coin-icon" src="/assets/coins/coin_eth.png" alt="" decoding="async">ETH/CAD</a>
+    <a data-coin="zcash" href="https://www.coingecko.com/en/coins/zcash/cad" target="_blank" rel="noopener"><img class="coin-icon" src="/assets/coins/coin_zec.png" alt="" decoding="async">ZEC/CAD</a>
+  </div>
+  </article>
   </div>
   <p class="lg-launch-disclosure">No purchase required for free mining research. Estimates are not guarantees. Trading uses Paper Mode, not real orders.</p>
 </section>
@@ -164,34 +186,12 @@
 <p>Sample inputs use LG Digital catalog benchmarks at 1.38 CAD per USD. Assumes continuous operation and constant revenue. Year 1 ROI deducts hardware cost from 365 days of earnings after power, then divides by hardware cost. Payback uses the same daily earnings. Excludes fees, downtime, cooling, tax and resale value.</p>
 <a id="shop" href="/miner-store">Open Miner Store ↗</a> &nbsp; &nbsp; <a href="/hashrate-lab#hl-asics">Fleet calculator ↗</a>
 </section>
-<section class="mining-market-details" aria-label="Live market overview and Adaptive Agent"><section class="panels" aria-label="Simulated Adaptive Agent and public market overview">
-  <article class="panel market-overview-panel" data-gecko-market-widgets><div class="panel-header"><div><h2>▥ Live Market Overview</h2><p class="subtitle">BTC/CAD · ETH/CAD · ZEC/CAD · 24-hour charts, public snapshots</p></div><button class="refresh" id="refresh" type="button" title="Reload CoinGecko market charts">↻ Refresh</button></div>
-  <div class="market-chart-frame"><iframe id="market-widget-frame" data-src="/home-market-widgets.html" title="CoinGecko live market overview: Bitcoin, Ethereum and Zcash in CAD" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer" loading="lazy"></iframe></div>
-  <div class="market-footer"><span id="market-status" role="status">Market charts load when visible.</span><span>Powered by <a href="https://www.coingecko.com/en/widgets" target="_blank" rel="noopener" id="market-source" data-slot="15">CoinGecko</a> · Not trade quotes</span></div>
-  <div class="market-direct-links" aria-label="Open market directly on CoinGecko">
-    <a data-coin="bitcoin" href="https://www.coingecko.com/en/coins/bitcoin/cad" target="_blank" rel="noopener"><img class="coin-icon" src="/assets/coins/coin_btc.png" alt="" decoding="async">BTC/CAD</a>
-    <a data-coin="ethereum" href="https://www.coingecko.com/en/coins/ethereum/cad" target="_blank" rel="noopener"><img class="coin-icon" src="/assets/coins/coin_eth.png" alt="" decoding="async">ETH/CAD</a>
-    <a data-coin="zcash" href="https://www.coingecko.com/en/coins/zcash/cad" target="_blank" rel="noopener"><img class="coin-icon" src="/assets/coins/coin_zec.png" alt="" decoding="async">ZEC/CAD</a>
-  </div>
-  </article>
-  <article class="panel"><div class="panel-header"><div><h2>Adaptive Agent Sandbox <span class="pill"><span class="dot"></span>PAPER SIM</span></h2><p class="subtitle">Interactive candlestick &amp; RSI(14) guard simulator</p></div></div>
+<section class="mining-market-details" aria-label="Adaptive Agent"><section class="panels" aria-label="Simulated Adaptive Agent">
+    <article class="panel"><div class="panel-header"><div><h2>Adaptive Agent Sandbox <span class="pill"><span class="dot"></span>PAPER SIM</span></h2><p class="subtitle">Interactive candlestick &amp; RSI(14) guard simulator</p></div></div>
   <div class="sim-body"><div class="sim-controls"><label>Exchange (Sim)<select id="ex"><option>NDAX (CAD)</option><option>Kraken (CAD)</option><option>Coinbase (CAD)</option></select></label><label>Pair<select id="pair"><option value="BTC">BTC/CAD</option><option value="ETH">ETH/CAD</option><option value="ZEC">ZEC/CAD</option></select></label><label>Timeframe<select id="tf"><option value="15">15 min</option><option value="60">1 hour</option><option value="240">4 hours</option></select></label><button class="run" id="run">▶ Run Simulation</button><button id="reset">↻ Reset</button></div>
   <div class="charts"><div class="chart-toolbar"><span class="sandbox-pair"><img class="sandbox-pair-icon" id="sandbox-pair-icon" src="/assets/coins/coin_btc.png" alt="" width="18" height="18"><strong id="pair-label">BTC/CAD</strong></span><span class="sim-badge">SIMULATED</span><span id="fake-price">—</span></div><canvas id="chart" class="chart-canvas" role="img" aria-label="Synthetic candlestick and RSI chart"></canvas><div class="chart-foot"><span id="sim-status">Synthetic candles — no orders</span><span id="rsi-readout">RSI(14): —</span></div></div></div></article></section>
 <p class="notice"><strong>PAPER SIMULATION.</strong> The simulator uses synthetic candles and cannot connect to exchange accounts or place orders. Real public price quotes may be delayed or unavailable.</p></section></div>
 
-<section class="home-mining-mini" data-home-mining-ticker data-freshness="unavailable" aria-labelledby="home-mining-mini-title">
-  <div class="home-mining-mini__head">
-    <h2 id="home-mining-mini-title"><img src="/assets/nicehash-mark-yellow.svg" alt="">HASHLAB · MINING MARKET</h2>
-    <div class="home-mining-mini__actions"><button type="button" data-mini-refresh aria-label="Refresh mining market">↻</button><a href="/hashrate-lab">Open HashLab →</a></div>
-  </div>
-  <span class="home-mining-mini__status" data-mini-status role="status">Loading public snapshot…</span>
-  <div class="home-mining-mini__stats">
-    <article class="home-mining-mini__card" data-mini-algo="SHA256"><b>SHA-256</b><div><strong data-mini-rigs>—</strong><small>Reported rigs</small></div><div><strong data-mini-orders>—</strong><small>Orders</small></div></article>
-    <article class="home-mining-mini__card" data-mini-algo="SCRYPT"><b>SCRYPT</b><div><strong data-mini-rigs>—</strong><small>Reported rigs</small></div><div><strong data-mini-orders>—</strong><small>Orders</small></div></article>
-    <article class="home-mining-mini__card" data-mini-algo="EQUIHASH"><b>EQUIHASH</b><div><strong data-mini-rigs>—</strong><small>Reported rigs</small></div><div><strong data-mini-orders>—</strong><small>Orders</small></div></article>
-  </div>
-  <p class="home-mining-mini__foot"><a href="https://www.nicehash.com/software-developers" target="_blank" rel="noopener noreferrer">NiceHash public data</a> · Marketplace activity, not your miners or payouts.</p>
-</section>
 
 <footer class="site-footer home-desktop-footer">
     <div class="container">

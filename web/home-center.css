@@ -638,3 +638,22 @@ body {
 #home .mining-market-details .market-footer{margin-top:6px}
 @media(max-width:1000px){#home .mining-market-details #market-widget-frame{height:570px}}
 @media(max-width:650px){#home .mining-market-details #market-widget-frame{height:310px}#home .mining-market-details .sim-body{grid-template-columns:minmax(0,1fr)}#home .mining-market-details .sim-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}#home .mining-market-details .sim-controls button{min-height:36px}#home .mining-market-details .sim-controls .run{grid-column:span 2}#home .mining-market-details .chart-canvas{height:168px}}
+
+/* Matched dashboards beneath their corresponding workspace cards. */
+#home .lg-mission-grid>.home-mining-mini,#home .lg-mission-grid>.home-market-compact{width:100%;min-width:0;max-width:none;margin:0;padding:12px;border:1px solid #31515d;border-radius:12px;background:linear-gradient(125deg,#122c33,#06141b);box-shadow:none;display:flex;flex-direction:column;gap:6px;align-self:stretch}
+#home .home-market-compact .panel-header{align-items:center;min-height:0;margin:0}
+#home .home-market-compact h2{font-size:15px;line-height:1.2;color:#eef7fa;letter-spacing:.035em}
+#home .home-market-compact .subtitle{font-size:10px;margin:3px 0 0}
+#home .home-market-compact #market-widget-frame{height:310px}
+#home .home-market-compact .market-footer{margin-top:0}
+#home .home-market-compact .market-direct-links{margin-top:0}
+#home .lg-mission-grid>.home-mining-mini .home-mining-mini__stats{grid-template-columns:minmax(0,1fr);gap:8px;flex:1}
+#home .lg-mission-grid>.home-mining-mini .home-mining-mini__card{display:grid;grid-template-columns:minmax(0,1fr) repeat(2,minmax(0,1fr));align-items:center;gap:10px;padding:10px}
+#home .lg-mission-grid>.home-mining-mini .home-mining-mini__card b{font-size:12px}
+#home .lg-mission-grid>.home-mining-mini .home-mining-mini__card strong{font-size:clamp(18px,2vw,26px)}
+@media(max-width:900px){#home .lg-mission-grid>.home-mining-mini,#home .lg-mission-grid>.home-market-compact{grid-column:1/-1}#home .lg-mission-grid>.home-mining-mini .home-mining-mini__card{min-height:57px}#home .home-market-compact #market-widget-frame{height:310px}}
+@media(max-width:480px){#home .lg-mission-grid>.home-mining-mini,#home .lg-mission-grid>.home-market-compact{padding:8px}#home .home-market-compact h2{font-size:13px}}
+
+#home .lg-mission-grid .home-mining-mini__head h2,#home .lg-mission-grid .home-market-compact h2{font:700 15px/1.2 'Chakra Petch',system-ui,sans-serif;margin:0;letter-spacing:.035em;color:#eef7fa}
+#home .lg-mission-grid .home-mining-mini__head img{width:72px;height:23px;object-fit:contain}
+@media(max-width:480px){#home .lg-mission-grid .home-mining-mini__head h2,#home .lg-mission-grid .home-market-compact h2{font-size:13px}}
