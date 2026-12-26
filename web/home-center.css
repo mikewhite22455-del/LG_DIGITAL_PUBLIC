@@ -621,3 +621,20 @@ body {
 @media(prefers-reduced-motion:reduce){#home .lg-mission-card a,#home .lg-launch-quick a{transition:none}}
 
 #home .mining-tool:focus-visible{outline:2px solid #04f0e5;outline-offset:2px}
+
+/* Compact visible Home dashboards; the official live widgets keep their own safe resize. */
+#home .mining-market-details .panels{gap:8px;padding:7px}
+#home .mining-market-details .panel{padding:9px;border-width:1px;border-color:#2a777d;border-radius:10px;background:#061a24;box-shadow:none}
+#home .mining-market-details .panel-header{min-height:0;margin-bottom:8px;align-items:center}
+#home .mining-market-details .panel h2{font-size:clamp(17px,2vw,23px);color:#f2d47c}
+#home .mining-market-details .panel .subtitle{font-size:11px;margin:3px 0 0}
+#home .mining-market-details .sim-body{grid-template-columns:135px minmax(0,1fr);min-height:0;gap:8px}
+#home .mining-market-details .sim-controls{gap:5px}
+#home .mining-market-details .sim-controls select{padding:5px 6px;margin-top:3px}
+#home .mining-market-details .sim-controls button{padding:7px 6px}
+#home .mining-market-details .charts{border-color:#2a777d;background:#061a24;padding:8px}
+#home .mining-market-details .chart-canvas{height:190px}
+#home .mining-market-details #market-widget-frame{height:290px}
+#home .mining-market-details .market-footer{margin-top:6px}
+@media(max-width:1000px){#home .mining-market-details #market-widget-frame{height:570px}}
+@media(max-width:650px){#home .mining-market-details #market-widget-frame{height:310px}#home .mining-market-details .sim-body{grid-template-columns:minmax(0,1fr)}#home .mining-market-details .sim-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}#home .mining-market-details .sim-controls button{min-height:36px}#home .mining-market-details .sim-controls .run{grid-column:span 2}#home .mining-market-details .chart-canvas{height:168px}}
