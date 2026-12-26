@@ -1,0 +1,1 @@
+import {mountHashLabPayouts} from './payout-ui.mjs'; mountHashLabPayouts(document.getElementById('hashlab-payouts'));

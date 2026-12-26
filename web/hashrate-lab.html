@@ -370,6 +370,7 @@
   <link rel="stylesheet" href="/site-ticker.css?v=a5a707fb944c5c0d">
 <script defer src="/site-ticker.js?v=d3300e4385fac6d3"></script>
 <script defer src="/site-menu.js?v=35cc0d437d6285dd"></script>
+<link rel="stylesheet" href="/hashlab-payouts/payout-ui.css">
 </head>
 <body class="legal-page">
 <section class="ticker-bar" aria-label="Live public spot prices and 24-hour changes">
@@ -1309,6 +1310,7 @@
         </p>
       </section>
 
+      <section class="panel" style="margin-top:1rem"><div id="hashlab-payouts"></div></section>
       <section class="panel" style="margin-top:1rem">
         <div data-lead-funnel="compact"></div>
       </section>
@@ -1326,5 +1328,6 @@
     <div class="hl-stat-row"><span>Payout</span><strong id="hl-hud-payout">$0.00 CAD</strong></div>
     <div class="hl-stat-row"><span>Create fee</span><strong id="hl-hud-create-fee">$0.00 CAD</strong></div>
   </aside>
+  <script type="module" src="/hashlab-payouts/mount-public.mjs"></script>
 </body>
 </html>
