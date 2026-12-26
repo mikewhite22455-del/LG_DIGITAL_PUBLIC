@@ -553,3 +553,73 @@ body {
  #home .mining-first h2{font-size:23px}
  #home .mining-quick-tile{min-height:52px;font-size:11px}
 }
+
+/* Unified Studio 079f639 inspiration — real public routes, no fixture metrics. */
+#home .mining-first{display:flex;flex-direction:column;gap:12px;padding:14px;border:0;background:transparent;box-shadow:none;overflow:visible}
+#home .lg-launch-banner{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;padding:16px 19px;border:1px solid rgba(88,198,194,.48);border-radius:14px;background:linear-gradient(135deg,#071d28,#0a2e36);box-shadow:inset 0 1px 0 #60dad522}
+#home .lg-launch-identity{display:flex;align-items:center;gap:12px;min-width:0}
+#home .lg-launch-identity>img{object-fit:contain;width:56px;height:56px;border:1px solid #4dd4ca;border-radius:50%;background:#041822;padding:3px;flex:none}
+#home .lg-launch-kicker{font:700 10px/1.35 'DM Mono',ui-monospace,monospace;letter-spacing:.08em;color:#04f0e5}
+#home .lg-launch-banner h2{font:700 clamp(22px,3vw,34px)/1.1 'Orbitron','Chakra Petch',sans-serif;color:#f2d47c;letter-spacing:0;margin:3px 0 4px}
+#home .lg-launch-banner p{font:500 13px/1.35 'DM Sans',system-ui,sans-serif;color:#c5dfe3;margin:0}
+#home .lg-launch-status{display:flex;flex-wrap:wrap;gap:6px}
+#home .lg-launch-status span{font:700 10px/1.3 'DM Mono',ui-monospace,monospace;color:#04f0e5;background:#061c27;border:1px solid #2a6d75;border-radius:6px;padding:6px 8px}
+#home .lg-launch-status span:nth-child(2){color:#f2d47c;border-color:#a18b4d}
+#home .lg-mission-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#home .lg-mission-card{position:relative;min-width:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:11px;padding:12px;border:1px solid #39929a;border-radius:12px;background:linear-gradient(180deg,#0a222e,#061722);box-shadow:inset 0 1px 0 #78e2dc16}
+#home .lg-mission-card::before,#home .lg-mission-card::after{content:'';position:absolute;pointer-events:none;width:14px;height:14px;z-index:2}
+#home .lg-mission-card::before{top:-1px;left:-1px;border-top:2px solid #04f0e5;border-left:2px solid #04f0e5;border-top-left-radius:10px}
+#home .lg-mission-card::after{bottom:-1px;right:-1px;border-bottom:2px solid #f2d47c;border-right:2px solid #f2d47c;border-bottom-right-radius:10px}
+#home .lg-mission-card.lg-mission-miner{border-color:#a99255}
+#home .lg-mission-card .mining-first-visual,#home .lg-trader-visual{position:relative;min-height:0;height:100%;overflow:hidden;border-radius:9px;border:1px solid #315b67;background:#061c27;isolation:isolate}
+#home .lg-mission-card .mining-first-visual img,#home .lg-trader-visual img{display:block;width:100%;height:100%;max-height:228px;object-fit:cover;object-position:center 42%;filter:none}
+#home .lg-trader-visual img{object-position:center 29%}
+#home .lg-mission-card .mining-first-visual::after,#home .lg-trader-visual::after{content:'';position:absolute;inset:0;background:linear-gradient(0deg,#020b13d9,transparent 37%);pointer-events:none}
+#home .lg-mission-chip{position:absolute;z-index:2;bottom:7px;left:7px;right:7px;color:#04f0e5;background:#03111ae6;border:1px solid #2a6d75;border-radius:5px;padding:5px 6px;text-align:center;font:700 10px/1.2 'DM Mono',ui-monospace,monospace;letter-spacing:.025em}
+#home .lg-mission-miner .lg-mission-chip{color:#f2d47c;border-color:#a18b4d}
+#home .lg-mission-body{display:flex;flex-direction:column;align-items:stretch;gap:8px;min-width:0;justify-content:center}
+#home .lg-mission-body h3{font:700 clamp(16px,2vw,23px)/1.2 'Orbitron','Chakra Petch',sans-serif;color:#f2d47c;margin:0}
+#home .lg-mission-body p{font:500 12px/1.45 'DM Sans',system-ui,sans-serif;color:#b9dbe0;margin:0}
+#home .lg-mission-tags{display:flex;flex-wrap:wrap;gap:4px}
+#home .lg-mission-tags span{font:600 10px/1.35 'DM Mono',ui-monospace,monospace;color:#a7d9d9;border:1px solid #225d66;border-radius:5px;padding:3px 5px;background:#041620}
+#home .lg-mission-body .mining-primary,#home .lg-trader-primary{display:flex;align-items:center;justify-content:center;gap:5px;min-height:44px;width:100%;padding:8px 6px;border:1px solid #f2d47c;border-radius:8px;font:700 13px/1.2 'Chakra Petch',sans-serif;text-align:center;color:#09151b;background:#f2d47c;text-decoration:none}
+#home .lg-trader-primary{border-color:#04f0e5;background:#04f0e5;color:#041a23}
+#home .lg-mission-detail{display:flex;align-items:center;justify-content:center;gap:4px;min-height:44px;border:1px solid #2a6d75;background:#061c27;border-radius:8px;padding:6px;color:#c5dfe3;font:700 11px/1.2 'Chakra Petch',sans-serif;text-align:center;text-decoration:none}
+#home .lg-launch-quick{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+#home .lg-launch-quick a,#home .lg-launch-quick .mining-secondary{display:flex;align-items:center;justify-content:center;gap:7px;width:auto;min-width:0;min-height:48px;padding:7px 6px;text-align:center;border:1px solid #225d66;border-radius:9px;background:linear-gradient(180deg,#0a2531,#061c27);color:#edf6f8;font:700 12px/1.2 'Chakra Petch',sans-serif}
+#home .lg-launch-quick svg{width:18px;height:18px;flex:none;color:#04f0e5}
+#home .lg-launch-quick a:nth-child(3) svg,#home .lg-launch-quick a:nth-child(5) svg{color:#f2d47c}
+#home .lg-launch-disclosure{font:500 11px/1.4 'DM Sans',system-ui,sans-serif;margin:0;color:#93bcc2}
+#home .lg-launch-quick a:hover,#home .lg-mission-detail:hover{border-color:#04f0e5;color:#fff}
+#home .lg-mission-card a:focus-visible,#home .lg-launch-quick a:focus-visible{outline:2px solid #04f0e5;outline-offset:2px}
+#home .mining-workspace{padding:0 14px}
+#home .mining-tool{box-shadow:inset 0 1px 0 #78e2dc16}
+@media(max-width:980px){#home .lg-mission-card{grid-template-columns:1fr;gap:8px}#home .lg-mission-card .mining-first-visual,#home .lg-trader-visual{height:132px}#home .lg-mission-card .mining-first-visual img,#home .lg-trader-visual img{max-height:none;object-position:center}#home .lg-trader-visual img{object-position:center 30%}}
+@media(max-width:600px){
+ #home .mining-first{gap:8px;padding:0}
+ #home .lg-launch-banner{gap:8px;padding:10px 11px}
+ #home .lg-launch-identity{gap:8px}
+ #home .lg-launch-identity>img{width:42px;height:42px}
+ #home .lg-launch-kicker{font-size:8.5px}
+ #home .lg-launch-banner h2{font-size:21px}
+ #home .lg-launch-banner p{font-size:11px}
+ #home .lg-launch-status{gap:4px}
+ #home .lg-launch-status span{font-size:8px;padding:4px 5px}
+ #home .lg-mission-grid{gap:7px}
+ #home .lg-mission-card{padding:7px;gap:7px}
+ #home .lg-mission-card .mining-first-visual,#home .lg-trader-visual{height:90px}
+ #home .lg-mission-chip{left:4px;right:4px;bottom:4px;font-size:8px;padding:3px 2px}
+ #home .lg-mission-body{gap:5px;justify-content:start}
+ #home .lg-mission-body h3{font-size:clamp(12px,3.4vw,15px);overflow-wrap:normal}
+ #home .lg-mission-body p{font-size:10px;line-height:1.35;min-height:2.7em}
+ #home .lg-mission-tags{display:none}
+ #home .lg-mission-body .mining-primary,#home .lg-trader-primary{font-size:11px}
+ #home .lg-mission-detail{font-size:10px}
+ #home .lg-launch-quick{gap:4px}
+ #home .lg-launch-quick a,#home .lg-launch-quick .mining-secondary{flex-direction:column;gap:3px;padding:5px 2px;min-height:52px;font-size:9px}
+ #home .lg-launch-quick svg{width:17px;height:17px}
+ #home .lg-launch-disclosure{font-size:10px}
+ #home .mining-workspace{padding:0}
+}
+@media(max-width:340px){#home .lg-mission-body h3{font-size:12px}#home .lg-mission-card .mining-first-visual,#home .lg-trader-visual{height:76px}}
+@media(prefers-reduced-motion:reduce){#home .lg-mission-card a,#home .lg-launch-quick a{transition:none}}
