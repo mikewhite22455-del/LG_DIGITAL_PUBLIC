@@ -520,3 +520,36 @@ body {
 #home .mining-provider-strip img{max-width:100%;max-height:19px;object-fit:contain}
 #home .mining-provider-strip .provider-light{background:#fff}
 @media(max-width:600px){#home .mining-provider-strip>span{width:100%}#home .mining-provider-strip a{width:30%;height:30px}}
+
+
+/* Quick, visual mobile entry. Desktop keeps its established content and imagery. */
+#home .mining-short-copy,#home .mining-quick-tiles{display:none}
+@media(max-width:600px){
+ #home .home-mobile-emblem img{display:none}
+ #home .home-mobile-emblem{gap:0}
+ #home .mining-first-intro{padding:13px 14px 12px}
+ #home .mining-first-kicker{font-size:9.5px;letter-spacing:.6px}
+ #home .mining-first h2{font-size:25px;line-height:1.16;letter-spacing:-.6px;margin:7px 0 5px}
+ #home .mining-first-intro p{font-size:12px;line-height:1.35;margin:2px 0 10px}
+ #home .mining-long-copy{display:none}
+ #home .mining-short-copy{display:inline}
+ #home .mining-first-actions{display:none}
+ #home .mining-quick-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;width:100%;margin:2px 0 0}
+ #home .mining-quick-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;min-height:56px;padding:5px 2px;background:linear-gradient(155deg,#0c2936,#041922);border:1px solid #3e9095;border-radius:9px;color:#d5f3f4;text-decoration:none;font:700 12px/1.1 "Chakra Petch",sans-serif}
+ #home .mining-quick-tile svg{display:block;width:21px;height:21px;color:#f0ca79;flex:none}
+ #home .mining-quick-tile:focus-visible{outline:2px solid #04f0e5;outline-offset:2px}
+ #home .mining-quick-tile:active{background:#0a3c43}
+ #home .mining-first-trust{font-size:9px;margin-top:8px;line-height:1.4}
+ #home .mining-first-visual{height:127px;min-height:0}
+ #home .mining-visual-caption strong{font-size:11px}
+ #home .mining-visual-caption span{font-size:9px}
+ #home .mining-section-header>span{display:none}
+ #home .mining-tool p{display:none}
+ #home .mining-tool{align-items:start;min-height:66px}
+ #home .mining-tool strong{font-size:12px}
+ #home .mining-tool div>span{font-size:10px}
+}
+@media(max-width:355px){
+ #home .mining-first h2{font-size:23px}
+ #home .mining-quick-tile{min-height:52px;font-size:11px}
+}
