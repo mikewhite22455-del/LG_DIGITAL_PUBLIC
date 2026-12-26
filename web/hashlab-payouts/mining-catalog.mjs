@@ -14,6 +14,9 @@ export const poolProviders=Object.freeze([
  {id:"braiins",name:"Braiins Pool",url:"https://braiins.com/pool",cap:"Official setup; account payout adapter pending"},
  {id:"luxor",name:"Luxor",url:"https://luxor.tech/",cap:"Official setup; account payout adapter pending"},
  {id:"spiderpool",name:"SpiderPool",url:"https://www.spiderpool.com/",cap:"Official setup; account payout adapter pending"},
+ {id:"kryptex",name:"Kryptex Pool",url:"https://pool.kryptex.com/en",cap:"PPS+ and other pool modes; account monitoring pending"},
+ {id:"litecoinpool",name:"LitecoinPool.org",url:"https://www.litecoinpool.org/",cap:"Scrypt LTC and DOGE team mining; account monitoring pending"},
+ {id:"miningdutch",name:"Mining-Dutch",url:"https://www.mining-dutch.nl/",cap:"Multi-coin team pool modes; account monitoring pending"},
  {id:"lgpool",name:"LG Pool (future)",url:null,cap:"Not available yet; separate development and testing"},
  {id:"custom",name:"Other / custom pool",url:null,cap:"Manual setup only; no remote scan or arbitrary URL fetch"}
 ]);
@@ -38,6 +41,10 @@ export function mountSetupCatalog(host,onSelection){
  const status=document.createElement("p");status.className="hlp-status";status.setAttribute("role","status");div.append(status);
  const link=document.createElement("a");link.target="_blank";link.rel="noopener noreferrer";link.textContent="Open official provider setup";link.className="hlp-official-provider";div.append(link);
  const custom=document.createElement("input");custom.type="text";custom.placeholder="Optional custom hardware / algorithm / pool label";custom.autocomplete="off";custom.hidden=true;div.append(custom);
+
+ const directory=document.createElement("section");directory.className="hlp-pool-directory";const heading=document.createElement("h3");heading.textContent="Mining pool & marketplace directory";directory.append(heading);const info=document.createElement("p");info.className="hlp-sub";info.textContent="Official provider links. Listing is not a partnership or verified account connection.";directory.append(info);const grid=document.createElement("div");grid.className="hlp-pool-grid";directory.append(grid);
+ const logos={"2miners":"2miners.svg",nicehash:"nicehash.svg",viabtc:"viabtc.png",f2pool:"f2pool.png",braiins:"braiins.svg",luxor:"luxor.svg",foundry:"foundry.png",antpool:"antpool.png",spiderpool:"spiderpool.ico",kryptex:"kryptex.png",litecoinpool:"litecoinpool.ico",miningdutch:"mining-dutch.png"};
+ for(const p of poolProviders.filter(p=>p.url)){const card=document.createElement("a");card.className="hlp-pool-card";card.href=p.url;card.target="_blank";card.rel="noopener noreferrer";if(logos[p.id]){const img=document.createElement("img");img.src="/assets/mining-partners/"+logos[p.id];img.alt=p.name;img.loading="lazy";card.append(img)}const name=document.createElement("strong");name.textContent=p.name;card.append(name);const badge=document.createElement("small");badge.textContent=p.id==="2miners"?"ZEC ledger supported":"Setup link";card.append(badge);grid.append(card)}div.append(directory);
  const update=()=>{const selection={provider:provider.value,algorithm:algo.value,coin:coin.value,hardware:device.value};const r=resolveSetup(selection);status.textContent=r.status;link.hidden=!r.url;if(r.url)link.href=r.url;else link.removeAttribute("href");custom.hidden=![device.value,algo.value,coin.value].includes("CUSTOM")&&provider.value!=="custom";onSelection?.(r,selection);};
  for(const s of [device,algo,coin,provider])s.addEventListener("change",update);update();return ()=>div.remove();
 }

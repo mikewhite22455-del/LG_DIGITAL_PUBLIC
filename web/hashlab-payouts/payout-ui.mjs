@@ -1,4 +1,4 @@
-import {mountSetupCatalog} from "./mining-catalog.mjs";
+import {mountSetupCatalog} from "./mining-catalog.mjs?v=pool-20261225";
 import {fetchZecPool, recordAlerts, ATOMIC, payoutProviders} from "./payout-core.mjs";
 export function mountHashLabPayouts(root,{readLedger=fetchZecPool,publicFetch=fetch,intervalMs=60000}={}){
  // All connection and alert state stays inside this component instance, never shared across users/tabs.
