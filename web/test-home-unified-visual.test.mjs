@@ -9,7 +9,9 @@ test('unified Home mission cards use the real production routes and explicit Pap
  assert.match(hero,/lg-mission-miner[\s\S]*?href="\/hashrate-lab"/);
  assert.match(hero,/lg-mission-trader[\s\S]*?href="https:\/\/app\.lg-digital\.ca\/studio-v5\.html#trader"/);
  assert.match(hero,/Trading uses Paper Mode, not real orders/);
- for(const link of ['/hashrate-lab#hashlab-payouts','https://app.lg-digital.ca/studio-v5.html#analytics','https://app.lg-digital.ca/studio-v5.html#advisor','/how-it-works#beginner-roadmap','/tools','/store/']) assert.ok(hero.includes('href="'+link+'"'),link);
- assert.equal(hero.match(/<nav class="lg-launch-quick"[\s\S]*?<\/nav>/)[0].match(/<a\b/g).length,5);
- assert.match(h,/id="mining" hidden/); assert.match(h,/class="mining-market-details"/); assert.match(h,/class="mining-provider-strip"/);
+ assert.doesNotMatch(hero,/lg-mission-detail/);
+ const nav=read('./lg61-current-nav.js'); for(const link of ['#analytics','#advisor','/how-it-works','/tools','/store/','#hashlab-payouts','/trading-desk']) assert.ok(nav.includes(link),link);
+ assert.doesNotMatch(hero,/lg-launch-quick/);
+ const tiles=[...h.matchAll(/<a class="mining-tool" href="([^"]+)"[^>]*><b class="mining-tool-index">(\d{2})<\/b><strong>([^<]+)<\/strong><\/a>/g)]; assert.equal(tiles.length,4); assert.deepEqual(tiles.map(x=>x[2]),['01','02','03','04']);
+ assert.match(h,/id="mining" hidden/); assert.match(h,/<section class="mining-market-details"/); assert.doesNotMatch(h,/<details class="mining-market-details"/); assert.match(h,/Live Market Overview/); assert.match(h,/Adaptive Agent Sandbox/); assert.match(h,/class="mining-provider-strip"/);
 });

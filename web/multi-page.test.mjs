@@ -124,7 +124,9 @@ test("Home preserves compact desktop and mobile navigation with mining-first cal
   assert.match(mobileHeader, /<button\b[^>]*id="mobile-menu"[^>]*aria-controls="drawer"/);
   assert.match(mobileHeader, /<button\b[^>]*data-home-currency="CAD"/);
   assert.match(home, /class="mining-primary" href="\/hashrate-lab"/);
-  assert.match(home, /class="mining-secondary" href="\/how-it-works#beginner-roadmap"/);
+  // The user requested removal of the redundant Home quick-launch row. Keep the guide in the actual shared navigation.
+  assert.match(await read("lg61-current-nav.js"), /Start Here[^\n]+\/how-it-works/);
+  assert.doesNotMatch(home, /class="lg-launch-quick"/);
   assert.match(await read("how-it-works.html"), /id="beginner-roadmap"/);
   assert.match(home,/href="https:\/\/app\.lg-digital\.ca\/studio-v5\.html"/);
   assert.match(home,/class="mining-provider-strip"/);

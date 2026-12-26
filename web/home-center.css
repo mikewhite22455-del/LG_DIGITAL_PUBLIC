@@ -494,12 +494,10 @@ body {
 #home .mining-section-header h2{margin:0;color:#efcc7b;font:650 19px "Orbitron",sans-serif}
 #home .mining-section-header>span{font:500 12px "DM Mono",monospace;color:#9cc2c9}
 #home .mining-tool-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
-#home .mining-tool{display:flex;gap:10px;padding:15px 12px;min-width:0;border:1px solid #366b76;border-radius:10px;background:linear-gradient(150deg,#0c2831ee,#06141ceF);color:#d8edf0;transition:border-color .15s,transform .15s}
+#home .mining-tool{display:flex;align-items:center;gap:10px;padding:12px 10px;min-height:60px;min-width:0;border:1px solid #366b76;border-radius:9px;background:linear-gradient(180deg,#0a2531,#061c27);color:#edf6f8;transition:border-color .15s,transform .15s;text-decoration:none}
 #home .mining-tool:hover{transform:translateY(-2px);border-color:#49d9cf}
-#home .mining-tool-index{color:#edc673;font:700 12px "DM Mono",monospace;border:1px solid #9b854a;border-radius:6px;height:27px;min-width:27px;display:grid;place-items:center}
-#home .mining-tool strong{font:700 15px/1.25 "Chakra Petch",sans-serif;color:#f0f7f6;display:block}
-#home .mining-tool p{font:400 12px/1.5 "DM Sans",sans-serif;color:#b4ccd0;margin:6px 0}
-#home .mining-tool div>span{color:#51e1d8;font:700 12px "Chakra Petch",sans-serif}
+#home .mining-tool-index{color:#edc673;font:700 14px "DM Mono",monospace;border:1px solid #9b854a;border-radius:6px;height:30px;min-width:30px;display:grid;place-items:center;flex:none}
+#home .mining-tool strong{font:700 18px/1.18 "Chakra Petch",sans-serif;color:#f0f7f6;display:block;min-width:0;overflow-wrap:normal}
 #home .mining-estimate-disclosure{font:400 11px/1.45 "DM Sans",sans-serif;color:#9bb6be;margin:8px 0 0}
 #home .mining-other{display:flex;align-items:center;gap:9px;flex-wrap:wrap;border:1px solid #335760;background:#05131ae6;border-radius:9px;padding:10px 13px}
 #home .mining-other div{margin-right:auto;display:grid;gap:3px;min-width:220px}
@@ -512,7 +510,7 @@ body {
 #home .mining-market-details .notice{margin:0;padding:0 12px 12px}
 #home #mining{max-width:1160px}
 @media(max-width:900px){#home .mining-tool-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#home .mining-first h2{font-size:32px}}
-@media(max-width:600px){#home{background-image:linear-gradient(180deg,rgba(1,9,15,.60),rgba(1,9,15,.86)),url("/assets/lg-turquoise-circuit-background-mobile-v1.webp");background-size:100% 100%,100% auto;background-attachment:scroll;background-repeat:no-repeat,repeat-y}#home .shell{padding:8px 10px 12px!important}#home .mining-first{grid-template-columns:1fr}#home .mining-first-intro{padding:19px}#home .mining-first h2{font-size:30px}#home .mining-first-visual{min-height:0;height:155px}#home .mining-first-visual img{object-position:center 45%}#home .mining-first-actions{width:100%}#home .mining-primary{width:100%}#home .mining-secondary{width:100%}#home .mining-section-header{display:block}#home .mining-section-header h2{font-size:17px;margin-bottom:4px}#home .mining-tool{padding:11px 8px;gap:7px}#home .mining-tool strong{font-size:13px}#home .mining-tool-index{font-size:10px;min-width:22px;height:22px}#home .mining-tool p{font-size:11px}#home .mining-other div{width:100%}#home .mining-other a{flex:1 1 43%;text-align:center}}
+@media(max-width:600px){#home{background-image:linear-gradient(180deg,rgba(1,9,15,.60),rgba(1,9,15,.86)),url("/assets/lg-turquoise-circuit-background-mobile-v1.webp");background-size:100% 100%,100% auto;background-attachment:scroll;background-repeat:no-repeat,repeat-y}#home .shell{padding:8px 10px 12px!important}#home .mining-first{grid-template-columns:1fr}#home .mining-first-intro{padding:19px}#home .mining-first h2{font-size:30px}#home .mining-first-visual{min-height:0;height:155px}#home .mining-first-visual img{object-position:center 45%}#home .mining-first-actions{width:100%}#home .mining-primary{width:100%}#home .mining-secondary{width:100%}#home .mining-section-header{display:block}#home .mining-section-header h2{font-size:17px;margin-bottom:4px}#home .mining-tool{padding:9px 8px;gap:7px}#home .mining-tool strong{font-size:15px}#home .mining-tool-index{font-size:12px;min-width:26px;height:26px}#home .mining-other div{width:100%}#home .mining-other a{flex:1 1 43%;text-align:center}}
 
 #home .mining-provider-strip{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:10px 0 7px;color:#9bb6be;font:500 10px "DM Mono",monospace}
 #home .mining-provider-strip>span{margin-right:3px}
@@ -544,10 +542,8 @@ body {
  #home .mining-visual-caption strong{font-size:11px}
  #home .mining-visual-caption span{font-size:9px}
  #home .mining-section-header>span{display:none}
- #home .mining-tool p{display:none}
- #home .mining-tool{align-items:start;min-height:66px}
- #home .mining-tool strong{font-size:12px}
- #home .mining-tool div>span{font-size:10px}
+ #home .mining-tool{align-items:center;min-height:58px}
+ #home .mining-tool strong{font-size:15px}
 }
 @media(max-width:355px){
  #home .mining-first h2{font-size:23px}
@@ -623,3 +619,5 @@ body {
 }
 @media(max-width:340px){#home .lg-mission-body h3{font-size:12px}#home .lg-mission-card .mining-first-visual,#home .lg-trader-visual{height:76px}}
 @media(prefers-reduced-motion:reduce){#home .lg-mission-card a,#home .lg-launch-quick a{transition:none}}
+
+#home .mining-tool:focus-visible{outline:2px solid #04f0e5;outline-offset:2px}
