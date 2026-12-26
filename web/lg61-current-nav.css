@@ -89,3 +89,15 @@ body.lg61-site-active .home-desktop-topbar {position:relative!important;top:auto
 
 /* Reuse the existing store brand and catalog; suppress its now-duplicate old navigation. */
 body.lg61-site-active .site-header nav.nav,body.lg61-site-active .site-header .store-mobile-link{display:none!important}
+
+/* Unified Studio mobile five-tab review — 079f639 palette; navigation only. */
+@media(max-width:980px){
+ #lg61-site .lg61-site-bottom{grid-template-columns:repeat(5,minmax(0,1fr));min-height:0;padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));background:#03111af5;border-top:1px solid #1f5760;backdrop-filter:blur(10px)}
+ #lg61-site .lg61-site-bottom a{min-height:44px;gap:2px;border:0;border-radius:12px;color:#89b5bc;letter-spacing:.035em}
+ #lg61-site .lg61-site-bottom svg{width:16px;height:16px;display:block;color:#77a8b0}
+ #lg61-site .lg61-site-bottom small{font:700 10px/1.2 'DM Mono',ui-monospace,monospace;text-transform:uppercase;white-space:nowrap}
+ #lg61-site .lg61-site-bottom [aria-current='page']{background:#0a3441;color:#f2d47c}
+ #lg61-site .lg61-site-bottom [aria-current='page'] svg{color:#04f0e5}
+ body.lg61-site-active{padding-bottom:calc(75px + env(safe-area-inset-bottom,0px))}
+}
+#hashlab-payouts{scroll-margin-top:9rem}
