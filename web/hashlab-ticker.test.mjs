@@ -35,12 +35,13 @@ test('same display currency defaults on Home, Store and Adaptive Miner without c
  const {runInNewContext}=await import('node:vm');
  const parent=read('./site-ticker.js');
  const body=parent.slice(parent.indexOf('  const validCurrency='),parent.indexOf('  let currency=')).concat('\ncurrencyFromPage()');
- const initial=(pathname,search='',saved=null)=>runInNewContext(body,{location:{pathname,search},URLSearchParams,sessionStorage:{getItem:()=>saved}});
+ const initial=(pathname,search='',saved=null)=>runInNewContext(body,{location:{pathname,search},URLSearchParams,isolated:false,sessionStorage:{getItem:()=>saved}});
  for(const path of ['/','/store/','/miner-store','/hashrate-lab']){
   assert.equal(initial(path),'usd',path);
   assert.equal(initial(path,'','cad'),'cad',path);
   assert.equal(initial(path,'?displayCurrency=USD','cad'),'usd',path);
   assert.equal(initial(path,'?displayCurrency=bad','bad'),'usd',path);
+  assert.equal(runInNewContext(body,{location:{pathname:path,search:''},URLSearchParams,isolated:true,sessionStorage:{getItem:()=>{throw new Error('isolated ticker must not read storage')}}}),'usd',path);
  }
  assert.match(parent,/sessionStorage\.setItem\(preferenceKey,v\)/);
  assert.doesNotMatch(parent,/new MutationObserver/);
@@ -63,9 +64,9 @@ test('single dark ticker paints validated public quotes locally; obsolete widget
 });
 
 
-test('Official Links mounts the shared ticker before its standalone menu, including a non-price loading state',()=>{
+test('Official Links mounts the shared ticker before its shared toolbar, including a non-price loading state',()=>{
  const html=read('./links.html');
- assert.match(html,/<body class="legal-page links-page">\s*<section class="ticker-bar"[\s\S]*?Loading CoinGecko market snapshots[\s\S]*?<\/section>\s*<div class="site-menu-standalone">/);
+ assert.match(html,/<body class="legal-page links-page">\s*<section class="ticker-bar"[\s\S]*?Loading CoinGecko market snapshots[\s\S]*?<\/section>\s*<header class="topbar">/);
  assert.equal((html.match(/class="ticker-bar"/g)||[]).length,1);
  assert.equal((html.match(/src="\/site-ticker\.js\?v=/g)||[]).length,1);
 });

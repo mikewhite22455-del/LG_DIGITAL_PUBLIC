@@ -17,7 +17,7 @@ test('arcade game engine remains isolated; separate solo telemetry is narrowly a
  assert.match(h,/LIVE SOLO MONITOR/);assert.match(h,/REAL BLOCK HIT/);assert.match(monitor,/lastBlocks!==null&&count>lastBlocks/);assert.doesNotMatch(monitor,/hc-credits-value|creditLedger|awardCredits|spinWheel|placeBet/);assert.match(h,/separate from virtual credits/);
  for(const key of ["form-action 'none'","frame-ancestors 'none'","sandbox allow-scripts"])assert.ok(policy.includes(key));
  assert.doesNotMatch(policy,/allow-same-origin|unsafe-eval/);
- assert.equal(h.split('<script defer src="/site-ticker.js?v=20261225-arcade-isolated-1"></script>').length,2);assert.doesNotMatch(h.replace('<script defer src="/site-ticker.js?v=20261225-arcade-isolated-1"></script>',''),/<form\b|<iframe\b|<script[^>]*src=|<a[^>]*href=["']https?:|signup\?refer=/i);
+ const tickerTag='<script defer src="/site-ticker.js?v='+createHash('sha256').update(read('./site-ticker.js')).digest('hex').slice(0,16)+'"></script>';assert.equal(h.split(tickerTag).length,2);assert.doesNotMatch(h.replace(tickerTag,''),/<form\b|<iframe\b|<script[^>]*src=|<a[^>]*href=["']https?:|signup\?refer=/i);
  assert.doesNotMatch(script,/\b(?:fetch|XMLHttpRequest|WebSocket|sendBeacon)\s*\(/);
  assert.match(h,/PAPER ONLY/);assert.match(h,/\$0 Cash Value/);
  for(const id of ['slots','wheel','plinko','mines','pickem','tracker'])assert.match(h,new RegExp('data-hc-tab="'+id+'"'));
