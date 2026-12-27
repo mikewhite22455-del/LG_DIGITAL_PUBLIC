@@ -25,7 +25,7 @@
   <script type="application/ld+json">
   {"@context": "https://schema.org", "@type": "WebSite", "name": "LG Digital", "url": "https://lg-digital.ca/"}
   </script>
-<link rel="stylesheet" href="/home-center.css?v=gold-5556bf374ec97a0f">
+<link rel="stylesheet" href="/home-center.css?v=gold-57aa6cca9028f8cc">
 <script defer src="/home-center.js?v=gold-2aa48f82724363b2"></script>
 <script defer src="/home-market-widgets.js?v=ce9ea013e4cdbe00"></script>
 <script defer src="/home-mining.js"></script>
@@ -40,7 +40,6 @@
 <link rel="stylesheet" href="/lg61-current-nav.css?v=20261226-centered-0b7d9781e5">
 <script defer src="/lg61-current-nav.js?v=20261226-unified-review1"></script>
 <link rel="stylesheet" href="/home-mining-ticker.css?v=3935724769dd824f">
-<script type="module" src="/home-mining-ticker.mjs?v=d27445e4bbd61bb6"></script>
 </head><body id="home"><h1 class="home-title" id="home-directory-heading">LG Digital Command Center · Free ASIC profitability and mining research tools</h1>
 <section class="ticker-bar" aria-label="Live spot prices in US dollars">
  <div class="ticker-inner" tabindex="0" aria-label="Scrollable spot prices in USD">
@@ -128,18 +127,16 @@
         <a class="lg-trader-primary" href="https://app.lg-digital.ca/studio-v5.html#trader">Open Trader <span aria-hidden="true">→</span></a>
       </div>
     </article>
-    <section class="home-mining-mini" data-home-mining-ticker data-freshness="unavailable" aria-labelledby="home-mining-mini-title">
-  <div class="home-mining-mini__head">
-    <h2 id="home-mining-mini-title"><img src="/assets/mining-partners/nicehash.svg" alt="NiceHash"> HASHLAB · MINING DASHBOARD</h2>
-    <div class="home-mining-mini__actions"><button type="button" data-mini-refresh aria-label="Refresh mining market">↻</button><a href="/hashrate-lab">Open HashLab →</a></div>
-  </div>
-  <span class="home-mining-mini__status" data-mini-status role="status">Loading public snapshot…</span>
-  <div class="home-mining-mini__stats">
-    <article class="home-mining-mini__card" data-mini-algo="SHA256"><b>SHA-256</b><div><strong data-mini-rigs>—</strong><small>Reported rigs</small></div><div><strong data-mini-orders>—</strong><small>Orders</small></div></article>
-    <article class="home-mining-mini__card" data-mini-algo="SCRYPT"><b>SCRYPT</b><div><strong data-mini-rigs>—</strong><small>Reported rigs</small></div><div><strong data-mini-orders>—</strong><small>Orders</small></div></article>
-    <article class="home-mining-mini__card" data-mini-algo="EQUIHASH"><b>EQUIHASH</b><div><strong data-mini-rigs>—</strong><small>Reported rigs</small></div><div><strong data-mini-orders>—</strong><small>Orders</small></div></article>
-  </div>
-  <p class="home-mining-mini__foot"><a href="https://www.nicehash.com/software-developers" target="_blank" rel="noopener noreferrer">NiceHash public data</a> · Marketplace activity, not your miners or payouts.</p>
+    <section class="home-mining-mini home-fleet-preview" data-fleet-demo aria-labelledby="home-mining-mini-title">
+  <div class="home-mining-mini__head"><h2 id="home-mining-mini-title">HASHLAB · MINING DASHBOARD</h2><div class="home-mining-mini__actions"><a href="/hashrate-lab#hashlab-payouts">Connect your miners →</a></div></div>
+  <div class="home-fleet-label"><span class="home-fleet-demo-badge">DEMO · NOT LIVE</span><span>Example fleet: 3 × Z15 Pro · ZEC / Equihash</span></div>
+  <div class="home-fleet-ticker" aria-label="Anonymized sample fleet metrics"><article><small>Sample hashrate</small><strong>2.53 <small>MSol/s</small></strong></article><article><small>Sample 24h avg</small><strong>2.52 <small>MSol/s</small></strong></article><article><small>Example hardware</small><strong>3 <small>ASICs</small></strong></article></div>
+  <div class="home-fleet-chart"><div class="home-fleet-chart-head"><strong>HASHRATE · MSol/s</strong><span>Illustrative trend</span></div><svg viewBox="0 0 560 160" role="img" aria-label="Illustrative white hashrate line based on rounded sample fleet metrics, not recorded history">
+    <defs><linearGradient id="fleet-demo-area" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#22d6cb" stop-opacity=".32"/><stop offset="100%" stop-color="#22d6cb" stop-opacity=".025"/></linearGradient></defs><g stroke="#23424a" stroke-width="1"><path stroke-dasharray="3 4" d="M42 20H550 M42 58H550 M42 96H550 M42 134H550"/></g><path d="M42 76L88 64 134 71 180 59 226 68 272 63 318 53 364 62 410 55 456 66 502 58 550 66V134H42Z" fill="url(#fleet-demo-area)"/>
+    <g fill="#9fc4cd" font-size="11" font-family="system-ui"><text x="4" y="24">2.65</text><text x="4" y="62">2.55</text><text x="4" y="100">2.45</text><text x="4" y="138">2.35</text><text x="42" y="151">Earlier</text><text x="502" y="151">Latest</text></g>
+    <polyline points="42,76 88,64 134,71 180,59 226,68 272,63 318,53 364,62 410,55 456,66 502,58 550,66" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="550" cy="66" r="4" fill="#fff" stroke="#55d4b7" stroke-width="2"/>
+  </svg></div>
+  <p class="home-mining-mini__foot">Rounded anonymized example; the line is simulated. Connect your own pool to view actual telemetry and payouts.</p>
 </section>
     <article class="panel market-overview-panel home-market-compact" data-gecko-market-widgets><div class="panel-header"><div><h2>▥ Live Market Overview</h2><p class="subtitle">CAD · 24-hour chart</p></div><button class="refresh" id="refresh" type="button" title="Reload CoinGecko market charts">↻ Refresh</button></div>
   <div class="market-chart-frame"><iframe id="market-widget-frame" data-src="/home-market-widgets.html" title="CoinGecko selectable market chart in CAD" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer" loading="lazy"></iframe></div>

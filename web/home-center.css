@@ -698,3 +698,30 @@ body {
 #home .mining-tool .tool-nicehash-logo{width:clamp(35px,4vw,58px);height:auto;max-height:22px;object-fit:contain;flex:none}
 @media(max-width:900px){#home .lg-mission-grid>.home-mining-mini .home-mining-mini__card{min-height:43px}}
 @media(max-width:480px){#home .mining-tool:has(.tool-nicehash-logo){gap:4px;flex-wrap:wrap}#home .mining-tool:has(.tool-nicehash-logo) strong{flex:1 1 85px}#home .mining-tool .tool-nicehash-logo{margin-left:30px;width:48px}}
+
+/* Demo fleet preview: never display a user's address or simulated values as live. */
+#home .home-fleet-preview{gap:7px}
+#home .home-fleet-label{display:flex;align-items:center;flex-wrap:wrap;gap:6px;color:#a5c9cc;font-size:10px}
+#home .home-fleet-demo-badge{display:inline-flex;border:1px solid #8f7744;border-radius:5px;color:#f2d47c;background:#302822;padding:3px 5px;font-size:10px;font-weight:750}
+#home .home-fleet-ticker{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+#home .home-fleet-ticker article{min-width:0;background:#081a22;border:1px solid #294651;border-radius:7px;padding:7px 6px}
+#home .home-fleet-ticker article>small{display:block;color:#a7c4cb;font-size:10px;margin:0 0 3px}
+#home .home-fleet-ticker strong{display:block;color:#fff;font:750 clamp(15px,1.6vw,22px)/1.2 'DM Mono',monospace;white-space:nowrap}
+#home .home-fleet-ticker strong small{color:#a7c4cb;font:500 9px/1 system-ui,sans-serif}
+#home .home-fleet-chart{flex:1;min-height:0;padding:7px;background:#071820;border:1px solid #294651;border-radius:8px;display:flex;flex-direction:column;justify-content:center}
+#home .home-fleet-chart-head{display:flex;justify-content:space-between;align-items:center;gap:4px;color:#b4d1d5;font-size:10px}
+#home .home-fleet-chart-head strong{color:#f2d47c;font-size:11px}
+#home .home-fleet-chart svg{width:100%;height:auto;max-height:180px;min-height:100px;display:block}
+@media(max-width:480px){#home .home-fleet-preview .home-mining-mini__head h2{font-size:12px}#home .home-fleet-ticker article{padding:5px 4px}#home .home-fleet-ticker strong{font-size:14px}#home .home-fleet-ticker strong small{font-size:8px}}
+
+#home .home-fleet-ticker strong{font-size:clamp(17px,1.8vw,25px)}
+#home .home-fleet-chart{background:linear-gradient(180deg,#0b222b,#041319)}
+@media(max-width:480px){#home .home-fleet-ticker strong{font-size:15px}}
+
+#home .home-fleet-chart{position:relative;box-shadow:inset 0 1px 0 #4bd8d01f}
+#home .home-fleet-chart::before,#home .home-fleet-chart::after{content:"";position:absolute;pointer-events:none;width:12px;height:12px;opacity:.7}
+#home .home-fleet-chart::before{top:-1px;left:-1px;border-top:2px solid #52c6bd;border-left:2px solid #52c6bd;border-top-left-radius:8px}
+#home .home-fleet-chart::after{bottom:-1px;right:-1px;border-right:2px solid #e0bf70;border-bottom:2px solid #e0bf70;border-bottom-right-radius:8px}
+#home .home-fleet-chart svg polyline{filter:drop-shadow(0 0 3px #42d9d5a6)}
+#home .home-fleet-chart svg circle{filter:drop-shadow(0 0 4px #55e1b8b0)}
+#home .home-fleet-ticker article{background:linear-gradient(165deg,#0a2730,#071820);box-shadow:inset 0 1px 0 #83e9de10}

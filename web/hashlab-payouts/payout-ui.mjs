@@ -2,6 +2,10 @@ import {mountSetupCatalog} from "./mining-catalog.mjs?v=compare-20261225";
 import {fetchZecPool, recordAlerts, ATOMIC, payoutProviders} from "./payout-core.mjs?v=visual-20261226";
 export const marketCoins=Object.freeze([["ZEC","zcash","Zcash"],["BCH","bitcoin-cash","Bitcoin Cash"],["LTC","litecoin","Litecoin"],["DOGE","dogecoin","Dogecoin"],["XMR","monero","Monero"],["KAS","kaspa","Kaspa"],["ETC","ethereum-classic","Ethereum Classic"],["ETHW","ethereum-pow-iou","EthereumPoW"],["RVN","ravencoin","Ravencoin"],["ERG","ergo","Ergo"],["FLUX","flux","Flux"],["CKB","nervos-network","Nervos Network"],["DASH","dash","Dash"],["NEXA","nexa","Nexa"],["BTG","bitcoin-gold","Bitcoin Gold"],["ZEPH","zephyr-protocol","Zephyr Protocol"],["NEOX","neoxa","Neoxa"],["XNA","neurai","Neurai"],["GRIN","grin","Grin"],["MWC","mimblewimblecoin","MimbleWimbleCoin"],["CTXC","cortex","Cortex"],["AE","aeternity","Aeternity"],["BEAM","beam","Beam (PoW)"],["QUAI","quai-network","Quai Network"],["PRL","pearl-research","Pearl"]]);
 const marketLogos=Object.freeze({"BTC":"/assets/coins/coin_btc.png","BCH":"/assets/coins/coin_bch.png","ZEC":"/assets/coins/coin_zec.png","XMR":"/assets/coins/coin-xmr.png","LTC":"/assets/coins/coin_ltc.png","DOGE":"/assets/coins/coin_doge.png","KAS":"/assets/coins/coin_kas.svg"});
+// Anonymized rounded snapshot example for signed-out visitors only.
+ // No address, worker identifier, payout, time or account data. Chart is an illustration, not historical telemetry.
+const DEMO_HASHRATE = Object.freeze({current:2530000, average:2520000});
+const DEMO_POINTS = Object.freeze([2460000,2490000,2480000,2520000,2500000,2540000,2510000,2530000].map((value,time)=>Object.freeze({value,time})));
 export function mountHashLabPayouts(root,{readLedger=fetchZecPool,publicFetch=fetch,intervalMs=60000}={}){
  // All connection and alert state stays inside this component instance, never shared across users/tabs.
  const asset=name=>new URL(name,import.meta.url).href;
@@ -16,21 +20,39 @@ export function mountHashLabPayouts(root,{readLedger=fetchZecPool,publicFetch=fe
  const hashFormat=v=>!Number.isFinite(v)?"Unavailable":v>=1e9?(v/1e9).toFixed(2)+" GSol/s":v>=1e6?(v/1e6).toFixed(2)+" MSol/s":v>=1e3?(v/1e3).toFixed(2)+" kSol/s":v.toFixed(2)+" Sol/s";
  const svgEl=(svg,tag,attrs)=>{const e=document.createElementNS("http://www.w3.org/2000/svg",tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,String(v));svg.append(e);return e};
  function renderHashrate(){
-  const t=ledger?.telemetry, g=$("[data-hash-stats]");g.replaceChildren();
-  for(const [label,value,detail] of [["CURRENT HASHRATE",hashFormat(t?.current),"Pool-reported"],["24H AVERAGE",hashFormat(t?.average),"Pool-reported"],["WORKERS ONLINE",Number.isSafeInteger(t?.online)?String(t.online):"Unavailable","Worker names, not physical devices"],["WORKERS OFFLINE",Number.isSafeInteger(t?.offline)?String(t.offline):"Unavailable","Pool-reported"]])tile(g,label,value,detail);
-  text("[data-hash-state]",!ledger?"NOT CONNECTED":stale?"LAST KNOWN • POOL UNAVAILABLE":"LIVE • "+new Date(ledger.asOf*1000).toLocaleTimeString());
+  const t=ledger?.telemetry, demo=!ledger, g=$("[data-hash-stats]");g.replaceChildren();
+  const panel=root.querySelector(".hlp-live-panel");panel.dataset.hashMode=demo?"demo":stale?"stale":"live";
+  if(demo){
+    tile(g,"EXAMPLE CURRENT",hashFormat(DEMO_HASHRATE.current),"Rounded demo • not live");
+    tile(g,"EXAMPLE 24H AVG",hashFormat(DEMO_HASHRATE.average),"Rounded demo • not live");
+    tile(g,"WORKERS ONLINE","—","Connect pool");
+    tile(g,"WORKERS OFFLINE","—","Connect pool");
+  }else{
+    for(const [label,value,detail] of [["CURRENT HASHRATE",hashFormat(t?.current),"Pool-reported"],["24H AVERAGE",hashFormat(t?.average),"Pool-reported"],["WORKERS ONLINE",Number.isSafeInteger(t?.online)?String(t.online):"Unavailable","Worker names, not physical devices"],["WORKERS OFFLINE",Number.isSafeInteger(t?.offline)?String(t.offline):"Unavailable","Pool-reported"]])tile(g,label,value,detail);
+  }
+  text("[data-hash-state]",demo?"SIMULATED PREVIEW • NOT CONNECTED":stale?"LAST KNOWN • POOL UNAVAILABLE":"LIVE • "+new Date(ledger.asOf*1000).toLocaleTimeString());
   const chart=$("[data-hash-chart]");chart.replaceChildren();
-  const points=samples.filter(s=>Number.isFinite(s.value));
-  for(const y of [18,52,86,120,154])svgEl(chart,"line",{x1:48,y1:y,x2:620,y2:y,stroke:"#21343a","stroke-width":1});
+  chart.setAttribute("aria-label",demo?"Illustrative demo hashrate line — not historical data":"Actual pool hashrate snapshots");
+  const points=demo?DEMO_POINTS:samples.filter(s=>Number.isFinite(s.value));
+  const width=Math.max(220,Math.min(640,Math.round(chart.getBoundingClientRect().width)||640));
+  const plotLeft=width<=360?64:66,plotRight=width-10;
+  chart.setAttribute("viewBox","0 0 "+width+" 180");
+  for(const y of [18,52,86,120,154])svgEl(chart,"line",{x1:plotLeft,y1:y,x2:plotRight,y2:y,stroke:"#21343a","stroke-width":1});
   if(points.length){
-    const hi=Math.max(1,...points.map(p=>p.value))*1.12,from=points[0].time,to=points.at(-1).time;
-    const xx=p=>points.length===1?334:48+(p.time-from)/Math.max(1,to-from)*572;
-    const yy=p=>154-p.value/hi*136;
-    for(const [y,v] of [[20,hi],[87,hi/2],[153,0]]){const label=svgEl(chart,"text",{x:5,y,fill:"#9fc4cd","font-size":8});label.textContent=hashFormat(v)}
-    if(points.length>1)svgEl(chart,"polyline",{points:points.map(p=>xx(p)+","+yy(p)).join(" "),fill:"none",stroke:"#fff","stroke-width":2.5,"stroke-linejoin":"round","stroke-linecap":"round"});
+    const values=points.map(p=>p.value),min=Math.min(...values),max=Math.max(...values);
+    const pad=Math.max(1,max*0.025,(max-min)*0.12),lo=Math.max(0,min-pad),hi=max+pad;
+    const from=points[0].time,to=points.at(-1).time;
+    const xx=p=>points.length===1?(plotLeft+plotRight)/2:plotLeft+(p.time-from)/Math.max(1,to-from)*(plotRight-plotLeft);
+    const yy=p=>154-(p.value-lo)/Math.max(1,hi-lo)*136;
+    for(const [y,v] of [[20,hi],[87,(hi+lo)/2],[153,lo]]){const label=svgEl(chart,"text",{x:5,y,fill:"#9fc4cd","font-size":10});label.textContent=hashFormat(v)}
+    if(points.length>1){
+      const coords=points.map(p=>xx(p)+","+yy(p)).join(" ");
+      svgEl(chart,"polygon",{points:xx(points[0])+",154 "+coords+" "+xx(points.at(-1))+",154",fill:"#1daea5","fill-opacity":"0.17"});
+      svgEl(chart,"polyline",{points:coords,fill:"none",stroke:"#fff","stroke-width":2.5,"stroke-linejoin":"round","stroke-linecap":"round"});
+    }
     const last=points.at(-1);svgEl(chart,"circle",{cx:xx(last),cy:yy(last),r:4,fill:"#fff",stroke:"#55d4b7","stroke-width":2});
-    text("[data-hash-note]",points.length===1?"First real sample received; the white line develops as new snapshots arrive.":points.length+" actual session snapshots • "+new Date(from*1000).toLocaleTimeString()+" – "+new Date(to*1000).toLocaleTimeString());
-  }else text("[data-hash-note]","Connect a supported pool account to start live samples. No simulated statistics.");
+    text("[data-hash-note]",demo?"Example fleet: 3 × Z15 Pro · rounded anonymous snapshot. Illustrative white line (not historical data). Connect your own pool account for live values. Y-axis auto-scales.":points.length===1?"First real sample received; the white line develops as new snapshots arrive. Y-axis auto-scales.":points.length+" actual session snapshots • "+new Date(from*1000).toLocaleTimeString()+" – "+new Date(to*1000).toLocaleTimeString()+" • Y-axis auto-scales.");
+  }else text("[data-hash-note]","Connected ledger has no usable hashrate samples yet.");
   const workers=$("[data-hash-workers]");workers.replaceChildren();
   if(t?.workers?.length){
     make(workers,"h3","","Pool-reported workers");

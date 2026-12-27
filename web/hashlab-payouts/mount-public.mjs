@@ -1,1 +1,1 @@
-import {mountHashLabPayouts} from './payout-ui.mjs?v=visual-20261226'; mountHashLabPayouts(document.getElementById('hashlab-payouts'));
+import {mountHashLabPayouts} from './payout-ui.mjs?v=demo-20261227'; mountHashLabPayouts(document.getElementById('hashlab-payouts'));
