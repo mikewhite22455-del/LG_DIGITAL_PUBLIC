@@ -725,3 +725,15 @@ body {
 #home .home-fleet-chart svg polyline{filter:drop-shadow(0 0 3px #42d9d5a6)}
 #home .home-fleet-chart svg circle{filter:drop-shadow(0 0 4px #55e1b8b0)}
 #home .home-fleet-ticker article{background:linear-gradient(165deg,#0a2730,#071820);box-shadow:inset 0 1px 0 #83e9de10}
+
+/* Compact top action strip: no duplicate command logo or raised Google Play card. */
+#home .home-desktop-topbar,#home .mobile-head{background:#020a0d;box-shadow:none;backdrop-filter:none}
+#home .home-desktop-topbar-inner{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;grid-template:none;padding-block:1px}
+#home .home-desktop-actions{margin:0 auto;justify-content:center;gap:12px}
+#home .home-get-android,#home .home-get-android:hover{display:inline-flex;align-items:center;justify-content:center;background:transparent;border:0;box-shadow:none;border-radius:0;padding:0;min-height:44px;transform:none;text-decoration:none}
+#home .home-get-android img{display:block;width:112px;height:auto;max-height:43px;object-fit:contain;background:transparent;border:0;box-shadow:none;border-radius:0}
+#home .home-get-android:focus-visible{outline:2px solid #42d9d5;outline-offset:2px}
+#home .mobile-head{justify-content:center;min-height:46px;padding:0 8px;gap:6px}
+#home .home-mobile-actions{width:100%;display:flex;justify-content:center;align-items:center;gap:10px}
+#home .home-mobile-actions .home-get-android img{width:106px;height:auto}
+@media(max-width:360px){#home .home-mobile-actions{gap:6px}#home .home-mobile-actions .home-get-android img{width:100px}}

@@ -136,13 +136,13 @@ test("Home preserves compact desktop and mobile navigation with mining-first cal
   assert.match(home, /class="ticker-bar"/);
 });
 
-test("desktop Home uses the same LG Digital Android Command emblem and typography as other pages", async () => {
-  const home = await read("index.html");
-  assert.match(home, /class="home-desktop-emblem"[\s\S]*?src="\/assets\/android\/lg_digital_emblem\.png"[^>]*width="44" height="44"/);
-  assert.match(home, /class="home-desktop-brand-text"><strong>LG DIGITAL<\/strong><small>ANDROID COMMAND<\/small>/);
-  const css = await read("home-center.css");
-  assert.match(css, /\.home-desktop-brand-text strong\{font-family:"Orbitron"/);
-  assert.match(css, /\.home-desktop-brand-text small\{font-family:"DM Mono"/);
+test("Home uses direct Google Play badging and removes duplicate command masthead", async () => {
+  const home=await read("index.html"),css=await read("home-center.css");
+  assert.doesNotMatch(home,/class="home-desktop-emblem"|class="home-mobile-emblem"|<small>ANDROID COMMAND<\/small>/);
+  assert.equal((home.match(/class="home-get-android"/g)||[]).length,2);
+  assert.match(home,/https:\/\/play\.google\.com\/store\/apps\/details\?id=com\.aistudio\.lgdigital\.kxrmqp/);
+  assert.match(home,/google-play-badge-en\.png/);
+  assert.match(css,/#home \.home-get-android,#home \.home-get-android:hover\{[^}]*background:transparent;border:0;box-shadow:none/);
 });
 
 test("desktop Home left-aligns seven links with App Features text-link styling", async () => {
