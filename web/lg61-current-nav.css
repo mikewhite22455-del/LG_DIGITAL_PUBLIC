@@ -111,3 +111,22 @@ body.public-site-separated :is(section[id],div[id^="hl-"]){scroll-margin-top:65p
  #lg61-site .public-login{min-width:40px;font-size:10px}
  #lg61-site .public-currencies button{min-width:21px;padding-inline:2px}
 }
+
+/* Mobile-only public legal footer. Desktop retains all existing footer content. */
+.public-mobile-footer[hidden],.public-mobile-footer-only[hidden]{display:none!important}
+@media(max-width:800px){
+  .public-footer-mobile-active{padding:10px 0 14px!important}
+  .public-footer-mobile-active .footer-grid,.public-footer-mobile-active .footer-top,.public-footer-mobile-active .legal-footer-links{display:none!important}
+  .public-mobile-footer{display:grid;gap:8px;text-align:center;width:100%;min-width:0;padding:0 6px;box-sizing:border-box}
+  .public-mobile-social{display:grid;gap:6px;color:#ffda7b;font-size:.75rem}
+  .public-mobile-social>div{display:flex;justify-content:center;gap:6px;flex-wrap:wrap}
+  .public-mobile-social a{display:grid;place-items:center;min-width:42px;min-height:42px;border:1px solid #587b7d;border-radius:8px;background:#071c23;color:#eef8f9}
+  .public-mobile-social img{display:block;object-fit:contain}
+  .public-mobile-legal{display:flex;flex-wrap:wrap;justify-content:center;gap:0 10px;padding:3px 0;border-top:1px solid #335355;border-bottom:1px solid #335355}
+  .public-mobile-legal a{display:inline-flex;align-items:center;min-height:27px;color:#c8d8da;font:600 .73rem/1.2 Arial,sans-serif;text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere}
+  .public-mobile-legal a:focus-visible,.public-mobile-social a:focus-visible{outline:2px solid #ffd36e;outline-offset:2px}
+  .public-footer-mobile-active .footer-bottom{display:flex!important;justify-content:center!important;align-items:center!important;flex-direction:column!important;gap:5px!important;text-align:center!important;padding:7px 6px 0!important;font-size:.67rem!important;line-height:1.45!important;overflow-wrap:anywhere}
+  .public-footer-mobile-active .footer-bottom>p{margin:0!important}
+  .public-footer-mobile-active .links-disclosure,.public-footer-mobile-active .footer-risk,.public-footer-mobile-active .footer-contact,.public-mobile-disclosure{margin:6px 0 0!important;padding:0 6px;text-align:center;font-size:.67rem;line-height:1.45;overflow-wrap:anywhere}
+  .home-community-shell{padding-bottom:8px!important}
+}

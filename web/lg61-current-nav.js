@@ -48,6 +48,37 @@ reflect(preferred);
 switches.forEach(b=>b.addEventListener('click',()=>{const c=b.dataset.publicCurrency;const native=[...document.querySelectorAll('[data-home-currency],[data-hl-currency],.curr-btn[data-currency]')].find(x=>(x.dataset.homeCurrency||x.dataset.hlCurrency||x.dataset.currency)===c);if(native)native.click();window.dispatchEvent(new CustomEvent('lg-ticker-currency',{detail:c}));reflect(c);}));
 window.addEventListener('lg-ticker-currency',e=>reflect(String(e.detail).toUpperCase()));
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-home-currency],[data-hl-currency],.curr-btn[data-currency]');if(b)reflect(b.dataset.homeCurrency||b.dataset.hlCurrency||b.dataset.currency);},true);
+// Mobile public footer: use existing verified social destinations first, and keep
+// account/legal/support routes visible. Original desktop content/disclosures are untouched.
+if(typeof matchMedia==='function'){
+const mobileFooterQuery=matchMedia('(max-width:800px)');
+const originalFooter=document.querySelector('footer.site-footer,footer.links-footer');
+const homeSocial=document.querySelector('.home-community-shell');
+const homeSocialAnchor=homeSocial&&document.createComment('Home social original position');
+if(homeSocialAnchor)homeSocial.before(homeSocialAnchor);
+const footer=originalFooter||document.createElement('footer');
+if(!originalFooter){footer.className='site-footer public-mobile-footer-only';footer.hidden=true;document.body.append(footer);}
+const mobileFooter=document.createElement('div');mobileFooter.className='public-mobile-footer';mobileFooter.hidden=true;
+const socialDestinations=[['TikTok','tiktok','https://www.tiktok.com/@lg.digitalca'],['Facebook','facebook','https://www.facebook.com/LGDigitalCA/'],['X','x','https://x.com/LGDigitalCAD'],['YouTube','youtube','https://www.youtube.com/@LGDigitalApp'],['Telegram','telegram','https://t.me/LGDigitalCA']];
+const essential=[['Privacy','/privacy'],['Terms & Risk','/terms'],['Delete Account','/delete-account'],['Memberships & Billing','/memberships'],['FAQ & Support','/faq'],['Contact','mailto:lyle.gough@lg-digital.ca']];
+// Reuse the existing Home disclosure verbatim only where the original footer lacks it.
+const footerText=footer.textContent||'';
+const operatorText=footerText.includes('Seal It')?'':'© LG Digital (Operated by Seal It Inc.) · lg-digital.ca';
+const riskText=footer.querySelector('.links-disclosure,.footer-risk')||footerText.includes('Not investment advice.')?'':'Not investment advice. Market data and mining estimates are informational and subject to network conditions.';
+const missingDisclosure=[operatorText,riskText].filter(Boolean).map(esc).join('<br>');
+mobileFooter.innerHTML=(!homeSocial?'<nav class="public-mobile-social" aria-label="Connect with LG Digital"><strong>Connect with LG Digital</strong><div>'+socialDestinations.map(([label,icon,href])=>'<a href="'+href+'" target="_blank" rel="noopener noreferrer" aria-label="'+label+'"><img src="/assets/social/'+icon+'.svg" alt="" width="24" height="24"></a>').join('')+'</div></nav>':'')+'<nav class="public-mobile-legal" aria-label="Legal and account support">'+essential.map(([label,href])=>'<a href="'+href+'">'+esc(label)+'</a>').join('')+'</nav>'+(missingDisclosure?'<div class="public-mobile-disclosure">'+missingDisclosure+'</div>':'');
+const footerContainer=footer.querySelector(':scope > .container,:scope > .wrap')||footer;
+footerContainer.prepend(mobileFooter);
+function refreshMobileFooter(){
+  const mobile=mobileFooterQuery.matches;
+  mobileFooter.hidden=!mobile;
+  footer.classList.toggle('public-footer-mobile-active',mobile);
+  if(!originalFooter)footer.hidden=!mobile;
+  if(homeSocial){if(mobile)footer.before(homeSocial);else homeSocialAnchor.after(homeSocial);}
+}
+refreshMobileFooter();
+mobileFooterQuery.addEventListener('change',refreshMobileFooter);
+}
 // Public research pages retain all their original content and anchor/jump links.
 // No authenticated-app tabs or account-specific module links are rendered here.
 })();
