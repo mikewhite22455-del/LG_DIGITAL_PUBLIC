@@ -259,3 +259,50 @@ body.public-site-separated,body#home.public-site-separated{
  body.public-site-separated .partners-ecosystem .eco-logo-plate.with-caption{gap:3px;padding-inline:3px}
  body.public-site-separated .partners-ecosystem .eco-logo-plate.with-caption .eco-logo-image{flex-basis:20%;width:20%;max-width:18px}
 }
+
+/* Compact phone layout: reduce stretched panels and artwork, not content or controls. */
+@media(max-width:640px){
+ body.public-site-separated main .section{padding-block:16px!important}
+ body.public-site-separated main .panel{padding:14px!important}
+ body.public-site-separated main .panel-heading{margin-bottom:10px;gap:8px}
+ body.public-site-separated main .hl-hero{padding:10px!important}
+ body.public-site-separated main :is(.tool-form-card,.tool-output-card){padding:11px!important}
+ body.public-site-separated main .tool-grid{gap:10px}
+ body.public-site-separated main .tool-kpi{padding:9px}
+ body.public-site-separated main .tool-field{gap:5px;margin-bottom:8px}
+ body.public-site-separated main .page-hero-split{gap:12px}
+ body.public-site-separated main .page-hero-split h1{font-size:clamp(23px,6.4vw,28px);line-height:1.2}
+ body.public-site-separated main .page-hero-media img{height:auto;max-height:145px;object-fit:contain;background:#01090e}
+ body.public-site-separated main :is(.lead-funnel-card,.lead-funnel-card.compact){padding:12px!important}
+ body.public-site-separated main :is(.legal-card,.legal-callout){padding:14px!important}
+ body.public-site-separated main :is(.share-hero-card,.share-toolkit){padding:12px!important}
+ body.public-site-separated main .hlp{padding:10px}
+ body.public-site-separated main .hlp :is(.hlp-setup-catalog,.hlp-live-panel){padding:9px}
+ body.public-site-separated main .video-thumb{height:108px;min-height:108px;aspect-ratio:auto}
+ body.public-site-separated main .video-thumb-img{object-fit:contain;background:#01090e}
+ body.public-site-separated main .video-card-body{padding:10px;gap:7px}
+ body.public-site-separated main .video-card-body h3{font-size:15px;line-height:1.3}
+ body.public-site-separated main .video-card-body p{font-size:14px;line-height:1.45}
+ body.public-site-separated main .miner-card .miner-visual{height:145px;min-height:145px;padding:38px 10px 10px}
+ body.public-site-separated main .miner-card .miner-body{padding:12px;gap:8px}
+ body.public-site-separated main .app-screen-card{padding:6px}
+ body.public-site-separated main .app-screen-card img{height:180px;aspect-ratio:auto;object-fit:contain}
+ body.public-site-separated main .download-feature-banner img{max-height:120px;height:auto;object-fit:contain}
+ body.public-site-separated main.mining-store .store-hero,
+ body.public-site-separated.mining-store .store-hero{padding-block:18px!important;gap:12px}
+ body.public-site-separated.mining-store .store-hero>div{padding:14px!important}
+ body.public-site-separated.mining-store .store-hero h1{font-size:clamp(24px,6.7vw,30px);line-height:1.18}
+ body.public-site-separated.mining-store .store-lede{font-size:14px;line-height:1.45;margin:10px 0 12px}
+ body.public-site-separated.mining-store .store-hero-note{margin-top:10px}
+ body.public-site-separated.mining-store .store-hero .actions .button{min-height:44px;padding-block:9px}
+ body.public-site-separated.mining-store .store-hero-art img{height:138px;aspect-ratio:auto;object-fit:contain;background:#01090e}
+ body.public-site-separated.mining-store .store-hero-art figcaption{margin-top:6px}
+ body.public-site-separated.mining-store :is(.store-catalog,.hardware-planning,.shortlist-section){padding-block:20px!important}
+ body.public-site-separated.mining-store .hardware-planning-grid{gap:14px}
+ body.public-site-separated.mining-store .hardware-planning figure>img{max-height:145px;aspect-ratio:auto;object-fit:contain}
+ body.public-site-separated.mining-store :is(.shortlist,.filters,.policy-expand){padding:14px}
+ body.public-site-separated.mining-store .store-catalog .card{padding:12px!important}
+ body.public-site-separated.mining-store .store-catalog .product-art{height:130px;padding:8px}
+ body.public-site-separated.mining-store .store-catalog .card h3{font-size:20px;line-height:1.25}
+ body.public-site-separated.mining-store .store-catalog .card-actions button{min-height:44px}
+}
