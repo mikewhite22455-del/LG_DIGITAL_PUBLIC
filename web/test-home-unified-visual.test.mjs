@@ -13,5 +13,5 @@ test('unified Home mission cards use the real production routes and explicit Pap
  const nav=read('./lg61-current-nav.js'); for(const link of ['#analytics','#advisor','/how-it-works','/tools','/store/','#hashlab-payouts','/trading-desk']) assert.ok(nav.includes(link),link);
  assert.doesNotMatch(hero,/lg-launch-quick/);
  const tiles=[...h.matchAll(/<a class="mining-tool" href="([^"]+)"[^>]*><b class="mining-tool-index">(\d{2})<\/b><strong>([^<]+)<\/strong>(?:<img[^>]*>)?<\/a>/g)]; assert.equal(tiles.length,4); assert.match(h,/class="tool-nicehash-logo" src="\/assets\/mining-partners\/nicehash.svg"/); assert.deepEqual(tiles.map(x=>x[2]),['01','02','03','04']);
- assert.match(h,/id="mining" hidden/); assert.match(h,/<section class="mining-market-details"/); assert.doesNotMatch(h,/<details class="mining-market-details"/); assert.match(h,/Live Market Overview/); assert.match(h,/Adaptive Agent Sandbox/); assert.match(h,/class="mining-provider-strip"/);
+ assert.match(h,/id="mining" hidden/); assert.match(h,/<section class="mining-market-details home-agent-compact"/); assert.doesNotMatch(h,/<details class="mining-market-details home-agent-compact"/); assert.match(h,/Live Market Overview/); assert.match(h,/Adaptive Agent Sandbox/); assert.match(h,/class="mining-provider-strip"/);
 });

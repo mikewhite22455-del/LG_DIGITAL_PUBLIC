@@ -737,3 +737,19 @@ body {
 #home .home-mobile-actions{width:100%;display:flex;justify-content:center;align-items:center;gap:10px}
 #home .home-mobile-actions .home-get-android img{width:106px;height:auto}
 @media(max-width:360px){#home .home-mobile-actions{gap:6px}#home .home-mobile-actions .home-get-android img{width:100px}}
+
+/* Mining and Adaptive Agent together; selected market analysis spans both cards. */
+#home .lg-mission-grid>.home-agent-compact{margin:0;min-width:0;width:100%;max-width:none;padding:8px;border:1px solid #31515d;border-radius:12px;background:linear-gradient(125deg,#122c33,#06141b);box-shadow:none;display:flex;flex-direction:column;gap:5px}
+#home .lg-mission-grid>.home-agent-compact .panels{display:block;margin:0!important;padding:0;width:100%}
+#home .lg-mission-grid>.home-agent-compact .panel{border:0;padding:0;background:transparent;box-shadow:none}
+#home .lg-mission-grid>.home-agent-compact .panel-header{margin-bottom:6px;min-height:0}
+#home .lg-mission-grid>.home-agent-compact .panel h2{font:700 15px/1.2 'Chakra Petch',system-ui,sans-serif;margin:0;color:#eef7fa;letter-spacing:.015em}
+#home .lg-mission-grid>.home-agent-compact .pill{font-size:9px;padding:3px 5px}
+#home .lg-mission-grid>.home-agent-compact .sim-body{grid-template-columns:120px minmax(0,1fr);gap:6px}
+#home .lg-mission-grid>.home-agent-compact .chart-canvas{height:190px}
+#home .lg-mission-grid>.home-agent-compact .notice{font-size:10px;line-height:1.3;margin-top:auto;padding:0;color:#cfb97d}
+#home .lg-mission-grid>.home-market-wide{grid-column:1/-1}
+#home .lg-mission-grid>.home-market-wide #market-widget-frame{height:284px}
+#home .lg-mission-grid>.mining-provider-strip{grid-column:1/-1;margin:0;width:100%}
+@media(max-width:900px){#home .lg-mission-grid>.home-agent-compact{grid-column:1/-1}}
+@media(max-width:480px){#home .lg-mission-grid>.home-agent-compact .sim-body{grid-template-columns:minmax(0,1fr)}#home .lg-mission-grid>.home-agent-compact .panel h2{font-size:13px}#home .lg-mission-grid>.home-agent-compact .chart-canvas{height:168px}}

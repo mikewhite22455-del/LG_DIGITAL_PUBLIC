@@ -25,7 +25,7 @@
   <script type="application/ld+json">
   {"@context": "https://schema.org", "@type": "WebSite", "name": "LG Digital", "url": "https://lg-digital.ca/"}
   </script>
-<link rel="stylesheet" href="/home-center.css?v=gold-eb50c9836c632c1c">
+<link rel="stylesheet" href="/home-center.css?v=gold-f6dd704d26b25db1">
 <script defer src="/home-center.js?v=gold-2aa48f82724363b2"></script>
 <script defer src="/home-market-widgets.js?v=ce9ea013e4cdbe00"></script>
 <script defer src="/home-mining.js"></script>
@@ -131,10 +131,16 @@
   </svg></div>
   <p class="home-mining-mini__foot">Rounded anonymized example; the line is simulated. Connect your own pool to view actual telemetry and payouts.</p>
 </section>
-    <article class="panel market-overview-panel home-market-compact" data-gecko-market-widgets><div class="panel-header"><div><h2>▥ Live Market Overview</h2><p class="subtitle">CAD · 24-hour chart</p></div><button class="refresh" id="refresh" type="button" title="Reload CoinGecko market charts">↻ Refresh</button></div>
+    <section class="mining-market-details home-agent-compact" aria-label="Adaptive Agent"><section class="panels" aria-label="Simulated Adaptive Agent">
+    <article class="panel"><div class="panel-header"><div><h2>Adaptive Agent Sandbox <span class="pill"><span class="dot"></span>PAPER SIM</span></h2><p class="subtitle">Interactive candlestick &amp; RSI(14) guard simulator</p></div></div>
+  <div class="sim-body"><div class="sim-controls"><label>Exchange (Sim)<select id="ex"><option>NDAX (CAD)</option><option>Kraken (CAD)</option><option>Coinbase (CAD)</option></select></label><label>Pair<select id="pair"><option value="BTC">BTC/CAD</option><option value="ETH">ETH/CAD</option><option value="ZEC">ZEC/CAD</option></select></label><label>Timeframe<select id="tf"><option value="15">15 min</option><option value="60">1 hour</option><option value="240">4 hours</option></select></label><button class="run" id="run">▶ Run Simulation</button><button id="reset">↻ Reset</button></div>
+  <div class="charts"><div class="chart-toolbar"><span class="sandbox-pair"><img class="sandbox-pair-icon" id="sandbox-pair-icon" src="/assets/coins/coin_btc.png" alt="" width="18" height="18"><strong id="pair-label">BTC/CAD</strong></span><span class="sim-badge">SIMULATED</span><span id="fake-price">—</span></div><canvas id="chart" class="chart-canvas" role="img" aria-label="Synthetic candlestick and RSI chart"></canvas><div class="chart-foot"><span id="sim-status">Synthetic candles — no orders</span><span id="rsi-readout">RSI(14): —</span></div></div></div></article></section>
+<p class="notice"><strong>PAPER SIMULATION.</strong> The simulator uses synthetic candles and cannot connect to exchange accounts or place orders. Real public price quotes may be delayed or unavailable.</p></section>
+    <article class="panel market-overview-panel home-market-compact home-market-wide" data-gecko-market-widgets><div class="panel-header"><div><h2>▥ Live Market Overview</h2><p class="subtitle">CAD · 24-hour chart</p></div><button class="refresh" id="refresh" type="button" title="Reload CoinGecko market charts">↻ Refresh</button></div>
   <div class="market-chart-frame"><iframe id="market-widget-frame" data-src="/home-market-widgets.html" title="CoinGecko selectable market chart in CAD" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer" loading="lazy"></iframe></div>
   <div class="market-footer"><span id="market-status" role="status">Market charts load when visible.</span><span>Powered by <a href="https://www.coingecko.com/en/widgets" target="_blank" rel="noopener" id="market-source" data-slot="15">CoinGecko</a> · Not trade quotes</span></div>
   </article>
+    <div class="mining-provider-strip" aria-label="Mining providers referenced in our research"><span>POOL &amp; MARKETPLACE RESEARCH</span><a href="https://www.nicehash.com/" target="_blank" rel="noopener" aria-label="NiceHash"><img src="/assets/mining-partners/nicehash.svg" alt="NiceHash"></a><a href="https://www.viabtc.com/" target="_blank" rel="noopener" aria-label="ViaBTC"><img src="/assets/mining-partners/viabtc.png" alt="ViaBTC"></a><a href="https://2miners.com/" target="_blank" rel="noopener" class="provider-light" aria-label="2Miners"><img src="/assets/mining-partners/2miners.svg" alt="2Miners"></a><a href="https://www.f2pool.com/" target="_blank" rel="noopener" aria-label="F2Pool"><img src="/assets/mining-partners/f2pool.png" alt="F2Pool"></a><a href="https://braiins.com/pool" target="_blank" rel="noopener" aria-label="Braiins Pool"><img src="/assets/mining-partners/braiins.svg" alt="Braiins Pool"></a></div>
   </div>
   <p class="lg-launch-disclosure">No purchase required for free mining research. Estimates are not guarantees. Trading uses Paper Mode, not real orders.</p>
 </section>
@@ -146,13 +152,7 @@
   <a class="mining-tool" href="/hashrate-lab#hl-top-pools"><b class="mining-tool-index">03</b><strong>Pool intelligence</strong></a>
   <a class="mining-tool" href="/hashrate-lab#hl-optimizer"><b class="mining-tool-index">04</b><strong>NiceHash profit optimizer</strong><img class="tool-nicehash-logo" src="/assets/mining-partners/nicehash.svg" alt="" width="58" height="20"></a>
  </div>
- <div class="mining-provider-strip" aria-label="Mining providers referenced in our research"><span>POOL &amp; MARKETPLACE RESEARCH</span><a href="https://www.nicehash.com/" target="_blank" rel="noopener" aria-label="NiceHash"><img src="/assets/mining-partners/nicehash.svg" alt="NiceHash"></a><a href="https://www.viabtc.com/" target="_blank" rel="noopener" aria-label="ViaBTC"><img src="/assets/mining-partners/viabtc.png" alt="ViaBTC"></a><a href="https://2miners.com/" target="_blank" rel="noopener" class="provider-light" aria-label="2Miners"><img src="/assets/mining-partners/2miners.svg" alt="2Miners"></a><a href="https://www.f2pool.com/" target="_blank" rel="noopener" aria-label="F2Pool"><img src="/assets/mining-partners/f2pool.png" alt="F2Pool"></a><a href="https://braiins.com/pool" target="_blank" rel="noopener" aria-label="Braiins Pool"><img src="/assets/mining-partners/braiins.svg" alt="Braiins Pool"></a></div><p class="mining-estimate-disclosure">All figures are estimates unless explicitly labelled otherwise. Actual rewards, difficulty, prices and fees vary; no guaranteed profit or automatic rental purchases.</p>
-</section>
-<section class="mining-other" aria-label="Explore the rest of LG Digital">
-  <div><b>MORE LG DIGITAL TOOLS</b><span>Trading, portfolio and market analysis in one workspace.</span></div>
-  <a href="https://app.lg-digital.ca/studio-v5.html">Open browser app →</a>
-  <a href="/miner-store">Hardware catalog →</a>
-  <a href="/download">Android app →</a>
+ <p class="mining-estimate-disclosure">All figures are estimates unless explicitly labelled otherwise. Actual rewards, difficulty, prices and fees vary; no guaranteed profit or automatic rental purchases.</p>
 </section>
 <section class="panel" id="mining" hidden>
 <button id="hideLab">Close ×</button><small data-slot="14">MINING LAB &nbsp; / &nbsp; CAD</small>
@@ -171,11 +171,7 @@
 <p>Sample inputs use LG Digital catalog benchmarks at 1.38 CAD per USD. Assumes continuous operation and constant revenue. Year 1 ROI deducts hardware cost from 365 days of earnings after power, then divides by hardware cost. Payback uses the same daily earnings. Excludes fees, downtime, cooling, tax and resale value.</p>
 <a id="shop" href="/miner-store">Open Miner Store ↗</a> &nbsp; &nbsp; <a href="/hashrate-lab#hl-asics">Fleet calculator ↗</a>
 </section>
-<section class="mining-market-details" aria-label="Adaptive Agent"><section class="panels" aria-label="Simulated Adaptive Agent">
-    <article class="panel"><div class="panel-header"><div><h2>Adaptive Agent Sandbox <span class="pill"><span class="dot"></span>PAPER SIM</span></h2><p class="subtitle">Interactive candlestick &amp; RSI(14) guard simulator</p></div></div>
-  <div class="sim-body"><div class="sim-controls"><label>Exchange (Sim)<select id="ex"><option>NDAX (CAD)</option><option>Kraken (CAD)</option><option>Coinbase (CAD)</option></select></label><label>Pair<select id="pair"><option value="BTC">BTC/CAD</option><option value="ETH">ETH/CAD</option><option value="ZEC">ZEC/CAD</option></select></label><label>Timeframe<select id="tf"><option value="15">15 min</option><option value="60">1 hour</option><option value="240">4 hours</option></select></label><button class="run" id="run">▶ Run Simulation</button><button id="reset">↻ Reset</button></div>
-  <div class="charts"><div class="chart-toolbar"><span class="sandbox-pair"><img class="sandbox-pair-icon" id="sandbox-pair-icon" src="/assets/coins/coin_btc.png" alt="" width="18" height="18"><strong id="pair-label">BTC/CAD</strong></span><span class="sim-badge">SIMULATED</span><span id="fake-price">—</span></div><canvas id="chart" class="chart-canvas" role="img" aria-label="Synthetic candlestick and RSI chart"></canvas><div class="chart-foot"><span id="sim-status">Synthetic candles — no orders</span><span id="rsi-readout">RSI(14): —</span></div></div></div></article></section>
-<p class="notice"><strong>PAPER SIMULATION.</strong> The simulator uses synthetic candles and cannot connect to exchange accounts or place orders. Real public price quotes may be delayed or unavailable.</p></section></div>
+</div>
 
 
 <footer class="site-footer home-desktop-footer">
@@ -184,7 +180,7 @@
       <div class="footer-compact-row">
         <a href="/" class="brand"><img src="/assets/android/lg_digital_emblem.png" alt="LG Digital emblem" width="32" height="32" class="brand-emblem"><span class="brand-text"><strong>LG DIGITAL</strong><small>YOUR MARKETS. YOUR CONTROL.</small></span></a>
         <nav class="footer-compact-links" aria-label="Platform and hardware">
-          <a href="/download">Android</a><a href="/features">Features</a><a href="/hashrate-lab">HashLab</a><a href="/trading-desk">Paper Desk</a><a href="https://app.lg-digital.ca/studio-v5.html#analytics">Analytics</a>
+          <a href="/download">Android</a><a href="/features">Features</a><a href="/hashrate-lab">HashLab</a><a href="https://app.lg-digital.ca/studio-v5.html">Open Browser App</a><a href="https://app.lg-digital.ca/studio-v5.html#analytics">Analytics</a>
           <a href="/miner-store">Miner Store</a><a href="/miner-store?cat=sha256">BTC SHA-256</a><a href="/miner-store?cat=kheavyhash">Kaspa</a><a href="/miner-store?cat=scrypt">LTC / DOGE</a><a href="/miner-store?cat=home">Home Miners</a>
         </nav>
       </div>

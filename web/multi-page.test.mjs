@@ -128,9 +128,10 @@ test("Home preserves compact desktop and mobile navigation with mining-first cal
   assert.match(await read("lg61-current-nav.js"), /Start Here[^\n]+\/how-it-works/);
   assert.doesNotMatch(home, /class="lg-launch-quick"/);
   assert.match(await read("how-it-works.html"), /id="beginner-roadmap"/);
-  assert.match(home,/href="https:\/\/app\.lg-digital\.ca\/studio-v5\.html"/);
+  assert.match(home,/href="https:\/\/app\.lg-digital\.ca\/studio-v5\.html#trader"/);
   assert.match(home,/class="mining-provider-strip"/);
-  const ordered=['class="mining-first"','lg-mission-miner','class="home-mining-mini home-fleet-preview"','Live Market Overview','class="mining-workspace"','class="mining-other"','class="mining-market-details"','Adaptive Agent Sandbox'].map(text=>home.indexOf(text));
+  const ordered=['class="mining-first"','lg-mission-miner','class="home-mining-mini home-fleet-preview"','class="mining-market-details home-agent-compact"','Adaptive Agent Sandbox','Live Market Overview','class="mining-provider-strip"','class="mining-workspace"'].map(text=>home.indexOf(text));
+  assert.doesNotMatch(home,/class="mining-other"/);
   assert.ok(ordered[0]>=0&&ordered.every((pos,i)=>i===0||pos>ordered[i-1]));
   assert.doesNotMatch(home,/class="welcome-desktop-art"/);
   assert.match(home, /class="ticker-bar"/);
