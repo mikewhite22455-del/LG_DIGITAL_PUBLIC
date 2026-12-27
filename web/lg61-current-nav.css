@@ -147,3 +147,41 @@ body.public-site-separated,body#home.public-site-separated{
  background-position:0 0 !important;
  background-attachment:scroll !important;
 }
+
+/* Public website only: compact phone layouts without changing desktop or controls. */
+@media(max-width:640px){
+ body.public-site-separated main .section{padding-block:26px}
+ body.public-site-separated main .section-header{padding:12px; margin-bottom:18px}
+ body.public-site-separated main .section-header h1{font-size:clamp(24px,6.3vw,30px);line-height:1.15}
+ body.public-site-separated main .section-header h2{font-size:clamp(22px,5.8vw,28px);line-height:1.18}
+ body.public-site-separated main .section-header .section-sub{font-size:14px;line-height:1.45}
+ body.public-site-separated main :is(.feature-grid,.membership-grid,.brand-gallery-grid,.video-hub-grid,.legal-grid){gap:12px}
+ body.public-site-separated main .feature-card{padding:15px}
+ body.public-site-separated main .feature-icon{width:40px;height:40px;margin-bottom:8px}
+ body.public-site-separated main .tier-card{padding:17px}
+ body.public-site-separated main .tier-tagline{min-height:0;margin-bottom:12px}
+ body.public-site-separated main .tier-subprice{min-height:0;margin-bottom:12px}
+ body.public-site-separated main .tier-features{gap:8px;margin-bottom:16px}
+ body.public-site-separated main .tier-badge{margin-bottom:9px}
+ body.public-site-separated main .brand-gallery-grid{margin-top:16px}
+ body.public-site-separated main .brand-art-card img{max-height:168px;object-fit:contain;background-color:#01090e}
+ body.public-site-separated main .brand-art-card figcaption{padding:9px 11px}
+ body.public-site-separated main.legal-main{padding-block:24px 42px}
+ body.public-site-separated main .legal-hero{padding:14px;margin-bottom:15px}
+ body.public-site-separated main .legal-hero h1{font-size:clamp(24px,6.3vw,30px)}
+ body.public-site-separated main .legal-callout{padding:12px 14px;margin-bottom:12px}
+ body.public-site-separated main .legal-card{margin-bottom:12px}
+ body.public-site-separated main .legal-grid .legal-card{margin-bottom:0}
+ body.public-site-separated main .hl-hero{padding:13px;gap:12px}
+ body.public-site-separated main .hl-brand-row{gap:8px;margin-bottom:9px}
+ body.public-site-separated main .hl-nh-logo{padding:6px 10px;min-height:44px}
+ body.public-site-separated main .hl-nh-logo img{width:min(152px,45vw);max-height:30px}
+ body.public-site-separated main .hl-hero-art{justify-self:center;gap:8px}
+ body.public-site-separated main .hl-hero-art img{max-height:160px;object-fit:contain;background-color:#01090e}
+ body.public-site-separated main .hl-hero-art figcaption{padding:8px 10px}
+ body.public-site-separated main .hl-buy-row{gap:8px;margin-top:10px}
+ body.public-site-separated main .hl-buy-row a{min-height:44px}
+ body#home.public-site-separated .lg-launch-banner{padding-block:8px}
+ body#home.public-site-separated .lg-mission-body p{min-height:0}
+ body#home.public-site-separated .lg-launch-quick a{min-height:48px}
+}
