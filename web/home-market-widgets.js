@@ -5,6 +5,7 @@
   const frame=panel.querySelector('#market-widget-frame');
   const status=panel.querySelector('#market-status'),button=panel.querySelector('#refresh');
   const readOnly=panel.hasAttribute('data-market-read-only');
+  const publicPicker=readOnly&&panel.hasAttribute('data-market-public-picker');
   const cadence=300_000, minManual=120_000, maxWait=25_000;
   let lastLoad=0,inView=false,chartCount=0,selectedCoin="bitcoin",timeout=null,buttonClock=null;
   const now=()=>Date.now();
@@ -15,7 +16,7 @@
     lastLoad=now();chartCount=0;buttonState();
     status.textContent='Loading selected CAD chart…';
     clearTimeout(timeout);
-    frame.src=frame.dataset.src+'?refresh='+lastLoad+'&coin='+encodeURIComponent(selectedCoin)+(readOnly?'&view=readonly':'');
+    frame.src=frame.dataset.src+'?refresh='+lastLoad+'&coin='+encodeURIComponent(selectedCoin)+(publicPicker?'&view=public-picker':readOnly?'&view=readonly':'');
     timeout=setTimeout(()=>{
       status.textContent=chartCount===1?'CoinGecko chart loaded · Auto-refresh every 5 minutes':'Selected chart unavailable · Open market or retry shortly';
     },maxWait);
