@@ -185,3 +185,77 @@ body.public-site-separated,body#home.public-site-separated{
  body#home.public-site-separated .lg-mission-body p{min-height:0}
  body#home.public-site-separated .lg-launch-quick a{min-height:48px}
 }
+
+/* Phone-only visual density: retain every feature, price/disclosure and interactive control. */
+@media(max-width:640px){
+ body.public-site-separated main .section{padding-block:16px}
+ body.public-site-separated main .section-header{padding:9px;margin-bottom:12px}
+ body.public-site-separated main .section-header h1{font-size:clamp(20px,5.3vw,24px);margin-bottom:8px}
+ body.public-site-separated main .section-header h2{font-size:clamp(20px,5.2vw,24px)}
+ body.public-site-separated main .section-header .section-sub{font-size:13px}
+ body.public-site-separated main .feature-grid{gap:8px}
+ body.public-site-separated main .feature-card{padding:10px}
+ body.public-site-separated main .feature-card:has(>.feature-icon){display:grid;grid-template-columns:30px minmax(0,1fr);gap:7px;align-content:start;align-items:center}
+ body.public-site-separated main .feature-icon{width:28px;height:28px;margin:0;border-radius:7px}
+ body.public-site-separated main .feature-icon svg{width:17px;height:17px}
+ body.public-site-separated main .feature-card h3{font-size:15px;line-height:1.2;margin:0;overflow-wrap:anywhere}
+ body.public-site-separated main .feature-card p{font-size:13px;line-height:1.4}
+ body.public-site-separated main .feature-card:has(>.feature-icon)>p{grid-column:1/-1}
+ body.public-site-separated main .feature-card:not(:has(>.feature-icon))>h3{margin:7px 0}
+ body.public-site-separated main .brand-gallery-grid{gap:8px}
+ body.public-site-separated main .brand-art-card img{max-height:84px}
+ body.public-site-separated main .brand-art-card figcaption{padding:7px 8px}
+ body.public-site-separated main .brand-art-card figcaption strong{font-size:13px}
+ body.public-site-separated main .brand-art-card figcaption span{font-size:12px;line-height:1.35}
+ body.public-site-separated main .hl-hero{padding:10px;gap:8px}
+ body.public-site-separated main .hl-hero-copy h1{font-size:clamp(23px,6.4vw,28px);line-height:1.16;margin-bottom:8px}
+ body.public-site-separated main .hl-hero-copy .eyebrow{font-size:11px;letter-spacing:.07em;line-height:1.3;margin-bottom:6px}
+ body.public-site-separated main .hl-nh-logo{padding:5px 8px;min-height:44px}
+ body.public-site-separated main .hl-nh-logo img{width:min(112px,40vw);max-height:24px}
+ body.public-site-separated main .hl-hero-art img{max-height:90px}
+ body.public-site-separated main .hl-hero-art figcaption{padding:7px}
+ body.public-site-separated .hlp .hlp-providers{gap:6px;margin-block:7px}
+ body.public-site-separated .hlp .hlp-providers span{padding:4px 6px;gap:4px;min-height:36px}
+ body.public-site-separated .hlp .hlp-providers img{height:18px;max-width:76px;object-fit:contain}
+ body.public-site-separated .hlp .hlp-providers img[alt="2Miners"]{height:18px;width:76px;padding:2px}
+ body.public-site-separated .hlp .hlp-providers img[alt="NiceHash"]{height:18px;width:80px}
+ body.public-site-separated .hlp .hlp-pool-grid{gap:6px;grid-template-columns:repeat(2,minmax(0,1fr))}
+ body.public-site-separated .hlp .hlp-pool-card{min-height:65px;gap:3px;padding:4px;border-radius:8px}
+ body.public-site-separated .hlp .hlp-logo-plate{height:30px;padding:3px 5px;border-radius:5px}
+ body.public-site-separated .hlp .hlp-logo-plate img{max-height:24px;max-width:100%}
+ body.public-site-separated .hlp .hlp-pool-card strong{font-size:12px;line-height:1.2;overflow-wrap:anywhere}
+ body.public-site-separated .hlp .hlp-pool-card small{font-size:11px;line-height:1.18;overflow-wrap:anywhere}
+ body.public-site-separated .hlp .hlp-pool-card:not(:has(img)){padding-top:4px}
+ body.public-site-separated .partners-ecosystem .eco-chip-wrap{gap:6px}
+ body.public-site-separated .partners-ecosystem .eco-chip{padding:3px;border-radius:8px;min-height:44px}
+ body.public-site-separated .partners-ecosystem .eco-logo-plate{height:30px;padding:3px 5px;border-radius:5px}
+ body.public-site-separated .partners-ecosystem .eco-logo-image{max-height:24px}
+ body.public-site-separated .partners-ecosystem .eco-logo-image.mark{max-height:24px;max-width:28px}
+ body.public-site-separated .partners-ecosystem .eco-logo-plate.with-caption .eco-logo-image{flex:0 0 36%;width:36%;max-width:38px}
+ body.public-site-separated .partners-ecosystem .eco-logo-caption{font-size:11px;line-height:1.1;overflow-wrap:normal;word-break:normal;min-width:0}
+ body.public-site-separated main .links-stack{gap:6px}
+ body.public-site-separated main .link-tile{padding:8px 10px;gap:3px}
+ body.public-site-separated main .link-tile strong{font-size:14px}
+ body.public-site-separated main .link-tile small{font-size:12px}
+ body.public-site-separated main .links-group{padding:10px}
+ body.public-site-separated main .links-group-head{margin-bottom:8px}
+ body.public-site-separated main .links-pill-grid{gap:6px}
+ body.public-site-separated main .links-partner-pill{padding:7px 8px;min-height:44px;gap:2px}
+ body.public-site-separated main .links-banner-art img{max-height:90px;object-fit:contain}
+ body#home.public-site-separated .lg-mission-card .mining-first-visual,body#home.public-site-separated .lg-trader-visual{height:64px}
+ body#home.public-site-separated .lg-mission-card .mining-first-visual img,body#home.public-site-separated .lg-trader-visual img{object-fit:contain}
+ body.public-site-separated #hl-hud{padding:7px 10px;bottom:8px;right:8px;width:min(20rem,calc(100vw - 16px))}
+ body.public-site-separated #hl-hud .hl-hud-top .eyebrow{font-size:11px;letter-spacing:.04em;margin:0}
+ body.public-site-separated #hl-hud .hl-hud-top button{min-height:44px;padding:5px 12px}
+ body.public-site-separated #hl-hud .hl-stat-row{margin-top:3px;font-size:11px;line-height:1.2}
+ body.public-site-separated #hl-hud .tool-note{margin:3px 0;font-size:11px;line-height:1.3}
+}
+@media(min-width:375px) and (max-width:640px){
+ body.public-site-separated main .feature-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ body.public-site-separated main .brand-gallery-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ body.public-site-separated .partners-ecosystem .eco-chip-wrap{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:350px){
+ body.public-site-separated .partners-ecosystem .eco-logo-plate.with-caption{gap:3px;padding-inline:3px}
+ body.public-site-separated .partners-ecosystem .eco-logo-plate.with-caption .eco-logo-image{flex-basis:20%;width:20%;max-width:18px}
+}
