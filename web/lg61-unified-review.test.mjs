@@ -9,7 +9,8 @@ for(const p of paths) test('Unified five-tab navigation '+p,()=>{
  const d={getElementById(id){if(id==='lg61-site')return null;return node(id)},createElement(){return nav},querySelector(){return null},body:node('body')};d.body.insertBefore=()=>{};
  const w={matchMedia(){return {matches:true,addEventListener(){}}},addEventListener(){}};
  Function('document','window','location','history',src)(d,w,{pathname:p,hash:''},{replaceState(){}});
- const bottom=markup.match(/<nav class="lg61-site-bottom".*?<\/nav>/)[0],sub=markup.match(/<nav class="lg61-site-subtrack".*?<\/nav>/)[0];
+ const bottom=markup.match(/<nav class="lg61-site-bottom".*?<\/nav>/)[0],sub=markup.match(/<nav class="lg61-site-subtrack".*?<\/nav>/)?.[0]||"";
+ if(p==="/"||p==="/command")assert.equal(sub,"","Home has no redundant Welcome row");
  assert.deepEqual([...bottom.matchAll(/<small>(.*?)<\/small>/g)].map(x=>x[1]),['Start','Trade','Miner','Portfolio','AI']);
  assert.ok(bottom.includes('href="/hashrate-lab"')&&bottom.includes('studio-v5.html#analytics')&&bottom.includes('studio-v5.html#advisor'));
  if(p.includes('hashrate-lab'))assert.ok(sub.includes('href="#hashlab-payouts"'));
