@@ -5,9 +5,10 @@ const ui=readFileSync(new URL('./payout-ui.mjs',import.meta.url),'utf8');
 const html=readFileSync(new URL('../hashrate-lab.html',import.meta.url),'utf8');
 test('public demo is explicitly labelled and contains no private payout address',()=>{
  assert.match(ui,/SIMULATED PREVIEW • NOT CONNECTED/);
- assert.match(ui,/Example fleet: 3 × Z15 Pro/);
+ assert.match(ui,/Synthetic Equihash example \(MSol\/s\)/);
+ assert.doesNotMatch(ui,/Z15 Pro|Example fleet: 3/);
  assert.match(ui,/Illustrative white line \(not historical data\)/);
- assert.match(ui,/const DEMO_HASHRATE = Object\.freeze\(\{current:2530000, average:2520000\}\)/);
+ assert.match(ui,/const DEMO_HASHRATE = Object\.freeze\(\{current:1200000, average:1180000\}\)/);
  assert.doesNotMatch(ui,/\bt[13][1-9A-HJ-NP-Za-km-z]{33}\b/);
  assert.doesNotMatch(ui,/\bu1[0-9a-z]{70,}\b/);
  assert.match(ui,/demo=!ledger/);
@@ -21,5 +22,19 @@ test('demo is isolated from payout ledger and alert logic, real telemetry unchan
  assert.match(ledger,/ledger=null;busy=false;samples=\[\];stale=false/);
  assert.match(ledger,/recordAlerts\(data,seen\)/);
  assert.match(html,/\/hashlab-payouts\/payout-ui\.css\?v=demo-20261227/);
- assert.match(html,/\/hashlab-payouts\/mount-public\.mjs\?v=demo-20261227/);
+ assert.match(html,/\/hashlab-payouts\/mount-public\.mjs\?v=universal-20261227/);
+});
+test('public setup and market start unselected and do not arm the payout adapter by default',()=>{
+ const catalog=readFileSync(new URL('./mining-catalog.mjs',import.meta.url),'utf8');
+ assert.match(catalog,/prompt\.value="";prompt\.textContent=label==="Pool mode \/ marketplace"/);
+ assert.match(catalog,/const device=add\("Hardware",[\s\S]*?\]\],""\);/);
+ assert.match(catalog,/const algo=add\("Algorithm",algorithms,""\)/);
+ assert.match(catalog,/const coin=add\("Mined coin",[\s\S]*?,"",coinIcons\)/);
+ assert.match(catalog,/const provider=add\("Pool mode \/ marketplace",[\s\S]*?,"",providerIcons\)/);
+ assert.match(catalog,/selectionIncomplete:true/);
+ assert.match(ui,/selected=null/);
+ assert.match(ui,/canConnect=false/);
+ assert.match(ui,/<option value="">Choose a mineable coin<\/option>/);
+ assert.match(ui,/if\(!canConnect\)return/);
+ assert.match(ui,/button type="submit" disabled/);
 });
