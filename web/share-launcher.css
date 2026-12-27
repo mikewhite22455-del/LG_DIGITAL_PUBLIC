@@ -1,0 +1,79 @@
+body.share-page .share-welcome-frame{
+ --lg-board:#041016;--lg-cyan:#22eee8;--lg-gold:#ffda7b;
+ width:min(100%,530px);padding:23px 17px 18px;gap:15px;
+ background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201000%201000%22%20preserveAspectRatio%3D%22none%22%3E%3Cpolyline%20points%3D%2220%2C60%20140%2C120%20140%2C280%20320%2C340%20320%2C440%22%20fill%3D%22none%22%20stroke%3D%22%2322eee8%22%20stroke-opacity%3D%220.48%22%20stroke-width%3D%221.2%22%20vector-effect%3D%22non-scaling-stroke%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cellipse%20cx%3D%2220%22%20cy%3D%2260%22%20rx%3D%224.2%22%20ry%3D%223.0%22%20fill%3D%22%2322eee8%22%20fill-opacity%3D%220.75%22%2F%3E%3Cellipse%20cx%3D%22320%22%20cy%3D%22440%22%20rx%3D%224.2%22%20ry%3D%223.0%22%20fill%3D%22%2322eee8%22%20fill-opacity%3D%220.75%22%2F%3E%3Cpolyline%20points%3D%220%2C400%20100%2C470%20100%2C680%20240%2C740%20520%2C740%22%20fill%3D%22none%22%20stroke%3D%22%23ffda7b%22%20stroke-opacity%3D%220.3%22%20stroke-width%3D%221.2%22%20vector-effect%3D%22non-scaling-stroke%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22400%22%20rx%3D%224.2%22%20ry%3D%223.0%22%20fill%3D%22%23ffda7b%22%20fill-opacity%3D%220.57%22%2F%3E%3Cellipse%20cx%3D%22520%22%20cy%3D%22740%22%20rx%3D%224.2%22%20ry%3D%223.0%22%20fill%3D%22%23ffda7b%22%20fill-opacity%3D%220.57%22%2F%3E%3Cpolyline%20points%3D%2230%2C790%20160%2C860%20160%2C960%22%20fill%3D%22none%22%20stroke%3D%22%2322eee8%22%20stroke-opacity%3D%220.48%22%20stroke-width%3D%221.2%22%20vector-effect%3D%22non-scaling-stroke%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cellipse%20cx%3D%2230%22%20cy%3D%22790%22%20rx%3D%224.2%22%20ry%3D%223.0%22%20fill%3D%22%2322eee8%22%20fill-opacity%3D%220.75%22%2F%3E%3Cellipse%20cx%3D%22160%22%20cy%3D%22960%22%20rx%3D%224.2%22%20ry%3D%223.0%22%20fill%3D%22%2322eee8%22%20fill-opacity%3D%220.75%22%2F%3E%3Cpolyline%20points%3D%22220%2C180%20480%2C180%20560%2C240%20780%2C240%22%20fill%3D%22none%22%20stroke%3D%22%2343d3dc%22%20stroke-opacity%3D%220.34%22%20stroke-width%3D%221.2%22%20vector-effect%3D%22non-scaling-stroke%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cellipse%20cx%3D%22220%22%20cy%3D%22180%22%20rx%3D%224.2%22%20ry%3D%223.0%22%20fill%3D%22%2343d3dc%22%20fill-opacity%3D%220.646%22%2F%3E%3Cellipse%20cx%3D%22780%22%20cy%3D%22240%22%20rx%3D%224.2%22%20ry%3D%223.0%22%20fill%3D%22%2343d3dc%22%20fill-opacity%3D%220.646%22%2F%3E%3Cpolyline%20points%3D%22180%2C560%20440%2C560%20520%2C500%20820%2C500%22%20fill%3D%22none%22%20stroke%3D%22%2322eee8%22%20stroke-opacity%3D%220.48%22%20stroke-width%3D%221.2%22%20vector-effect%3D%22non-scaling-stroke%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cellipse%20cx%3D%22180%22%20cy%3D%22560%22%20rx%3D%224.2%22%20ry%3D%223.0%22%20fill%3D%22%2322eee8%22%20fill-opacity%3D%220.75%22%2F%3E%3Cellipse%20cx%3D%22820%22%20cy%3D%22500%22%20rx%3D%224.2%22%20ry%3D%223.0%22%20fill%3D%22%2322eee8%22%20fill-opacity%3D%220.75%22%2F%3E%3Cpolyline%20points%3D%22980%2C90%20860%2C150%20860%2C320%20700%2C380%22%20fill%3D%22none%22%20stroke%3D%22%23ffda7b%22%20stroke-opacity%3D%220.3%22%20stroke-width%3D%221.2%22%20vector-effect%3D%22non-scaling-stroke%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cellipse%20cx%3D%22980%22%20cy%3D%2290%22%20rx%3D%224.2%22%20ry%3D%223.0%22%20fill%3D%22%23ffda7b%22%20fill-opacity%3D%220.57%22%2F%3E%3Cellipse%20cx%3D%22700%22%20cy%3D%22380%22%20rx%3D%224.2%22%20ry%3D%223.0%22%20fill%3D%22%23ffda7b%22%20fill-opacity%3D%220.57%22%2F%3E%3Cpolyline%20points%3D%221000%2C470%20880%2C530%20880%2C720%20740%2C790%22%20fill%3D%22none%22%20stroke%3D%22%2322eee8%22%20stroke-opacity%3D%220.48%22%20stroke-width%3D%221.2%22%20vector-effect%3D%22non-scaling-stroke%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cellipse%20cx%3D%221000%22%20cy%3D%22470%22%20rx%3D%224.2%22%20ry%3D%223.0%22%20fill%3D%22%2322eee8%22%20fill-opacity%3D%220.75%22%2F%3E%3Cellipse%20cx%3D%22740%22%20cy%3D%22790%22%20rx%3D%224.2%22%20ry%3D%223.0%22%20fill%3D%22%2322eee8%22%20fill-opacity%3D%220.75%22%2F%3E%3Cpolyline%20points%3D%22960%2C840%20820%2C900%20580%2C900%20500%2C960%22%20fill%3D%22none%22%20stroke%3D%22%2343d3dc%22%20stroke-opacity%3D%220.34%22%20stroke-width%3D%221.2%22%20vector-effect%3D%22non-scaling-stroke%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cellipse%20cx%3D%22960%22%20cy%3D%22840%22%20rx%3D%224.2%22%20ry%3D%223.0%22%20fill%3D%22%2343d3dc%22%20fill-opacity%3D%220.646%22%2F%3E%3Cellipse%20cx%3D%22500%22%20cy%3D%22960%22%20rx%3D%224.2%22%20ry%3D%223.0%22%20fill%3D%22%2343d3dc%22%20fill-opacity%3D%220.646%22%2F%3E%3C%2Fsvg%3E"),
+ repeating-linear-gradient(0deg,transparent 0 59px,#22eee84d 59px 60px),
+ repeating-linear-gradient(90deg,transparent 0 59px,#22eee84d 59px 60px),
+ repeating-linear-gradient(0deg,transparent 0 19px,#22eee829 19px 20px),
+ repeating-linear-gradient(90deg,transparent 0 19px,#22eee829 19px 20px),
+ radial-gradient(ellipse at 50% 14%,#0b2e35 0%,transparent 56%),
+ radial-gradient(ellipse at 85% 84%,#82734815,transparent 48%),
+ linear-gradient(180deg,#071e26,#041016 46%,#06171f 72%,#041016);
+ border-color:#ffda7b;outline-color:#22eee8;outline-offset:-5px;
+ border-radius:24px;overflow:hidden
+}
+/* /share only: mirror the member welcome frame, never the member authentication form. */
+@font-face{font-family:ShareOrbitron;src:url('/assets/android/orbitron.ttf') format('truetype');font-display:swap}
+@font-face{font-family:ShareArchivo;src:url('/assets/android/archivo_black.ttf') format('truetype');font-display:swap}
+@font-face{font-family:ShareMono;src:url('/assets/android/dm_mono.ttf') format('truetype');font-display:swap}
+body.share-page .share-shell{width:min(520px,100%);padding:12px 9px 18px;display:flex;align-items:center;gap:7px}
+body.share-page .share-welcome-frame{display:flex;flex-direction:column;align-items:center;gap:10px;width:100%;padding:16px 15px 14px;border:2px solid #ffda7b;outline:1px solid #22eee8;outline-offset:-5px;box-shadow:0 14px 38px #0009;isolation:isolate}
+.share-page .share-welcome-status{font:500 11px/1.25 ShareMono,monospace;color:#22eee8;letter-spacing:.04em;padding:4px 10px;border:1px solid #22eee875;border-radius:99px;background:#071e26a8}
+.share-page .share-welcome-emblem{display:grid;place-items:center;width:194px;height:194px;border:2px solid #ffda7b;border-radius:50%;outline:2px solid #22eee8;outline-offset:-8px;background:radial-gradient(circle,#0b2e36,#0a2329 50%,#04101633 74%,transparent 75%);padding:16px;text-decoration:none}
+.share-page .share-welcome-emblem img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 0 9px #22eee844)}
+.share-page .share-welcome-brand{width:100%;text-align:center;display:grid;gap:3px}
+.share-page .share-welcome-brand>span{color:#22eee8;font:400 11px/1 ShareArchivo,sans-serif;letter-spacing:.2em}
+.share-page .share-welcome-brand h1{font:500 clamp(25px,7.8vw,36px)/1.2 ShareOrbitron,system-ui,sans-serif;color:#ffda7b;letter-spacing:.065em;margin:0}
+.share-page .share-welcome-brand p{margin:0;color:#b4d7d2;font-size:13px;line-height:1.3}
+.share-page .share-welcome-enter{display:flex;justify-content:center;align-items:center;gap:10px;width:100%;min-height:45px;color:#111715;background:linear-gradient(130deg,#ffea9d,#edc56a 65%,#e0ad4b);border:1px solid #ffda7b;border-radius:10px;font:800 13px/1.2 system-ui,sans-serif;letter-spacing:.06em;text-decoration:none;box-shadow:inset 0 1px #fff7,0 3px 12px #0005}
+.share-page .share-welcome-enter:hover{color:#111715;background:#ffe8a3}
+.share-page .share-welcome-note{margin:-3px 0 0;color:#c4dcd9;font-size:11px;text-align:center;line-height:1.3}
+.share-page .share-welcome-directory{width:100%;padding:10px 9px 8px;border:1px solid #22eee853;border-radius:12px;background:linear-gradient(150deg,#0b2e35,#06171eea);box-shadow:inset 2px 0 #22eee8,inset -2px 0 #22eee8}
+.share-page .share-welcome-directory h2{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 0 8px;font:400 12px/1.2 ShareArchivo,sans-serif;letter-spacing:.07em;color:#ffda7b;white-space:nowrap}
+.share-page .share-welcome-directory h2:before,.share-page .share-welcome-directory h2:after{content:"";height:1px;background:#ffda7b90;flex:1}
+.share-page .share-platform-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.share-page .share-platform-tile{min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:77px;padding:7px 4px;color:#f6fbfa;text-align:center;text-decoration:none;border:1px solid #ffda7b80;border-radius:9px;background:#06171ee8}
+.share-page .share-platform-tile:hover{border-color:#22eee8;background:#102f36}
+.share-page #share-apk-btn img{width:min(108px,100%);height:auto;object-fit:contain}
+.share-page #share-app-btn img{width:25px;height:25px;object-fit:contain}
+.share-page .share-platform-tile strong{font-size:12px;line-height:1.1}
+.share-page .share-platform-tile small{font-size:10px;line-height:1.15;color:#c4dcd9}
+.share-page .share-official-link{display:flex;justify-content:center;align-items:center;gap:7px;margin:6px 0 0;min-height:36px;color:#ffda7b;font-size:12px;text-decoration:none;font-weight:700;border:1px solid #ffda7b70;border-radius:7px;background:#041016}
+.share-page .share-social{display:flex;justify-content:center;gap:8px}
+.share-page .share-social a{display:grid;place-items:center;width:38px;height:38px;background:#06171e;border:1px solid #32767a;border-radius:7px}
+.share-page .share-social img{width:22px;height:22px;object-fit:contain}
+.share-page .share-welcome-legal{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;font-size:11px;color:#b4d7d2}
+.share-page .share-welcome-legal a{color:#b4d7d2;text-decoration:underline;text-underline-offset:2px}
+.share-page .share-resource-detail{width:100%;background:#06171e;border:1px solid #397178;border-radius:8px;color:#cfe7e4}
+.share-page .share-resource-detail summary{padding:11px 13px;font-size:12px;font-weight:700;cursor:pointer}
+.share-page .share-resource-detail[open] summary{border-bottom:1px solid #397178}
+.share-page .share-quick-grid{padding:8px;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.share-page .share-quick-tile{padding:8px;min-height:40px;justify-content:center;border-radius:7px}
+.share-page .share-quick-tile strong{font-size:12px}
+.share-page .share-toolkit{padding:10px;border:0;grid-template-columns:minmax(0,1fr) 90px;gap:8px;background:transparent}
+.share-page .share-toolkit h2{font-size:15px;margin:3px 0}
+.share-page .share-toolkit-sub{font-size:12px;margin:0 0 8px}
+.share-page .share-url-row{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.share-page .share-url-row input{grid-column:1/-1;min-width:0;width:100%;font-size:12px;padding:0 8px}
+.share-page .share-url-row button{min-width:0;padding:6px;font-size:12px}
+.share-page .share-qr-card{padding:6px;gap:4px}
+.share-page .share-qr-slot{padding:3px}
+.share-page .share-qr-slot svg{width:65px;height:65px}
+.share-page .share-qr-caption{font-size:10px;text-align:center}
+.share-page .links-footer{padding:8px;margin:0}
+.share-page .links-disclosure{font-size:11px;line-height:1.35}
+.share-page .legal-footer-links{font-size:11px;gap:7px;justify-content:center}
+.share-page :is(a,summary,button):focus-visible{outline:2px solid #22eee8;outline-offset:3px}
+@media(max-width:500px){
+ body.share-page .share-shell{padding:8px 8px 12px;gap:6px}
+ body.share-page .share-welcome-frame{padding:13px 12px 11px;gap:8px;border-radius:20px}
+ .share-page .share-welcome-emblem{width:164px;height:164px;padding:12px}
+ .share-page .share-welcome-enter{min-height:43px}
+ .share-page .share-welcome-directory{padding:8px}
+}
+@media(max-width:340px){
+ .share-page .share-welcome-emblem{width:144px;height:144px}
+ .share-page .share-welcome-brand h1{font-size:25px}
+ .share-page .share-social{gap:6px}
+ .share-page .share-social a{width:34px;height:34px}
+}

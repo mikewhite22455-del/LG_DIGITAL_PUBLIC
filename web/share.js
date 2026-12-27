@@ -67,26 +67,11 @@ function renderQrCode(url) {
 
 function applyDeviceOrdering() {
   const android = isAndroidDevice();
-  const devicePill = document.getElementById("share-device-pill");
-  const leadCopy = document.getElementById("share-lead-copy");
   const actions = document.getElementById("share-primary-actions");
-  const webBtn = document.getElementById("share-web-btn");
+  const appBtn = document.getElementById("share-app-btn");
   const apkBtn = document.getElementById("share-apk-btn");
-  const playBtn = document.getElementById("share-play-btn");
-
-  if (android) {
-    if (devicePill) devicePill.textContent = "ANDROID DETECTED · GOOGLE PLAY";
-    if (leadCopy) {
-      leadCopy.textContent =
-        "Install LG Digital directly from Google Play, or open the free web Paper Desk in your browser.";
-    }
-  } else if (actions && webBtn) {
-    // On desktop / iOS, promote the instant Web Desk first while keeping Android download immediately visible
-    actions.insertBefore(webBtn, actions.firstChild);
-    if (playBtn && !playBtn.hidden && apkBtn) {
-      actions.insertBefore(playBtn, apkBtn);
-    }
-  }
+  // Device detection only reorders the optional platforms; Enter Website always stays first.
+  if (!android && actions && appBtn && apkBtn) actions.append(appBtn, apkBtn);
 }
 
 
