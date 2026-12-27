@@ -13,11 +13,12 @@ const hashRoutes = {
     "#partner-exchanges": "/videos#partner-exchanges",
     "#tax-wallet-partners": "/videos#tax-wallet-partners",
     "#canadian-opsec-partners": "/videos#canadian-opsec-partners",
-    "#live-desk": "/trading-desk",
-    "#trade-form": "/trading-desk#trade-form",
-    "#portfolio-chart-root": "/trading-desk#portfolio-chart-root",
-    "#volatility-heatmap-panel": "/trading-desk#volatility-heatmap-panel",
-    "#price-alerts-panel": "/trading-desk#price-alerts-panel",
+    "#mining": "https://app.lg-digital.ca/studio-v5.html#miner",
+    "#live-desk": "https://app.lg-digital.ca/studio-v5.html#trader",
+    "#trade-form": "https://app.lg-digital.ca/studio-v5.html#trader",
+    "#portfolio-chart-root": "https://app.lg-digital.ca/studio-v5.html#analytics",
+    "#volatility-heatmap-panel": "https://app.lg-digital.ca/studio-v5.html#trader",
+    "#price-alerts-panel": "https://app.lg-digital.ca/studio-v5.html#trader",
     "#memberships": "/memberships",
     "#concierge": "/concierge",
     "#miner-store": "/miner-store",
@@ -27,11 +28,11 @@ const hashRoutes = {
   };
 const bookmark=location.hash.toLowerCase();
 if(Object.hasOwn(hashRoutes,bookmark)) location.replace(hashRoutes[bookmark]);
-// Strictly synthetic market simulation. Never route orders or use API credentials.
-const chart=document.getElementById('chart'),ctx=chart.getContext('2d'),pair=document.getElementById('pair'),tf=document.getElementById('tf');
-const values={BTC:63000,ETH:2100,ZEC:430};let candles=[],rsi=[],seed=1,playing=false;
+// Deterministic read-only PAPER chart illustration. No controls, orders, or API credentials.
+const chart=document.getElementById('chart'),ctx=chart.getContext('2d');
+const demoPrice=63000;let candles=[],rsi=[],seed=1;
 function random(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
-function makeCandles(){seed=pair.selectedIndex*200+tf.selectedIndex*71+8731;let price=values[pair.value];candles=[];for(let i=0;i<45;i++){const open=price,change=(random()-.48)*price*.018;price=Math.max(price*.6,open+change);candles.push({o:open,c:price,h:Math.max(open,price)+random()*price*.004,l:Math.min(open,price)-random()*price*.004})}rsi=calcRsi(candles.map(c=>c.c));document.getElementById('pair-label').textContent=pair.value+'/CAD'; document.getElementById('sandbox-pair-icon').src=homeCoinIcon(pair.value);draw()}
+function makeCandles(){seed=8731;let price=demoPrice;candles=[];for(let i=0;i<45;i++){const open=price,change=(random()-.48)*price*.018;price=Math.max(price*.6,open+change);candles.push({o:open,c:price,h:Math.max(open,price)+random()*price*.004,l:Math.min(open,price)-random()*price*.004})}rsi=calcRsi(candles.map(c=>c.c));document.getElementById('pair-label').textContent='BTC/CAD'; document.getElementById('sandbox-pair-icon').src=homeCoinIcon('BTC');draw()}
 function calcRsi(prices){let x=[];for(let i=0;i<prices.length;i++){if(i<14){x.push(50);continue}let g=0,l=0;for(let j=i-13;j<=i;j++){const diff=prices[j]-prices[j-1];g+=Math.max(0,diff);l+=Math.max(0,-diff)}x.push(l===0?100:100-100/(1+g/l))}return x}
 function draw(){
  const rect=chart.getBoundingClientRect(),width=Math.max(50,rect.width),height=Math.max(100,rect.height),dpr=Math.min(window.devicePixelRatio||1,2);
@@ -54,11 +55,7 @@ function draw(){
  rsi.forEach((v,i)=>{let x=left+xstep*i,ry=topH+15+(100-v)/100*Math.max(1,height-topH-18);if(i===0)ctx.moveTo(x,ry);else ctx.lineTo(x,ry)});ctx.stroke();
  const price=candles.at(-1).c;document.getElementById('fake-price').textContent='SIM '+price.toLocaleString('en-CA',{maximumFractionDigits:2});document.getElementById('rsi-readout').textContent='RSI(14): '+rsi.at(-1).toFixed(1)
 }
-function stepSim(){if(!candles.length)return;let last=candles.at(-1).c,close=Math.max(1,last*(1+(random()-.49)*.02));candles.shift();candles.push({o:last,c:close,h:Math.max(last,close)*(1+random()*.003),l:Math.min(last,close)*(1-random()*.003)});rsi=calcRsi(candles.map(x=>x.c));draw()}
-let timer=null;function stopSim(){playing=false;if(timer)clearInterval(timer);timer=null;document.getElementById('run').textContent='▶ Run Simulation'}
-document.getElementById('run').addEventListener('click',()=>{if(playing){stopSim();document.getElementById('sim-status').textContent='Simulation paused — no orders';return}playing=true;document.getElementById('run').textContent='Ⅱ Pause Simulation';document.getElementById('sim-status').textContent='Running synthetic candles — NO ORDERS';stepSim();timer=setInterval(stepSim,1300)});
-document.getElementById('reset').addEventListener('click',()=>{stopSim();makeCandles();document.getElementById('sim-status').textContent='Simulation reset — no orders'});
-[pair,tf].forEach(el=>el.addEventListener('change',()=>{stopSim();makeCandles()}));window.addEventListener('resize',()=>{if(candles.length)draw()});
+window.addEventListener('resize',()=>{if(candles.length)draw()});
 makeCandles();
 
 // Read-only public CAD quotes. Never substitute synthetic prices or treat USD as CAD.

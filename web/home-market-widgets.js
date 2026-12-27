@@ -4,17 +4,18 @@
   if(!panel)return;
   const frame=panel.querySelector('#market-widget-frame');
   const status=panel.querySelector('#market-status'),button=panel.querySelector('#refresh');
+  const readOnly=panel.hasAttribute('data-market-read-only');
   const cadence=300_000, minManual=120_000, maxWait=25_000;
   let lastLoad=0,inView=false,chartCount=0,selectedCoin="bitcoin",timeout=null,buttonClock=null;
   const now=()=>Date.now();
-  const buttonState=()=>{button.disabled=lastLoad>0&&now()-lastLoad<minManual;};
+  const buttonState=()=>{if(button)button.disabled=lastLoad>0&&now()-lastLoad<minManual;};
   function load(force=false){
     if(document.hidden||(!force&&!inView))return;
     if(lastLoad&&now()-lastLoad<(force?minManual:cadence))return;
     lastLoad=now();chartCount=0;buttonState();
     status.textContent='Loading selected CAD chart…';
     clearTimeout(timeout);
-    frame.src=frame.dataset.src+'?refresh='+lastLoad+'&coin='+encodeURIComponent(selectedCoin);
+    frame.src=frame.dataset.src+'?refresh='+lastLoad+'&coin='+encodeURIComponent(selectedCoin)+(readOnly?'&view=readonly':'');
     timeout=setTimeout(()=>{
       status.textContent=chartCount===1?'CoinGecko chart loaded · Auto-refresh every 5 minutes':'Selected chart unavailable · Open market or retry shortly';
     },maxWait);
@@ -30,7 +31,7 @@
   });
   const observe=new IntersectionObserver(entries=>{inView=entries.some(x=>x.isIntersecting);if(inView)load();},{rootMargin:'250px'});
   observe.observe(panel);
-  button.addEventListener('click',()=>load(true));
+  if(button&&!readOnly)button.addEventListener('click',()=>load(true));
   buttonClock=setInterval(()=>{buttonState();load();},1000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)load();});
   window.addEventListener('pagehide',event=>{if(!event.persisted){clearInterval(buttonClock);clearTimeout(timeout);observe.disconnect();}});

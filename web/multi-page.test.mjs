@@ -73,10 +73,10 @@ test("Home serves mining-first hero and read-only ticker without altering other 
   const app=createApp({growthPersist:false});
   await usingServer(app,async base=>{
     const response=await fetch(base),home=await response.text();
-    assert.match(home,/class="mining-primary" href="\/hashrate-lab"/);
+    assert.match(home,/class="mining-primary" href="https:\/\/app\.lg-digital\.ca\/studio-v5\.html#miner"/);
     assert.match(home,/class="mining-first-visual">\s*<img src="\/assets\/home\/mining-first-hero.jpg"/);
     assert.match(home,/class="ticker-bar" aria-label="Live spot prices in US dollars"/);
-    assert.match(home,/href="\/trading-desk"/);
+    assert.match(home,/href="https:\/\/app\.lg-digital\.ca\/studio-v5\.html#trader"/);
     assert.match(response.headers.get("content-security-policy"),/wss:\/\/ws-feed\.exchange\.coinbase\.com/);
     const desk=await fetch(base+"/trading-desk");
     assert.doesNotMatch(desk.headers.get("content-security-policy"),/wss:\/\/ws-feed\.exchange\.coinbase\.com/);
@@ -114,8 +114,8 @@ test("Home preserves compact desktop and mobile navigation with mining-first cal
   assert.equal([...desktop.matchAll(/<a\b/g)].length, 7, "Exactly seven desktop navigation links");
   assert.deepEqual([...desktop.matchAll(/<a href="([^"]+)"[^>]*><span>([^<]+)<\/span><\/a>/g)]
     .map(([, href, label]) => [label, href]), [
-    ["Home", "/"], ["Trading Desk", "/trading-desk"], ["Mining Lab", "#mining"],
-    ["Hashcade", "/hashcade"], ["Tools", "/tools"], ["Guides", "/how-it-works"], ["Support", "/faq"]
+    ["Home", "/"], ["Trading Desk", "https://app.lg-digital.ca/studio-v5.html#trader"], ["Mining Lab", "https://app.lg-digital.ca/studio-v5.html#miner"],
+    ["Hashcade", "/hashcade"], ["Tools", "https://app.lg-digital.ca/studio-v5.html#miner"], ["Guides", "/how-it-works"], ["Support", "/faq"]
   ]);
   assert.match(desktop, /href="\/" aria-current="page"/);
   assert.doesNotMatch(home, /\/assets\/home\/header\.webp/);
@@ -123,14 +123,14 @@ test("Home preserves compact desktop and mobile navigation with mining-first cal
   assert.ok(mobileHeader, "Missing mobile header");
   assert.match(mobileHeader, /<button\b[^>]*id="mobile-menu"[^>]*aria-controls="drawer"/);
   assert.match(mobileHeader, /<button\b[^>]*data-home-currency="CAD"/);
-  assert.match(home, /class="mining-primary" href="\/hashrate-lab"/);
+  assert.match(home, /class="mining-primary" href="https:\/\/app\.lg-digital\.ca\/studio-v5\.html#miner"/);
   // The user requested removal of the redundant Home quick-launch row. Keep the guide in the actual shared navigation.
-  assert.match(await read("lg61-current-nav.js"), /Start Here[^\n]+\/how-it-works/);
+  assert.match(await read("lg61-current-nav.js"), /Quick Start Guide[^\n]+\/how-it-works/);
   assert.doesNotMatch(home, /class="lg-launch-quick"/);
   assert.match(await read("how-it-works.html"), /id="beginner-roadmap"/);
   assert.match(home,/href="https:\/\/app\.lg-digital\.ca\/studio-v5\.html#trader"/);
   assert.match(home,/class="mining-provider-strip"/);
-  const ordered=['class="mining-first"','lg-mission-miner','class="home-mining-mini home-fleet-preview"','class="mining-market-details home-agent-compact"','Adaptive Agent Sandbox','Live Market Overview','class="mining-provider-strip"','class="mining-workspace"'].map(text=>home.indexOf(text));
+  const ordered=['class="mining-first"','lg-mission-miner','class="home-mining-mini home-fleet-preview"','class="mining-market-details home-agent-compact"','Adaptive Agent Preview','Live Market Overview','class="mining-provider-strip"','class="mining-workspace"'].map(text=>home.indexOf(text));
   assert.doesNotMatch(home,/class="mining-other"/);
   assert.ok(ordered[0]>=0&&ordered.every((pos,i)=>i===0||pos>ordered[i-1]));
   assert.doesNotMatch(home,/class="welcome-desktop-art"/);
@@ -158,7 +158,7 @@ test("desktop Home left-aligns seven links with App Features text-link styling",
 test("Home footer retains essential public links without legacy trading claims", async () => {
   const extract = text => text.match(/<footer class="site-footer[^"]*">[\s\S]*?<\/footer>/)[0];
   const home = extract(await read("index.html")).replace('class="site-footer home-desktop-footer"', 'class="site-footer"');
-  for (const href of ["/download", "/features", "/hashrate-lab", "/miner-store", "/memberships", "/partners", "/privacy", "/terms", "/delete-account"]) assert.ok(home.includes(`href="${href}"`), href);
+  for (const href of ["/download", "/features", "https://app.lg-digital.ca/studio-v5.html#miner", "/miner-store", "/memberships", "/partners", "/privacy", "/terms", "/delete-account"]) assert.ok(home.includes(`href="${href}"`), href);
   assert.doesNotMatch(home, /live execution desk|v2\.5\.24/i);
   const css = await read("home-center.css");
   assert.doesNotMatch(css, /\.home-desktop-footer\{display:none\}/);
@@ -168,9 +168,10 @@ test("Home footer retains essential public links without legacy trading claims",
 test("Home offers four mining tools and explicit estimate disclosure", async () => {
   const home=await read("index.html"), css=await read("home-center.css");
   const cards=[...home.matchAll(/<a class="mining-tool" href="([^"]+)"/g)].map(m=>m[1]);
-  assert.deepEqual(cards,["/hashrate-lab#hl-asics","#mining","/hashrate-lab#hl-top-pools","/hashrate-lab#hl-optimizer"]);
+  assert.deepEqual(cards,Array(4).fill("https://app.lg-digital.ca/studio-v5.html#miner"));
   assert.match(home,/aria-label="Open Mining Lab"/);
-  assert.match(home,/No purchase required/);
+  assert.match(home,/Free mining tools are available with a free account/);
+  assert.doesNotMatch(home,/id="mining"|id="run"|id="reset"|src="\/home-mining\.js/);
   const lab=await read("hashrate-lab.html");
   for(const id of ["hl-asics","hl-top-pools","hl-optimizer"])assert.ok(lab.includes('id="'+id+'"'));
   assert.match(css,/mining-tool-grid\{display:grid;grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);

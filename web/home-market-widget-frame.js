@@ -4,7 +4,7 @@
  const {FALLBACK,RANK_URL,normalizeRanked}=window.LGMarketCatalog;
  const $=id=>document.getElementById(id);const picker=$('coin-picker'),search=$('coin-search'),list=$('coin-options'),slot=$('widget-slot'),waiting=$('chart-wait'),catalogStatus=$('catalog-info');
  let coins=[...FALLBACK],selected=coins[0],started=Date.now(),prev='',timer=null,userSelected=false;
- const requested=new URLSearchParams(location.search).get('coin'); if(requested&&coins.some(c=>c.id===requested))selected=coins.find(c=>c.id===requested);
+ const params=new URLSearchParams(location.search);const readOnly=params.get('view')==='readonly';const requested=params.get('coin'); if(!readOnly&&requested&&coins.some(c=>c.id===requested))selected=coins.find(c=>c.id===requested);if(readOnly)selected=coins.find(c=>c.id==='bitcoin')||coins[0];
  function icon(c){if(c.image){const img=document.createElement('img');img.src=c.image;img.alt='';img.referrerPolicy='no-referrer';img.addEventListener('error',()=>{img.replaceWith(placeholder(c));},{once:true});return img;}return placeholder(c);}
  function placeholder(c){const el=document.createElement('span');el.className='icon-placeholder';el.textContent=c.symbol.slice(0,2);el.setAttribute('aria-hidden','true');return el;}
  function renderList(){const q=search.value.trim().toLowerCase();const visible=coins.filter(c=>!q||c.symbol.toLowerCase().includes(q)||c.name.toLowerCase().includes(q));list.replaceChildren();
@@ -17,6 +17,7 @@
   const height=Math.ceil(document.body.getBoundingClientRect().height)+1;const key=Number(ready)+':'+height+':'+selected.id;
   if(key!==prev){prev=key;parent.postMessage({type:'lg-market-widgets',count:Number(ready),height,coin:selected.id},'*');}}
  function loadChart(){started=Date.now();prev='';renderSelection();waiting.hidden=false;$('chart-status').textContent='Loading selected CAD chart…';const widget=document.createElement('gecko-coin-price-chart-widget');widget.setAttribute('coin-id',selected.id);widget.setAttribute('initial-currency','cad');widget.setAttribute('dark-mode','true');widget.setAttribute('outlined','true');widget.setAttribute('locale','en');widget.setAttribute('height','150');slot.replaceChildren(widget);report();clearInterval(timer);timer=setInterval(report,1000);setTimeout(()=>{if(Date.now()-started>=30000){report();clearInterval(timer);}},31000);}
+ if(readOnly){picker.hidden=true;catalogStatus.textContent='BTC/CAD · Public market data';loadChart();const observer=new ResizeObserver(report);observer.observe(document.body);window.addEventListener('resize',report);return;}
  search.addEventListener('input',renderList);picker.addEventListener('toggle',()=>{if(picker.open){renderList();search.focus();}});picker.addEventListener('keydown',e=>{if(e.key==='Escape'){picker.open=false;picker.querySelector('summary').focus();}});
  catalogStatus.textContent='50 popular coins · ranking unavailable';renderList();loadChart();
  const observer=new ResizeObserver(report);observer.observe(document.body);window.addEventListener('resize',report);

@@ -1,110 +1,113 @@
-/* Studio 0.6.1 matching navigation for current LG Digital public website (private preview). */
-.lg61-site-active .main-nav,.lg61-site-active .mobile-menu,.lg61-site-active .site-menu-button,
-.lg61-site-active .mobile-nav-links{display:none!important}
-.lg61-site-active .topbar{position:relative!important;top:auto!important}
-#lg61-site{position:sticky;top:0;z-index:80;font-family:'Chakra Petch','DM Sans',Arial,sans-serif;background:#04131cfa;color:#e8f5f8;border-bottom:1px solid #277981;box-shadow:0 6px 20px #0003}
+/* Private public-site separation review. Shared navigation only. */
+@font-face{font-family:"Orbitron";src:url("/assets/android/orbitron.ttf") format("truetype");font-display:swap}
+body.public-site-separated>.home-desktop-topbar,body.public-site-separated .shell>.mobile-head,
+body.public-site-separated header.topbar,body.public-site-separated header.site-header{display:none!important}
+body.public-site-separated{padding-bottom:0!important}
+#lg61-site{position:sticky;top:0;z-index:80;background:#041016;border-bottom:1px solid #277981;box-shadow:0 6px 16px #0003;color:#e8f5f8;font-family:'Chakra Petch','DM Sans',Arial,sans-serif}
 #lg61-site *,#lg61-site *:before,#lg61-site *:after{box-sizing:border-box}
 #lg61-site a{text-decoration:none}
 #lg61-site button{cursor:pointer;font-family:inherit}
-#lg61-site .lg61-site-rail{max-width:1440px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 16px}
-#lg61-site .lg61-site-brand{display:flex;align-items:center;gap:8px;white-space:nowrap;color:#f2d47c;font-weight:800;font-size:14px;letter-spacing:.07em}
-#lg61-site .lg61-site-brand img{width:27px;height:27px;object-fit:contain}
-#lg61-site .lg61-site-brand small{color:#77cfcb;font-size:9px;font-weight:600}
-#lg61-site .lg61-site-right{display:flex;gap:6px}
-#lg61-site .lg61-site-right button{min-width:36px;min-height:36px;padding:7px 12px;border:1px solid #277981;border-radius:9px;color:#f2d47c;background:#092734;font-size:12px;font-weight:750}
-#lg61-site .lg61-site-right button:hover{border-color:#04f0e5}
-#lg61-site .lg61-site-track{display:flex;gap:2px;max-width:1440px;margin:auto;overflow:auto hidden;padding:0 9px;scrollbar-width:thin}
-#lg61-site .lg61-site-main{flex:none;display:flex;align-items:center;gap:7px;padding:10px 13px;white-space:nowrap;
-color:#d6f4f5;border-bottom:2px solid transparent;font-size:13px;font-weight:750}
-#lg61-site .lg61-site-main[aria-current]{color:#04f0e5;border-color:#04f0e5}
-#lg61-site .lg61-site-main:hover{color:#fff}
-#lg61-site .lg61-site-num{font-size:10px;border-radius:4px;background:#12303b;color:#90cac9;padding:2px 4px;font-weight:800}
-#lg61-site [aria-current] .lg61-site-num,#lg61-site [aria-selected=true] .lg61-site-num{color:#04f0e5}
-#lg61-site .lg61-site-subtrack{display:flex;align-items:center;gap:2px;overflow:auto hidden;padding:0 max(9px,calc((100vw - 1440px)/2 + 10px));background:#061d28;border-top:1px solid #275860;scrollbar-width:thin}
-#lg61-site .lg61-site-sub,#lg61-site .lg61-site-subbtn{flex:none;display:inline-flex;align-items:center;gap:7px;min-height:39px;
-padding:8px 12px;background:transparent;color:#b8d5d7;border:0;border-bottom:2px solid transparent;font-size:12px;font-weight:700;white-space:nowrap}
-#lg61-site .lg61-site-subbtn[aria-selected=true],#lg61-site .lg61-site-sub[aria-current]{color:#04f0e5;border-color:#04f0e5}
-#lg61-site .lg61-site-sub:hover,#lg61-site .lg61-site-subbtn:hover{color:#fff}
-#lg61-site .lg61-site-bottom{display:none}
-.lg61-site-active .lg61-site-hidden{display:none!important}
-#lg61-site .lg61-site-shade{position:fixed;inset:0;height:100dvh;z-index:150;display:flex;justify-content:flex-end;background:#01060bd6;backdrop-filter:blur(4px)}
-#lg61-site .lg61-site-shade[hidden]{display:none}
-#lg61-site .lg61-site-panel{height:100%;width:min(540px,100%);overflow:auto;overscroll-behavior:contain;background:linear-gradient(135deg,#061c27,#04131c);border-left:1px solid #277981;padding:24px;outline:none;box-shadow:-10px 0 45px #0009}
-#lg61-site .lg61-site-panel>header{position:relative;display:flex;justify-content:space-between;align-items:start;gap:12px;border-bottom:1px solid #277981;padding:0 0 18px;margin:0}
-#lg61-site .lg61-site-panel>header small{font-size:10px;letter-spacing:.07em;color:#04f0e5;font-weight:700}
-#lg61-site .lg61-site-panel h2{font-size:23px;margin:5px 0;color:#f2d47c;font-weight:800}
-#lg61-site .lg61-site-panel>header button{border:1px solid #277981;background:#092734;border-radius:9px;color:#f2d47c;min-width:40px;min-height:40px}
-#lg61-site #lg61-site-body>p{color:#b4d1d5;font-size:13px;line-height:1.6;margin:17px 0}
-#lg61-site #lg61-site-body>label{display:block;margin:18px 0 7px;font-size:12px;font-weight:700}
-#lg61-site #lg61-site-query{display:block;width:100%;padding:12px;border:1px solid #04f0e5;background:#03141d;color:#fff;border-radius:9px;margin:0 0 15px;font-size:14px}
-#lg61-site .lg61-site-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:15px 0}
-#lg61-site .lg61-site-cards a{display:flex;flex-direction:column;gap:8px;min-height:90px;min-width:0;padding:14px;border:1px solid #225c66;border-radius:12px;background:#092734;color:#edf7f8}
-#lg61-site .lg61-site-cards a:hover{border-color:#04f0e5}
-#lg61-site .lg61-site-cards strong{color:#f2d47c;font-size:13px}
-#lg61-site .lg61-site-cards small{color:#a4c5ca;font-size:11px;line-height:1.5}
-#lg61-site :is(button,a,input):focus-visible{outline:2px solid #04f0e5;outline-offset:2px}
-@media(max-width:980px){
- #lg61-site .lg61-site-brand small{display:none}
- #lg61-site .lg61-site-track{display:none}
- #lg61-site .lg61-site-rail{padding:7px 10px}
- #lg61-site .lg61-site-right button{padding:7px 9px}
- #lg61-site .lg61-site-bottom{display:grid;position:fixed;bottom:0;left:0;right:0;grid-template-columns:repeat(5,minmax(0,1fr));z-index:120;padding-bottom:env(safe-area-inset-bottom);background:#04131cf5;border-top:1px solid #277981;min-height:67px}
- #lg61-site .lg61-site-bottom a,#lg61-site .lg61-site-bottom button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;border:0;border-top:2px solid transparent;color:#c4d4da;background:transparent;font-size:19px;font-weight:700}
- #lg61-site .lg61-site-bottom [aria-current]{border-top-color:#04f0e5;color:#04f0e5}
- #lg61-site .lg61-site-bottom small{font-size:10px}
- body.lg61-site-active{padding-bottom:75px}
-}
+#lg61-site .public-site-row{display:flex;justify-content:space-between;align-items:center;width:min(100%,1440px);min-height:57px;padding:6px 22px;gap:12px;margin:auto}
+#lg61-site .public-title{color:#ffda7b;font:800 22px/1 'Orbitron','Chakra Petch','DM Sans',system-ui,sans-serif;letter-spacing:.075em;white-space:nowrap;min-width:0}
+#lg61-site .public-site-actions{display:flex;align-items:center;gap:8px;min-width:0}
+#lg61-site .public-play{display:flex;align-items:center;justify-content:center;min-height:44px;border:0;padding:0;background:transparent;box-shadow:none}
+#lg61-site .public-play img{display:block;width:112px;height:auto;max-height:43px;object-fit:contain}
+#lg61-site :is(.public-store,.public-menu-trigger){display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:42px;padding:0 12px;color:#ffda7b;background:linear-gradient(180deg,#09222c,#05161f);border:1px solid #296d75;border-radius:9px;font:750 14px/1.1 'Chakra Petch','DM Sans',Arial,sans-serif;white-space:nowrap}
+#lg61-site .public-menu-trigger svg{color:#45f4ee}
+#lg61-site :is(.public-store,.public-menu-trigger):hover,#lg61-site .public-menu-trigger[aria-expanded=true]{border-color:#45f4ee}
+#lg61-site .public-login{display:inline-flex;align-items:center;justify-content:center;min-height:42px;min-width:84px;padding:0 13px;white-space:nowrap;color:#020a0d;background:linear-gradient(135deg,#ffda7b,#edc56a);border:1px solid #ffda7b;border-radius:8px;font:800 14px/1 'Chakra Petch','DM Sans',Arial,sans-serif}
+#lg61-site .public-login:hover{background:#ffe6a0}
+#lg61-site .public-currencies{display:flex;align-items:center;border:1px solid #296d75;border-radius:9px;padding:3px;background:#010b10;gap:2px}
+#lg61-site .public-currencies button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;border:1px solid transparent;background:transparent;color:#a5d1cc;border-radius:6px;padding:0 9px;font:700 12px/1 'DM Mono',ui-monospace,monospace}
+#lg61-site .public-currencies button[aria-pressed=true]{border-color:#45f4ee;background:#113a43;color:#45f4ee}
+#lg61-site .public-currencies svg{width:22px;height:12px;border-radius:2px;box-shadow:0 0 0 1px #a5d1cc40}
+#lg61-site .public-menu-shade{position:fixed;inset:0;background:#0004;z-index:89}
+#lg61-site .public-menu-panel{position:absolute;right:max(8px,calc((100vw - 1440px)/2 + 22px));top:calc(100% + 6px);width:min(385px,calc(100vw - 16px));max-height:calc(100dvh - 120px);overflow:auto;overscroll-behavior:contain;z-index:90;background:#020d13;border:1px solid #edc56a;border-radius:11px;padding:15px 15px 16px;box-shadow:0 18px 50px #000a}
+#lg61-site .public-menu-panel[hidden],#lg61-site .public-menu-shade[hidden],#lg61-site .public-dropdown-groups[hidden],#lg61-site .public-search-results[hidden]{display:none!important}
+#lg61-site .drawer-head{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:12px}
+#lg61-site .drawer-head strong,#lg61-site .menu-title{font-family:'Arial Narrow',Arial,sans-serif;font-weight:900;font-style:italic;letter-spacing:-.012em}
+#lg61-site .drawer-head strong{color:#ffce66;font-size:16px;line-height:1.2}
+#lg61-site .drawer-head button{display:grid;place-items:center;width:38px;height:38px;background:#071e26;border:1px solid #edc56a;border-radius:7px;color:#ffda7b;padding:6px}
+#lg61-site .public-search{display:flex;align-items:center;gap:8px;min-height:40px;border:1px solid #296d75;border-radius:8px;padding:0 10px;background:#06171c;margin-bottom:12px;color:#45f4ee}
+#lg61-site .public-search svg{width:16px;height:16px;flex:none}
+#lg61-site .public-search input{font:600 13px/1.2 'DM Sans',Arial,sans-serif;width:100%;min-width:0;border:0;outline:0;background:transparent;color:#f5f9ff}
+#lg61-site .public-search input::placeholder{color:#a5d1cc}
+#lg61-site .public-dropdown-groups{display:grid;gap:8px}
+#lg61-site .public-menu-group{border:1px solid rgba(237,197,106,.56);border-radius:9px;background:#071e26;overflow:hidden}
+#lg61-site .public-menu-group>summary{display:flex;justify-content:space-between;align-items:center;gap:7px;padding:13px;min-height:45px;list-style:none;color:#ffda7b;font-family:'Arial Narrow',Arial,sans-serif;font-weight:900;font-style:italic;font-size:15px;cursor:pointer}
+#lg61-site .public-menu-group>summary::-webkit-details-marker{display:none}
+#lg61-site .public-menu-group[open]>summary{border-bottom:1px solid #296d75;color:#45f4ee}
+#lg61-site .public-menu-group[open]>summary>span:last-child{transform:rotate(180deg)}
+#lg61-site .public-menu-group nav,#lg61-site .public-search-results{display:grid;gap:7px;padding:8px;min-width:0}
+#lg61-site .public-menu-group nav>a,#lg61-site .public-search-results>a,#lg61-site .public-cart-proxy{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;min-height:42px;background:#020d13;border:1px solid rgba(237,197,106,.44);border-radius:8px;color:#f5f9ff;text-align:left;line-height:1.15}
+#lg61-site .public-menu-group nav>a .menu-title,#lg61-site .public-search-results>a .menu-title{font-size:15px;color:#f5f9ff}
+#lg61-site .menu-accent,#lg61-site .public-chevron{color:#ffd36b}
+#lg61-site .public-menu-group nav>a:hover,#lg61-site .public-search-results>a:hover,#lg61-site .public-menu-group nav>a[aria-current=page]{border-color:#4ee2dd}
+#lg61-site .public-search-results p{color:#a5d1cc;font-size:13px;padding:4px}
+#lg61-site :is(a,button,summary,input):focus-visible{outline:2px solid #4ee2dd;outline-offset:2px}
 @media(max-width:640px){
- #lg61-site .lg61-site-panel{width:100%;height:min(88dvh,850px);align-self:flex-end;border-radius:20px 20px 0 0;border:1px solid #277981;border-bottom:0;padding:18px}
- #lg61-site .lg61-site-shade{align-items:end}
- #lg61-site .lg61-site-cards{grid-template-columns:1fr}
- #lg61-site .lg61-site-cards a{min-height:74px}
- #lg61-site .lg61-site-sub,#lg61-site .lg61-site-subbtn{font-size:11px;padding:9px 10px}
+ #lg61-site .public-site-row{min-height:49px;padding:4px 7px;gap:4px}
+ #lg61-site .public-title{font-size:12px;letter-spacing:.03em}
+ #lg61-site .public-site-actions{gap:4px}
+ #lg61-site .public-play{min-height:38px}
+ #lg61-site .public-play img{width:75px;max-height:32px}
+ #lg61-site :is(.public-store,.public-menu-trigger){min-height:37px;width:34px;padding:0 4px;gap:0}
+ #lg61-site :is(.public-store,.public-menu-trigger) span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ #lg61-site :is(.public-store,.public-menu-trigger) svg{width:17px;height:17px}
+ #lg61-site .public-login{min-height:37px;min-width:46px;padding:0 5px;font-size:11px}
+ #lg61-site .public-currencies{gap:1px;padding:2px}
+ #lg61-site .public-currencies button{min-height:31px;min-width:26px;padding:0 4px;gap:0}
+ #lg61-site .public-currencies button span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ #lg61-site .public-currencies svg{width:17px;height:11px}
+ #lg61-site .public-menu-panel{right:8px;max-height:calc(100dvh - 110px);padding:11px}
 }
-@media(prefers-reduced-motion:reduce){#lg61-site *{scroll-behavior:auto!important}}
-
-body.lg61-site-active .home-desktop-links,
-body.lg61-site-active .home-desktop-topbar nav[aria-label='Desktop primary navigation'],
-body.lg61-site-active .menu-toggle,
-body.lg61-site-active .mobile-menu,
-body.lg61-site-active .site-menu-button {display:none!important;}
-body.lg61-site-active .home-desktop-topbar {position:relative!important;top:auto!important;}
-
-/* Current-version layout audit: reuse the original site brand; use SVG icons rather than font glyphs. */
-@media(min-width:981px){
- #lg61-site{display:grid;grid-template-columns:minmax(0,1fr) auto;}
- #lg61-site .lg61-site-track{grid-row:1;grid-column:1;width:100%;min-width:0;max-width:100%;align-self:center;}
- #lg61-site .lg61-site-rail{grid-row:1;grid-column:2;padding:5px 13px;justify-content:flex-end;}
- #lg61-site .lg61-site-subtrack{grid-row:2;grid-column:1/-1;}
+@media(max-width:350px){
+ #lg61-site .public-title{font-size:10px;letter-spacing:0}
+ #lg61-site .public-site-row{padding-inline:5px;gap:3px}
+ #lg61-site .public-site-actions{gap:3px}
+ #lg61-site .public-play img{width:63px}
+ #lg61-site :is(.public-store,.public-menu-trigger){width:29px}
+ #lg61-site .public-currencies button{min-width:23px;padding:0 3px}
+ #lg61-site .public-login{min-width:42px}
 }
-#lg61-site .lg61-site-right button:has(svg){display:inline-grid;place-items:center;padding:6px;min-width:38px;}
-#lg61-site .lg61-site-right svg{width:19px;height:19px;}
-#lg61-site .lg61-site-bottom svg{width:21px;height:21px;display:block;}
-#lg61-site .lg61-site-panel>header svg{width:20px;height:20px;}
-@media(max-width:980px){
- #lg61-site{display:flex;flex-direction:column;}
- #lg61-site .lg61-site-rail{justify-content:flex-end;width:100%;padding:5px 10px;}
- #lg61-site .lg61-site-subtrack{width:100%;}
+html:has(body.public-site-separated){scroll-padding-top:65px}
+body.public-site-separated :is(section[id],div[id^="hl-"]){scroll-margin-top:65px}
+
+/* Original public brand lockup restored (same local coin asset and original Orbitron / DM Mono styling). */
+#lg61-site .public-title{display:inline-flex;align-items:center;gap:11px;flex:none;min-width:0;white-space:nowrap}
+#lg61-site .public-title img{flex:none;width:44px;height:44px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 1.5px rgba(66,217,213,.72),0 0 14px rgba(66,217,213,.25)}
+#lg61-site .public-brand-text{display:flex;flex-direction:column;line-height:1.1}
+#lg61-site .public-brand-text strong{font-family:"Orbitron","Archivo Black","Chakra Petch",system-ui,sans-serif;font-weight:600;font-size:1.05rem;letter-spacing:.08em;color:#ffda7b;text-shadow:0 1px 4px rgba(0,0,0,.75)}
+#lg61-site .public-brand-text small{font-family:"DM Mono",ui-monospace,SFMono-Regular,monospace;font-weight:400;font-size:.6875rem;letter-spacing:.22em;color:#c7d5d3;margin-top:2px;white-space:nowrap}
+/* Match the original header's gold labels, teal border and dark tab/chrome treatment. */
+#lg61-site :is(.public-store,.public-menu-trigger,.public-login){display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:42px;min-width:0;color:#f4ca79;background:#06171c;border:1px solid #42d9d56e;border-radius:10px;padding:6px 10px;font:700 13px/1.2 "Chakra Petch","DM Sans",system-ui,sans-serif;white-space:nowrap}
+#lg61-site .public-login{min-width:74px}
+#lg61-site :is(.public-store,.public-menu-trigger,.public-login):hover,#lg61-site .public-menu-trigger[aria-expanded=true]{border-color:#f4ca79;color:#fff}
+#lg61-site .public-currencies{display:inline-flex;background:#000b10;border:1px solid #42d9d5;border-radius:10px;padding:3px;gap:2px;min-height:42px;align-items:center}
+#lg61-site .public-currencies button{border:1px solid transparent;background:transparent;color:#c7d5d3;font:500 11px/1.2 "DM Mono",ui-monospace,monospace;padding:5px 8px;border-radius:7px;min-height:32px}
+#lg61-site .public-currencies button[aria-pressed=true]{background:#42d9d5;color:#020a0d;font-weight:700;border-color:#42d9d5}
+#lg61-site .public-menu-trigger svg,#lg61-site .public-store svg{color:#f4ca79}
+@media(max-width:640px){
+ #lg61-site .public-site-row{min-height:49px;padding-inline:6px;gap:3px}
+ #lg61-site .public-site-actions{gap:3px}
+ #lg61-site .public-title{gap:4px;min-width:0}
+ #lg61-site .public-title img{width:29px;height:29px;box-shadow:0 0 0 1px rgba(66,217,213,.72)}
+ #lg61-site .public-brand-text strong{font-size:10px;letter-spacing:.045em}
+ #lg61-site .public-brand-text small{font-size:5px;letter-spacing:.07em;margin-top:2px}
+ #lg61-site .public-play img{width:71px;max-height:30px}
+ #lg61-site :is(.public-store,.public-menu-trigger){width:32px;min-height:36px;padding:4px}
+ #lg61-site .public-login{min-width:43px;min-height:36px;font-size:11px;padding:4px}
+ #lg61-site .public-currencies{min-height:36px;padding:2px}
+ #lg61-site .public-currencies button{min-width:23px;min-height:29px;padding:0 3px}
+ #lg61-site .public-currencies svg{width:16px;height:10px}
 }
-
-/* Reuse the existing store brand and catalog; suppress its now-duplicate old navigation. */
-body.lg61-site-active .site-header nav.nav,body.lg61-site-active .site-header .store-mobile-link{display:none!important}
-
-/* Unified Studio mobile five-tab review — 079f639 palette; navigation only. */
-@media(max-width:980px){
- #lg61-site .lg61-site-bottom{grid-template-columns:repeat(5,minmax(0,1fr));min-height:0;padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));background:#03111af5;border-top:1px solid #1f5760;backdrop-filter:blur(10px)}
- #lg61-site .lg61-site-bottom a{min-height:44px;gap:2px;border:0;border-radius:12px;color:#89b5bc;letter-spacing:.035em}
- #lg61-site .lg61-site-bottom svg{width:16px;height:16px;display:block;color:#77a8b0}
- #lg61-site .lg61-site-bottom small{font:700 10px/1.2 'DM Mono',ui-monospace,monospace;text-transform:uppercase;white-space:nowrap}
- #lg61-site .lg61-site-bottom [aria-current='page']{background:#0a3441;color:#f2d47c}
- #lg61-site .lg61-site-bottom [aria-current='page'] svg{color:#04f0e5}
- body.lg61-site-active{padding-bottom:calc(75px + env(safe-area-inset-bottom,0px))}
-}
-#hashlab-payouts{scroll-margin-top:9rem}
-
-@media(min-width:981px){
- #lg61-site{grid-template-columns:minmax(0,1fr) minmax(0,max-content) max-content minmax(0,1fr)}
- #lg61-site .lg61-site-track{grid-column:2;width:auto;max-width:100%;margin:0}
- #lg61-site .lg61-site-rail{grid-column:3;margin:0;padding:5px 6px;justify-content:flex-start}
- #lg61-site .lg61-site-subtrack{grid-column:1/-1}
+@media(max-width:355px){
+ #lg61-site .public-title{gap:3px}
+ #lg61-site .public-title img{width:25px;height:25px}
+ #lg61-site .public-brand-text strong{font-size:8px;letter-spacing:0}
+ #lg61-site .public-brand-text small{display:none}
+ #lg61-site .public-play img{width:61px}
+ #lg61-site :is(.public-store,.public-menu-trigger){width:28px}
+ #lg61-site .public-login{min-width:40px;font-size:10px}
+ #lg61-site .public-currencies button{min-width:21px;padding-inline:2px}
 }

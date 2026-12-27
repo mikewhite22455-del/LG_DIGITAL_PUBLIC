@@ -13,7 +13,8 @@ test("Home is the only Command Center on desktop and mobile", async () => {
     const base = "http://127.0.0.1:" + app.address().port;
     const html = await (await fetch(base)).text();
     assert.match(html, /LG Digital Command Center/);
-    assert.match(html, /id="mining"/);
+    assert.match(html, /class="mining-primary" href="https:\/\/app\.lg-digital\.ca\/studio-v5\.html#miner"/);
+    assert.doesNotMatch(html, /id="mining"|src="\/home-mining\.js/);
     assert.doesNotMatch(html, /Mobile Command|href="\/command"/);
     for (const source of ["/command", "/command.html", "/mobile", "/start"]) {
       assert.ok(hosting.redirects.some(r => r.source === source && r.type === 301 && r.destination === "/"));

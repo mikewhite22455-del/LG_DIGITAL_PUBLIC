@@ -753,3 +753,16 @@ body {
 #home .lg-mission-grid>.mining-provider-strip{grid-column:1/-1;margin:0;width:100%}
 @media(max-width:900px){#home .lg-mission-grid>.home-agent-compact{grid-column:1/-1}}
 @media(max-width:480px){#home .lg-mission-grid>.home-agent-compact .sim-body{grid-template-columns:minmax(0,1fr)}#home .lg-mission-grid>.home-agent-compact .panel h2{font-size:13px}#home .lg-mission-grid>.home-agent-compact .chart-canvas{height:168px}}
+/* Private Home public-information-only preview; exact product artwork retained. */
+#home .home-agent-compact .sim-preview-meta{display:flex;flex-direction:column;gap:7px;min-width:0;justify-content:flex-start}
+#home .home-agent-compact .sim-preview-meta>span{display:flex;flex-direction:column;gap:3px;border:1px solid #31515d;border-radius:7px;padding:6px 7px;background:#071820;color:#a5d1cc;font:500 10px/1.1 'DM Sans',system-ui,sans-serif}
+#home .home-agent-compact .sim-preview-meta strong{font:700 12px/1.2 'Chakra Petch',system-ui,sans-serif;color:#f2fafc}
+#home .home-preview-member-link{display:flex;justify-content:center;align-items:center;min-height:37px;border:1px solid #42d9d5;background:#082029;color:#45f4ee;border-radius:7px;text-decoration:none;font:700 12px/1.1 'Chakra Petch',system-ui,sans-serif;text-align:center;padding:6px}
+#home .home-preview-member-link:hover{border-color:#ffda7b;color:#ffda7b}
+#home .home-market-wide .panel-header>.sim-badge{padding:4px 7px;background:#0b363d;border:1px solid #267982;border-radius:6px;color:#45f4ee;font:700 10px/1 'DM Mono',monospace}
+@media(max-width:480px){
+ #home .home-agent-compact .sim-preview-meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+ #home .home-agent-compact .sim-preview-meta>span{padding:5px;font-size:9px}
+ #home .home-agent-compact .sim-preview-meta strong{font-size:11px}
+ #home .home-agent-compact .home-preview-member-link{grid-column:1/-1;min-height:35px}
+}

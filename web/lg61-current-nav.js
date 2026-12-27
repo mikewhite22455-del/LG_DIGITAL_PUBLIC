@@ -2,97 +2,52 @@
 if(document.getElementById('lg61-site'))return;
 const here=location.pathname.replace(/\.html$/,'').replace(/\/$/,'')||'/';
 const studio='https://app.lg-digital.ca/studio-v5.html';
+const play='https://play.google.com/store/apps/details?id=com.aistudio.lgdigital.kxrmqp';
 const groups=[
- {id:'home',label:'Home',href:'/',paths:['/','/command'],sub:[['Welcome','/'],['Start Here','/how-it-works'],['Current Studio',studio+'#start']]},
- {id:'miner',label:'Adaptive Miner',href:'/hashrate-lab',paths:['/hashrate-lab'],sub:[['Live HashLab','#hashlab-payouts'],['Strategy Lab','hl-strategy-lab'],['Virtual Studio','hl-virtual-studio'],['Pool Movers','hl-movers'],['ASICs & Fleet','hl-asics']]},
- {id:'trader',label:'Adaptive Trader',href:studio+'#trader',paths:['/trading-desk'],sub:[['Adaptive Trader',studio+'#trader'],['Profit Optimizer',studio+'#optimizer'],['Paper Desk',studio+'#paper-desk'],['Public Trading Desk','/trading-desk']]},
- {id:'tools',label:'Tools & Analytics',href:'/tools',paths:['/tools','/hashcade'],sub:[['Risk Calculator','position-size'],['Canadian Tax','canadian-tax'],['Exchange Fees','exchange-fees'],['Portfolio Analytics',studio+'#analytics'],['AI Advisor',studio+'#advisor'],['HASHCADE','/hashcade']]},
- {id:'store',label:'Miner Store',href:'/store/',paths:['/miner-store','/store','/store/index'],sub:[['Shop Miners','/store/'],['Hardware ROI','/hashrate-lab#hl-asics'],['Guided Setup','/concierge'],['Store Questions','/faq']]},
- {id:'learn',label:'Learn & Account',href:'/how-it-works',paths:['/features','/how-it-works','/videos','/faq','/memberships','/concierge','/links','/share','/download','/partners','/enterprise','/privacy','/terms','/delete-account','/owner'],sub:[['Beginner Guide','/how-it-works'],['Videos','/videos'],['Memberships','/memberships'],['FAQs','/faq'],['Official Links','/links'],['Partners','/partners']]}
+ {id:'overview',label:'Website & Company',links:[['Home','/'],['App Features','/features'],['Partners','/partners'],['Official Links','/links'],['Share','/share'],['Enterprise','/enterprise']]},
+ {id:'research',label:'Free Public Research',links:[['Free Mining Lab','/hashrate-lab'],['Tools & Calculators','/tools'],['Public Trading Desk','/trading-desk'],['Hashcade Preview','/hashcade']]},
+ {id:'shop',label:'Store & Memberships',links:[['Miner Store','/store/'],['Mining Hardware','/miner-store'],['Memberships','/memberships'],['Get Android','/download']]},
+ {id:'guide',label:'Guides & Support',links:[['Quick Start Guide','/how-it-works'],['Video Guides','/videos'],['Guided Setup','/concierge'],['FAQ & Support','/faq']]},
+ {id:'legal',label:'Policies & Account Help',links:[['Privacy Policy','/privacy'],['Terms','/terms'],['Delete Account','/delete-account']]}
 ];
-const active=groups.find(g=>g.paths.includes(here))||groups[0];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const localSub=id=>!id.startsWith('/')&&!id.startsWith('http')&&!id.startsWith('#')&&((here==='/hashrate-lab'&&active.id==='miner')||(here==='/tools'&&active.id==='tools'));
-const linkTo=(part,group=active)=>localSub(part[1])?'#'+part[1]:(part[1].startsWith('http')||part[1].startsWith('/')||part[1].startsWith('#')?part[1]:group.href+'#'+part[1]);
-const nav=document.createElement('div');nav.id='lg61-site';
-const mainMarkup=groups.map((g,i)=>'<a class="lg61-site-main" href="'+esc(g.href)+'" '+(g.id===active.id?'aria-current="page"':'')+'><span class="lg61-site-num">'+String(i+1).padStart(2,'0')+'</span>'+esc(g.label)+'</a>').join('');
-const subMarkup=active.sub.map((s,i)=>localSub(s[1])?'<button class="lg61-site-subbtn" role="tab" type="button" aria-selected="'+(i===active.sub.findIndex(s=>localSub(s[1]))?'true':'false')+'" data-site-panel="'+esc(s[1])+'"><span class="lg61-site-num">'+String(i+1).padStart(2,'0')+'</span>'+esc(s[0])+'</button>':'<a class="lg61-site-sub" href="'+esc(linkTo(s))+'">'+esc(s[0])+'</a>').join('');
-const iconSvg=(name)=>{
- const parts={
-  home:'<path d="m3 9 9-7 9 7v11a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',
-  miner:'<rect width="16" height="16" x="4" y="4" rx="2"/><rect width="6" height="6" x="9" y="9"/><path d="M9 1v3m6-3v3M9 20v3m6-3v3M20 9h3m-3 5h3M1 9h3m-3 5h3"/>',
-  trader:'<path d="M3 3v18h18"/><path d="m7 16 4-5 3 3 6-8"/>',
-  tools:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
-  portfolio:'<path d="M3 3v18h18M8 16v-5m4 5V7m4 9v-3m4 3V5"/>',
-  advisor:'<path d="m12 3 2.6 6.4L21 12l-6.4 2.6L12 21l-2.6-6.4L3 12l6.4-2.6z"/><path d="M20 2v4m-2-2h4"/>',
-  more:'<path d="M4 6h16M4 12h16M4 18h16"/>',
-  close:'<path d="M18 6 6 18M6 6l12 12"/>'
- };
- return '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(parts[name]||parts.more)+'</svg>';
-};
-const mobileTabs=[
- {id:'home',label:'Start',href:'/',active:active.id==='home'},
- {id:'trader',label:'Trade',href:studio+'#trader',active:active.id==='trader'},
- {id:'miner',label:'Miner',href:'/hashrate-lab',active:active.id==='miner'},
- {id:'portfolio',label:'Portfolio',href:studio+'#analytics',active:false},
- {id:'advisor',label:'AI',href:studio+'#advisor',active:false}
-];
-nav.innerHTML='<div class="lg61-site-rail"><div class="lg61-site-right"><button type="button" data-site-open="guide" aria-label="Open beginner guide">Start Here</button><button type="button" data-site-open="search" aria-label="Find a feature">Find</button><button type="button" data-site-open="menu" aria-label="Open menu">'+iconSvg('more')+'</button></div></div><nav class="lg61-site-track" aria-label="Six main navigation groups">'+mainMarkup+'</nav>'+(active.id==='home'?'':'<nav class="lg61-site-subtrack" aria-label="'+esc(active.label)+' sub-tabs">'+subMarkup+'</nav>')+'<nav class="lg61-site-bottom" aria-label="Mobile navigation">'+mobileTabs.map(g=>'<a href="'+esc(g.href)+'" '+(g.active?'aria-current="page"':'')+'><span aria-hidden="true">'+iconSvg(g.id)+'</span><small>'+esc(g.label)+'</small></a>').join('')+'</nav><div class="lg61-site-shade" hidden><section class="lg61-site-panel" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="lg61-site-title"><header><div><small>LG DIGITAL | CURRENT VERSION</small><h2 id="lg61-site-title">Explore</h2></div><button type="button" aria-label="Close overlay" data-site-close>'+iconSvg('close')+'</button></header><div id="lg61-site-body"></div></section></div>';
-function placeNav(){
- const shouldMobile=window.matchMedia('(max-width:980px)').matches;
- const mobileHead=document.querySelector('.mobile-head');
- const desktopHead=document.querySelector('body > header')||document.querySelector('header.topbar');
- if(shouldMobile && mobileHead){mobileHead.insertAdjacentElement('afterend',nav);}
- else if(desktopHead){desktopHead.insertAdjacentElement('afterend',nav);}
- else{document.body.insertBefore(nav,document.body.firstChild);}
-}
-placeNav();
-window.matchMedia('(max-width:980px)').addEventListener('change',placeNav);
-document.body.classList.add('lg61-site-active');
-const shade=nav.querySelector('.lg61-site-shade'),panel=nav.querySelector('.lg61-site-panel'),body=nav.querySelector('#lg61-site-body'),title=nav.querySelector('#lg61-site-title');
-let previousFocus=null;let oldOverflow='';
-const routes=[
- ['Start Here','Current guided walkthrough',studio+'#start'],['Adaptive Miner','Live HashLab monitoring and pool comparison','/hashrate-lab'],
- ['Adaptive Trader','Current portfolio, scanner and paper desk',studio+'#trader'],['Analytics & Backtest','Charts, scanner and portfolio',studio+'#analytics'],
- ['AI Advisor','Market research and guidance',studio+'#advisor'],['Free Calculators','Position sizing, taxes and fees','/tools'],
- ['Mining Lab','Current website pool and hardware calculators','/hashrate-lab'],['Miner Store','Current website hardware listings','/store/'],
- ['Learn & Account','Memberships, guides and official links','/how-it-works'],['Memberships','Current plans','/memberships'],
- ['HASHCADE','Free-play mining games','/hashcade'],['Official Links','Company social profiles','/links'],['Help & Support','Frequently asked questions','/faq']
-];
-const cards=list=>'<div class="lg61-site-cards">'+list.map(p=>'<a href="'+esc(p[2])+'"><strong>'+esc(p[0])+' &#8599;</strong><small>'+esc(p[1])+'</small></a>').join('')+'</div>';
-function open(kind,opener){
- previousFocus=opener||document.activeElement;oldOverflow=document.body.style.overflow;
- title.textContent=kind==='guide'?'Choose Your Starting Point':kind==='search'?'Find LG Digital Features':'All LG Digital Sections';
- body.innerHTML=kind==='guide'?'<p>Choose a guided path to the current LG Digital tools. The existing feature engines and account safeguards remain unchanged.</p>'+cards(routes.slice(0,5)):
- kind==='search'?'<label for="lg61-site-query">Search tools and features</label><input id="lg61-site-query" type="search" placeholder="Search miner, trading, taxes..." autocomplete="off"><div id="lg61-site-results">'+cards(routes)+'</div>':
- '<p>Six main groups organize LG Digital. The current browser trading, portfolio and advisor workspaces retain their separate secure entry point.</p>'+cards(routes);
- shade.hidden=false;document.body.style.overflow='hidden';panel.focus({preventScroll:true});
- if(kind==='search')body.querySelector('input')?.focus({preventScroll:true});
-}
-function close(){if(shade.hidden)return;shade.hidden=true;document.body.style.overflow=oldOverflow;previousFocus?.focus?.({preventScroll:true});}
-nav.querySelectorAll('[data-site-open]').forEach(x=>x.addEventListener('click',()=>open(x.dataset.siteOpen,x)));
-nav.querySelector('[data-site-close]').addEventListener('click',close);
-shade.addEventListener('click',e=>{if(e.target===shade)close()});
-shade.addEventListener('keydown',e=>{
- if(e.key==='Escape'){e.preventDefault();close();return;}
- if(e.key==='Tab'){const items=[...panel.querySelectorAll('a[href],button,input')];if(!items.length)return;const first=items[0],last=items.at(-1);
- if(e.shiftKey&&(document.activeElement===first||document.activeElement===panel)){e.preventDefault();last.focus()}
- else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}}
-});
-body.addEventListener('input',e=>{
- if(e.target.id!=='lg61-site-query')return;
- const query=e.target.value.toLowerCase().trim();const rows=routes.filter(x=>x.join(' ').toLowerCase().includes(query));
- body.querySelector('#lg61-site-results').innerHTML=rows.length?cards(rows):'<p>No results. Try a shorter search term.</p>'
-});
-const regions=here==='/hashrate-lab'?{'hl-strategy-lab':'hl-strategy-lab','hl-reality':'hl-strategy-lab','hl-howto':'hl-strategy-lab','hl-book-rank':'hl-strategy-lab','hl-rules':'hl-strategy-lab','hl-virtual-studio':'hl-virtual-studio','hl-movers':'hl-movers','hl-top-pools':'hl-movers','hl-pool-compare':'hl-movers','hl-asics':'hl-asics'}:here==='/tools'?{'position-size':'position-size','canadian-tax':'canadian-tax','exchange-fees':'exchange-fees','screen-recorder':'exchange-fees'}:null;
-if(regions){
- const tabs=[...nav.querySelectorAll('[data-site-panel]')];
- const show=id=>{const selected=Object.values(regions).includes(id)?id:tabs[0]?.dataset.sitePanel;
- for(const [node,group] of Object.entries(regions)){const el=document.getElementById(node);if(el){el.hidden=group!==selected;el.classList.toggle('lg61-site-hidden',group!==selected)}}
- tabs.forEach(t=>t.setAttribute('aria-selected',String(t.dataset.sitePanel===selected)));
- };
- tabs.forEach(t=>t.addEventListener('click',()=>{show(t.dataset.sitePanel);history.replaceState(null,'','#'+t.dataset.sitePanel)}));
- const hash=location.hash.slice(1);show(regions[hash]||hash||tabs[0]?.dataset.sitePanel);
- window.addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(regions[v])show(regions[v]);});
-}
+const svg=(body)=>'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+body+'</svg>';
+const menuSvg=svg('<path d="M4 6h16M4 12h16M4 18h16"/>');
+const cartSvg=svg('<path d="M3 3h2l2.5 12h12l2-8H7"/><circle cx="10" cy="20" r="1"/><circle cx="19" cy="20" r="1"/>');
+const closeSvg=svg('<path d="M18 6 6 18M6 6l12 12"/>');
+const searchSvg=svg('<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>');
+const flag=c=>c==='CAD'?'<svg viewBox="0 0 60 30" aria-hidden="true"><rect width="60" height="30" fill="#fff"/><path fill="#e32636" d="M0 0h15v30H0zM45 0h15v30H45z"/><path fill="#e32636" d="m30 4 2.8 7 3.4-1.6-.7 4.4 3.5.1-4.7 4.1 1 2.2-4.6-1-.2 5h-1l-.3-5-4.5 1 .9-2.2-4.6-4.1 3.5-.1-.7-4.4 3.4 1.6z"/></svg>':'<svg viewBox="0 0 60 30" aria-hidden="true"><rect width="60" height="30" fill="#fff"/><path stroke="#b22234" stroke-width="2.3" d="M0 1.15h60M0 5.75h60M0 10.35h60M0 14.95h60M0 19.55h60M0 24.15h60M0 28.75h60"/><path fill="#234577" d="M0 0h26v16H0z"/><path stroke="#fff" stroke-width="1.5" stroke-dasharray="1 3" d="M3 3h21M5 6h20M3 9h21M5 12h20"/></svg>';
+function current(href){return href.replace(/\/$/,'')===here.replace(/\/$/,'');}
+function linkMarkup([label,href]){const parts=label.split(' '),last=parts.pop();return '<a href="'+esc(href)+'" '+(current(href)?'aria-current="page"':'')+'><span class="menu-title">'+esc(parts.join(' '))+(parts.length?' ':'')+'<span class="menu-accent">'+esc(last)+'</span></span><span class="public-chevron" aria-hidden="true">›</span></a>'}
+const nav=document.createElement('header');nav.id='lg61-site';nav.setAttribute('aria-label','Public website header');
+nav.innerHTML='<div class="public-site-row"><a href="/" class="public-title" aria-label="LG Digital home"><img src="/assets/android/lg_digital_emblem.png" alt="" width="44" height="44" class="brand-emblem"><span class="public-brand-text"><strong>LG DIGITAL</strong><small>ANDROID COMMAND</small></span></a><div class="public-site-actions"><a class="public-play" href="'+play+'" target="_blank" rel="noopener noreferrer" aria-label="Get LG Digital on Google Play"><img src="/assets/google-play-badge-en.png?v=f72611e2df8e8820" alt="Get it on Google Play" width="112" height="43"></a><a class="public-store" href="/store/" aria-label="Open Miner Store">'+cartSvg+'<span>Store</span></a><div class="public-currencies" role="group" aria-label="Display currency">'+['CAD','USD'].map(c=>'<button type="button" data-public-currency="'+c+'" aria-label="'+c+' display currency" aria-pressed="false">'+flag(c)+'<span>'+c+'</span></button>').join('')+'</div><a class="public-login" href="'+studio+'" aria-label="Log in to LG Digital app">Log In</a><button type="button" class="public-menu-trigger" aria-label="Full Site Menu" aria-controls="public-nav-menu" aria-expanded="false">'+menuSvg+'<span>Menu</span></button></div></div><div class="public-menu-shade" hidden></div><section class="public-menu-panel" id="public-nav-menu" aria-label="LG Digital public website menu" hidden><div class="drawer-head"><strong>LG DIGITAL · FULL SITE MENU</strong><button type="button" data-public-close aria-label="Close site menu">'+closeSvg+'</button></div><label class="public-search">'+searchSvg+'<input type="search" id="public-menu-query" aria-label="Find public pages" placeholder="Find a public page…" autocomplete="off"></label><div class="public-dropdown-groups">'+groups.map(g=>'<details class="public-menu-group" data-group="'+g.id+'"><summary><span>'+esc(g.label)+'</span><span aria-hidden="true">⌄</span></summary><nav aria-label="'+esc(g.label)+'">'+g.links.map(linkMarkup).join('')+'</nav></details>').join('')+'</div><div class="public-search-results" hidden></div></section>';
+// Shared ticker remains independent. Insert one compact row directly under it.
+const ticker=document.querySelector('.ticker-bar');
+if(ticker)ticker.insertAdjacentElement('afterend',nav);else document.body.prepend(nav);
+const legacyHeaders=[...document.querySelectorAll('body>.home-desktop-topbar,.shell>.mobile-head,header.topbar,header.site-header')];
+// Preserve cart access without duplicating identity links or exposing member tools.
+const uniqueCart=legacyHeaders.flatMap(h=>[...h.querySelectorAll('button#open-cart-btn')])[0];
+if(uniqueCart){const group=nav.querySelector('[data-group="shop"] nav');const proxy=document.createElement('button');proxy.type='button';proxy.className='public-cart-proxy';proxy.textContent='Open shopping cart';proxy.addEventListener('click',()=>{close(false);uniqueCart.click();});group.append(proxy);}
+document.body.classList.add('lg61-site-active','public-site-separated');
+const panel=nav.querySelector('.public-menu-panel'),shade=nav.querySelector('.public-menu-shade'),trigger=nav.querySelector('.public-menu-trigger'),query=nav.querySelector('#public-menu-query'),searchResults=nav.querySelector('.public-search-results'),groupBox=nav.querySelector('.public-dropdown-groups');
+let previousFocus=null;
+function open(){previousFocus=document.activeElement;panel.hidden=false;shade.hidden=false;trigger.setAttribute('aria-expanded','true');query.value='';filter();for(const d of groupBox.querySelectorAll('details'))d.open=false;query.focus({preventScroll:true});}
+function close(returnFocus=true){panel.hidden=true;shade.hidden=true;trigger.setAttribute('aria-expanded','false');if(returnFocus)previousFocus?.focus?.({preventScroll:true});}
+trigger.addEventListener('click',()=>panel.hidden?open():close());
+nav.querySelector('[data-public-close]').addEventListener('click',()=>close());
+shade.addEventListener('click',()=>close());
+document.addEventListener('keydown',e=>{if(!panel.hidden&&e.key==='Escape'){e.preventDefault();close();}});
+panel.addEventListener('click',e=>{if(e.target.closest('a[href]'))close(false);});
+function filter(){const q=query.value.trim().toLowerCase();if(!q){groupBox.hidden=false;searchResults.hidden=true;return;}groupBox.hidden=true;searchResults.hidden=false;const results=groups.flatMap(g=>g.links.filter(l=>g.label.toLowerCase().includes(q)||l[0].toLowerCase().includes(q)));searchResults.innerHTML=results.length?results.map(linkMarkup).join(''):'<p>No matching public pages. Try a shorter search.</p>'}
+query.addEventListener('input',filter);
+// Keep the established public display-currency event and native page controls.
+const switches=[...nav.querySelectorAll('[data-public-currency]')];
+function reflect(c){switches.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.publicCurrency===c)));}
+let preferred='USD';try{const c=new URLSearchParams(location.search).get('displayCurrency')||sessionStorage.getItem('lg-public-ticker-display-currency-v1');if(['cad','usd'].includes(c?.toLowerCase()))preferred=c.toUpperCase();}catch{}
+reflect(preferred);
+switches.forEach(b=>b.addEventListener('click',()=>{const c=b.dataset.publicCurrency;const native=[...document.querySelectorAll('[data-home-currency],[data-hl-currency],.curr-btn[data-currency]')].find(x=>(x.dataset.homeCurrency||x.dataset.hlCurrency||x.dataset.currency)===c);if(native)native.click();window.dispatchEvent(new CustomEvent('lg-ticker-currency',{detail:c}));reflect(c);}));
+window.addEventListener('lg-ticker-currency',e=>reflect(String(e.detail).toUpperCase()));
+document.addEventListener('click',e=>{const b=e.target.closest?.('[data-home-currency],[data-hl-currency],.curr-btn[data-currency]');if(b)reflect(b.dataset.homeCurrency||b.dataset.hlCurrency||b.dataset.currency);},true);
+// Public research pages retain all their original content and anchor/jump links.
+// No authenticated-app tabs or account-specific module links are rendered here.
 })();
