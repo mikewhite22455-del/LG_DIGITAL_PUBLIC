@@ -22,3 +22,18 @@ assert.equal(tickerFreshness(delayed,now+MAX_SNAPSHOT_AGE_MS),'Unavailable');
 test('too old, future, mismatched captures, unavailable reject',async()=>{
 for(const c of [client(MAX_SNAPSHOT_AGE_MS+1),client(-1),client(1,11*60000),{lookup:async()=>null},{lookup:async()=>{throw Error()}}])assert.equal(await loadMiniMiningTicker({client:c,now:()=>now}),null);
 });
+
+test('direct provider response uses only two fixed public GETs, no credentials',async()=>{
+ const {loadDirectMiniMiningTicker}=await import('./home-mining-ticker.mjs');
+ const requests=[];
+ const sample=await loadDirectMiniMiningTicker({now:()=>now,fetchImpl:async(url,opts)=>{requests.push({url,opts});return Response.json(url===NICEHASH_PUBLIC.miningAlgorithms?meta:stats);}});
+ assert.equal(sample.source,'provider');assert.equal(sample.at,now);assert.equal(sample.rows.length,3);
+ assert.deepEqual(requests.map(x=>x.url).sort(),[NICEHASH_PUBLIC.miningAlgorithms,NICEHASH_PUBLIC.statsCurrent].sort());
+ assert.ok(requests.every(x=>x.opts.method==='GET'&&x.opts.credentials==='omit'&&x.opts.redirect==='error'));
+});
+test('direct provider failure or untrusted response cannot become a fresh snapshot',async()=>{
+ const {loadDirectMiniMiningTicker}=await import('./home-mining-ticker.mjs');
+ for(const fetchImpl of [async()=>new Response('Denied',{status:403}),async()=>new Response('<html>Denied</html>',{status:200,headers:{'content-type':'text/html'}}),async()=>Response.json({bad:true})]){
+  assert.equal(await loadDirectMiniMiningTicker({now:()=>now,fetchImpl}),null);
+ }
+});
