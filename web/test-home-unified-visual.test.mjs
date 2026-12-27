@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 const read=p=>readFileSync(new URL(p,import.meta.url),'utf8');
 test('unified Home mission cards use the real production routes and explicit Paper boundary',()=>{
  const h=read('./index.html'),hero=h.match(/<section class="mining-first"[\s\S]*?<section class="mining-workspace"/)[0];
- assert.match(hero,/lg-launch-banner[\s\S]*Start here/);
+ assert.match(hero,/lg-launch-banner[\s\S]*WELCOME/);
  assert.equal((hero.match(/class="lg-mission-card /g)||[]).length,2);
  assert.match(hero,/lg-mission-miner[\s\S]*?href="https:\/\/app\.lg-digital\.ca\/studio-v5\.html#miner"/);
  assert.match(hero,/lg-mission-trader[\s\S]*?href="https:\/\/app\.lg-digital\.ca\/studio-v5\.html#trader"/);
