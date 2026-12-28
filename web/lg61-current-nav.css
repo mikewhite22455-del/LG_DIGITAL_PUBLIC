@@ -306,3 +306,12 @@ body.public-site-separated,body#home.public-site-separated{
  body.public-site-separated.mining-store .store-catalog .card h3{font-size:20px;line-height:1.25}
  body.public-site-separated.mining-store .store-catalog .card-actions button{min-height:44px}
 }
+
+/* Compact legal footer, same six routes at desktop/mobile; social remains separate. */
+.public-legal-footer-grid{display:block!important}.public-legal-footer-grid .footer-compact-row,.site-footer .footer-top:has(.public-legal-footer-links){display:flex!important;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;min-width:0}.public-footer-brand{display:inline-flex!important;align-items:center;gap:8px;flex:none}.public-legal-footer-links{display:flex!important;justify-content:center;align-items:center;gap:6px 16px;flex-wrap:wrap;min-width:0;margin:0;padding:5px 0}.public-legal-footer-links a{display:inline-flex;align-items:center;min-height:30px;color:#c8d8da;font:600 .78rem/1.25 Arial,sans-serif;text-decoration:underline;text-underline-offset:2px;white-space:normal}.public-legal-footer-links a:focus-visible,.public-footer-store-social a:focus-visible{outline:2px solid #ffd36e;outline-offset:2px}.public-footer-baseline{font:.72rem/1.45 Arial,sans-serif;color:#c8d8da;text-align:center;padding:4px 8px;margin:0;overflow-wrap:anywhere}.public-footer-store-social{display:flex;justify-content:center;gap:8px;margin:0 0 6px}.public-footer-store-social a{font-size:.75rem;color:#c8d8da;text-decoration:underline}
+@media(min-width:801px){.site-footer:has(.public-legal-footer-links){padding-top:14px!important;padding-bottom:14px!important}.site-footer:has(.public-legal-footer-links) .footer-bottom{margin-top:6px;padding-top:7px}}
+@media(max-width:800px){.public-footer-mobile-active .public-legal-footer-links,.public-footer-mobile-active .public-footer-store-social{display:none!important}.public-footer-baseline{font-size:.67rem}.public-mobile-legal a{min-height:32px}}
+/* Original official full-color Google Play asset; no tint, crop or redraw. */
+#lg61-site .public-play img{width:124px;max-height:48px;object-fit:contain;filter:none;opacity:1}
+@media(max-width:640px){#lg61-site .public-play img{width:83px;max-height:34px}}
+@media(max-width:355px){#lg61-site .public-play img{width:69px;max-height:30px}}

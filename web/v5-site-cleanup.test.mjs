@@ -8,7 +8,9 @@ test("old paper trading workspace routes are redirected to V5 and the old HTML i
  assert.ok(cfg.ignore.includes("**/trading-desk.html"));
  for(const source of ["/trading-desk","/trading-desk.html","/live-desk","/live-desk.html","/desk","/desk.html"])assert.deepEqual(cfg.redirects.find(r=>r.source===source),{source,destination:"https://app.lg-digital.ca/studio-v5.html#trade",type:302});
  assert.ok(!cfg.rewrites.some(r=>r.destination==="/trading-desk.html"));
- for(const page of ["index.html","download.html"]) { const s=read(page);assert.match(s,/href="https:\/\/app\.lg-digital\.ca\/studio-v5\.html"[^>]*>Open [Bb]rowser [Aa]pp/);assert.doesNotMatch(s,/href="https:\/\/app\.lg-digital\.ca\/"|>Open Paper Trading Desk<|>Arbitrage<|>Owner Analytics</); }
+ assert.match(read("lg61-current-nav.js"), /studio='https:\/\/app\.lg-digital\.ca\/studio-v5\.html'/);
+ assert.match(read("download.html"),/href="https:\/\/app\.lg-digital\.ca\/studio-v5\.html"[^>]*>Open [Bb]rowser [Aa]pp/);
+ for(const page of ["index.html","download.html"]) { const s=read(page);assert.doesNotMatch(s,/href="https:\/\/app\.lg-digital\.ca\/"|>Open Paper Trading Desk<|>Arbitrage<|>Owner Analytics</); }
 });
 test("12-link shared menu retains essential public navigation, removes Arbitrage and duplicates",()=>{
  const menu=read("site-menu.js");const nav=menu.match(/<nav aria-label="Main pages">([\s\S]*?)<\/nav>/)[1];const hrefs=[...nav.matchAll(/href="([^"]+)"/g)].map(m=>m[1]);

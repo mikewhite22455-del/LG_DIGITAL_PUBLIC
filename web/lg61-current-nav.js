@@ -60,7 +60,7 @@ const footer=originalFooter||document.createElement('footer');
 if(!originalFooter){footer.className='site-footer public-mobile-footer-only';footer.hidden=true;document.body.append(footer);}
 const mobileFooter=document.createElement('div');mobileFooter.className='public-mobile-footer';mobileFooter.hidden=true;
 const socialDestinations=[['TikTok','tiktok','https://www.tiktok.com/@lg.digitalca'],['Facebook','facebook','https://www.facebook.com/LGDigitalCA/'],['X','x','https://x.com/LGDigitalCAD'],['YouTube','youtube','https://www.youtube.com/@LGDigitalApp'],['Telegram','telegram','https://t.me/LGDigitalCA']];
-const essential=[['Privacy','/privacy'],['Terms & Risk','/terms'],['Delete Account','/delete-account'],['Memberships & Billing','/memberships'],['FAQ & Support','/faq'],['Contact','mailto:lyle.gough@lg-digital.ca']];
+const essential=[['Partners','/partners'],['Memberships & Billing','/memberships'],['Privacy Policy','/privacy'],['Terms & Risk','/terms'],['Delete Account','/delete-account'],['Contact / Support / Order Desk','mailto:lyle.gough@lg-digital.ca']];
 // Reuse the existing Home disclosure verbatim only where the original footer lacks it.
 const footerText=footer.textContent||'';
 const operatorText=footerText.includes('Seal It')?'':'© LG Digital (Operated by Seal It Inc.) · lg-digital.ca';

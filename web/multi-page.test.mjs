@@ -158,7 +158,7 @@ test("desktop Home left-aligns seven links with App Features text-link styling",
 test("Home footer retains essential public links without legacy trading claims", async () => {
   const extract = text => text.match(/<footer class="site-footer[^"]*">[\s\S]*?<\/footer>/)[0];
   const home = extract(await read("index.html")).replace('class="site-footer home-desktop-footer"', 'class="site-footer"');
-  for (const href of ["/download", "/features", "https://app.lg-digital.ca/studio-v5.html#miner", "/miner-store", "/memberships", "/partners", "/privacy", "/terms", "/delete-account"]) assert.ok(home.includes(`href="${href}"`), href);
+  assert.deepEqual([...home.matchAll(/href="([^"]+)"/g)].map(m=>m[1]), ["/partners","/memberships","/privacy","/terms","/delete-account","mailto:lyle.gough@lg-digital.ca"]);
   assert.doesNotMatch(home, /live execution desk|v2\.5\.24/i);
   const css = await read("home-center.css");
   assert.doesNotMatch(css, /\.home-desktop-footer\{display:none\}/);
