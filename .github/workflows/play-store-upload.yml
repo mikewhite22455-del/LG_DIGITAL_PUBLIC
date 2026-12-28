@@ -1,8 +1,18 @@
 name: Google Play Upload (AAB)
 
+# Upload is always a deliberate, manually selected run. Never infer "latest successful"
+# because a stale signing artifact could overwrite the wrong Play candidate.
 on:
   workflow_dispatch:
     inputs:
+      build_run_id:
+        description: "Exact successful main-branch Android Signed APK & AAB Release Build run ID"
+        required: true
+        type: string
+      expected_version_code:
+        description: "Exact versionCode approved in release review; must match selected build"
+        required: true
+        type: string
       track:
         description: "Play Console track"
         required: true
@@ -28,7 +38,7 @@ permissions:
 
 jobs:
   upload:
-    name: Upload signed AAB to Google Play
+    name: Upload exactly selected signed AAB to Google Play
     runs-on: ubuntu-latest
     steps:
       - name: Require Play service account
@@ -36,32 +46,84 @@ jobs:
           PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
         run: |
           if [ -z "${PLAY_SERVICE_ACCOUNT_JSON:-}" ]; then
-            echo "::error::Missing GitHub Actions secret PLAY_SERVICE_ACCOUNT_JSON (Play Console service-account JSON with Android Publisher access)."
+            echo "::error::Missing PLAY_SERVICE_ACCOUNT_JSON (Android Publisher authorization)."
             exit 1
           fi
 
-      - name: Download latest signed AAB from CI
+      - name: Verify exact signed main-branch build and release identity
+        id: candidate
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          BUILD_RUN_ID: ${{ inputs.build_run_id }}
+          APPROVED_VERSION_CODE: ${{ inputs.expected_version_code }}
+          EXPECTED_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          RUN_ID="$(gh run list --repo "${{ github.repository }}" \
-            --workflow "Android Signed APK & AAB Release Build" \
-            --branch main --status success --limit 1 --json databaseId \
-            --jq '.[0].databaseId')"
-          if [ -z "$RUN_ID" ] || [ "$RUN_ID" = "null" ]; then
-            echo "::error::No successful Android release build found on main."
+          if [[ ! "$BUILD_RUN_ID" =~ ^[0-9]{8,20}$ ]]; then
+            echo "::error::Specify an exact numeric Android build run ID."
             exit 1
           fi
-          echo "Using Android CI run $RUN_ID"
-          mkdir -p dist-play
-          gh run download "$RUN_ID" -n LG-Digital-release-aab -D dist-play --repo "${{ github.repository }}"
-          AAB="$(find dist-play -name '*.aab' | head -n 1)"
-          test -n "$AAB"
-          echo "AAB=$AAB" >> "$GITHUB_ENV"
-          ls -lh "$AAB"
+          gh run view "$BUILD_RUN_ID" --repo "$EXPECTED_REPO" \
+            --json conclusion,headBranch,headSha,workflowName,event > "$RUNNER_TEMP/lg-selected-run.json"
+          python3 - <<'PY'
+          import json, os, re
+          from pathlib import Path
+          run = json.loads((Path(os.environ["RUNNER_TEMP"]) / "lg-selected-run.json").read_text())
+          if (run.get("conclusion") != "success" or
+                  run.get("headBranch") != "main" or
+                  run.get("workflowName") != "Android Signed APK & AAB Release Build"):
+              raise SystemExit("::error::Selected run must be a successful signed Android build from main.")
+          sha = run.get("headSha", "")
+          if not re.fullmatch(r"[0-9a-f]{40}", sha):
+              raise SystemExit("::error::Invalid selected build commit.")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
+              f.write("build_sha=" + sha + "\n")
+          print("Validated exact Android signing run and source commit.")
+          PY
+          HEAD_SHA="$(python3 -c 'import json,os,pathlib; print(json.loads((pathlib.Path(os.environ["RUNNER_TEMP"])/"lg-selected-run.json").read_text())["headSha"])')"
+          gh api "repos/$EXPECTED_REPO/contents/app/build.gradle.kts?ref=$HEAD_SHA" \
+            --jq .content | base64 --decode > "$RUNNER_TEMP/lg-android-build.gradle.kts"
+          python3 - <<'PY'
+          import os, re
+          from pathlib import Path
+          src = (Path(os.environ["RUNNER_TEMP"]) / "lg-android-build.gradle.kts").read_text()
+          app = re.search(r'applicationId\s*=\s*"([^"]+)"', src)
+          code = re.search(r'versionCode\s*=\s*(\d+)', src)
+          name = re.search(r'versionName\s*=\s*"([^"]+)"', src)
+          if not (app and code and name) or app.group(1) != "com.aistudio.lgdigital.kxrmqp":
+              raise SystemExit("::error::Signed run source has an unexpected Android package/version.")
+          expected = os.environ.get("APPROVED_VERSION_CODE", "")
+          if not re.fullmatch(r"[1-9][0-9]{0,9}", expected) or expected != code.group(1):
+              raise SystemExit("::error::Selected signed build versionCode is not the approved candidate.")
+          if int(code.group(1)) < 1 or not re.fullmatch(r"[0-9A-Za-z._-]{1,64}", name.group(1)):
+              raise SystemExit("::error::Invalid release code/name.")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
+              f.write("release_name=" + name.group(1) + " (" + code.group(1) + ")\n")
+          print("Verified package and versionCode from selected source.")
+          PY
 
-      - name: Upload to Google Play
+      - name: Download only the chosen signed AAB
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD_RUN_ID: ${{ inputs.build_run_id }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist-play
+          gh run download "$BUILD_RUN_ID" --repo "${{ github.repository }}" \
+            --name LG-Digital-release-aab --dir dist-play
+          mapfile -t bundles < <(find dist-play -type f -name '*.aab')
+          if [ "${#bundles[@]}" -ne 1 ] || [ ! -s "${bundles[0]}" ]; then
+            echo "::error::Expected exactly one non-empty signed Android App Bundle."
+            exit 1
+          fi
+          jarsigner -verify "${bundles[0]}" | grep -q "jar verified"
+          echo "AAB=${bundles[0]}" >> "$GITHUB_ENV"
+          echo "Selected source commit: ${{ steps.candidate.outputs.build_sha }}"
+          echo "Selected version: ${{ steps.candidate.outputs.release_name }}"
+
+      - name: Upload selected AAB to Google Play
         uses: r0adkll/upload-google-play@v1.1.3
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
@@ -69,5 +131,5 @@ jobs:
           releaseFiles: ${{ env.AAB }}
           track: ${{ inputs.track }}
           status: ${{ inputs.status }}
-          releaseName: "2.5.25 (52)"
+          releaseName: ${{ steps.candidate.outputs.release_name }}
           changesNotSentForReview: true
