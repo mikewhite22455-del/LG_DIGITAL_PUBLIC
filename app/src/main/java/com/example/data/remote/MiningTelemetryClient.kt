@@ -51,41 +51,15 @@ class MiningTelemetryClient {
         }
     }
 
-    suspend fun fetch(pairingToken: String): Result<List<MiningTelemetryReading>> = withContext(Dispatchers.IO) {
-        runCatching {
-            require(isValidPairingToken(pairingToken)) { "Enter a valid LG mining pairing token." }
-            val request = Request.Builder()
-                .url(TELEMETRY_URL)
-                .header("X-Telemetry-Key", pairingToken)
-                .header("Accept", "application/json")
-                .get().build()
-            client.newCall(request).execute().use { response ->
-                if (!response.isSuccessful) throw IllegalStateException(
-                    if (response.code == 401) "Pairing expired or revoked. Create a new token from Mining Monitor."
-                    else "Mining telemetry is temporarily unavailable."
-                )
-                val root = JSONObject(response.body?.string().orEmpty())
-                val miners = root.optJSONArray("miners") ?: return@use emptyList<MiningTelemetryReading>()
-                buildList {
-                    for (index in 0 until miners.length()) {
-                        val row = miners.optJSONObject(index) ?: continue
-                        add(MiningTelemetryReading(
-                            name = row.optString("miner_name", "Miner").take(100),
-                            model = row.optString("miner_type", "ASIC").take(50),
-                            status = row.optString("status", "unknown").take(20),
-                            hashrate = row.optDouble("hashrate").takeIf { !it.isNaN() && !it.isInfinite() && it >= 0.0 },
-                            hashrateUnit = row.optString("hashrate_unit", "TH/s").take(12),
-                            powerWatts = row.optDouble("power_watts").takeIf { !it.isNaN() && !it.isInfinite() && it >= 0.0 },
-                            observedAt = row.optString("observed_at", "").take(64)
-                        ))
-                    }
-                }
-            }
-        }
+    // Legacy lg_mr_ pairing had no implementation on the unified account backend.
+    // Fail closed: never send an encrypted token to a guessed or retired host.
+    suspend fun fetch(pairingToken: String): Result<List<MiningTelemetryReading>> {
+        return Result.failure(IllegalStateException(
+            "Legacy device pairing is unavailable. Sign in to LG Digital Mining Monitor."
+        ))
     }
 
     companion object {
-        const val TELEMETRY_URL = "https://lg-digital-owner.onrender.com/api/v1/mining/paired-telemetry"
         const val NICEHASH_ALGORITHMS_URL = "https://api2.nicehash.com/main/api/v2/mining/algorithms/"
         const val VIABTC_PRICING_URL = "https://www.viabtc.com/en/pricing"
         fun isValidPairingToken(value: String): Boolean = Regex("^lg_mr_[A-Za-z0-9_-]{43}$").matches(value)
