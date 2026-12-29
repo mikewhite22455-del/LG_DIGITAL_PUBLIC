@@ -49,7 +49,12 @@ test('public exchange copy and code exclude retired venues while leaving mining 
   const fees = tools.slice(tools.indexOf('const EXCHANGE_FEE_TIERS = ['),
     tools.indexOf('let liveCoinPrices'));
   assert.deepEqual([...fees.matchAll(/id: "([a-z]+)"/g)].map(match => match[1]).sort(),
-    ['coinbase', 'kraken', 'ndax']);
+    ['kraken', 'ndax']);
+  for (const file of ['download.html','videos.html','tools.html','how-it-works.html','partners.html','delete-account.html','walkthrough-player.js']) {
+    assert.doesNotMatch(await read(file), /coinbase|kucoin/i, file);
+  }
+  assert.doesNotMatch(await read('affiliates.js'), /id: "coinbase"/i);
+  assert.match(await read('partners.js'), /new Set\(\["kraken", "ndax"\]\)/);
   const home = await read('index.html');
   const features = await read('features.html');
   assert.match(home, /NiceHash/);

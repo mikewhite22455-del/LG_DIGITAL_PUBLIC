@@ -11,10 +11,10 @@ function el(tag, className, text) {
   return node;
 }
 
-const PUBLIC_EXCHANGE_IDS = new Set(["kraken", "coinbase", "ndax"]);
+const PUBLIC_EXCHANGE_IDS = new Set(["kraken", "ndax"]);
 
 const FALLBACK_ECOSYSTEM = {
-  exchanges: ["Kraken Pro", "Coinbase Advanced", "Ndax"],
+  exchanges: ["Kraken Pro", "Ndax"],
   taxWallets: ["Koinly", "CoinTracker", "Awaken Tax", "Ledger", "Trezor", "Coinkite Coldcard", "Tangem Wallet", "Yubico YubiKey", "Proton VPN"],
   canadian: ["NDAX (Canada)", "Bull Bitcoin", "Newton Crypto", "TradingView Pro"],
   mining: ["F2Pool", "ViaBTC", "Braiins Pool", "Luxor Mining & LuxOS", "NiceHash Marketplace", "HiveOS Fleet Manager", "Compass Mining", "Simple Mining", "D-Central Technologies"],
@@ -33,7 +33,7 @@ function buildPartnerFactSheet() {
     "LG Digital is a Canadian-built, 100% non-custodial Android application and",
     "companion web trading desk featuring:",
     "  - Virtual Paper Trading Sandbox with live spot quotes (USD & CAD)",
-    "  - Android exchange rollout: Kraken Pro, Coinbase Advanced and Ndax (features vary by venue)",
+    "  - Android exchange rollout: Kraken Pro and Ndax (features vary by venue)",
     "  - Built-in Risk Guards: Exit-Only Drawdown Lock, Per-Order Safety Caps,",
     "    Live Spread Guard, RSI(14) & 30-Day Volatility Heatmap",
     "  - 1-Tap CSV Trade Ledger Export (CRA & IRS tax-ready)",

@@ -36,7 +36,7 @@ export const WALKTHROUGH_VIDEOS = [
         screenBadge: "ANDROID EXCHANGE ROLLOUT",
         accent: "gold",
         uiLines: [
-          { label: "Recommended Venues", value: "Kraken Pro · Coinbase Advanced · Ndax", tone: "gold" },
+          { label: "Recommended Venues", value: "Kraken Pro · Ndax", tone: "gold" },
           { label: "Canadian On-Ramp", value: "NDAX (Interac e-Transfer CAD)", tone: "teal" },
           { label: "Security Lock", value: "Turn ON Authenticator App 2FA", tone: "teal" },
         ],
@@ -112,7 +112,7 @@ export const WALKTHROUGH_VIDEOS = [
         accent: "gold",
         uiLines: [
           { label: "Search Coins", value: "BTC · ETH · SOL · KAS · XRP", tone: "gold" },
-          { label: "Filter Venues", value: "Kraken Pro · Coinbase Advanced · Ndax", tone: "teal" },
+          { label: "Filter Venues", value: "Kraken Pro · Ndax", tone: "teal" },
           { label: "One-Tap Actions", value: "Open Chart · Ask AI · Watchlist", tone: "teal" },
         ],
         caption: "Tap any coin picker to search live pairs and filter by quote source.",

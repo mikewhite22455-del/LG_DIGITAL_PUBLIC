@@ -631,7 +631,7 @@ function renderPhonePreview() {
   } else if (state.activePreviewTab === "arbitrage") {
     const card = el("div", "mini-card");
     card.append(el("div", "mini-label", "ANDROID EXCHANGE PREVIEW"));
-    card.append(el("div", "mini-big", "KRAKEN PRO · COINBASE ADVANCED · NDAX"));
+    card.append(el("div", "mini-big", "KRAKEN PRO · NDAX"));
     card.append(el("p", "mini-label", "Exchange comparisons are informational; the public website does not place orders."));
     stage.append(card);
   } else if (state.activePreviewTab === "advisor") {

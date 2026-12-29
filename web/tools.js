@@ -22,14 +22,6 @@ const EXCHANGE_FEE_TIERS = [
     officialUrl: "https://ndax.io/",
     note: "Canada FINTRAC · Interac CAD spot",
   },
-  {
-    id: "coinbase",
-    name: "Coinbase Advanced",
-    makerPct: 0.40,
-    takerPct: 0.60,
-    officialUrl: "https://www.coinbase.com/signup",
-    note: "Public US/CA exchange",
-  },
 ];
 
 let liveCoinPrices = {};

@@ -12,7 +12,7 @@ const CHECKLIST_ITEMS = [
   {
     step: "02",
     title: "Use Read-Only Access for Optional Balance Checks",
-    detail: "For Kraken, Coinbase or Ndax account checks, leave trading, withdrawals and transfers off. Paper Mode needs no exchange keys.",
+    detail: "For Kraken or Ndax account checks, leave trading, withdrawals and transfers off. Paper Mode needs no exchange keys.",
   },
   {
     step: "03",

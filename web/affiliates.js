@@ -4,7 +4,7 @@
  * HOW TO ACTIVATE YOUR AFFILIATE LINKS ON LG-DIGITAL.CA:
  * Option A (Recommended — Zero Code Edits):
  *   Set any of these environment variables in Render -> lg-digital-ca -> Environment:
- *     Exchanges: KRAKEN_AFFILIATE_URL, COINBASE_AFFILIATE_URL, NDAX_AFFILIATE_URL
+ *     Exchanges: KRAKEN_AFFILIATE_URL, NDAX_AFFILIATE_URL
  *     Tax:       KOINLY_AFFILIATE_URL, COINTRACKER_AFFILIATE_URL, AWAKEN_AFFILIATE_URL
  *     Wallets:   LEDGER_AFFILIATE_URL, TREZOR_AFFILIATE_URL
  *     Mining:    F2POOL_AFFILIATE_URL, VIABTC_AFFILIATE_URL, BRAIINS_AFFILIATE_URL,
@@ -35,15 +35,6 @@ export const DEFAULT_EXCHANGE_PARTNERS = [
     highlight: "Supports native exchange stop-loss orders, CAD & USD spot pairs, and deep North American liquidity.",
     scopeHint: "API Scope: Read-only account checks · Withdrawals OFF",
     officialUrl: "https://www.kraken.com/sign-up",
-    affiliateUrl: "",
-  },
-  {
-    id: "coinbase",
-    name: "Coinbase Advanced",
-    badge: "REGULATED US & CANADA",
-    highlight: "Publicly traded exchange with fast CAD/USD bank funding and Advanced Trade API support.",
-    scopeHint: "API Scope: View only · Transfers OFF",
-    officialUrl: "https://www.coinbase.com/signup",
     affiliateUrl: "",
   },
   {
@@ -249,7 +240,7 @@ export const DEFAULT_OPSEC_PARTNERS = [
     id: "yubikey",
     name: "Yubico YubiKey",
     badge: "HARDWARE FIDO2 2FA",
-    highlight: "Replace vulnerable SMS 2FA with physical hardware security keys on your Kraken, Coinbase, and primary email accounts.",
+    highlight: "Replace vulnerable SMS 2FA with physical hardware security keys on your exchange and primary email accounts.",
     ctaLabel: "Get Official YubiKey ↗",
     officialUrl: "https://www.yubico.com/",
     affiliateUrl: "",
