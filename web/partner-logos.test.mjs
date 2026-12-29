@@ -21,7 +21,7 @@ function sandbox(data){
  vm.runInContext(src+"\n;globalThis.review={hydrateEcosystem,renderChipBucket};",ctx);
  return {containers,review:ctx.review};
 }
-test("all 25 fallback placements have local real artwork, accessible labels, no network images",async()=>{
+test("all 24 fallback placements have local real artwork, accessible labels, no network images",async()=>{
  const {containers,review}=sandbox(); await review.hydrateEcosystem();
  let count=0;
  for(const c of Object.values(containers)){
@@ -34,10 +34,11 @@ test("all 25 fallback placements have local real artwork, accessible labels, no 
    assert.equal(chip.children.length,1); count++;
   }
  }
- assert.equal(count,25);
+ assert.equal(count,24);
+ assert.deepEqual(containers["eco-exchanges"].children.map(chip=>chip.title),["Kraken Pro","Ndax"]);
 });
 test("hydration retains official partner flag and exchange filters; missing logo falls back safely",async()=>{
- const {containers,review}=sandbox({partners:[{id:"ndax",name:"NDAX Canada",affiliateActive:true},{id:"unapproved",name:"Unapproved",affiliateActive:true}],miningPoolPartners:[{id:"viabtc",name:"ViaBTC",affiliateActive:true}]});await review.hydrateEcosystem();
+ const {containers,review}=sandbox({partners:[{id:"ndax",name:"NDAX Canada",affiliateActive:true},{id:"coinbase",name:"Coinbase Advanced",affiliateActive:true},{id:"kucoin",name:"KuCoin",affiliateActive:true},{id:"unapproved",name:"Unapproved",affiliateActive:true}],miningPoolPartners:[{id:"viabtc",name:"ViaBTC",affiliateActive:true}]});await review.hydrateEcosystem();
  const exchange=containers["eco-exchanges"].children;
  assert.equal(exchange.length,1); assert.equal(exchange[0].title,"NDAX Canada");
  assert.equal(exchange[0].children[1].textContent,"Partner");
