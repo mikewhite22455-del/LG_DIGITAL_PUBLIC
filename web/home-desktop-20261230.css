@@ -1,0 +1,85 @@
+/* Desktop Home. Each full-width band keeps its own background. */
+@media (min-width: 981px) {
+  body#home {
+    --home-content: min(1192px, 100% - 56px);
+    --home-gutter: 16px;
+  }
+  #home .shell,
+  #home #lg61-site .public-site-row,
+  #home > .ticker-bar .ticker-inner,
+  #home > .ticker-bar[data-lg-shared-ticker] .lg-shared-ticker-inner,
+  #home .home-community-shell,
+  #home .home-desktop-footer .container {
+    box-sizing: border-box;
+    width: var(--home-content);
+    max-width: none;
+    margin-inline: auto;
+    padding-inline: 0 !important;
+  }
+  #home .mining-first,
+  #home .mining-workspace {
+    width: 100%;
+    max-width: none;
+    padding: 0;
+    margin: 0;
+  }
+  #home .shell { padding-block: 22px !important; }
+  #home .mining-first { margin-bottom: 24px; gap: var(--home-gutter); }
+  #home .lg-mission-grid,
+  #home .mining-tool-grid { gap: var(--home-gutter); }
+  #home .lg-mission-card { gap: var(--home-gutter); }
+  #home .lg-mission-card .lg-mission-body p {
+    min-height: 2lh;
+    text-wrap: pretty;
+  }
+  #home .lg-mission-grid > :is(.home-mining-mini, .home-agent-compact, .home-market-wide) {
+    padding: 12px;
+    gap: 8px;
+  }
+  /* Match preview headings, lower chart edges and caption baselines. */
+  #home .lg-mission-grid > .home-agent-compact :is(.panels, .panel) {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+  }
+  #home .lg-mission-grid > .home-agent-compact .panel-header {
+    min-height: 44px;
+    margin-bottom: 8px;
+    align-items: center;
+  }
+  #home .lg-mission-grid > .home-agent-compact .sim-body {
+    flex: 1;
+    align-items: stretch;
+    gap: 8px;
+  }
+  #home .home-agent-compact .sim-preview-meta { gap: 8px; }
+  #home .home-agent-compact .sim-preview-meta > span { flex: 1; justify-content: center; }
+  #home .lg-mission-grid > .home-agent-compact .charts {
+    display: flex;
+    flex-direction: column;
+  }
+  #home .lg-mission-grid > .home-agent-compact .chart-canvas {
+    flex: 1 0 190px;
+    min-height: 190px;
+  }
+  #home .lg-mission-grid > .home-mining-mini .home-mining-mini__foot,
+  #home .lg-mission-grid > .home-agent-compact .notice {
+    margin: 0;
+    width: 100%;
+    max-width: none;
+    font-size: 11px;
+    line-height: 1.45;
+    min-height: 2lh;
+  }
+  #home .lg-mission-grid > .mining-provider-strip {
+    justify-content: center;
+    gap: 12px;
+  }
+  #home .lg-launch-disclosure { text-align: center; }
+  #home .home-community-shell .lg-channels {
+    border-radius: 12px;
+    padding: 12px;
+  }
+  #home .home-community-shell .lg-profiles { gap: 8px; }
+  #home .home-community-shell .lg-channels h2 { margin-bottom: 10px; }
+}
